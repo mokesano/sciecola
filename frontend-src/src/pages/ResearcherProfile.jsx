@@ -5,6 +5,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area,
 } from 'recharts';
+import { useTrackView } from '../hooks/useTrackActivity';
+import { usePremiumTier } from '../hooks/usePremium';
+import PremiumBadge from '../components/premium/PremiumBadge';
+import { LookupLoader } from '../components/shared/GitLoader';
 
 // UN official SDG colour palette
 const SDG_COLORS = {
@@ -24,19 +28,6 @@ const CustomTooltip = ({ active, payload, label }) => {
       <p className="text-[15px] font-semibold text-gray-900">{label}</p>
       <p className="text-[15px] text-indigo-600">{payload[0].name}: {payload[0].value}</p>
     </div>
-  );
-};
-
-const LoadingState = () => {
-  const { t } = useTranslation('researcher');
-  return (
-    <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col items-center justify-center py-32 gap-4">
-        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-600 font-medium">{t('loading.title')}</p>
-        <p className="text-[15px] text-gray-400">{t('loading.subtitle')}</p>
-      </div>
-    </main>
   );
 };
 
@@ -76,11 +67,15 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   const { t } = useTranslation('researcher');
   const [activeTab, setActiveTab]   = useState('ringkasan');
   const [researcher, setResearcher] = useState(null);
+  useTrackView('researcher', researcher?.orcid || (researcher ? idValue : ''), researcher?.name);
+  const premiumTier = usePremiumTier(researcher?.orcid || (sourceType === 'orcid' ? idValue : ''));
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [unsupported, setUnsupported] = useState(null);
+  const [startedAt, setStartedAt]   = useState(() => Date.now());
 
   const fetchProfile = useCallback(async () => {
+    setStartedAt(Date.now());
     setLoading(true);
     setError(null);
     setUnsupported(null);
@@ -104,7 +99,8 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
 
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
 
-  if (loading) return <LoadingState />;
+  // Efek loading ala GitHub Actions (ikon git-running milik aplikasi, berputar).
+  if (loading) return <LookupLoader kind={sourceType} id={idValue} startedAt={startedAt} />;
 
   if (unsupported) {
     return (
@@ -124,7 +120,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
             {t('error.back')}
           </Link>
           <Link to="/" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
-            Coba dengan ORCID
+            {t('action.try_orcid')}
           </Link>
         </div>
       </main>
@@ -207,6 +203,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
               </div>
 
               <h1 className="text-2xl font-bold text-gray-900 mb-1">{r.name}</h1>
+              {premiumTier && <PremiumBadge tier={premiumTier} size="md" className="mb-2" />}
               {r.title && <p className="text-indigo-600 font-medium mb-4">{r.title}</p>}
 
               <div className="w-full space-y-2 text-[15px]">
