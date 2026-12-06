@@ -1,84 +1,76 @@
 {
   "hero": {
-    "badge": "Kolaborasi berbasis AI",
+    "badge": "Kolaborasi berbasis data SDG",
     "title": "Pencocokan Riset",
-    "subtitle": "Temukan mitra riset yang tepat lewat algoritma yang menimbang keahlian, minat penelitian, dan kecocokan kerja sama."
+    "subtitle": "Temukan mitra riset dengan fokus SDG dan keahlian yang selaras — dihitung dari karya ilmiah nyata yang tercatat di Sciecola."
   },
   "form": {
-    "title": "Temukan Mitra yang Tepat",
-    "subtitle": "Ceritakan minat riset Anda, dan kami carikan peneliti dengan keahlian yang saling melengkapi.",
-    "keywords_label": "Kata Kunci Riset",
-    "keywords_placeholder": "misalnya perubahan iklim, etika AI…",
-    "sdg_label": "Fokus SDG",
-    "sdg_any": "Pilih tujuan SDG…",
-    "institution_label": "Jenis Institusi",
-    "location_label": "Preferensi Wilayah",
-    "location_placeholder": "misalnya Eropa, Asia Tenggara…",
-    "expertise_label": "Tingkat Keahlian",
-    "collab_label": "Bentuk Kolaborasi",
-    "submit": "Cari Kecocokan",
-    "searching": "Menganalisis profil…"
-  },
-  "institution": {
-    "any": "Semua institusi",
-    "university": "Universitas",
-    "institute": "Lembaga Riset",
-    "government": "Pemerintah",
-    "industry": "Industri"
+    "keywords_label": "Kata kunci keahlian",
+    "keywords_placeholder": "Kata kunci keahlian, mis. akuakultur, terumbu karang, iktiologi…",
+    "sdg_label": "Fokus SDG (pilih satu atau lebih)",
+    "clear": "Hapus pilihan",
+    "filters": "Filter",
+    "institution_label": "Institusi",
+    "institution_placeholder": "Nama institusi, mis. UMRAH",
+    "location_label": "Negara / wilayah",
+    "location_placeholder": "mis. Indonesia",
+    "expertise_label": "Tingkat keahlian",
+    "submit": "Cari mitra",
+    "searching": "Mencari kecocokan…",
+    "need_criteria": "Isi kata kunci atau pilih minimal satu SDG.",
+    "scoring_note": "Skor kecocokan = irisan SDG dari karya peneliti (70%) + kecocokan kata kunci keahlian (30%). Peneliti yang menandai diri sibuk tidak ditampilkan."
   },
   "expertise": {
     "any": "Semua tingkat",
-    "leading": "Pakar Utama (H-index > 40)",
-    "established": "Peneliti Mapan (H-index 20–40)",
-    "emerging": "Peneliti Berkembang (H-index < 20)"
+    "leading": "Pakar utama (h-index > 40)",
+    "established": "Peneliti mapan (h-index 20–40)",
+    "emerging": "Peneliti berkembang (h-index < 20)"
   },
-  "collab": {
-    "any": "Semua bentuk",
-    "joint": "Proyek Riset Bersama",
-    "coauthor": "Ko-penulis",
-    "grant": "Pengajuan Hibah",
-    "exchange": "Pertukaran Pengetahuan"
-  },
-  "features": [
-    {
-      "title": "Analisis Pembelajaran Mendalam",
-      "description": "Lebih dari 50 faktor ditimbang sekaligus: riwayat publikasi, topik riset, dan pola kolaborasi."
-    },
-    {
-      "title": "Skor Kecocokan",
-      "description": "Skor dihitung dari kesesuaian bidang riset, keahlian yang saling melengkapi, dan penanda kolaborasi yang berhasil."
-    },
-    {
-      "title": "Pembaruan Berkelanjutan",
-      "description": "Publikasi dan kolaborasi baru terus dipelajari supaya mutu rekomendasinya membaik dari waktu ke waktu."
-    }
-  ],
   "results": {
-    "title": "Kecocokan Teratas",
-    "subtitle": "Berdasarkan profil riset dan preferensi Anda.",
-    "refine": "Saring Ulang",
-    "share": "Bagikan Hasil"
+    "title": "Hasil pencocokan",
+    "count_one": "{{count}} peneliti cocok",
+    "count_other": "{{count}} peneliti cocok",
+    "sort": "Urutkan",
+    "sort_score": "Skor kecocokan",
+    "sort_h_index": "h-index tertinggi",
+    "sort_publications": "Publikasi terbanyak",
+    "refine": "Ubah kriteria",
+    "share": "Bagikan hasil",
+    "reset": "Mulai ulang",
+    "link_copied": "Tautan disalin",
+    "error": "Pencocokan belum dapat dimuat. Periksa koneksi lalu coba lagi.",
+    "retry": "Coba lagi",
+    "empty_title": "Belum ada peneliti yang cocok",
+    "empty_hint": "Coba kurangi kata kunci, pilih SDG lain, atau longgarkan filter institusi, wilayah, dan tingkat keahlian.",
+    "loosen": "Longgarkan kriteria"
   },
   "card": {
     "role_fallback": "Peneliti",
-    "match": "Cocok",
-    "why": "Mengapa cocok?",
-    "h_index": "H-Index",
+    "match": "cocok",
+    "h_index": "h-index",
     "publications": "Publikasi",
-    "collaborations": "Kolaborasi",
-    "contact": "Hubungi Peneliti",
-    "view_profile": "Lihat Profil Lengkap",
-    "save": "Simpan",
-    "message": "Kirim pesan"
+    "collaborations": "Kolaborator",
+    "status_open": "Terbuka untuk kolaborasi",
+    "status_limited": "Ketersediaan terbatas",
+    "message": "Kirim pesan",
+    "view_profile": "Lihat profil",
+    "copy_link": "Salin tautan profil"
   },
   "how": {
-    "title": "Cara Pencocokan Bekerja",
-    "subtitle": "Beberapa dimensi ditimbang sekaligus untuk menemukan mitra riset yang paling sesuai.",
+    "step": "Langkah {{n}}",
     "steps": [
-      { "title": "Analisis Profil", "desc": "Riwayat riset, publikasi, dan bidang keahlian Anda dibaca lebih dulu." },
-      { "title": "Pengenalan Pola", "desc": "Keahlian yang saling melengkapi dan irisan bidang riset diidentifikasi." },
-      { "title": "Skor Kecocokan", "desc": "Skor dihitung dari lebih dari 50 faktor keberhasilan kolaborasi." },
-      { "title": "Pembelajaran Lanjut", "desc": "Rekomendasi diperbaiki mengikuti hasil kolaborasi yang benar-benar terjadi." }
+      {
+        "title": "Tentukan kriteria",
+        "desc": "Tulis kata kunci keahlian dan pilih SDG yang ingin Anda garap bersama mitra."
+      },
+      {
+        "title": "Skor dari data nyata",
+        "desc": "SDG dari karya setiap peneliti dan bidang keahliannya dibandingkan dengan kriteria Anda, lalu diberi skor yang bisa dijelaskan."
+      },
+      {
+        "title": "Hubungi mitra",
+        "desc": "Buka profil, kirim pesan langsung, atau bagikan hasil pencocokan kepada tim Anda."
+      }
     ]
   }
 }
