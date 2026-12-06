@@ -137,6 +137,9 @@ function calculateMatches(): array {
                 'publications'   => (int) $match['pub_count'],
                 'collaborations' => (int) $match['collab_count'],
                 'availability'   => $match['collaboration_status'] === 'open' ? 'Available for new projects' : 'Limited availability',
+                // Nilai mentah untuk label yang diterjemahkan di frontend (open | limited | null).
+                'collaboration_status' => $match['collaboration_status'] ?: null,
+                'expertise'      => $expertise,
                 'response_time'  => null,
             ];
         }
