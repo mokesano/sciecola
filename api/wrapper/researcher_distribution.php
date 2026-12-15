@@ -35,9 +35,12 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/researcher_distribution.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
-    $groupBy   = in_array($_GET['groupBy'] ?? 'country', ['country', 'institution'], true)
-        ? $_GET['groupBy'] : 'country';
+    $groupBy   = (string) ($_GET['groupBy'] ?? 'country');
+    if (!in_array($groupBy, ['country', 'institution'], true)) $groupBy = 'country';
     $sdgFilter = max(0, min(17, (int)($_GET['sdg'] ?? 0)));
 
     echo json_encode([

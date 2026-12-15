@@ -1,84 +1,76 @@
 {
   "hero": {
-    "badge": "AI-powered collaboration",
+    "badge": "SDG data-driven collaboration",
     "title": "Research Matching",
-    "subtitle": "Find the right research partners through an algorithm that weighs expertise, research interests and how well two people are likely to work together."
+    "subtitle": "Find research partners whose SDG focus and expertise align with yours — computed from real publications recorded in Sciecola."
   },
   "form": {
-    "title": "Find Your Match",
-    "subtitle": "Tell us about your research interests and we will look for researchers whose expertise complements yours.",
-    "keywords_label": "Research Keywords",
-    "keywords_placeholder": "e.g. climate change, AI ethics…",
-    "sdg_label": "SDG Focus",
-    "sdg_any": "Select SDG goals…",
-    "institution_label": "Institution Type",
-    "location_label": "Geographic Preference",
-    "location_placeholder": "e.g. Europe, South-East Asia…",
-    "expertise_label": "Expertise Level",
-    "collab_label": "Collaboration Type",
-    "submit": "Find Matches",
-    "searching": "Analysing profiles…"
-  },
-  "institution": {
-    "any": "Any institution",
-    "university": "University",
-    "institute": "Research Institute",
-    "government": "Government",
-    "industry": "Industry"
+    "keywords_label": "Expertise keywords",
+    "keywords_placeholder": "Expertise keywords, e.g. aquaculture, coral reefs, ichthyology…",
+    "sdg_label": "SDG focus (pick one or more)",
+    "clear": "Clear selection",
+    "filters": "Filters",
+    "institution_label": "Institution",
+    "institution_placeholder": "Institution name, e.g. UMRAH",
+    "location_label": "Country / region",
+    "location_placeholder": "e.g. Indonesia",
+    "expertise_label": "Expertise level",
+    "submit": "Find partners",
+    "searching": "Finding matches…",
+    "need_criteria": "Enter keywords or pick at least one SDG.",
+    "scoring_note": "Match score = SDG overlap from the researcher's publications (70%) + expertise keyword match (30%). Researchers who marked themselves busy are not shown."
   },
   "expertise": {
-    "any": "Any level",
-    "leading": "Leading Expert (H-index > 40)",
-    "established": "Established Researcher (H-index 20–40)",
-    "emerging": "Emerging Researcher (H-index < 20)"
+    "any": "All levels",
+    "leading": "Leading experts (h-index > 40)",
+    "established": "Established researchers (h-index 20–40)",
+    "emerging": "Emerging researchers (h-index < 20)"
   },
-  "collab": {
-    "any": "Any type",
-    "joint": "Joint Research Project",
-    "coauthor": "Co-authorship",
-    "grant": "Grant Application",
-    "exchange": "Knowledge Exchange"
-  },
-  "features": [
-    {
-      "title": "Deep Learning Analysis",
-      "description": "More than 50 factors are weighed at once: publication history, research topics and collaboration patterns."
-    },
-    {
-      "title": "Compatibility Scoring",
-      "description": "Scores come from research alignment, complementary skills and the markers of collaborations that worked."
-    },
-    {
-      "title": "Continuous Updates",
-      "description": "New publications and collaborations keep feeding back in, so match quality improves over time."
-    }
-  ],
   "results": {
-    "title": "Top Matches",
-    "subtitle": "Based on your research profile and preferences.",
-    "refine": "Refine Filters",
-    "share": "Share Results"
+    "title": "Matching results",
+    "count_one": "{{count}} matching researcher",
+    "count_other": "{{count}} matching researchers",
+    "sort": "Sort",
+    "sort_score": "Match score",
+    "sort_h_index": "Highest h-index",
+    "sort_publications": "Most publications",
+    "refine": "Edit criteria",
+    "share": "Share results",
+    "reset": "Start over",
+    "link_copied": "Link copied",
+    "error": "Matches could not be loaded. Check your connection and try again.",
+    "retry": "Try again",
+    "empty_title": "No matching researchers yet",
+    "empty_hint": "Try fewer keywords, another SDG, or looser institution, region, and expertise filters.",
+    "loosen": "Loosen criteria"
   },
   "card": {
     "role_fallback": "Researcher",
-    "match": "Match",
-    "why": "Why this match?",
-    "h_index": "H-Index",
+    "match": "match",
+    "h_index": "h-index",
     "publications": "Publications",
-    "collaborations": "Collaborations",
-    "contact": "Contact Researcher",
-    "view_profile": "View Full Profile",
-    "save": "Save",
-    "message": "Send a message"
+    "collaborations": "Co-authors",
+    "status_open": "Open to collaboration",
+    "status_limited": "Limited availability",
+    "message": "Message",
+    "view_profile": "View profile",
+    "copy_link": "Copy profile link"
   },
   "how": {
-    "title": "How Matching Works",
-    "subtitle": "Several dimensions are weighed together to find the research partners who fit best.",
+    "step": "Step {{n}}",
     "steps": [
-      { "title": "Profile Analysis", "desc": "Your research history, publications and areas of expertise are read first." },
-      { "title": "Pattern Recognition", "desc": "Complementary skills and overlapping research interests are identified." },
-      { "title": "Compatibility Scoring", "desc": "Scores are calculated from more than 50 collaboration success factors." },
-      { "title": "Continuous Learning", "desc": "Recommendations improve as real collaboration outcomes come back in." }
+      {
+        "title": "Set your criteria",
+        "desc": "Enter expertise keywords and pick the SDGs you want to work on with a partner."
+      },
+      {
+        "title": "Scored from real data",
+        "desc": "Each researcher's publication SDGs and expertise are compared with your criteria and given an explainable score."
+      },
+      {
+        "title": "Reach out",
+        "desc": "Open a profile, send a message directly, or share the results with your team."
+      }
     ]
   }
 }

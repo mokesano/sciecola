@@ -24,6 +24,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/research_matching.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -137,6 +140,9 @@ function calculateMatches(): array {
                 'publications'   => (int) $match['pub_count'],
                 'collaborations' => (int) $match['collab_count'],
                 'availability'   => $match['collaboration_status'] === 'open' ? 'Available for new projects' : 'Limited availability',
+                // Nilai mentah untuk label yang diterjemahkan di frontend (open | limited | null).
+                'collaboration_status' => $match['collaboration_status'] ?: null,
+                'expertise'      => $expertise,
                 'response_time'  => null,
             ];
         }
