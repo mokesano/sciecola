@@ -24,9 +24,13 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/sdg_distribution.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $limit = min(17, max(1, (int)($_GET['limit'] ?? 17)));
-    $sort  = in_array($_GET['sort'] ?? 'count', ['count', 'id']) ? $_GET['sort'] : 'count';
+    $sort  = (string) ($_GET['sort'] ?? 'count');
+    if (!in_array($sort, ['count', 'id'], true)) $sort = 'count';
 
     echo json_encode([
         'status'    => 'success',
