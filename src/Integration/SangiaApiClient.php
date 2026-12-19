@@ -54,6 +54,23 @@ final class SangiaApiClient
             return null;
         }
 
+        // Metrik akademik dari database Sciecola (sitasi per karya). Tanpa ini pilar akademik
+        // Sangia Wizdam Score hampir 0 bila peneliti tidak punya Scopus Author ID / data Scopus.
+        $cites = array_map(
+            static fn ($w) => (int) ($w['cited_by_count'] ?? $w['citations'] ?? 0),
+            $works
+        );
+        rsort($cites);
+        $hIndex = 0;
+        foreach ($cites as $i => $c) {
+            if ($c >= $i + 1) {
+                $hIndex = $i + 1;
+            } else {
+                break;
+            }
+        }
+        $totalCitations = array_sum($cites);
+
         $body = [
             'orcid'           => $orcid,
             'scopus_id'       => $scopusId,
@@ -67,6 +84,24 @@ final class SangiaApiClient
                 'family_name' => $person['family_name'] ?? null,
             ],
         ];
+        // Pilar Sosial & Ekonomi: isian peneliti sendiri (Profil Saya → Dampak Sosial & Ekonomi),
+        // sudah dinormalisasi 0–100. Pilar yang belum diisi tidak dikirim → muncul di missing_pillars.
+        foreach (\Sciecola\Support\ImpactInputs::forApi($orcid) as $pillar => $values) {
+            if ($values !== []) {
+                $body[$pillar] = $values;
+            }
+        }
+        if ($totalCitations > 0 || $hIndex > 0) {
+            $body['supplied_scopus'] = [
+                'author' => [
+                    'h_index'        => $hIndex,
+                    'citation_count' => $totalCitations,
+                    'cited_by_count' => $totalCitations,
+                    'source'         => 'sciecola_works',
+                ],
+                'publications' => [],
+            ];
+        }
 
         $deadline = microtime(true) + $timeBudget;
         $offset   = 0;
@@ -133,6 +168,10 @@ final class SangiaApiClient
 
     private static function baseUrl(): string
     {
-        return defined('SANGIA_API_BASE') ? (string) SANGIA_API_BASE : (string) (getenv('SANGIA_API_BASE') ?: 'https://api.sangia.org');
+        if (defined('SANGIA_API_BASE')) {
+            return (string) SANGIA_API_BASE;
+        }
+        $base = rtrim((string) (getenv('SANGIA_API_BASE') ?: getenv('SANGIA_API_URL') ?: 'https://api.sangia.org'), '/');
+        return (string) preg_replace('#/(api/)?v1$#', '', $base);
     }
 }

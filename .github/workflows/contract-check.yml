@@ -2,7 +2,7 @@
 #
 # Letakkan file ini di KEDUA repo:
 #   - sciecola/.github/workflows/contract-check.yml
-#   - sdgs-mapper/.github/workflows/contract-check.yml
+#   - sangia-apis/.github/workflows/contract-check.yml
 #
 # Cara kerja:
 #   1. Saat ada push/PR ke branch utama, workflow ini berjalan

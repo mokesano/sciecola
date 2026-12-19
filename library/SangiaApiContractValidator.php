@@ -110,12 +110,53 @@ class SangiaApiContractValidator
      */
     public function validateImpactCalculate(string $rawJson): array
     {
-        $decoded = $this->decodeAndCheckEnvelope($rawJson, 'ImpactCalculate');
-        $data = $decoded['data'];
+        // sangia-apis mengirim objek datar (tanpa pembungkus 'data'):
+        //   {status:"processing", next_offset, progress} atau
+        //   {status:"success", composite, pillars:{academic,social,economic,sdg}, sdg_tags, ...}
+        $decoded = $this->decodeAndCheckEnvelope($rawJson, 'ImpactCalculate', false);
 
-        $this->assertImpactMetrics($data);
+        if ($decoded['status'] === 'processing') {
+            $this->requireKeys($decoded, ['next_offset', 'progress'], 'impact');
+            $this->assertType($decoded['next_offset'], 'integer', 'impact.next_offset');
+            return ['data' => $decoded] + $decoded;
+        }
 
-        return $decoded;
+        $this->requireKeys($decoded, ['composite', 'pillars', 'sdg_tags'], 'impact');
+        $this->assertScore($decoded['composite'], 'impact.composite');
+        $this->assertType($decoded['pillars'], 'array', 'impact.pillars');
+        foreach (['academic', 'social', 'economic', 'sdg'] as $pillar) {
+            $this->requireKeys($decoded['pillars'], [$pillar], 'impact.pillars');
+            $this->assertScore($decoded['pillars'][$pillar], "impact.pillars.$pillar");
+        }
+        foreach ($decoded['sdg_tags'] as $i => $tag) {
+            $this->requireKeys($tag, ['code', 'score'], "impact.sdg_tags[$i]");
+            $this->assertSdgId((string) $tag['code'], "impact.sdg_tags[$i]");
+            if (!is_numeric($tag['score']) || $tag['score'] < 0 || $tag['score'] > 1) {
+                $this->violation("impact.sdg_tags[$i].score: harus angka 0–1, dapat: " . json_encode($tag['score']));
+            }
+        }
+
+        return ['data' => $decoded] + $decoded;
+    }
+
+    /**
+     * Validasi response POST /api/v1/sdg/{versi}/classify (mode judul + abstrak).
+     *
+     * @throws SangiaContractException
+     */
+    public function validateSdgClassify(string $rawJson): array
+    {
+        $decoded = $this->decodeAndCheckEnvelope($rawJson, 'SdgClassify', false);
+        $this->requireKeys($decoded, ['sdg_analysis'], 'classify');
+        $analysis = $decoded['sdg_analysis'];
+        $this->requireKeys($analysis, ['sdgs', 'sdg_confidence'], 'classify.sdg_analysis');
+        foreach ($analysis['sdg_confidence'] as $sdgId => $score) {
+            $this->assertSdgId((string) $sdgId, 'classify.sdg_confidence');
+            if (!is_numeric($score) || $score < 0 || $score > 1) {
+                $this->violation("classify.sdg_confidence.$sdgId: harus angka 0–1, dapat: " . json_encode($score));
+            }
+        }
+        return ['data' => $decoded] + $decoded;
     }
 
     /**
@@ -143,7 +184,7 @@ class SangiaApiContractValidator
      *
      * @throws SangiaContractException
      */
-    private function decodeAndCheckEnvelope(string $rawJson, string $context): array
+    private function decodeAndCheckEnvelope(string $rawJson, string $context, bool $requireData = true): array
     {
         $decoded = json_decode($rawJson, true);
 
@@ -159,7 +200,7 @@ class SangiaApiContractValidator
             $this->violation("$context: Field 'status' tidak ada di envelope", $rawJson);
         }
 
-        $validStatuses = ['success', 'error', 'pending'];
+        $validStatuses = ['success', 'error', 'pending', 'processing'];
         if (!in_array($decoded['status'], $validStatuses, true)) {
             $this->violation(
                 "$context: 'status' harus salah satu dari [" . implode(', ', $validStatuses) . "], dapat: '{$decoded['status']}'",
@@ -170,10 +211,10 @@ class SangiaApiContractValidator
         if ($decoded['status'] === 'error') {
             // Error response dari API — bukan kontrak violation, tapi perlu dilempar
             $message = $decoded['message'] ?? 'API mengembalikan error tanpa pesan';
-            throw new SangiaApiException($message, $decoded['error_code'] ?? 'UNKNOWN_ERROR');
+            throw new SangiaApiException($message, (string) ($decoded['error_code'] ?? $decoded['code'] ?? 'UNKNOWN_ERROR'));
         }
 
-        if ($decoded['status'] === 'success' && !isset($decoded['data'])) {
+        if ($requireData && $decoded['status'] === 'success' && !isset($decoded['data'])) {
             $this->violation("$context: status=success tapi tidak ada field 'data'", $rawJson);
         }
 
@@ -186,6 +227,13 @@ class SangiaApiContractValidator
         $this->assertType($data['h_index'], 'integer', 'impact_metrics.h_index');
         $this->assertType($data['citations'], 'integer', 'impact_metrics.citations');
         $this->assertType($data['impact_score'], 'numeric', 'impact_metrics.impact_score');
+    }
+
+    private function assertScore(mixed $value, string $path): void
+    {
+        if (!is_numeric($value) || $value < 0 || $value > 100) {
+            $this->violation("$path: harus angka 0–100, dapat: " . json_encode($value));
+        }
     }
 
     private function assertWorkItem(array $work, string $path): void

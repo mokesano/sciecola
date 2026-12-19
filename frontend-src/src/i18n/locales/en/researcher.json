@@ -5,7 +5,7 @@
   },
   "error": {
     "title": "Profile Not Found",
-    "message": "ORCID {{orcid}} was not found or cannot be accessed.",
+    "message": "{{idLabel}} {{orcid}} was not found or cannot be accessed.",
     "retry": "Try Again",
     "back": "Back to List"
   },

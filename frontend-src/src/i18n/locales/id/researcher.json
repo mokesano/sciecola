@@ -5,7 +5,7 @@
   },
   "error": {
     "title": "Profil Tidak Ditemukan",
-    "message": "ORCID {{orcid}} tidak ditemukan atau tidak dapat diakses.",
+    "message": "{{idLabel}} {{orcid}} tidak ditemukan atau tidak dapat diakses.",
     "retry": "Coba Lagi",
     "back": "Kembali ke Daftar"
   },

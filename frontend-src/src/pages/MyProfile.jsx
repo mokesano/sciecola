@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import ImpactInputsCard from '../components/profile/ImpactInputsCard';
 
 const TABS = ['ringkasan', 'publikasi', 'sdgs', 'kolaborasi'];
 
@@ -359,6 +360,9 @@ const MyProfile = () => {
           </table>
         </div>
       </div>
+
+      {/* Pilar Sosial & Ekonomi Sangia Wizdam Score — diisi peneliti */}
+      <ImpactInputsCard onRecalculate={handleAnalyze} recalculating={isAnalyzing} />
 
       {/* Tabs */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">

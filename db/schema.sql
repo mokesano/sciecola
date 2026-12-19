@@ -919,4 +919,24 @@ CREATE TABLE IF NOT EXISTS team_members (
   INDEX idx_visible  (is_visible)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ---------------------------------------------------------------------------
+-- Pilar Sosial & Ekonomi Sangia Wizdam Score — diisi peneliti di Profil Saya.
+-- raw_count = jumlah yang diisi; value = nilai 0–100 yang dikirim ke Sangia APIs
+-- (lihat src/Support/ImpactInputs.php). Juga dibuat otomatis bila belum ada.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS researcher_impact_inputs (
+  id          INT PRIMARY KEY AUTO_INCREMENT,
+  orcid       VARCHAR(19) NOT NULL,
+  input_type  ENUM('social','economic') NOT NULL,
+  field_key   VARCHAR(50) NOT NULL,
+  raw_count   INT UNSIGNED NULL,
+  value       DECIMAL(5,2) NOT NULL,
+  note        VARCHAR(500) NOT NULL DEFAULT '',
+  source      ENUM('user_input','crawler','admin','api') NOT NULL DEFAULT 'user_input',
+  verified    TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_orcid_type_field (orcid, input_type, field_key),
+  KEY idx_orcid (orcid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

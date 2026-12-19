@@ -17,12 +17,15 @@ const SOCIAL_LINKS = [
 ];
 
 const DATA_SOURCES = [
-  { href: 'https://orcid.org',         label: 'ORCID' },
-  { href: 'https://opencitations.net', label: 'Open Citations' },
-  { href: 'https://www.crossref.org',  label: 'Crossref' },
-  { href: 'https://www.scopus.com',    label: 'Scopus' },
-  { href: 'https://www.dimensions.ai', label: 'Dimensions' },
-  { href: 'https://www.datacite.org',  label: 'DataCite' },
+  // Hanya sumber yang benar-benar dipanggil Sciecola / Sangia APIs.
+  { href: 'https://orcid.org',                      label: 'ORCID' },
+  { href: 'https://www.crossref.org',               label: 'Crossref' },
+  { href: 'https://openalex.org',                   label: 'OpenAlex' },
+  // { href: 'https://www.scopus.com',                 label: 'Scopus' },
+  // { href: 'https://sinta.kemdiktisaintek.go.id',    label: 'SINTA' },
+  // { href: 'https://www.semanticscholar.org',        label: 'Semantic Scholar' },
+  { href: 'https://opencitations.net',              label: 'OpenCitations' },
+  { href: 'https://pubmed.ncbi.nlm.nih.gov',        label: 'PubMed' },
 ];
 
 /* ─── Component ───────────────────────────────────────────────────────────── */

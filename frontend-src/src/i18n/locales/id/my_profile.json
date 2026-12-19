@@ -85,5 +85,59 @@
     "source":        "Sumber: {{source}}",
     "analyzing":     "Menganalisis dari ORCID…",
     "refresh":       "Refresh & Hitung Sangia Wizdam Score"
+  },
+  "impact_inputs": {
+    "title": "Dampak Sosial & Ekonomi",
+    "subtitle": "Isi jumlah sesuai kondisi riset Anda. Data ini dipakai untuk Pilar Sosial dan Pilar Ekonomi Sangia Wizdam Score; pilar yang dibiarkan kosong tidak dihitung.",
+    "loading": "Memuat data dampak…",
+    "load_error": "Data dampak tidak dapat dimuat.",
+    "pillars": {
+      "social": "Pilar Sosial",
+      "economic": "Pilar Ekonomi"
+    },
+    "fields": {
+      "media_mentions": {
+        "label": "Penyebutan di media",
+        "help": "Jumlah penyebutan riset Anda di media daring, blog, atau podcast."
+      },
+      "policy_citations": {
+        "label": "Sitasi dalam kebijakan",
+        "help": "Jumlah dokumen kebijakan/regulasi pemerintah atau lembaga yang mengutip riset Anda."
+      },
+      "social_shares": {
+        "label": "Dibagikan di media sosial",
+        "help": "Perkiraan jumlah unggahan media sosial yang membagikan riset Anda (mis. dari Altmetric)."
+      },
+      "news_coverage": {
+        "label": "Liputan berita",
+        "help": "Jumlah artikel berita yang meliput riset Anda."
+      },
+      "industry_adoption": {
+        "label": "Adopsi industri",
+        "help": "Jumlah mitra industri/usaha yang memakai hasil riset Anda."
+      },
+      "patents": {
+        "label": "Paten",
+        "help": "Jumlah paten (terdaftar atau granted) dari riset Anda."
+      },
+      "tech_transfer": {
+        "label": "Alih teknologi",
+        "help": "Jumlah lisensi atau perjanjian alih teknologi."
+      },
+      "startup_spinoffs": {
+        "label": "Startup / spin-off",
+        "help": "Jumlah startup atau spin-off yang lahir dari riset Anda."
+      }
+    },
+    "score": "Nilai {{value}}/100 (maks. pada {{cap}})",
+    "cap": "Nilai 100 tercapai pada {{cap}}",
+    "verified": "Terverifikasi",
+    "self_reported": "Diisi sendiri",
+    "note_placeholder": "Bukti/tautan (opsional), mis. nomor paten atau URL berita",
+    "formula_note": "Jumlah diubah ke nilai 0–100 dengan kurva logaritmik: nilai = 100 × log(1 + jumlah) / log(1 + batas), maksimal 100. Kosongkan kolom untuk menghapus isian.",
+    "save": "Simpan Data Dampak",
+    "saving": "Menyimpan…",
+    "saved": "Tersimpan. Klik \"Refresh & Hitung Sangia Wizdam Score\" untuk menerapkannya ke skor.",
+    "save_error": "Gagal menyimpan:"
   }
 }

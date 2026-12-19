@@ -85,5 +85,59 @@
     "source":        "Source: {{source}}",
     "analyzing":     "Analyzing from ORCID…",
     "refresh":       "Refresh & Compute Sangia Wizdam Score"
+  },
+  "impact_inputs": {
+    "title": "Social & Economic Impact",
+    "subtitle": "Enter counts that reflect your research. They feed the Social and Economic pillars of the Sangia Wizdam Score; a pillar left empty is not scored.",
+    "loading": "Loading impact data…",
+    "load_error": "Impact data could not be loaded.",
+    "pillars": {
+      "social": "Social Pillar",
+      "economic": "Economic Pillar"
+    },
+    "fields": {
+      "media_mentions": {
+        "label": "Media mentions",
+        "help": "Number of mentions of your research in online media, blogs or podcasts."
+      },
+      "policy_citations": {
+        "label": "Policy citations",
+        "help": "Number of government or institutional policy documents citing your research."
+      },
+      "social_shares": {
+        "label": "Social media shares",
+        "help": "Approximate number of social media posts sharing your research (e.g. from Altmetric)."
+      },
+      "news_coverage": {
+        "label": "News coverage",
+        "help": "Number of news articles covering your research."
+      },
+      "industry_adoption": {
+        "label": "Industry adoption",
+        "help": "Number of industry or business partners using your research results."
+      },
+      "patents": {
+        "label": "Patents",
+        "help": "Number of patents (filed or granted) from your research."
+      },
+      "tech_transfer": {
+        "label": "Technology transfer",
+        "help": "Number of licences or technology transfer agreements."
+      },
+      "startup_spinoffs": {
+        "label": "Startups / spin-offs",
+        "help": "Number of startups or spin-offs born from your research."
+      }
+    },
+    "score": "Score {{value}}/100 (max at {{cap}})",
+    "cap": "Score 100 is reached at {{cap}}",
+    "verified": "Verified",
+    "self_reported": "Self-reported",
+    "note_placeholder": "Evidence/link (optional), e.g. patent number or news URL",
+    "formula_note": "Counts are converted to a 0–100 value with a logarithmic curve: value = 100 × log(1 + count) / log(1 + cap), capped at 100. Clear a field to remove it.",
+    "save": "Save Impact Data",
+    "saving": "Saving…",
+    "saved": "Saved. Click \"Refresh & Compute Sangia Wizdam Score\" to apply it to the score.",
+    "save_error": "Save failed:"
   }
 }
