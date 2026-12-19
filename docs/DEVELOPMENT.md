@@ -33,11 +33,11 @@ Edit `.env` and fill in your values:
 | `DB_DRIVER` | `mysql` | `mysql` or `pgsql` |
 | `DB_HOST` | `localhost` | Database host |
 | `DB_PORT` | `3306` | Database port |
-| `DB_NAME` | `sicola_db` | Database name |
-| `DB_USER` | `sicola` | Database username |
+| `DB_NAME` | `sangia_sciecola_db` | Database name |
+| `DB_USER` | `sciecola` | Database username |
 | `DB_PASS` | _(empty)_ | Database password |
-| `WIZDAM_API_BASE` | `https://api.sangia.org` | Wizdam API base URL |
-| `WIZDAM_API_KEY` | _(empty)_ | Wizdam API key |
+| `SANGIA_API_BASE` | `https://api.sangia.org` | Sangia API base URL |
+| `SANGIA_API_KEY` | _(empty)_ | Sangia API key |
 | `MAIL_DRIVER` | `log` | `log`, `smtp`, or `mail` |
 | `MAIL_FROM` | `noreply@sciecola.id` | Sender address |
 | `SMTP_HOST` | `smtp.mailtrap.io` | SMTP hostname |
@@ -52,9 +52,9 @@ Edit `.env` and fill in your values:
 
 ### 3. Database
 ```sql
-CREATE DATABASE sicola_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'sicola'@'localhost' IDENTIFIED BY 'yourpassword';
-GRANT ALL PRIVILEGES ON sicola_db.* TO 'sicola'@'localhost';
+CREATE DATABASE sangia_sciecola_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'sciecola'@'localhost' IDENTIFIED BY 'yourpassword';
+GRANT ALL PRIVILEGES ON sangia_sciecola_db.* TO 'sciecola'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
@@ -65,7 +65,7 @@ Then run migrations (see `docs/DATABASE.md` for CREATE TABLE statements).
 cd frontend-src
 npm install
 npm run dev        # Dev server → http://localhost:5173
-npm run build      # Production build → ../public/assets/sicola-ui/
+npm run build      # Production build → ../public/assets/sciecola-ui/
 ```
 
 ### 5. Backend

@@ -88,7 +88,7 @@ const SponsorshipTiers = ({ onSelectTier, selectedTier }) => {
         <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('sponsorship.title')}</h2>
         <p className="text-gray-600 max-w-2xl mx-auto">
           Pilih tingkat kemitraan yang sesuai dengan visi organisasi Anda. 
-          Semua tier mencakup akses ke platform Wizdam dan laporan impact triwulanan.
+          Semua tier mencakup akses ke platform Sciecola dan laporan impact triwulanan.
         </p>
       </div>
       

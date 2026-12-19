@@ -16,11 +16,11 @@ defines ROOT_PATH
     ├─ is_api_request() ? 
     │   ├─ YES → Router ke /api/SDG_Classification_API.php
     │   │        (dengan handle_api_proxy_request)
-    │   └─ NO  → Tampilkan /includes/sicolaUI.php
+    │   └─ NO  → Tampilkan /includes/sciecolaUI.php
     │
-    └─ /includes/sicolaUI.php
+    └─ /includes/sciecolaUI.php
         └─ <div id="root"></div>
-           + <script src="/assets/sicola-ui/sicola-app.js"></script>
+           + <script src="/assets/sciecola-ui/sciecola-app.js"></script>
            + React App (Vite build output)
 ```
 
@@ -147,7 +147,7 @@ POST /api/v1/impact/calculate
 ```
 
 ### Current Integration
-- researcher_profile.php calls Wizdam API for impact metrics
+- researcher_profile.php calls Sangia API for impact metrics
 - Results cached in sdg_cache table
 - TTL: 7 days (configurable)
 
@@ -218,7 +218,7 @@ Cron or manual trigger:
 Processing:
   1. Reads next 10 pending jobs
   2. Changes status to "running"
-  3. Executes fetch (ORCID, Crossref, Scopus, Wizdam)
+  3. Executes fetch (ORCID, Crossref, Scopus, Sciecola)
   4. Stores results in database
   5. Changes status to "completed" or "failed"
   6. Logs errors for failed jobs
@@ -228,7 +228,7 @@ Processing:
 
 | Component | Data Source | Status |
 |-----------|-------------|--------|
-| ResearcherProfile | ORCID + Wizdam | ✅ REAL |
+| ResearcherProfile | ORCID + Sciecola | ✅ REAL |
 | ArticleProfile | Crossref + Scopus | ✅ REAL |
 | JournalProfile | Scopus API | ✅ REAL |
 | ResearchersList | articlesDatabase | ⚠️ MOCK |
@@ -279,10 +279,10 @@ define('CACHE_TTL', 604800);  // 7 days
 **Database Initialization:**
 ```bash
 # MariaDB
-mysql -u root -p sicola_db < db/schema.sql
+mysql -u root -p sangia_sciecola_db < db/schema.sql
 
 # PostgreSQL
-psql -U sicola -d sicola_db -f db/schema.sql
+psql -U sciecola -d sangia_sciecola_db -f db/schema.sql
 ```
 
 ---

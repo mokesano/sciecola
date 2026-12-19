@@ -10,7 +10,7 @@ declare(strict_types=1);
  * 
  * @ingroup api
  * @brief Aggregated ORCID Researcher Profile API.
- * Menggabungkan: data database / mesin SDG lokal + Sangia Impact Score (wizdam-apis).
+ * Menggabungkan: data database / mesin SDG lokal + Sangia Wizdam Score (sangia-apis).
  * Output: JSON terpadu siap digunakan ResearcherProfile.jsx
  *
  * Logika penyusunan ada di src/Sdg/ResearcherProfileService.php agar bisa dipakai

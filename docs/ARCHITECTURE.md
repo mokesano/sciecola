@@ -93,9 +93,9 @@ Browser
 | ORCID Public API | `https://pub.orcid.org/v3.0` | Researcher profiles |
 | CrossRef | `https://api.crossref.org/works` | DOI metadata |
 | OpenAlex | `https://api.openalex.org/works` | Open access metadata |
-| Wizdam/Sangia API | `https://api.sangia.org` | SDG classification ML model |
+| Sangia API | `https://api.sangia.org` | SDG classification ML model |
 
 ## Security boundaries
-- `api/proxy.php` injects `WIZDAM_API_KEY` server-side — the key is never sent to the browser.
+- `api/proxy.php` injects `SANGIA_API_KEY` server-side — the key is never sent to the browser.
 - SMTP credentials only used when `SMTP_AUTH=true` (i.e., when `SMTP_USER` is non-empty).
 - `.env` is in `.gitignore`; only `.env.example` is committed.

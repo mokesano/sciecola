@@ -33,7 +33,7 @@
   "quick": [
     "How to analyse a researcher profile with an ORCID",
     "How to analyse an article with a DOI",
-    "What is the Wizdam Impact Score (WIS)?",
+    "What is the Sangia Wizdam Score?",
     "Seeing the SDG distribution of my research",
     "How to register and create an account"
   ],
@@ -53,8 +53,8 @@
     { "q": "institution university research", "a": "Open the Institutions page for partner universities and research bodies, together with their researcher and publication statistics." },
     { "q": "research trends over time analysis", "a": "The Trends Analysis page shows how SDG research has developed over time, based on publication data from 2019 onwards." },
     { "q": "analytics statistics platform data", "a": "The Analytics page holds the full picture: SDG distribution, yearly trends and impact metrics across all research on the platform." },
-    { "q": "leaderboard ranking best researchers", "a": "The Leaderboard page ranks researchers by Wizdam Impact Score (WIS), citations and publication output." },
-    { "q": "wis wizdam impact score", "a": "The Wizdam Impact Score (WIS) is a composite metric combining a researcher's academic, social and economic impact together with their SDG contribution." },
+    { "q": "leaderboard ranking best researchers", "a": "The Leaderboard page ranks researchers by Sangia Wizdam Score, citations and publication output." },
+    { "q": "sangia wizdam score", "a": "The Sangia Wizdam Score is a composite metric combining a researcher's academic, social and economic impact together with their SDG contribution." },
     { "q": "insights ai artificial intelligence", "a": "The AI Insights feature on the home page reads the research data automatically and surfaces relevant findings and trends from the platform's article collection." },
     { "q": "register sign up new account", "a": "Open the Register page to create a Sciecola account. A researcher account gives you a personal dashboard and your own SDG contribution statistics." },
     { "q": "login sign in account", "a": "Open the Login page to sign in to your Sciecola account." },

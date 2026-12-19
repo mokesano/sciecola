@@ -103,9 +103,12 @@ function callSangiaLookup(string $type, string $id): ?array
     $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 
-    if ($response === false || $httpCode >= 400) return null;
-    $decoded = json_decode($response, true);
-    return is_array($decoded) ? $decoded : null;
+    if ($response === false) return null;
+    $decoded = json_decode((string) $response, true);
+    if (!is_array($decoded)) return null;
+    // Sertakan kode HTTP agar pesan error dari sangia-apis (mis. 404/501) bisa diteruskan.
+    $decoded['_http_code'] = (int) $httpCode;
+    return $decoded;
 }
 
 // ── Dispatch ─────────────────────────────────────────────────────────────────
@@ -143,9 +146,35 @@ switch ($type) {
     case 'researcherid':
         $sangia = callSangiaLookup($type, $id);
         if ($sangia && ($sangia['status'] ?? '') === 'success' && !empty($sangia['profile'])) {
+            unset($sangia['_http_code'], $sangia['raw_data']);
             $sangia['profile']['_source_type'] = $type;
             $sangia['profile']['_source_id']   = $id;
             echo json_encode($sangia, JSON_UNESCAPED_UNICODE);
+            break;
+        }
+        // sangia-apis menjawab dengan error yang jelas (ID tidak ditemukan, kunci Scopus belum
+        // diatur, atau tipe belum didukung): teruskan pesannya, jangan ganti dengan pesan generik.
+        // 502: sumber hulu (mis. situs SINTA) sedang tidak bisa dijangkau — tampilkan sebagai error yang bisa dicoba ulang.
+        // Kode HTTP sengaja 200: .htaccess memasang "ErrorDocument 502 /error/502.html", sehingga respons 502
+        // bisa diganti halaman HTML oleh server dan frontend gagal membaca JSON-nya.
+        if ($sangia && ($sangia['status'] ?? '') === 'error' && ($sangia['_http_code'] ?? 0) === 502) {
+            http_response_code(200);
+            echo json_encode([
+                'status'  => 'error',
+                'type'    => $type,
+                'id'      => $id,
+                'message' => (string) ($sangia['message'] ?? 'Sumber data sedang tidak bisa dijangkau.') . ' Coba lagi nanti.',
+            ], JSON_UNESCAPED_UNICODE);
+            break;
+        }
+        if ($sangia && ($sangia['status'] ?? '') === 'error' && in_array($sangia['_http_code'] ?? 0, [400, 404, 501, 503], true)) {
+            http_response_code(200);
+            echo json_encode([
+                'status'  => ($sangia['_http_code'] === 404) ? 'not_found' : 'unsupported',
+                'type'    => $type,
+                'id'      => $id,
+                'message' => (string) ($sangia['message'] ?? "Lookup untuk $type gagal."),
+            ], JSON_UNESCAPED_UNICODE);
             break;
         }
         // Not configured or upstream returned no data — respond with a structured

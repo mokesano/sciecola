@@ -1,7 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════
 -- sangia_ecosystem — Canonical Schema
 -- Owner     : sciecola / db/schema.sql
--- Digunakan : sangia-apis · sangia-scieco · sangia-analytics · sdg-mono · sciecola-frontend
+-- Digunakan : sangia-apis · sangia-sciecola · sangia-analytics · sdg-mono · sciecola-frontend
 -- Engine    : MariaDB 10.6+ / MySQL 8.0+
 --
 -- Setup:
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS ecosystem_cache (
   cache_key   VARCHAR(512)    NOT NULL PRIMARY KEY,
   payload     LONGTEXT        NOT NULL  COMMENT 'JSON',
   expires_at  TIMESTAMP       NOT NULL,
-  created_by  VARCHAR(50)     NULL  COMMENT 'sciecola | scieco | apis | analytics',
+  created_by  VARCHAR(50)     NULL  COMMENT 'sciecola | sangia_sciecola | apis | analytics',
   created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_expires (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -917,6 +917,26 @@ CREATE TABLE IF NOT EXISTS team_members (
   FOREIGN KEY (department_id)  REFERENCES team_departments(id)   ON DELETE CASCADE,
   INDEX idx_order    (display_order),
   INDEX idx_visible  (is_visible)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Pilar Sosial & Ekonomi Sangia Wizdam Score — diisi peneliti di Profil Saya.
+-- raw_count = jumlah yang diisi; value = nilai 0–100 yang dikirim ke Sangia APIs
+-- (lihat src/Support/ImpactInputs.php). Juga dibuat otomatis bila belum ada.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS researcher_impact_inputs (
+  id          INT PRIMARY KEY AUTO_INCREMENT,
+  orcid       VARCHAR(19) NOT NULL,
+  input_type  ENUM('social','economic') NOT NULL,
+  field_key   VARCHAR(50) NOT NULL,
+  raw_count   INT UNSIGNED NULL,
+  value       DECIMAL(5,2) NOT NULL,
+  note        VARCHAR(500) NOT NULL DEFAULT '',
+  source      ENUM('user_input','crawler','admin','api') NOT NULL DEFAULT 'user_input',
+  verified    TINYINT(1) NOT NULL DEFAULT 0,
+  updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_orcid_type_field (orcid, input_type, field_key),
+  KEY idx_orcid (orcid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

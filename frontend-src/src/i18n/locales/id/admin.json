@@ -1,7 +1,7 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
-    "impact-config": "Konfigurasi WIS",
+    "impact-config": "Konfigurasi Sangia Wizdam Score",
     "api-security": "API & Keamanan",
     "user-management": "Pengguna",
     "content-moderation": "Konten",
@@ -16,7 +16,7 @@
   },
   "dashboard": {
     "title": "Dashboard Admin",
-    "description": "Ringkasan aktivitas dan metrik sistem WIZDAM",
+    "description": "Ringkasan aktivitas dan metrik sistem Sciecola",
     "stats": {
       "users": "Total Pengguna",
       "api_keys": "API Key Aktif",
@@ -29,7 +29,7 @@
     "total_prefix": "Total:",
     "must_be_100": "Harus 100%",
     "formula": "Formula:",
-    "title": "Konfigurasi Wizdam Impact Score",
+    "title": "Konfigurasi Sangia Wizdam Score",
     "description": "Atur bobot komposit untuk perhitungan skor dampak riset. Total harus 100%."
   },
   "api_security": {
@@ -241,7 +241,7 @@
   },
   "settings_api": {
     "weights_total": "Total bobot harus 100%",
-    "saved_wis": "Bobot WIS disimpan. Berlaku untuk perhitungan dampak berikutnya.",
+    "saved_wis": "Bobot Sangia Wizdam Score disimpan. Berlaku untuk perhitungan dampak berikutnya.",
     "saved_content": "Pengaturan halaman disimpan",
     "saved_ui": "Tampilan diperbarui untuk semua pengunjung",
     "saved_system": "Pengaturan sistem disimpan",
@@ -257,7 +257,7 @@
       "settings_system": "mengubah pengaturan sistem",
       "settings_content": "mengubah halaman yang ditampilkan",
       "settings_ui": "mengubah tampilan",
-      "settings_impact": "mengubah bobot WIS",
+      "settings_impact": "mengubah bobot Sangia Wizdam Score",
       "user_set_role": "mengubah peran",
       "user_activate": "mengaktifkan akun",
       "user_deactivate": "menonaktifkan akun",
@@ -271,7 +271,7 @@
     "ok": "Aktif",
     "not_set": "Belum diatur",
     "env_note": "Untuk mengubah kunci API, SMTP, atau OAuth, edit file .env di server (cPanel → File Manager). Ini disengaja: akun admin yang dibobol tidak bisa membaca atau mengganti kredensial server.",
-    "user_keys_note": "Kunci API untuk pengembang (wz_…) diterbitkan dan dicabut oleh wizdam-apis, bukan oleh aplikasi ini.",
+    "user_keys_note": "Kunci API untuk pengembang (wz_…) diterbitkan dan dicabut oleh sangia-apis, bukan oleh aplikasi ini.",
     "config": {
       "database": {
         "label": "Database",
@@ -306,7 +306,7 @@
         "env": "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"
       },
       "sangia_api": {
-        "label": "wizdam-apis (analisis dampak)",
+        "label": "sangia-apis (analisis dampak)",
         "env": "SANGIA_API_BASE, SANGIA_API_KEY"
       },
       "scopus_api": {

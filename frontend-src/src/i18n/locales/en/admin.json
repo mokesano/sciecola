@@ -1,7 +1,7 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
-    "impact-config": "WIS Configuration",
+    "impact-config": "Sangia Wizdam Score Configuration",
     "api-security": "API & Security",
     "user-management": "Users",
     "content-moderation": "Content",
@@ -16,7 +16,7 @@
   },
   "dashboard": {
     "title": "Admin Dashboard",
-    "description": "Overview of WIZDAM system activity and metrics",
+    "description": "Overview of Sciecola system activity and metrics",
     "stats": {
       "users": "Total Users",
       "api_keys": "Active API Keys",
@@ -29,7 +29,7 @@
     "total_prefix": "Total:",
     "must_be_100": "Must equal 100%",
     "formula": "Formula:",
-    "title": "Wizdam Impact Score Configuration",
+    "title": "Sangia Wizdam Score Configuration",
     "description": "Set the composite weights used to calculate the research impact score. They must total 100%."
   },
   "api_security": {
@@ -241,7 +241,7 @@
   },
   "settings_api": {
     "weights_total": "Weights must total 100%",
-    "saved_wis": "WIS weights saved. They apply to the next impact calculation.",
+    "saved_wis": "Sangia Wizdam Score weights saved. They apply to the next impact calculation.",
     "saved_content": "Page settings saved",
     "saved_ui": "Appearance updated for all visitors",
     "saved_system": "System settings saved",
@@ -257,7 +257,7 @@
       "settings_system": "changed system settings",
       "settings_content": "changed visible pages",
       "settings_ui": "changed appearance",
-      "settings_impact": "changed WIS weights",
+      "settings_impact": "changed Sangia Wizdam Score weights",
       "user_set_role": "changed role",
       "user_activate": "activated account",
       "user_deactivate": "deactivated account",
@@ -271,7 +271,7 @@
     "ok": "Active",
     "not_set": "Not set",
     "env_note": "To change API keys, SMTP, or OAuth, edit the .env file on the server (cPanel → File Manager). This is deliberate: a compromised admin account cannot read or replace server credentials.",
-    "user_keys_note": "Developer API keys (wz_…) are issued and revoked by wizdam-apis, not by this application.",
+    "user_keys_note": "Developer API keys (wz_…) are issued and revoked by sangia-apis, not by this application.",
     "config": {
       "database": {
         "label": "Database",
@@ -306,7 +306,7 @@
         "env": "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"
       },
       "sangia_api": {
-        "label": "wizdam-apis (impact analysis)",
+        "label": "sangia-apis (impact analysis)",
         "env": "SANGIA_API_BASE, SANGIA_API_KEY"
       },
       "scopus_api": {
