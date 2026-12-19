@@ -1,27 +1,27 @@
 ---
-title: Dokumentasi — SDGs Mapper & Wizdam Impact Score
-description: Panduan lengkap platform SDGs Mapper, metodologi WIS, dan cara penggunaan.
+title: Dokumentasi — Sciecola & Sangia Wizdam Score
+description: Panduan lengkap platform Sciecola, metodologi Sangia Wizdam Score, dan cara penggunaan.
 ---
 
-# Dokumentasi SDGs Mapper
+# Dokumentasi Sciecola
 
-Dokumentasi teknis dan konseptual untuk platform SDGs Mapper dan Wizdam Impact Score (WIS).
+Dokumentasi teknis dan konseptual untuk platform Sciecola dan Sangia Wizdam Score.
 
 ---
 
-## Wizdam Impact Score (WIS)
+## Sangia Wizdam Score
 
 ### Overview & Formula
 
-Wizdam Impact Score (WIS) adalah metrik holistik untuk mengukur dampak penelitian seorang akademisi berdasarkan tiga pilar utama:
+Sangia Wizdam Score adalah metrik holistik untuk mengukur dampak penelitian seorang akademisi berdasarkan tiga pilar utama:
 
 ```
-WIS = (Academic × 0.4) + (Social × 0.3) + (Practical × 0.3)
+Sangia Wizdam Score = (Academic × 0.4) + (Social × 0.3) + (Practical × 0.3)
 ```
 
 Rentang nilai: **0 – 100**
 
-| Nilai WIS | Kategori |
+| Nilai Sangia Wizdam Score | Kategori |
 |-----------|----------|
 | 80 – 100 | Luar biasa (Exceptional) |
 | 60 – 79 | Tinggi (High) |
@@ -99,7 +99,7 @@ Mengukur relevansi dan dampak terhadap Tujuan Pembangunan Berkelanjutan.
 
 ### Metodologi v5 (Rekomendasi)
 
-SDGs Mapper v5 menggunakan pendekatan multi-komponen:
+Sciecola v5 menggunakan pendekatan multi-komponen:
 
 ```
 Final Score = (keyword × 0.30) + (similarity × 0.30) + 
@@ -117,22 +117,22 @@ Final Score = (keyword × 0.30) + (similarity × 0.30) +
 
 ---
 
-## Integrasi dengan Wizdam APIs
+## Integrasi dengan Sangia APIs
 
 ### Konfigurasi
 
 Tambahkan API key di file `config/config.php`:
 
 ```php
-define('WIZDAM_API_KEY',  'wz_YOUR_USER_ID_TIMESTAMP_HMAC');
-define('WIZDAM_API_BASE', 'https://api.sangia.org');
+define('SANGIA_API_KEY',  'wz_YOUR_USER_ID_TIMESTAMP_HMAC');
+define('SANGIA_API_BASE', 'https://api.sangia.org');
 ```
 
 ### Frontend Service
 
 ```javascript
-// src/services/wizdamApi.js
-import { classifyOrcid, fetchOrcidProfile } from './wizdamApi';
+// src/services/sangiaApi.js
+import { classifyOrcid, fetchOrcidProfile } from './sangiaApi';
 
 // Ambil profil peneliti
 const profile = await fetchOrcidProfile('0000-0002-1234-5678');
@@ -143,7 +143,7 @@ const result = await classifyOrcid('0000-0002-1234-5678', 0, 20);
 
 ### PHP Proxy
 
-Semua request ke Wizdam APIs diproksikan melalui `/api/proxy.php` untuk menjaga API key tetap server-side.
+Semua request ke Sangia APIs diproksikan melalui `/api/proxy.php` untuk menjaga API key tetap server-side.
 
 ---
 
@@ -151,7 +151,7 @@ Semua request ke Wizdam APIs diproksikan melalui `/api/proxy.php` untuk menjaga 
 
 ### Skema
 
-SDGs Mapper menggunakan database relasional (MariaDB atau PostgreSQL) untuk menyimpan:
+Sciecola menggunakan database relasional (MariaDB atau PostgreSQL) untuk menyimpan:
 
 | Tabel | Keterangan |
 |-------|------------|
@@ -168,10 +168,10 @@ Jalankan skema sekali:
 
 ```bash
 # MariaDB
-mysql -u sicola -p sicola_db < db/schema.sql
+mysql -u sciecola -p sangia_sciecola_db < db/schema.sql
 
 # PostgreSQL
-psql -U sicola sicola_db < db/schema.sql
+psql -U sciecola sangia_sciecola_db < db/schema.sql
 ```
 
 ---
@@ -183,7 +183,7 @@ frontend-src/          ← React 18 + Vite + Tailwind
   src/
     services/
       api.js           ← Client PHP backend lokal
-      wizdamApi.js     ← Client Wizdam APIs (api.sangia.org)
+      sangiaApi.js     ← Client Sangia APIs (api.sangia.org)
     data/mock/         ← Data fallback saat API tidak tersedia
     pages/             ← Halaman utama
     components/        ← Komponen UI
@@ -193,7 +193,7 @@ api/                   ← PHP backend
   SDG_Classification_API.php
   Database.php         ← PDO wrapper (MariaDB / PostgreSQL)
   DbCacheService.php   ← Cache berbasis DB (ganti file gzip)
-  proxy.php            ← Proxy ke Wizdam APIs
+  proxy.php            ← Proxy ke Sangia APIs
 
 db/
   schema.sql           ← Skema database lengkap

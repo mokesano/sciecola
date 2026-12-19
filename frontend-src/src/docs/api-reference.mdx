@@ -1,6 +1,6 @@
 ---
-title: Referensi API — Wizdam APIs
-description: Dokumentasi lengkap Wizdam APIs (api.sangia.org) untuk integrasi SDGs Mapper.
+title: Referensi API — Sangia APIs
+description: Dokumentasi lengkap Sangia APIs (api.sangia.org) untuk integrasi Sciecola.
 ---
 
 # Referensi API
@@ -24,7 +24,7 @@ description: Dokumentasi lengkap Wizdam APIs (api.sangia.org) untuk integrasi SD
 | GET | `/api/v1/journal/metrics` | API Key | Metrik jurnal |
 | GET | `/api/v1/scopus/author` | API Key | Data Scopus peneliti |
 | GET | `/api/v1/sinta/score` | API Key | Skor SINTA |
-| POST | `/api/v1/impact/calculate` | API Key | Wizdam Impact Score |
+| POST | `/api/v1/impact/calculate` | API Key | Sangia Wizdam Score |
 | POST | `/api/v1/trend/analyze` | API Key | Analisis tren publikasi |
 | POST | `/api/v1/recommendation/policy` | API Key | Rekomendasi kebijakan |
 | POST | `/api/v1/admin/keys/revoke` | API Key | Cabut API key |
@@ -43,7 +43,7 @@ Authorization: Bearer wz_42_1719000000_a3f8e2c1d5b7
 
 **Format key:** `wz_{user_id}_{unix_timestamp}_{hmac16}`
 
-- `hmac16` = 16 karakter pertama dari `HMAC-SHA256(user_id:timestamp, WIZDAM_SHARED_SECRET)`
+- `hmac16` = 16 karakter pertama dari `HMAC-SHA256(user_id:timestamp, SANGIA_SHARED_SECRET)`
 - TTL: 1 tahun sejak `timestamp`
 
 **Rate Limit:** 60 request/60 detik per API key (default).
@@ -168,12 +168,12 @@ Ambil metadata sitasi untuk DOI melalui Crossref.
 
 ## POST /api/v1/impact/calculate
 
-Hitung Wizdam Impact Score (WIS) untuk seorang peneliti.
+Hitung Sangia Wizdam Score untuk seorang peneliti.
 
-### Formula WIS
+### Formula Sangia Wizdam Score
 
 ```
-WIS = (Academic × 0.4) + (Social × 0.3) + (Practical × 0.3)
+Sangia Wizdam Score = (Academic × 0.4) + (Social × 0.3) + (Practical × 0.3)
 ```
 
 | Pilar | Bobot | Komponen |
@@ -210,7 +210,7 @@ WIS = (Academic × 0.4) + (Social × 0.3) + (Practical × 0.3)
 
 ## Pola `supplied_data`
 
-Jika Wizdam Sikola sudah memiliki data di DB, kirimkan dalam request body. API akan menggunakannya **tanpa melakukan cURL ke API eksternal**.
+Jika Sciecola sudah memiliki data di DB, kirimkan dalam request body. API akan menggunakannya **tanpa melakukan cURL ke API eksternal**.
 
 ```json
 {
@@ -237,4 +237,4 @@ Jika Wizdam Sikola sudah memiliki data di DB, kirimkan dalam request body. API a
 }
 ```
 
-Response akan menyertakan `"data_source": "wizdam_sikola_db"`.
+Response akan menyertakan `"data_source": "sangia_sciecola_db"`.

@@ -22,8 +22,8 @@
     "pendahuluan": {
       "title": "Pendahuluan",
       "paragraphs": [
-        "WIZDAM (“<strong>Kami</strong>”, “<strong>Platform</strong>”) berkomitmen melindungi privasi dan keamanan data pribadi Anda. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, menyimpan, dan melindungi informasi Anda saat Anda menggunakan layanan analitik riset dan klasifikasi SDGs kami, sesuai dengan <strong>Undang-Undang Perlindungan Data Pribadi (UU PDP) No. 27 Tahun 2022</strong> dan prinsip-prinsip GDPR.",
-        "Dengan mendaftar atau menggunakan WIZDAM, Anda menyetujui praktik pengumpulan dan penggunaan data yang dijelaskan dalam kebijakan ini."
+        "Sciecola (“<strong>Kami</strong>”, “<strong>Platform</strong>”) berkomitmen melindungi privasi dan keamanan data pribadi Anda. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, menyimpan, dan melindungi informasi Anda saat Anda menggunakan layanan analitik riset dan klasifikasi SDGs kami, sesuai dengan <strong>Undang-Undang Perlindungan Data Pribadi (UU PDP) No. 27 Tahun 2022</strong> dan prinsip-prinsip GDPR.",
+        "Dengan mendaftar atau menggunakan Sciecola, Anda menyetujui praktik pengumpulan dan penggunaan data yang dijelaskan dalam kebijakan ini."
       ]
     },
     "data_dikumpulkan": {
@@ -42,7 +42,7 @@
       "intro": "Data Anda digunakan untuk tujuan berikut:",
       "list_type": "decimal",
       "items": [
-        "Menyediakan, memelihara, dan meningkatkan layanan WIZDAM (termasuk kalkulasi Wizdam Impact Score).",
+        "Menyediakan, memelihara, dan meningkatkan layanan Sciecola (termasuk kalkulasi Sangia Wizdam Score).",
         "Memverifikasi identitas peneliti melalui integrasi ORCID dan database akademik.",
         "Menghasilkan laporan analitik, tren riset, dan rekomendasi kebijakan berbasis data.",
         "Mengirim notifikasi terkait sitasi, kolaborasi, dan pembaruan fitur (dapat diatur di Pengaturan).",
@@ -67,7 +67,7 @@
         "Enkripsi data dalam transit (TLS 1.3) dan saat disimpan (AES-256).",
         "Autentikasi multi-faktor (MFA) dan verifikasi ORCID wajib untuk akses fitur sensitif.",
         "Audit keamanan berkala dan pemantauan anomali secara real-time.",
-        "Pembatasan akses berbasis peran (RBAC) untuk tim internal WIZDAM."
+        "Pembatasan akses berbasis peran (RBAC) untuk tim internal Sciecola."
       ],
       "outro": "Catatan: Tidak ada sistem yang 100% aman. Kami terus memperbarui protokol keamanan sesuai standar industri terbaru."
     },
@@ -111,7 +111,7 @@
       "title": "Kontak & Pengaduan",
       "intro": "Jika Anda memiliki pertanyaan, permintaan terkait data pribadi, atau keluhan privasi, silakan hubungi Tim Perlindungan Data kami:",
       "contact_box": {
-        "email":   "<strong>Email:</strong> privacy@wizdam.ai",
+        "email":   "<strong>Email:</strong> privacy@sciecola.id",
         "address": "<strong>Alamat:</strong> Sangia Research Media and Publishing, Jakarta, Indonesia",
         "phone":   "<strong>Telepon:</strong> +62 21 XXXX XXXX"
       },

@@ -16,8 +16,8 @@ declare(strict_types=1);
  *
  * Keamanan: proxy ini memakai kunci API server, jadi tanpa pembatasan siapa pun bisa
  * memakai kuota kunci itu. Sekarang wajib token admin (X-Admin-Token) dan endpoint
- * dibatasi ke jalur /api/v1/... milik wizdam-apis. Halaman publik memanggil
- * wizdam-apis lewat wrapper khusus (SangiaApiClient), bukan lewat proxy ini.
+ * dibatasi ke jalur /api/v1/... milik sangia-apis. Halaman publik memanggil
+ * sangia-apis lewat wrapper khusus (SangiaApiClient), bukan lewat proxy ini.
  */
 
 header('Content-Type: application/json; charset=UTF-8');
@@ -50,7 +50,7 @@ if (empty($endpoint)) {
     echo json_encode(['status' => 'error', 'message' => 'Missing endpoint parameter.']);
     exit;
 }
-// Hanya jalur API wizdam-apis; tolak traversal, skema, host, atau karakter lain.
+// Hanya jalur API sangia-apis; tolak traversal, skema, host, atau karakter lain.
 if (!preg_match('#^/api/v1/[A-Za-z0-9_\-/]+$#', $endpoint) || str_contains($endpoint, '..') || str_contains($endpoint, '//')) {
     http_response_code(400);
     echo json_encode(['status' => 'error', 'message' => 'Endpoint not allowed.']);

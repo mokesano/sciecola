@@ -50,7 +50,7 @@ if (!$isCli) {
 }
 
 // ─── Generate key ─────────────────────────────────────────────
-function generate_wizdam_key(string $userId, string $sharedSecret): array
+function generate_sangia_key(string $userId, string $sharedSecret): array
 {
     $ts     = (string) time();
     $hmac16 = substr(hash_hmac('sha256', $userId . ':' . $ts, $sharedSecret), 0, 16);
@@ -74,7 +74,7 @@ if ($action === 'generate') {
         else        { http_response_code(500); echo json_encode(['error' => $msg]); exit; }
     }
 
-    $key = generate_wizdam_key($userId, $sharedSecret);
+    $key = generate_sangia_key($userId, $sharedSecret);
 
     try {
         $db = Connection::getInstance();

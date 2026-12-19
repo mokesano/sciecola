@@ -1,13 +1,13 @@
 /**
- * wizdamApiContract.js
+ * sangiaApiContract.js
  *
- * Letakkan di: /frontend-src/src/api/wizdamApiContract.js (sciecola)
+ * Letakkan di: /frontend-src/src/api/sangiaApiContract.js (sciecola)
  *
  * Contract layer untuk semua panggilan ke api.sangia.org dari React.
  * Memastikan data yang masuk ke komponen sudah tervalidasi strukturnya.
  *
  * Penggunaan di komponen React:
- *   import { fetchResearcherProfile, fetchDoiAnalysis } from '../api/wizdamApiContract';
+ *   import { fetchResearcherProfile, fetchDoiAnalysis } from '../api/sangiaApiContract';
  *
  *   const profile = await fetchResearcherProfile('0000-0002-1234-5678');
  *   // profile.researcher_info.name sudah dijamin ada
@@ -42,7 +42,7 @@ const CONTRACT_VERSION = '1.0.0';
  * @property {number} citations
  * @property {number} impact_score
  * @property {{ year: number, count: number }[]} [citation_trend]
- * @property {number} [wizdam_impact_score]
+ * @property {number} [sangia_wizdam_score]
  */
 
 /**
@@ -66,17 +66,17 @@ const CONTRACT_VERSION = '1.0.0';
 
 // ─── Validator internal ───────────────────────────────────────────────────────
 
-class WizdamContractError extends Error {
+class SangiaContractError extends Error {
     constructor(message) {
-        super(`[Wizdam Contract] ${message}`);
-        this.name = 'WizdamContractError';
+        super(`[Sangia API Contract] ${message}`);
+        this.name = 'SangiaContractError';
     }
 }
 
-class WizdamApiError extends Error {
+class SangiaApiError extends Error {
     constructor(message, errorCode = 'UNKNOWN_ERROR', httpStatus = 0) {
         super(message);
-        this.name = 'WizdamApiError';
+        this.name = 'SangiaApiError';
         this.errorCode = errorCode;
         this.httpStatus = httpStatus;
     }
@@ -84,35 +84,35 @@ class WizdamApiError extends Error {
 
 function assertString(value, path) {
     if (typeof value !== 'string') {
-        throw new WizdamContractError(`${path}: diharapkan string, dapat ${typeof value}`);
+        throw new SangiaContractError(`${path}: diharapkan string, dapat ${typeof value}`);
     }
 }
 
 function assertNumber(value, path, min = -Infinity, max = Infinity) {
     if (typeof value !== 'number' || isNaN(value)) {
-        throw new WizdamContractError(`${path}: diharapkan number, dapat ${typeof value}`);
+        throw new SangiaContractError(`${path}: diharapkan number, dapat ${typeof value}`);
     }
     if (value < min || value > max) {
-        throw new WizdamContractError(`${path}: nilai ${value} di luar rentang [${min}, ${max}]`);
+        throw new SangiaContractError(`${path}: nilai ${value} di luar rentang [${min}, ${max}]`);
     }
 }
 
 function assertArray(value, path) {
     if (!Array.isArray(value)) {
-        throw new WizdamContractError(`${path}: diharapkan array, dapat ${typeof value}`);
+        throw new SangiaContractError(`${path}: diharapkan array, dapat ${typeof value}`);
     }
 }
 
 function assertObject(value, path) {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-        throw new WizdamContractError(`${path}: diharapkan object, dapat ${Array.isArray(value) ? 'array' : typeof value}`);
+        throw new SangiaContractError(`${path}: diharapkan object, dapat ${Array.isArray(value) ? 'array' : typeof value}`);
     }
 }
 
 function requireKeys(obj, keys, path) {
     for (const key of keys) {
         if (!(key in obj)) {
-            throw new WizdamContractError(
+            throw new SangiaContractError(
                 `${path}: field wajib '${key}' tidak ditemukan. Ada: ${Object.keys(obj).join(', ')}`
             );
         }
@@ -121,13 +121,13 @@ function requireKeys(obj, keys, path) {
 
 function assertOrcid(value, path = 'orcid') {
     if (!/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/.test(value)) {
-        throw new WizdamContractError(`${path}: format ORCID tidak valid: '${value}'`);
+        throw new SangiaContractError(`${path}: format ORCID tidak valid: '${value}'`);
     }
 }
 
 function assertSdgId(sdgId, path = '') {
     if (!/^SDG(1[0-7]|[1-9])$/.test(sdgId)) {
-        throw new WizdamContractError(`${path}: SDG ID tidak valid: '${sdgId}'. Harus SDG1–SDG17`);
+        throw new SangiaContractError(`${path}: SDG ID tidak valid: '${sdgId}'. Harus SDG1–SDG17`);
     }
 }
 
@@ -143,20 +143,20 @@ function validateEnvelope(parsed, context) {
 
     const validStatuses = ['success', 'error', 'pending'];
     if (!validStatuses.includes(parsed.status)) {
-        throw new WizdamContractError(
+        throw new SangiaContractError(
             `${context}: 'status' harus [${validStatuses.join(', ')}], dapat: '${parsed.status}'`
         );
     }
 
     if (parsed.status === 'error') {
-        throw new WizdamApiError(
+        throw new SangiaApiError(
             parsed.message ?? 'API mengembalikan error tanpa pesan',
             parsed.error_code ?? 'UNKNOWN_ERROR'
         );
     }
 
     if (parsed.status === 'success' && !('data' in parsed)) {
-        throw new WizdamContractError(`${context}: status=success tapi tidak ada field 'data'`);
+        throw new SangiaContractError(`${context}: status=success tapi tidak ada field 'data'`);
     }
 
     return parsed.data;
@@ -194,7 +194,7 @@ function validateWorkItem(work, path) {
 
 // ─── HTTP fetch wrapper ───────────────────────────────────────────────────────
 
-async function wizdamFetch(endpoint, options = {}) {
+async function sangiaFetch(endpoint, options = {}) {
     const url = `${API_BASE}/${endpoint.replace(/^\//, '')}`;
 
     const response = await fetch(url, {
@@ -210,11 +210,11 @@ async function wizdamFetch(endpoint, options = {}) {
     });
 
     if (response.status === 429) {
-        throw new WizdamApiError('Rate limit tercapai', 'RATE_LIMITED', 429);
+        throw new SangiaApiError('Rate limit tercapai', 'RATE_LIMITED', 429);
     }
 
     if (response.status >= 500) {
-        throw new WizdamApiError(`Server error ${response.status}`, 'SERVER_ERROR', response.status);
+        throw new SangiaApiError(`Server error ${response.status}`, 'SERVER_ERROR', response.status);
     }
 
     const rawText = await response.text();
@@ -223,7 +223,7 @@ async function wizdamFetch(endpoint, options = {}) {
     try {
         parsed = JSON.parse(rawText);
     } catch {
-        throw new WizdamContractError(`Response bukan JSON valid dari ${endpoint}: ${rawText.slice(0, 200)}`);
+        throw new SangiaContractError(`Response bukan JSON valid dari ${endpoint}: ${rawText.slice(0, 200)}`);
     }
 
     return parsed;
@@ -242,7 +242,7 @@ async function wizdamFetch(endpoint, options = {}) {
 export async function fetchResearcherProfile(orcid, signal) {
     assertOrcid(orcid, 'orcid parameter');
 
-    const parsed = await wizdamFetch(`researcher_profile.php?orcid=${encodeURIComponent(orcid)}`, {
+    const parsed = await sangiaFetch(`researcher_profile.php?orcid=${encodeURIComponent(orcid)}`, {
         method: 'GET',
         signal,
     });
@@ -276,10 +276,10 @@ export async function fetchResearcherProfile(orcid, signal) {
  */
 export async function fetchDoiAnalysis(doi, signal) {
     if (!doi || typeof doi !== 'string') {
-        throw new WizdamContractError('doi harus berupa string tidak kosong');
+        throw new SangiaContractError('doi harus berupa string tidak kosong');
     }
 
-    const parsed = await wizdamFetch(`article_profile.php?doi=${encodeURIComponent(doi)}`, {
+    const parsed = await sangiaFetch(`article_profile.php?doi=${encodeURIComponent(doi)}`, {
         signal,
     });
 
@@ -301,7 +301,7 @@ export async function fetchDoiAnalysis(doi, signal) {
 export async function fetchImpactMetrics(payload, signal) {
     assertOrcid(payload.orcid, 'payload.orcid');
 
-    const parsed = await wizdamFetch('impact/calculate', {
+    const parsed = await sangiaFetch('impact/calculate', {
         body: payload,
         signal,
     });
@@ -319,9 +319,9 @@ export async function fetchImpactMetrics(payload, signal) {
  * @param {AbortSignal} [signal]
  */
 export async function fetchJobStatus(jobId, signal) {
-    if (!jobId) throw new WizdamContractError('jobId tidak boleh kosong');
+    if (!jobId) throw new SangiaContractError('jobId tidak boleh kosong');
 
-    const parsed = await wizdamFetch(`crawl_queue.php?action=status&job_id=${encodeURIComponent(jobId)}`, {
+    const parsed = await sangiaFetch(`crawl_queue.php?action=status&job_id=${encodeURIComponent(jobId)}`, {
         signal,
     });
 
@@ -330,7 +330,7 @@ export async function fetchJobStatus(jobId, signal) {
 
     const validStatuses = ['pending', 'running', 'completed', 'failed'];
     if (!validStatuses.includes(data.status)) {
-        throw new WizdamContractError(`data.status harus [${validStatuses.join(', ')}], dapat: '${data.status}'`);
+        throw new SangiaContractError(`data.status harus [${validStatuses.join(', ')}], dapat: '${data.status}'`);
     }
 
     return data;
@@ -338,7 +338,7 @@ export async function fetchJobStatus(jobId, signal) {
 
 // ─── Export tipe error untuk dipakai di komponen ─────────────────────────────
 
-export { WizdamContractError, WizdamApiError };
+export { SangiaContractError, SangiaApiError };
 
 
 // ─── React hook helper (opsional, tapi direkomendasikan) ─────────────────────
@@ -346,17 +346,17 @@ export { WizdamContractError, WizdamApiError };
 /**
  * Contoh penggunaan di komponen React:
  *
- * import { useWizdamFetch } from '../api/wizdamApiContract';
+ * import { useSangiaFetch } from '../api/sangiaApiContract';
  *
  * function ResearcherProfile({ orcid }) {
- *   const { data, loading, error } = useWizdamFetch(
+ *   const { data, loading, error } = useSangiaFetch(
  *     () => fetchResearcherProfile(orcid),
  *     [orcid]
  *   );
  *
  *   if (loading) return <Spinner />;
- *   if (error instanceof WizdamContractError) return <ContractErrorBanner />;
- *   if (error instanceof WizdamApiError) return <ApiErrorBanner code={error.errorCode} />;
+ *   if (error instanceof SangiaContractError) return <ContractErrorBanner />;
+ *   if (error instanceof SangiaApiError) return <ApiErrorBanner code={error.errorCode} />;
  *   return <ProfileView data={data} />;
  * }
  */

@@ -25,7 +25,7 @@
     "publications": "Publikasi",
     "citations":    "Sitasi",
     "hindex":       "h-Index",
-    "wis":          "WIS Skor"
+    "wis":          "Sangia Wizdam Score"
   },
   "external_ids": {
     "title":       "Manajemen ID Eksternal",
@@ -84,6 +84,6 @@
     "data_note":     "Data dimuat langsung dari ORCID API melalui cache-first system.",
     "source":        "Sumber: {{source}}",
     "analyzing":     "Menganalisis dari ORCID…",
-    "refresh":       "Refresh & Hitung Wizdam Impact Score"
+    "refresh":       "Refresh & Hitung Sangia Wizdam Score"
   }
 }

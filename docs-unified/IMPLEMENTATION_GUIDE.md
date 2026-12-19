@@ -9,7 +9,7 @@ Dokumentasi lengkap untuk mengimplementasikan dan menggunakan fitur Kolaborasi, 
 Jalankan file schema additions untuk menambah tabel-tabel baru:
 
 ```bash
-mysql -u root -p wizdam_ecosystem < db/schema_additions.sql
+mysql -u root -p sangia_ecosystem < db/schema_additions.sql
 ```
 
 **Tabel-tabel baru yang ditambahkan:**

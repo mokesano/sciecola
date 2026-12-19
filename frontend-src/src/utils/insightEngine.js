@@ -120,7 +120,7 @@ export function generateInsights() {
     {
       id: 11,
       sdg: 0,
-      text: `Rata-rata H-Index peneliti di platform adalah ${avgHIndex}, dengan ${wisCategories.Exceptional + wisCategories.High} peneliti berkategori High atau Exceptional dalam Wizdam Impact Score.`,
+      text: `Rata-rata H-Index peneliti di platform adalah ${avgHIndex}, dengan ${wisCategories.Exceptional + wisCategories.High} peneliti berkategori High atau Exceptional dalam Sangia Wizdam Score.`,
       trend: 'neutral',
     },
     {

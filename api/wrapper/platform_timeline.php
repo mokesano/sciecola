@@ -120,7 +120,7 @@ function getSamplePlatformTimeline(): array {
                     'date' => '2026-05-16',
                     'type' => 'milestone',
                     'title' => 'Platform Memasuki Beta Phase',
-                    'description' => 'Sciecola/SDGs Mapper resmi memasuki fase beta dengan fitur core lengkap.',
+                    'description' => 'Sciecola resmi memasuki fase beta dengan fitur core lengkap.',
                     'image_url' => null,
                     'link' => null,
                     'impact_area' => 'Infrastructure',

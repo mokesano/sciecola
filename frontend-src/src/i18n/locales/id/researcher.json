@@ -70,7 +70,7 @@
     "citation_trend": "Tren Sitasi per Tahun",
     "publication_trend": "Tren Publikasi per Tahun",
     "no_citation_trend": "Data tren sitasi tidak tersedia",
-    "citation_trend_note": "Membutuhkan integrasi Wizdam Impact API",
+    "citation_trend_note": "Membutuhkan integrasi Sangia API",
     "no_data": "Data tidak tersedia",
     "impact_summary": "Ringkasan Dampak Penelitian",
     "total_articles": "Total Artikel",

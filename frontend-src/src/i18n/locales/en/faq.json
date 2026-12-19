@@ -31,7 +31,7 @@
     "umum":         "General",
     "autentikasi":  "Authentication",
     "apikey":       "API Key",
-    "scieco":       "Sangia Impact Score",
+    "sciecola":       "Sangia Wizdam Score",
     "sdg":          "SDG Classification",
     "database":     "Database & Migrations",
     "frontend":     "React Frontend",
@@ -41,9 +41,9 @@
   "faqs": {
     "umum": [
       { "q": "What is Sciecola?",
-        "a": "An Indonesian research impact analytics platform measuring the contribution of researchers, articles, institutions, and journals using the Sangia Impact Score (Scieco) — a composite of 4 pillars: Academic, Social, Economic, and SDG." },
+        "a": "An Indonesian research impact analytics platform measuring the contribution of researchers, articles, institutions, and journals using the Sangia Wizdam Score — a composite of 4 pillars: Academic, Social, Economic, and SDG." },
       { "q": "What is the Sciecola AI Engine?",
-        "a": "The Sciecola AI Engine is the AI analytics backend (`api.sangia.org`) that runs heavy computations: SDG classification, impact score, trend analysis, and policy recommendations. Sciecola itself doesn't store data — all persistence is handled by Sciecola. The Engine lives in a separate repo, `sciecola-apis`." },
+        "a": "The Sciecola AI Engine is the AI analytics backend (`api.sangia.org`) that runs heavy computations: SDG classification, impact score, trend analysis, and policy recommendations. The Engine itself doesn't store data — all persistence is handled by Sciecola. The Engine lives in a separate repo, `sangia-apis`." },
       { "q": "Why are there two servers (PHP on port 8000 and Node on port 3000)?",
         "a": "In development, PHP serves Twig pages and REST API while Vite serves the React frontend with Hot Module Replacement (HMR). In production only PHP runs — React is built to static files under `public/app/`." }
     ],
@@ -65,15 +65,15 @@
       { "q": "Why must SANGIA_SHARED_SECRET match between Sciecola and the APIs?",
         "a": "The Sangia API validates HMAC keys locally without a database roundtrip. For validation to succeed on both sides, the secret must be identical." }
     ],
-    "scieco": [
-      { "q": "Can the Scieco score change?",
+    "sciecola": [
+      { "q": "Can the Sangia Wizdam Score change?",
         "a": "Yes. Each computation is inserted (not updated). Score history is kept for trend charts. It can be triggered manually (\"Recalculate\" button) or automatically via job queue." },
       { "q": "Why is my score lower than expected?",
         "a": "A few possibilities:\n• Citation data is not yet updated on Scopus/ORCID (wait 24–48 hours)\n• The Social and Economic pillars need manual input that hasn't been filled\n• Works outside ORCID are not counted (add them to your ORCID profile)" },
       { "q": "Can I change the weights of the 4 pillars?",
         "a": "Yes — via Admin Panel → Weight Configuration. Changes are saved in `analysis_weight_configs` and applied to subsequent computations." },
-      { "q": "Is Scieco the same as h-index?",
-        "a": "No. h-index only measures academic impact (citations). Scieco measures 4 dimensions: academic, social, economic, and SDG contribution. A researcher can have a low h-index but a high Scieco if their work has significant social-economic impact." }
+      { "q": "Is the Sangia Wizdam Score the same as h-index?",
+        "a": "No. h-index only measures academic impact (citations). The Sangia Wizdam Score measures 4 dimensions: academic, social, economic, and SDG contribution. A researcher can have a low h-index but a high Sangia Wizdam Score if their work has significant social-economic impact." }
     ],
     "sdg": [
       { "q": "How does SDG classification work?",

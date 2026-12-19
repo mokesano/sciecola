@@ -19,8 +19,8 @@ const TILE_STYLE = [
   { key: 'global_collab', label: null,                     bg: 'bg-purple-50', text: 'text-purple-700' },
 ];
 
-const SciecoDashboard = () => {
-  const { t } = useTranslation('scieco_dashboard');
+const SciecolaDashboard = () => {
+  const { t } = useTranslation('sciecola_dashboard');
   const [activeTab, setActiveTab] = useState('dashboard');
   const [timeRange, setTimeRange] = useState('all');
 
@@ -260,4 +260,4 @@ const SciecoDashboard = () => {
   );
 };
 
-export default SciecoDashboard;
+export default SciecolaDashboard;

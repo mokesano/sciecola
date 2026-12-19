@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @ingroup api
  * @brief Endpoint untuk mengambil profil peneliti.
  * 
- * researcher_profile.php — dengan integrasi WizdamApiContractValidator
+ * researcher_profile.php — dengan integrasi SangiaApiContractValidator
  *
  * Ini adalah CONTOH PATCH untuk file yang sudah ada di sdgs-mapper.
  * Tambahkan blok require + try-catch di bawah ini ke dalam kode asli Anda.
@@ -19,15 +19,15 @@ declare(strict_types=1);
  * Letak file: /api/researcher_profile.php
  */
 
-require_once __DIR__ . '/../library/WizdamApiContractValidator.php';
+require_once __DIR__ . '/../library/SangiaApiContractValidator.php';
 
-// ─── Fungsi helper untuk memanggil Wizdam API ────────────────────────────────
+// ─── Fungsi helper untuk memanggil Sangia API ────────────────────────────────
 
 /**
  * Ganti fungsi pemanggil cURL Anda yang sudah ada dengan wrapper ini.
  * Semua response dari api.sangia.org harus melewati validator sebelum diproses.
  */
-function callWizdamApiWithValidation(
+function callSangiaApiWithValidation(
     string $endpoint,
     array $payload,
     string $method = 'POST'
@@ -54,7 +54,7 @@ function callWizdamApiWithValidation(
             'Content-Type: application/json',
             'Accept: application/json',
             'X-API-Key: ' . $apiKey,
-            'X-Contract-Version: ' . WizdamApiContractValidator::CONTRACT_VERSION,
+            'X-Contract-Version: ' . SangiaApiContractValidator::CONTRACT_VERSION,
         ],
     ]);
 
@@ -73,15 +73,15 @@ function callWizdamApiWithValidation(
     }
 
     if ($httpCode === 429) {
-        throw new WizdamApiException('Rate limit tercapai, coba lagi nanti', 'RATE_LIMITED');
+        throw new SangiaApiException('Rate limit tercapai, coba lagi nanti', 'RATE_LIMITED');
     }
 
     if ($httpCode >= 500) {
-        throw new WizdamApiException("Server error $httpCode dari Wizdam APIs", 'SERVER_ERROR');
+        throw new SangiaApiException("Server error $httpCode dari Sangia APIs", 'SERVER_ERROR');
     }
 
     // — Validasi kontrak ———————————————————————————————————————————
-    $validator = WizdamApiContractValidator::getInstance();
+    $validator = SangiaApiContractValidator::getInstance();
 
     $validated = match ($endpoint) {
         'analyze/orcid',
@@ -102,12 +102,12 @@ function fetchResearcherProfile(string $orcid): array
 {
     try {
         // Panggil impact/calculate dari sangia-apis
-        $impactData = callWizdamApiWithValidation('impact/calculate', [
+        $impactData = callSangiaApiWithValidation('impact/calculate', [
             'orcid' => $orcid,
         ]);
 
         // Panggil SDG analysis (jika Sangia APIs juga menyediakan ini)
-        $sdgData = callWizdamApiWithValidation('analyze/orcid', [
+        $sdgData = callSangiaApiWithValidation('analyze/orcid', [
             'orcid'           => $orcid,
             'include_details' => true,
         ]);
@@ -121,7 +121,7 @@ function fetchResearcherProfile(string $orcid): array
             'cached_at'        => date('Y-m-d H:i:s'),
         ];
 
-    } catch (WizdamContractException $e) {
+    } catch (SangiaContractException $e) {
         // Kontrak dilanggar — log sudah dilakukan di dalam validator
         // Kembalikan data minimal agar UI tidak blank total
         error_log("Contract violation untuk ORCID $orcid: " . $e->getMessage());
@@ -134,7 +134,7 @@ function fetchResearcherProfile(string $orcid): array
             '_contract_error'  => $e->getMessage(), // hanya untuk debug, jangan tampilkan ke user
         ];
 
-    } catch (WizdamApiException $e) {
+    } catch (SangiaApiException $e) {
         // Error bisnis dari API (ORCID_NOT_FOUND, RATE_LIMITED, dll)
         throw $e; // biarkan caller menangani ini
 
@@ -159,7 +159,7 @@ Penggunaan di file asli:
     try {
         $profile = fetchResearcherProfile($orcid);
         echo json_encode(['status' => 'success', 'data' => $profile]);
-    } catch (WizdamApiException $e) {
+    } catch (SangiaApiException $e) {
         http_response_code(502);
         echo json_encode([
             'status'     => 'error',

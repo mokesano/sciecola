@@ -12,9 +12,9 @@ namespace Sciecola\Integration;
  * Distributed under the MIT License.
  *
  * @ingroup src
- * @brief Klien server-side untuk wizdam-apis / sangia-apis (SANGIA_API_BASE + SANGIA_API_KEY).
+ * @brief Klien server-side untuk sangia-apis (SANGIA_API_BASE + SANGIA_API_KEY).
  *
- * Mengikuti kontrak wizdam-apis:
+ * Mengikuti kontrak sangia-apis:
  *   - data dari database Sciecola dikirim sebagai supplied_works / supplied_person
  *     agar API tidak mengambil ulang dari ORCID;
  *   - endpoint ber-batch (impact/calculate) mengembalikan status "processing" + next_offset
@@ -29,7 +29,7 @@ final class SangiaApiClient
     }
 
     /**
-     * Sangia Impact Score (POST /api/v1/impact/calculate), dengan loop batch.
+     * Sangia Wizdam Score (POST /api/v1/impact/calculate), dengan loop batch.
      *
      * @param list<array<string,mixed>> $works  Karya Sciecola (title, doi, year, journal, contributors, …)
      */
@@ -58,7 +58,7 @@ final class SangiaApiClient
             'orcid'           => $orcid,
             'scopus_id'       => $scopusId,
             'batch_size'      => 50,
-            // Bobot Wizdam Impact Score dari Admin → Konfigurasi WIS.
+            // Bobot Sangia Wizdam Score dari Admin → Konfigurasi Sangia Wizdam Score.
             'weights'         => \Sciecola\Support\AppSettings::group('impact'),
             'supplied_works'  => $supplied,
             'supplied_person' => [

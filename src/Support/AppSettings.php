@@ -26,7 +26,7 @@ use Sciecola\Database\Db;
  *             frontend (mode pemeliharaan)
  *   content → frontend (sembunyikan halaman jurnal/institusi/peneliti dari pengunjung)
  *   ui      → frontend (warna utama/sekunder, jenis huruf)
- *   impact  → SangiaApiClient::impact (bobot Wizdam Impact Score dikirim ke wizdam-apis)
+ *   impact  → SangiaApiClient::impact (bobot Sangia Wizdam Score dikirim ke sangia-apis)
  */
 final class AppSettings
 {

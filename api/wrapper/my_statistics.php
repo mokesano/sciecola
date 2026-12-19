@@ -90,7 +90,7 @@ $demographics = [];
 $sources = [];
 if ((int) ($profile['citations'] ?? 0) > 0) {
     $sources[] = [
-        'source' => !empty($profile['wizdamImpact']) ? 'Scopus (wizdam-apis)' : 'OpenAlex',
+        'source' => !empty($profile['sangiaWizdamScore']) ? 'Scopus (sangia-apis)' : 'OpenAlex',
         'count'  => (int) $profile['citations'],
     ];
 }

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * @file includes/sicolaUI.php
+ * @file includes/sciecolaUI.php
  *
  * Copyright (c) 2017-2026 Sangia Publishing House
  * Copyright (c) 2017-2026 Rochmady
@@ -33,7 +33,7 @@ declare(strict_types=1);
 
     <meta property="og:title" content="Sciecola - Research Classification & Analysis" />
     <meta property="og:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
-    <meta property="og:image" content="https://sciecola.sangia.org/assets/cover/sicola-cover.jpg" />
+    <meta property="og:image" content="https://sciecola.sangia.org/assets/cover/sciecola-cover.jpg" />
     <meta property="og:image:alt" content="Sciecola - Research Classification &amp; Analysis" />
     <meta property="og:url" content="https://sciecola.sangia.org/" />
     <meta property="og:type" content="website" />
@@ -46,7 +46,7 @@ declare(strict_types=1);
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Sciecola - Research Classification & Analysis" />
     <meta name="twitter:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
-    <meta name="twitter:image" content="https://sciecola.sangia.org/assets/cover/sicola-cover.jpg" />
+    <meta name="twitter:image" content="https://sciecola.sangia.org/assets/cover/sciecola-cover.jpg" />
     <meta name="twitter:image:alt" content="Sciecola - Research Classification &amp; Analysis" />
 
     <meta name="website_owner" content="www.sangia.org" />

@@ -1,7 +1,7 @@
 -- ═══════════════════════════════════════════════════════════════
 -- sangia_ecosystem — Canonical Schema
 -- Owner     : sciecola / db/schema.sql
--- Digunakan : sangia-apis · sangia-scieco · sangia-analytics · sdg-mono · sciecola-frontend
+-- Digunakan : sangia-apis · sangia-sciecola · sangia-analytics · sdg-mono · sciecola-frontend
 -- Engine    : MariaDB 10.6+ / MySQL 8.0+
 --
 -- Setup:
@@ -136,7 +136,7 @@ CREATE TABLE IF NOT EXISTS ecosystem_cache (
   cache_key   VARCHAR(512)    NOT NULL PRIMARY KEY,
   payload     LONGTEXT        NOT NULL  COMMENT 'JSON',
   expires_at  TIMESTAMP       NOT NULL,
-  created_by  VARCHAR(50)     NULL  COMMENT 'sciecola | scieco | apis | analytics',
+  created_by  VARCHAR(50)     NULL  COMMENT 'sciecola | sangia_sciecola | apis | analytics',
   created_at  TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_expires (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

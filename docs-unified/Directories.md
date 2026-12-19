@@ -98,8 +98,8 @@
 ├── public/
 │   ├── assets/
 │   │   ├── cover/
-│   │   │   ├── cover-sicola.jpg
-│   │   │   └── sicola-cover.jpg
+│   │   │   ├── cover-sciecola.jpg
+│   │   │   └── sciecola-cover.jpg
 │   │   ├── css/
 │   │   │   ├── chatbot.css
 │   │   │   ├── navbar.css
@@ -171,4 +171,4 @@
 ├── debug.php
 ├── index.html
 ├── index.php
-└── wizdam-sikola.php
+└── sciecola.php

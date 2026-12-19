@@ -31,14 +31,14 @@
     "e_citation":    "Sitasi multi-sumber",
     "e_journal":     "Metrik jurnal Scopus",
     "e_sinta":       "Skor jurnal SINTA",
-    "e_impact":      "Wizdam Impact Score",
+    "e_impact":      "Sangia Wizdam Score",
     "e_trend":       "Evolusi distribusi SDG per tahun",
     "e_policy":      "Policy Recommendations",
     "e_revoke":      "Cabut API key"
   },
 
   "auth": {
-    "intro":      "API key dihasilkan oleh Wizdam Scola dan divalidasi secara stateless menggunakan HMAC-SHA256. Semua endpoint wajib menyertakan API key kecuali yang ditandai (publik).",
+    "intro":      "API key dihasilkan oleh Sciecola dan divalidasi secara stateless menggunakan HMAC-SHA256. Semua endpoint wajib menyertakan API key kecuali yang ditandai (publik).",
     "methods":    "Cara Mengirim API Key",
     "send_via":   "Kirim API key melalui salah satu cara:",
     "key_format": "Format & Validasi Key",
@@ -52,14 +52,14 @@
   },
 
   "weights": {
-    "intro":  "Semua endpoint SDG classify dan impact calculate menerima objek weights dalam request body. Bobot dari Sangia Scieco admin panel selalu prioritas; nilai default dalam kode hanya fallback.",
+    "intro":  "Semua endpoint SDG classify dan impact calculate menerima objek weights dalam request body. Bobot dari Sangia Sciecola admin panel selalu prioritas; nilai default dalam kode hanya fallback.",
     "sdg":    "SDG Classify — override bobot + threshold",
     "impact": "Impact Calculate — override bobot komposit"
   },
 
   "batch": {
     "intro":  "Endpoint yang memproses profil ORCID (banyak karya) menggunakan pola batch untuk menghindari PHP timeout. Client memanggil endpoint berulang kali dengan next_offset sampai mendapat status: \"success\".",
-    "example":"Contoh Alur (JavaScript/Sangia Scieco)",
+    "example":"Contoh Alur (JavaScript/Sangia Sciecola)",
     "processing":"Response saat processing",
     "final":  "Response (final):"
   },
@@ -70,7 +70,7 @@
     "alias_v5":      "Alias v5",
     "trend_desc":    "Analisis tren berdasarkan data karya peneliti.",
     "policy_desc":   "Rekomendasi kebijakan berbasis data riset.",
-    "revoke_desc":   "Cabut API key (hanya untuk panggilan dari backend Wizdam Scola).",
+    "revoke_desc":   "Cabut API key (hanya untuk panggilan dari backend Sciecola).",
     "scopus_trend":  "Tren pertumbuhan sitasi dari Scopus",
     "orcid_network": "Jaringan co-author",
     "trend_series":  "Tren jumlah publikasi & sitasi per tahun",

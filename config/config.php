@@ -9,9 +9,9 @@ declare(strict_types=1);
  * Distributed under the MIT License.
  * 
  * @ingroup config
- * @brief Konfigurasi utama untuk aplikasi Sicola.
+ * @brief Konfigurasi utama untuk aplikasi Sciecola.
  * 
- * Konfigurasi Utama Sicola — loads .env then exposes typed constants.
+ * Konfigurasi Utama Sciecola — loads .env then exposes typed constants.
  */
 
 // Load .env file (simple parser, no Composer required)
@@ -52,7 +52,7 @@ if (!defined('ROOT_PATH') && !defined('SCIECOLA_API_CONTEXT')) {
 // "already defined" yang merusak respons JSON endpoint /api/*.php.
 defined('ENVIRONMENT') || define('ENVIRONMENT', getenv('APP_ENV')  ?: 'development');
 defined('SITE_URL')    || define('SITE_URL',    getenv('SITE_URL') ?: 'http://localhost/workspace');
-defined('SITE_NAME')   || define('SITE_NAME', 'Lumera Sicola');
+defined('SITE_NAME')   || define('SITE_NAME', 'Sangia Sciecola');
 
 // ================================================================
 // 2. PATH DEFINITIONS (Direktori)

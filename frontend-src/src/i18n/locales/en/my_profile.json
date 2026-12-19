@@ -25,7 +25,7 @@
     "publications": "Publications",
     "citations":    "Citations",
     "hindex":       "h-Index",
-    "wis":          "WIS Score"
+    "wis":          "Sangia Wizdam Score"
   },
   "external_ids": {
     "title":       "External IDs Management",
@@ -84,6 +84,6 @@
     "data_note":     "Data loaded directly from the ORCID API via a cache-first system.",
     "source":        "Source: {{source}}",
     "analyzing":     "Analyzing from ORCID…",
-    "refresh":       "Refresh & Compute Wizdam Impact Score"
+    "refresh":       "Refresh & Compute Sangia Wizdam Score"
   }
 }

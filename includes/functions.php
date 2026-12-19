@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Distributed under the MIT License.
  * 
  * @ingroup includes
- * @brief Fungsi-fungsi utama untuk aplikasi Sicola.
+ * @brief Fungsi-fungsi utama untuk aplikasi Sciecola.
  * 
  * Fitur Utama: Anti-Timeout Proxy & Batching Processor
  */
@@ -42,7 +42,7 @@ function is_api_request() {
 
 /**
  * Menangani request API secara Proxy.
- * Ini adalah kode inti "Anti-Timeout" dari wizdam-sicola.php yang mem-bypass WAF,
+ * Ini adalah kode inti "Anti-Timeout" dari sciecola.php yang mem-bypass WAF,
  * menangani batch (offset & limit), dan membersihkan output API menjadi JSON murni.
  * 
  * @param string $api_file_path Lokasi absolut ke file SDG_Classification_API.php

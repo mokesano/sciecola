@@ -2,29 +2,29 @@
 declare(strict_types=1);
 
 /**
- * @file library/WizdamApiContractValidator.php
+ * @file library/SangiaApiContractValidator.php
  *
  * Copyright (c) 2017-2026 Sangia Publishing House
  * Copyright (c) 2017-2026 Rochmady
  * Distributed under the MIT License.
  * 
  * @ingroup library
- * @brief Validator untuk memvalidasi kontrak API Wizdam.
+ * @brief Validator untuk memvalidasi kontrak Sangia API.
  * Kontrak API mendefinisikan struktur dan tipe data yang harus dipatuhi oleh response dari api.sangia.org.
  *
- * Letakkan di: /library/WizdamApiContractValidator.php (sdgs-mapper)
- *              /library/WizdamApiContractValidator.php (wizdam-sikola)
+ * Letakkan di: /library/SangiaApiContractValidator.php (sdgs-mapper)
+ *              /library/SangiaApiContractValidator.php (sciecola)
  *
  * Memvalidasi response dari api.sangia.org sebelum diproses aplikasi.
  * Jika response tidak sesuai kontrak, exception dilempar dan di-log —
  * bukan silent failure yang sulit dilacak.
  *
  * Penggunaan:
- *   $validator = WizdamApiContractValidator::getInstance();
+ *   $validator = SangiaApiContractValidator::getInstance();
  *   $data = $validator->validateOrcidAnalysis($responseJson);
  */
 
-class WizdamApiContractValidator
+class SangiaApiContractValidator
 {
     /** @var self|null */
     private static ?self $instance = null;
@@ -55,7 +55,7 @@ class WizdamApiContractValidator
      *
      * @param string $rawJson
      * @return array Data yang sudah tervalidasi
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     public function validateOrcidAnalysis(string $rawJson): array
     {
@@ -90,7 +90,7 @@ class WizdamApiContractValidator
     /**
      * Validasi response POST /api/v1/analyze/doi
      *
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     public function validateDoiAnalysis(string $rawJson): array
     {
@@ -106,7 +106,7 @@ class WizdamApiContractValidator
     /**
      * Validasi response POST /api/v1/impact/calculate
      *
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     public function validateImpactCalculate(string $rawJson): array
     {
@@ -121,7 +121,7 @@ class WizdamApiContractValidator
     /**
      * Validasi response async job (status polling)
      *
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     public function validateAsyncJob(string $rawJson): array
     {
@@ -141,7 +141,7 @@ class WizdamApiContractValidator
     /**
      * Decode JSON dan validasi struktur envelope standar.
      *
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     private function decodeAndCheckEnvelope(string $rawJson, string $context): array
     {
@@ -170,7 +170,7 @@ class WizdamApiContractValidator
         if ($decoded['status'] === 'error') {
             // Error response dari API — bukan kontrak violation, tapi perlu dilempar
             $message = $decoded['message'] ?? 'API mengembalikan error tanpa pesan';
-            throw new WizdamApiException($message, $decoded['error_code'] ?? 'UNKNOWN_ERROR');
+            throw new SangiaApiException($message, $decoded['error_code'] ?? 'UNKNOWN_ERROR');
         }
 
         if ($decoded['status'] === 'success' && !isset($decoded['data'])) {
@@ -252,9 +252,9 @@ class WizdamApiContractValidator
 
     /**
      * Log violation dan lempar exception.
-     * Mode soft: jika WIZDAM_STRICT_CONTRACT=false di env, hanya log tanpa throw.
+     * Mode soft: jika SANGIA_STRICT_CONTRACT=false di env, hanya log tanpa throw.
      *
-     * @throws WizdamContractException
+     * @throws SangiaContractException
      */
     private function violation(string $message, string $rawResponse = ''): void
     {
@@ -271,13 +271,13 @@ class WizdamApiContractValidator
         }
         @file_put_contents(self::LOG_FILE, $logEntry, FILE_APPEND | LOCK_EX);
 
-        $strictMode = getenv('WIZDAM_STRICT_CONTRACT') !== 'false';
+        $strictMode = getenv('SANGIA_STRICT_CONTRACT') !== 'false';
         if ($strictMode) {
-            throw new WizdamContractException($message);
+            throw new SangiaContractException($message);
         }
 
         // Soft mode: hanya log, tidak throw
-        error_log("Wizdam Contract (soft mode): $message");
+        error_log("Sangia API Contract (soft mode): $message");
     }
 }
 
@@ -286,11 +286,11 @@ class WizdamApiContractValidator
  * Dilempar saat response tidak sesuai kontrak.
  * Tangkap di caller untuk fallback graceful.
  */
-class WizdamContractException extends \RuntimeException
+class SangiaContractException extends \RuntimeException
 {
     public function __construct(string $message)
     {
-        parent::__construct("[Wizdam Contract] $message");
+        parent::__construct("[Sangia API Contract] $message");
     }
 }
 
@@ -298,7 +298,7 @@ class WizdamContractException extends \RuntimeException
  * Dilempar saat API mengembalikan status=error.
  * Berbeda dari ContractException — ini error bisnis, bukan struktural.
  */
-class WizdamApiException extends \RuntimeException
+class SangiaApiException extends \RuntimeException
 {
     private string $errorCode;
 
