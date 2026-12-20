@@ -439,5 +439,35 @@
       "replied": "Dibalas",
       "spam": "Spam"
     }
+  },
+  "newsletter_admin": {
+    "title": "Pelanggan Newsletter",
+    "description": "Email yang mendaftar lewat popup newsletter atau centang newsletter di halaman Kontak.",
+    "export": "Ekspor CSV",
+    "exporting": "Mengekspor…",
+    "search": "Cari email…",
+    "search_btn": "Cari",
+    "filter": {
+      "subscribed": "Berlangganan",
+      "unsubscribed": "Berhenti",
+      "all": "Semua"
+    },
+    "col": {
+      "email": "Email",
+      "source": "Sumber",
+      "date": "Terdaftar",
+      "status": "Status"
+    },
+    "source": {
+      "popup": "Popup",
+      "contact": "Halaman Kontak",
+      "footer": "Footer",
+      "other": "Lainnya"
+    },
+    "unsubscribe": "Hentikan langganan",
+    "resubscribe": "Aktifkan lagi",
+    "empty": "Belum ada pelanggan.",
+    "page": "Halaman {{page}} dari {{pages}} · {{total}} email",
+    "note": "Ekspor CSV mengikuti filter dan pencarian yang sedang aktif. Untuk mengirim newsletter, sertakan tautan berhenti berlangganan bagi setiap penerima."
   }
 }

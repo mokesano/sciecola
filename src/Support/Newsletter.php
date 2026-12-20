@@ -79,6 +79,95 @@ final class Newsletter
         return (bool) $chk->fetchColumn();
     }
 
+    /**
+     * Daftar pelanggan untuk Admin. $status: subscribed | unsubscribed | null (semua);
+     * $search mencocokkan sebagian alamat email.
+     *
+     * @return array{items: list<array<string,mixed>>, total: int, counts: array<string,int>}
+     */
+    public static function list(?string $status, string $search = '', int $limit = 50, int $offset = 0): array
+    {
+        $pdo = self::pdo();
+        [$where, $args] = self::filter($status, $search);
+        $limit  = max(1, min(500, $limit));
+        $offset = max(0, $offset);
+
+        $cnt = $pdo->prepare("SELECT COUNT(*) FROM newsletter_subscribers $where");
+        $cnt->execute($args);
+        $st = $pdo->prepare("SELECT id, email, status, source, created_at, unsubscribed_at
+            FROM newsletter_subscribers $where ORDER BY id DESC LIMIT $limit OFFSET $offset");
+        $st->execute($args);
+        $items = $st->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        foreach ($items as &$r) {
+            $r['id'] = (int) $r['id'];
+        }
+        unset($r);
+
+        $counts = ['subscribed' => 0, 'unsubscribed' => 0];
+        foreach ($pdo->query('SELECT status, COUNT(*) AS n FROM newsletter_subscribers GROUP BY status') as $row) {
+            $counts[(string) $row['status']] = (int) $row['n'];
+        }
+        return ['items' => $items, 'total' => (int) $cnt->fetchColumn(), 'counts' => $counts];
+    }
+
+    /**
+     * CSV (UTF-8 dengan BOM agar Excel membaca karakter non-ASCII dengan benar).
+     * Token berhenti berlangganan sengaja tidak ikut diekspor.
+     */
+    public static function csv(?string $status, string $search = ''): string
+    {
+        $pdo = self::pdo();
+        [$where, $args] = self::filter($status, $search);
+        $st = $pdo->prepare("SELECT email, status, source, created_at, unsubscribed_at
+            FROM newsletter_subscribers $where ORDER BY id ASC");
+        $st->execute($args);
+
+        $out = fopen('php://temp', 'r+');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['email', 'status', 'source', 'subscribed_at', 'unsubscribed_at'], ',', '"', '');
+        while ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+            // Cegah formula injection saat dibuka di spreadsheet (=, +, -, @ di awal sel).
+            $row = array_map(static function ($v) {
+                $v = (string) ($v ?? '');
+                return $v !== '' && strpbrk($v[0], "=+-@\t\r") !== false ? "'" . $v : $v;
+            }, [$r['email'], $r['status'], $r['source'], $r['created_at'], $r['unsubscribed_at']]);
+            fputcsv($out, $row, ',', '"', '');
+        }
+        rewind($out);
+        $csv = (string) stream_get_contents($out);
+        fclose($out);
+        return $csv;
+    }
+
+    /** Ubah status satu pelanggan dari Admin. */
+    public static function setStatus(int $id, string $status): bool
+    {
+        if (!in_array($status, ['subscribed', 'unsubscribed'], true)) {
+            return false;
+        }
+        $now = date('Y-m-d H:i:s');
+        $st = self::pdo()->prepare('UPDATE newsletter_subscribers SET status = ?, unsubscribed_at = ?, updated_at = ? WHERE id = ?');
+        $st->execute([$status, $status === 'unsubscribed' ? $now : null, $now, $id]);
+        return $st->rowCount() > 0;
+    }
+
+    /** @return array{0: string, 1: list<string>} */
+    private static function filter(?string $status, string $search): array
+    {
+        $cond = [];
+        $args = [];
+        if (in_array($status, ['subscribed', 'unsubscribed'], true)) {
+            $cond[] = 'status = ?';
+            $args[] = $status;
+        }
+        $search = mb_strtolower(trim($search));
+        if ($search !== '') {
+            $cond[] = 'email LIKE ?';
+            $args[] = '%' . addcslashes(mb_substr($search, 0, 100), '%_\\') . '%';
+        }
+        return [$cond ? 'WHERE ' . implode(' AND ', $cond) : '', $args];
+    }
+
     public static function tooManyFrom(string $ip): bool
     {
         if ($ip === '') {

@@ -439,5 +439,35 @@
       "replied": "Replied",
       "spam": "Spam"
     }
+  },
+  "newsletter_admin": {
+    "title": "Newsletter Subscribers",
+    "description": "Emails registered through the newsletter popup or the newsletter checkbox on the Contact page.",
+    "export": "Export CSV",
+    "exporting": "Exporting…",
+    "search": "Search email…",
+    "search_btn": "Search",
+    "filter": {
+      "subscribed": "Subscribed",
+      "unsubscribed": "Unsubscribed",
+      "all": "All"
+    },
+    "col": {
+      "email": "Email",
+      "source": "Source",
+      "date": "Registered",
+      "status": "Status"
+    },
+    "source": {
+      "popup": "Popup",
+      "contact": "Contact page",
+      "footer": "Footer",
+      "other": "Other"
+    },
+    "unsubscribe": "Unsubscribe",
+    "resubscribe": "Resubscribe",
+    "empty": "No subscribers yet.",
+    "page": "Page {{page}} of {{pages}} · {{total}} emails",
+    "note": "The CSV export follows the active filter and search. When sending a newsletter, include an unsubscribe link for every recipient."
   }
 }
