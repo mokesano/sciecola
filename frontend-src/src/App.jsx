@@ -239,7 +239,9 @@ function App() {
               <Route path="/teams/:memberSlug" element={<TeamMemberProfile />} />
               <Route path="/sponsors" element={<Sponsors />} />
               <Route path="/premium" element={<Premium />} />
-              <Route path="/become-sponsor" element={<BecomeSponsor />} />
+              <Route path="/sponsors/become-sponsor" element={<BecomeSponsor />} />
+              {/* Alamat lama → alamat baru di bawah /sponsors */}
+              <Route path="/become-sponsor" element={<Navigate to="/sponsors/become-sponsor" replace />} />
               <Route path="/partners" element={<Partners />} />
 
               {/* Rute Syarat dan Ketentuan */}

@@ -48,5 +48,14 @@
   "error": "Gagal memuat data sponsor. Silakan coba lagi.",
   "action": {
     "reset": "Atur Ulang"
-  }
+  },
+  "hero": {
+    "kicker": "Pendukung platform",
+    "accent": "Organisasi yang mendanai pengukuran dampak riset untuk SDGs",
+    "panel": "Sponsor aktif"
+  },
+  "composition": {
+    "title": "Komposisi & saring sponsor"
+  },
+  "tier_section": "Tier sponsor"
 }

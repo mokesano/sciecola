@@ -509,23 +509,16 @@ const BecomeSponsor = () => {
               </section>
             )}
 
-            {/* T-05 Testimoni (dari deskripsi sponsor aktif) */}
-            <section>
-              <Eyebrow code="T-05">{t('breadcrumb.sponsors')}</Eyebrow>
-              <h2 className="mb-6 text-2xl font-semibold text-slate-900">{t('testimonials.title')}</h2>
-              {testiLoading ? (
-                <Panel className="flex items-center justify-center gap-3 py-8 text-slate-500">
-                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
-                  {t('testimonials.loading')}
-                </Panel>
-              ) : testimonials.length === 0 ? (
-                <Panel className="py-10 text-center text-slate-500">{t('testimonials.empty')}</Panel>
-              ) : (
+            {/* T-05 Testimoni (dari deskripsi sponsor aktif) — hanya tampil bila ada testimoni. */}
+            {!testiLoading && testimonials.length > 0 && (
+              <section>
+                <Eyebrow code="T-05">{t('breadcrumb.sponsors')}</Eyebrow>
+                <h2 className="mb-6 text-2xl font-semibold text-slate-900">{t('testimonials.title')}</h2>
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                   {testimonials.map(ts => <Testimonial key={ts.id} ts={ts} t={t} />)}
                 </div>
-              )}
-            </section>
+              </section>
+            )}
 
             {/* Q/A */}
             {Array.isArray(faqs) && faqs.length > 0 && (

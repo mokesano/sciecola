@@ -48,5 +48,14 @@
   "error": "Failed to load sponsors. Please try again.",
   "action": {
     "reset": "Reset"
-  }
+  },
+  "hero": {
+    "kicker": "Platform supporters",
+    "accent": "Organisations funding research-impact measurement for the SDGs",
+    "panel": "Active sponsors"
+  },
+  "composition": {
+    "title": "Composition & filters"
+  },
+  "tier_section": "Sponsor tier"
 }

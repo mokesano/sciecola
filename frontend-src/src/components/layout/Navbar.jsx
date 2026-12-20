@@ -36,7 +36,7 @@ const MENU = [
       { key: 'matching',    to: '/research-matching' },
       { key: 'projects',    to: '/projects' },
       { key: 'marketplace', to: '/innovation-marketplace' },
-      { key: 'sponsor',     to: '/become-sponsor' },
+      { key: 'sponsor',     to: '/sponsors/become-sponsor' },
       { key: 'premium',     to: '/premium' },
   ]},
   { key: 'about', items: [

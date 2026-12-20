@@ -246,7 +246,7 @@ const History = () => {
             <h3 className="text-2xl font-bold mb-3">{t('cta.title')}</h3>
             <p className="text-indigo-100 mb-6">{t('cta.subtitle')}</p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/become-sponsor" className="px-8 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors">
+              <Link to="/sponsors/become-sponsor" className="px-8 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors">
                 {t('cta.sponsor')}
               </Link>
               <Link to="/contact" className="px-8 py-3 bg-indigo-500 text-white rounded-xl font-semibold hover:bg-indigo-400 transition-colors">
