@@ -3,10 +3,11 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  Activity, AlertCircle, ArrowUpRight, BookOpen, Bot, CheckCircle, ChevronDown, Clock, Code,
+  AlertCircle, ArrowUpRight, BookOpen, Bot, CheckCircle, ChevronDown, Clock, Code,
   LifeBuoy, Mail, MapPin, MessageSquare, Phone, Radio, Send, ShieldCheck, Timer, Users,
 } from 'lucide-react';
 import Turnstile from '../components/auth/Turnstile';
+import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
 
 /**
  * Halaman Kontak.
@@ -42,22 +43,6 @@ const SOCIALS = [
   { key: 'blueskyUrl',   name: 'Bluesky',   d: 'M12 11C10 7 6.5 4 4 4c-1.5 0-2 1-2 2.5S3 12 5 13c-2 1-2.5 3-1 4.5S8 19 12 14c4 5 7.5 5 9 3.5s1-3.5-1-4.5c2-1 3-5 3-6.5S22.5 4 21 4c-2.5 0-6 3-9 7z' },
   { key: 'mastodonUrl',  name: 'Mastodon',  d: 'M21 12.5c0 4-2.5 5.5-6 6-2 .3-4.5 0-6-.5 0 1.5 1.5 2.5 4 2.5 1 0 2-.1 3-.4M3 9c0-4 2.5-6 9-6s9 2 9 6v3.5M8 13V9a2 2 0 014 0v3m0-3a2 2 0 014 0v4' },
 ];
-
-/** Panel kartu bergaris tipis dengan aksen gradien di tepi atas. */
-const Panel = ({ children, className = '' }) => (
-  <div className={`relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}>
-    <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
-    {children}
-  </div>
-);
-
-/** Label kecil bergaya instrumen: kode + judul. */
-const Eyebrow = ({ code, children }) => (
-  <p className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-    <span className="rounded bg-slate-900 px-1.5 py-0.5 text-[10px] text-cyan-300">{code}</span>
-    {children}
-  </p>
-);
 
 const Field = ({ id, label, error, required, children, hint }) => (
   <div>
@@ -197,68 +182,17 @@ const Contact = () => {
 
   return (
     <main className="w-full pb-16">
-      {/* ── HERO ─────────────────────────────────────────────────────────── */}
-      <section className="relative overflow-hidden bg-slate-950 pt-[68px] text-white">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-40"
-          style={{
-            backgroundImage:
-              'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)',
-            backgroundSize: '44px 44px',
-            maskImage: 'radial-gradient(ellipse at 30% 0%, black 30%, transparent 75%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at 30% 0%, black 30%, transparent 75%)',
-          }}
-        />
-        <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-indigo-600/30 blur-3xl" />
-        <div className="pointer-events-none absolute right-0 top-10 h-72 w-72 rounded-full bg-cyan-500/20 blur-3xl" />
-
-        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8">
-          <nav className="mb-10 flex items-center gap-2 font-mono text-[12px] uppercase tracking-widest text-slate-400">
-            <Link to="/" className="transition-colors hover:text-cyan-300">{t('breadcrumb.home')}</Link>
-            <span className="text-slate-600">/</span>
-            <span className="text-slate-200">{t('breadcrumb.current')}</span>
-          </nav>
-
-          <div className="grid items-end gap-10 lg:grid-cols-[1.3fr_1fr]">
-            <div>
-              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-300">
-                <Radio className="h-3.5 w-3.5" /> {t('hero.kicker')}
-              </p>
-              <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
-                {t('title')}
-                {/* Separuh ukuran judul, dengan jarak jelas ke judul dan ke paragraf di bawahnya. */}
-                <span className="mt-4 block bg-gradient-to-r from-indigo-300 via-cyan-300 to-emerald-300 bg-clip-text pb-1 text-lg font-medium leading-relaxed tracking-normal text-transparent sm:text-2xl">
-                  {t('hero.accent')}
-                </span>
-              </h1>
-              <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">{t('subtitle')}</p>
-            </div>
-
-            {/* Panel status */}
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
-              <p className="mb-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">
-                <Activity className="h-3.5 w-3.5 text-emerald-400" /> {t('telemetry.title')}
-              </p>
-              <dl className="grid grid-cols-2 gap-3">
-                {telemetry.map((m) => (
-                  <div key={m.label} className="rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3">
-                    <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{m.label}</dt>
-                    <dd className="mt-1 flex items-center gap-2 text-lg font-semibold text-white">
-                      {m.live && (
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-                        </span>
-                      )}
-                      <span className="truncate">{m.value}</span>
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* ── HERO (komponen bersama, ciri khas Sciecola) ─────────────────── */}
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: Radio, text: t('hero.kicker') }}
+        title={t('title')}
+        accent={t('hero.accent')}
+        subtitle={t('subtitle')}
+        panelTitle={t('telemetry.title')}
+        metrics={telemetry}
+      />
 
       <div className="mx-auto -mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
         {status && (

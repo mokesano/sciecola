@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { AmbientSection, LIGHT, ART, PANEL } from '../components/shared/Ambient';
-import Navbar from '../components/layout/Navbar';
-import Footer from '../components/layout/Footer';
+import { ArrowUpRight, Clock, Users, Zap } from 'lucide-react';
+import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
 
 /* ─── constants ─────────────────────────────────────────────────────────── */
 
@@ -13,6 +12,7 @@ const MISSION_ICONS = {
   community: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
 };
 
+// Bobot sama dengan SdgConfig di sangia-apis (KEYWORD/SIMILARITY/SUBSTANTIVE/CAUSAL_WEIGHT).
 const TECH_CFG = {
   keyword:     { icon: 'M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z', color: 'bg-indigo-500'  },
   similarity:  { icon: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01', color: 'bg-emerald-500' },
@@ -29,11 +29,29 @@ const VALUE_ICONS = {
 
 /* ─── component ──────────────────────────────────────────────────────────── */
 
+const TILE = 'rounded-xl border border-slate-200 bg-white p-6 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md';
+
+const IconBox = ({ d, className = 'bg-slate-900 text-cyan-300' }) => (
+  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg ${className}`}>
+    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={d} />
+    </svg>
+  </div>
+);
+
+const SectionHead = ({ code, eyebrow, title, lead }) => (
+  <div className="mb-6">
+    <Eyebrow code={code}>{eyebrow}</Eyebrow>
+    <h2 className="text-2xl font-semibold text-slate-900">{title}</h2>
+    {lead && <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-slate-600">{lead}</p>}
+  </div>
+);
+
 const About = () => {
   const { t } = useTranslation('about');
 
-  const [stats, setStats]       = useState([]);
-  const [statsLoading, setSL]   = useState(true);
+  const [stats, setStats]     = useState([]);
+  const [statsLoading, setSL] = useState(true);
 
   useEffect(() => {
     setSL(true);
@@ -48,72 +66,67 @@ const About = () => {
   const missionKeys = ['global', 'ai', 'community'];
   const valueKeys   = ['transparency', 'collaboration', 'sustainability', 'equity'];
 
+  // Panel hero: indikator langsung dari database; bila belum ada, fakta tetap metodologi.
+  const heroMetrics = statsLoading
+    ? [{ label: t('panel.loading'), value: '…' }]
+    : stats.length > 0
+      ? stats.slice(0, 4).map(s => ({ label: s.label, value: s.value }))
+      : [
+          { label: t('panel.sdgs'),       value: '17' },
+          { label: t('panel.components'), value: String(techItems.length) },
+          { label: t('panel.pillars'),    value: '4' },
+          { label: t('panel.status'),     value: t('panel.online'), live: true },
+        ];
+
   return (
-    <>
-      <main className="min-h-screen bg-white pt-[60px]">
-      <AmbientSection tone="light" accent="blue" art={ART.about} artOpacity={0.5}>
-        <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-12 sm:px-6 lg:px-8">
+    <main className="w-full bg-slate-50/50 pb-16">
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: Zap, text: t('hero.kicker') }}
+        title={t('header.title')}
+        accent={t('hero.accent')}
+        subtitle={t('header.subtitle')}
+        panelTitle={stats.length > 0 ? t('panel.title_live') : t('panel.title')}
+        metrics={heroMetrics}
+      />
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-[15px] text-slate-600 mb-10">
-          <Link to="/" className="hover:text-indigo-700 transition-colors">{t('breadcrumb.home')}</Link>
-          <span className="text-slate-500">›</span>
-          <span className="text-slate-900 font-medium">{t('breadcrumb.current')}</span>
-        </nav>
+      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
 
-        {/* Header */}
-        <div className="mb-12">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 ring-1 ring-indigo-200">
-              <svg className="w-6 h-6 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h1 className="text-3xl font-bold text-slate-900">{t('header.title')}</h1>
-          </div>
-          <p className="text-lg text-slate-700 max-w-3xl">{t('header.subtitle')}</p>
-        </div>
-
-        {/* Mission */}
-        <section className="mb-16">
-          <SectionTitle iconPath="M13 10V3L4 14h7v7l9-11h-7z">{t('mission.title')}</SectionTitle>
-          <p className="text-base text-slate-700 mb-8 leading-relaxed max-w-4xl">{t('mission.paragraph')}</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {/* M-01 Misi */}
+        <Panel className="p-6 sm:p-8">
+          <SectionHead code="M-01" eyebrow={t('eyebrow.mission')} title={t('mission.title')} lead={t('mission.paragraph')} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {missionKeys.map(key => (
-              <Card key={key} iconPath={MISSION_ICONS[key]}
-                title={t(`mission.cards.${key}.title`)}
-                description={t(`mission.cards.${key}.description`)} />
+              <div key={key} className={TILE}>
+                <IconBox d={MISSION_ICONS[key]} />
+                <h3 className="mt-4 font-semibold text-slate-900">{t(`mission.cards.${key}.title`)}</h3>
+                <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{t(`mission.cards.${key}.description`)}</p>
+              </div>
             ))}
           </div>
-        </section>
+        </Panel>
 
-        {/* Technology */}
-        <section className="mb-16">
-          <SectionTitle iconPath="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z">
-            {t('tech.title')}
-          </SectionTitle>
-          <p className="text-slate-700 mb-8 max-w-3xl">{t('tech.subtitle')}</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {techItems.map(key => {
+        {/* T-02 Teknologi */}
+        <section>
+          <SectionHead code="T-02" eyebrow={t('eyebrow.tech')} title={t('tech.title')} lead={t('tech.subtitle')} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {techItems.map((key, i) => {
               const cfg    = TECH_CFG[key];
-              const weight = t(`tech.items.${key}.weight`);
+              const weight = Number(t(`tech.items.${key}.weight`)) || 0;
               return (
-                <div key={key} className="rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
+                <div key={key} className={TILE}>
                   <div className="flex items-start gap-4">
-                    <div className={`w-12 h-12 ${cfg.color} rounded-xl flex items-center justify-center text-slate-900 shrink-0`}>
-                      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={cfg.icon} />
-                      </svg>
-                    </div>
-                    <div className="flex-grow">
-                      <h4 className="font-bold text-slate-900 mb-2">{t(`tech.items.${key}.title`)}</h4>
-                      <p className="text-[15px] text-slate-600 mb-4 leading-relaxed">{t(`tech.items.${key}.description`)}</p>
-                      <div className="flex items-center gap-3">
-                        <div className="flex-grow h-2 bg-slate-200 rounded-full overflow-hidden">
-                          <div className={`h-full ${cfg.color} rounded-full transition-all duration-500`}
-                            style={{ width: `${weight}%` }} />
+                    <IconBox d={cfg.icon} />
+                    <div className="min-w-0 flex-grow">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{`C-${String(i + 1).padStart(2, '0')}`}</p>
+                      <h3 className="font-semibold text-slate-900">{t(`tech.items.${key}.title`)}</h3>
+                      <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{t(`tech.items.${key}.description`)}</p>
+                      <div className="mt-4 flex items-center gap-3">
+                        <div className="h-1.5 flex-grow overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-500" style={{ width: `${weight}%` }} />
                         </div>
-                        <span className="text-[15px] font-semibold text-slate-700 w-12 text-right">{weight}%</span>
+                        <span className="w-12 text-right font-mono text-[13px] font-semibold text-slate-700">{weight}%</span>
                       </div>
                     </div>
                   </div>
@@ -121,53 +134,54 @@ const About = () => {
               );
             })}
           </div>
+          <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('tech.weight_note')}</p>
         </section>
 
-        {/* Impact in Numbers — from DB */}
-        <section className="mb-16">
-          <SectionTitle iconPath="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-            {t('stats.title')}
-          </SectionTitle>
-          <p className="text-slate-600 mb-6">{t('stats.subtitle')}</p>
+        {/* D-03 Dampak dalam angka (dari database) */}
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-indigo-600/25 blur-3xl" />
+          <div className="relative">
+            <p className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-cyan-300">D-03</span>
+              {t('eyebrow.stats')}
+            </p>
+            <h2 className="text-2xl font-semibold">{t('stats.title')}</h2>
+            <p className="mt-2 max-w-3xl text-[15px] text-slate-300">{t('stats.subtitle')}</p>
 
-          {statsLoading ? (
-            <div className="flex items-center gap-3 py-10 text-slate-500">
-              <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-              {t('stats.loading')}
-            </div>
-          ) : stats.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">
-              {t('stats.empty')}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-              {stats.map((s, idx) => (
-                <div key={idx} className="rounded-xl bg-white p-5 text-center ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
-                  <p className="text-2xl lg:text-3xl font-bold text-indigo-700 mb-1">{s.value}</p>
-                  <p className="text-sm text-slate-600">{s.label}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Values */}
-        <section className="mb-16">
-          <SectionTitle iconPath="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z">
-            {t('values.title')}
-          </SectionTitle>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {valueKeys.map(key => (
-              <div key={key} className="rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={VALUE_ICONS[key]} />
-                    </svg>
+            {statsLoading ? (
+              <div className="flex items-center gap-3 py-10 text-slate-400">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+                {t('stats.loading')}
+              </div>
+            ) : stats.length === 0 ? (
+              <div className="mt-6 rounded-xl border border-dashed border-white/20 py-10 text-center text-slate-400">
+                {t('stats.empty')}
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+                {stats.map((s, idx) => (
+                  <div key={s.key ?? idx} className="rounded-xl border border-white/10 bg-slate-900/60 px-4 py-4">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{s.label}</p>
+                    <p className="mt-1 bg-gradient-to-r from-indigo-200 via-cyan-200 to-emerald-200 bg-clip-text text-2xl font-semibold text-transparent lg:text-3xl">{s.value}</p>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* V-04 Nilai */}
+        <section>
+          <SectionHead code="V-04" eyebrow={t('eyebrow.values')} title={t('values.title')} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {valueKeys.map(key => (
+              <div key={key} className={TILE}>
+                <div className="flex items-start gap-4">
+                  <IconBox d={VALUE_ICONS[key]} className="bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200" />
                   <div>
-                    <h4 className="font-bold text-slate-900 mb-2">{t(`values.items.${key}.title`)}</h4>
-                    <p className="text-[15px] text-slate-600 leading-relaxed">{t(`values.items.${key}.description`)}</p>
+                    <h3 className="font-semibold text-slate-900">{t(`values.items.${key}.title`)}</h3>
+                    <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{t(`values.items.${key}.description`)}</p>
                   </div>
                 </div>
               </div>
@@ -175,93 +189,62 @@ const About = () => {
           </div>
         </section>
 
-        {/* See also — split into History / Team without duplicating content */}
-        <section className="mb-16">
-          <h2 className="text-xl font-bold text-slate-900 mb-6">{t('see_also.title')}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <Link to="/history"
-              className="group flex items-center gap-4 rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-orange-300">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-orange-700 ring-1 ring-orange-200">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 group-hover:text-orange-700 transition-colors">{t('see_also.history.title')}</h3>
-                <p className="text-[15px] text-slate-600">{t('see_also.history.subtitle')}</p>
-              </div>
-            </Link>
-            <Link to="/teams"
-              className="group flex items-center gap-4 rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-              </div>
-              <div>
-                <h3 className="font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">{t('see_also.team.title')}</h3>
-                <p className="text-[15px] text-slate-600">{t('see_also.team.subtitle')}</p>
-              </div>
-            </Link>
+        {/* Lihat juga */}
+        <section>
+          <SectionHead code="NAV" eyebrow={t('eyebrow.see_also')} title={t('see_also.title')} />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {[
+              { to: '/history', Icon: Clock, key: 'history' },
+              { to: '/teams',   Icon: Users, key: 'team' },
+            ].map(({ to, Icon, key }) => (
+              <Link key={key} to={to} className={`group flex items-center gap-4 ${TILE}`}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-cyan-300">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="flex-grow">
+                  <h3 className="font-semibold text-slate-900 transition-colors group-hover:text-indigo-700">{t(`see_also.${key}.title`)}</h3>
+                  <p className="text-[15px] text-slate-600">{t(`see_also.${key}.subtitle`)}</p>
+                </div>
+                <ArrowUpRight className="h-5 w-5 text-slate-300 transition-colors group-hover:text-indigo-600" />
+              </Link>
+            ))}
           </div>
         </section>
 
         {/* CTA */}
-        <section className="rounded-xl bg-slate-900 p-8 text-white shadow-lg">
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-8 text-white">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+            }}
+          />
+          <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-600/30 blur-3xl" />
+          <div className="relative flex flex-col items-center justify-between gap-6 lg:flex-row">
             <div>
-              <h2 className="text-2xl font-bold mb-2 flex items-center gap-2">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-                {t('cta.title')}
+              <h2 className="flex items-center gap-2 text-2xl font-semibold">
+                <Zap className="h-6 w-6 text-cyan-300" /> {t('cta.title')}
               </h2>
-              <p className="text-indigo-100 max-w-xl">{t('cta.subtitle')}</p>
+              <p className="mt-2 max-w-xl text-slate-300">{t('cta.subtitle')}</p>
             </div>
-            <div className="flex flex-wrap gap-3 justify-center lg:justify-end">
-              <Link to="/" className="rounded-lg bg-red-500 px-6 py-3 font-semibold text-white shadow-lg shadow-red-500/30 transition-colors hover:bg-red-400">
+            <div className="flex flex-wrap justify-center gap-3 lg:justify-end">
+              <Link to="/" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-indigo-500/20 transition-colors hover:bg-cyan-50">
                 {t('cta.analyze')}
               </Link>
-              <Link to="/contact" className="rounded-lg bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
+              <Link to="/contact" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
                 {t('cta.contact')}
               </Link>
-              <Link to="/docs/documentation" className="rounded-lg bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
+              <Link to="/docs/documentation" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
                 {t('cta.learn')}
               </Link>
             </div>
           </div>
         </section>
-
-          </div>
-      </AmbientSection>
+      </div>
     </main>
-    </>
   );
 };
-
-/* ─── small components ───────────────────────────────────────────────────── */
-
-const SectionTitle = ({ iconPath, children }) => (
-  <div className="flex items-center gap-3 mb-6">
-    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-50 ring-1 ring-indigo-200">
-      <svg className="w-5 h-5 text-indigo-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={iconPath} />
-      </svg>
-    </div>
-    <h2 className="text-xl font-bold text-white">{children}</h2>
-  </div>
-);
-
-const Card = ({ iconPath, title, description }) => (
-  <div className="rounded-xl bg-white p-6 ring-1 ring-slate-200 shadow-[0_1px_3px_0_rgba(15,23,42,0.08)] transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-indigo-300">
-    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200">
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={iconPath} />
-      </svg>
-    </div>
-    <h4 className="font-bold text-white mb-2">{title}</h4>
-    <p className="text-[15px] text-slate-600 leading-relaxed">{description}</p>
-  </div>
-);
 
 export default About;
