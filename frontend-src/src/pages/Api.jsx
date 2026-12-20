@@ -92,7 +92,7 @@ const Api = () => {
   const codeSnippets = {
     baseUrl: `https://api.sangia.org`,
     apiKeyFormat: `wz_{user_id}_{unix_timestamp}_{hmac16}`,
-    apiKeyValidation: `hmac16 = first 16 chars of HMAC-SHA256("{user_id}:{timestamp}", WIZDAM_SHARED_SECRET)
+    apiKeyValidation: `hmac16 = first 16 chars of HMAC-SHA256("{user_id}:{timestamp}", SANGIA_SHARED_SECRET)
 TTL = 365 hari sejak timestamp`,
     apiKeyHeader: `X-API-Key: wz_42_1719000000_a3f8e2c1d5b7`,
     apiKeyBearer: `Authorization: Bearer wz_42_1719000000_a3f8e2c1d5b7`,
@@ -374,7 +374,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
     "peak_year": 2023,
     "total_works_analyzed": 75
   },
-  "data_source": "wizdam_scola_db",
+  "data_source": "sangia_sciecola_db",
   "api_version": "v1.0-trend"
 }`,
     policyRequest: `{
@@ -566,7 +566,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">Sangia API Engine</h1>
         <p className="text-gray-600 max-w-3xl text-lg font-semibold">
-          Dokumentasi lengkap API Sangia untuk klasifikasi SDG, perhitungan Wizdam Impact Score, 
+          Dokumentasi lengkap API Sangia untuk klasifikasi SDG, perhitungan Sangia Wizdam Score, 
           dan analisis tren penelitian. Base URL: <code className="bg-gray-100 px-1.5 py-0.5 rounded text-xm">https://api.sangia.org</code>
         </p>
       </div>
@@ -841,14 +841,14 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
                 <p className="text-lg text-amber-800">
                   <strong>{t('endpoints.caution')}</strong> sangia-apis adalah <strong>pure analysis engine</strong> — tidak menyimpan hasil apapun secara permanen. 
-                  Semua persistensi data adalah tanggung jawab <strong>Sangia Scieco</strong>.
+                  Semua persistensi data adalah tanggung jawab <strong>Sangia Sciecola</strong>.
                 </p>
               </div>
 
               <div id="supplied-data" className="mb-6">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('endpoints.pattern_label')}<code>supplied_data</code></h3>
                 <p className="text-xm text-gray-600 mb-3">
-                  Jika Sangia Scieco sudah memiliki data di DB, kirimkan dalam request body. 
+                  Jika Sangia Sciecola sudah memiliki data di DB, kirimkan dalam request body. 
                   sangia-apis akan menggunakan data tersebut <strong>tanpa melakukan cURL ke API eksternal</strong>.
                 </p>
                 <CodeBlock code={codeSnippets.suppliedData} id="supplied-data-code" language="json" />
@@ -861,7 +861,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('endpoints.pattern_label')}<code>raw_data</code></h3>
                 <p className="text-xm text-gray-600 mb-3">
                   Ketika sangia-apis mengambil data dari API eksternal (ORCID/Scopus/dll), response menyertakan field <code className="bg-gray-100 px-1.5 py-0.5 rounded">raw_data</code> berisi data mentah beserta <code className="bg-gray-100 px-1.5 py-0.5 rounded">fetched_at</code>. 
-                  Sangia Scieco harus menyimpan ini ke tabelnya (citations_cache, author_profiles_cache, dll).
+                  Sangia Sciecola harus menyimpan ini ke tabelnya (citations_cache, author_profiles_cache, dll).
                 </p>
                 <CodeBlock code={codeSnippets.rawDataResponse} id="raw-data-code" language="json" />
                 <p className="text-xm text-gray-600 mt-2">
@@ -978,7 +978,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
                 <p className="text-xm text-gray-500 mb-3">
                   Gunakan <strong>salah satu</strong>: <code>title+abstract</code>, <code>doi</code>, atau <code>orcid</code>. 
                   Jika <code>orcid</code>, gunakan pola batch.<br/>
-                  <code>supplied_works</code> — opsional, kirim data karya dari DB Wizdam Scola untuk skip fetch ORCID.
+                  <code>supplied_works</code> — opsional, kirim data karya dari DB Sciecola untuk skip fetch ORCID.
                 </p>
                 <h4 className="text-xm font-semibold text-gray-900 mb-2">{t('endpoints.response_title_abstract')}</h4>
                 <CodeBlock code={codeSnippets.sdgClassifyResponse} id="sdg-classify-res" language="json" />
@@ -1066,7 +1066,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
                   <code className="font-mono text-xm font-semibold text-gray-900">/api/v1/impact/calculate</code>
                 </div>
                 <p className="text-xm text-gray-600 mb-3">
-                  Hitung Wizdam Impact Score (komposit 4 pilar). Mendukung pola batch dan supplied data.
+                  Hitung Sangia Wizdam Score (komposit 4 pilar). Mendukung pola batch dan supplied data.
                 </p>
                 <h4 className="text-xm font-semibold text-gray-900 mb-2">{t('endpoints.request_body')}</h4>
                 <CodeBlock code={codeSnippets.impactRequest} id="impact-req" language="json" />

@@ -11,6 +11,10 @@
 /logs/*.log
 !/logs/.gitkeep
 
+# Cache Data
+/cache/*.json.gz
+!/cache/.getkeep
+
 # Dependencies
 /vendor/
 /node_modules/
@@ -54,7 +58,7 @@ coverage/
 # Build artifacts
 /dist/
 /public/build/
-/public/assets/sicola-ui/
+/public/assets/sciecola-ui/
 
 # Editor / OS
 .DS_Store

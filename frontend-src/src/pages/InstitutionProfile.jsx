@@ -6,6 +6,9 @@ import {
   PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
 import { LoadingSpinner } from '../components/shared';
+import { useTrackView } from '../hooks/useTrackActivity';
+import { downloadCsv } from '../hooks/usePremium';
+import PremiumAction from '../components/premium/PremiumAction';
 
 const SDG_COLORS = {
   1:'#E5243B',2:'#DDA63A',3:'#4C9F38',4:'#C5192D',5:'#FF3A21',
@@ -35,12 +38,15 @@ const EmptySection = ({ icon, message }) => (
 );
 
 const InstitutionProfile = () => {
-  const { id } = useParams();
+  // Rute: /institutions/:institutionId (sebelumnya dibaca sebagai `id`, sehingga profil tidak pernah dimuat)
+  const params = useParams();
+  const id = params.institutionId ?? params.id;
   const { t } = useTranslation('institution_profile');
   const [activeTab, setActiveTab] = useState('ringkasan');
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [profileData, setProfileData] = useState(null);
+  useTrackView('institution', profileData?.institution ? String(profileData.institution.id ?? id) : '', profileData?.institution?.name);
 
   const fetchProfile = useCallback(async () => {
     if (!id) { setLoading(false); return; }
@@ -119,6 +125,28 @@ const InstitutionProfile = () => {
 
   const inst = profileData?.institution || null;
 
+  // Laporan institusi (CSV): ringkasan, sebaran SDG, tren publikasi, peneliti & publikasi teratas.
+  // Menjadi layanan premium bila fitur "Laporan institusi" berlaku (lihat PremiumAction).
+  const exportReport = () => {
+    if (!profileData || !inst) return;
+    const flat = (list) => {
+      const arr = (Array.isArray(list) ? list : []).filter((x) => x && typeof x === 'object');
+      const keys = [...new Set(arr.flatMap((o) => Object.keys(o).filter((k) => ['string', 'number', 'boolean'].includes(typeof o[k]))))];
+      return keys.length ? [keys, ...arr.map((o) => keys.map((k) => o[k] ?? ''))] : [];
+    };
+    const rows = [
+      ['Sciecola — Laporan Institusi', inst.name], ['Dibuat', new Date().toISOString()], [],
+      ['Ringkasan'], ['Publikasi', inst.publications], ['Peneliti', inst.researchers], ['Sitasi', inst.citations],
+      ['h-index', inst.hIndex], ['i10-index', inst.i10Index], ['Jurnal', inst.journals], ['Kolaborasi', inst.collaborations], [],
+      ['Sebaran SDG'], ['SDG', 'Nama', 'Jumlah'], ...profileData.sdg_list.map((x) => [x.sdg, x.name, x.count]), [],
+      ['Tren publikasi'], ...flat(profileData.publication_trend), [],
+      ['Peneliti teratas'], ...flat(profileData.top_researchers), [],
+      ['Publikasi teratas'], ...flat(profileData.top_publications),
+    ];
+    const slug = String(inst.name || id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    downloadCsv(`sciecola-institusi-${slug}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+  };
+
   const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
     return (
@@ -152,7 +180,7 @@ const InstitutionProfile = () => {
   return (
     <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6" aria-label="Breadcrumb">
+      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6" aria-label={t('aria.breadcrumb')}>
         <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/></svg>
         <Link to="/institutions" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.institutions')}</Link>
@@ -279,6 +307,13 @@ const InstitutionProfile = () => {
                     </a>
                   )}
                 </div>
+                <div className="mt-4 flex justify-center">
+                  <PremiumAction feature="institution_report" params={{ institution: String(id || '') }} onClick={exportReport}
+                    className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                    {t('premium:export.institution')}
+                  </PremiumAction>
+                </div>
               </div>
             </div>
 
@@ -317,7 +352,7 @@ const InstitutionProfile = () => {
 
           {/* Tabs nav */}
           <div className="border-b border-gray-200 mb-8 overflow-x-auto">
-            <nav className="flex gap-1 min-w-max" aria-label="Profile tabs">
+            <nav className="flex gap-1 min-w-max" aria-label={t('aria.tabs')}>
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -742,7 +777,7 @@ const InstitutionProfile = () => {
                         <h4 className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2">{item.title}</h4>
                         <p className="text-sm text-gray-500">{item.date || item.published_at}</p>
                         {item.url && (
-                          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-600 hover:underline mt-1 inline-block">Read more →</a>
+                          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-sm text-indigo-600 hover:underline mt-1 inline-block">{t('action.read_more')}</a>
                         )}
                       </div>
                     </div>

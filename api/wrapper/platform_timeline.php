@@ -23,6 +23,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/platform_timeline.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -45,7 +48,7 @@ try {
 
 function getPlatformTimeline(int $limit, string $sort): array {
     if (!defined('DB_HOST') || !DB_HOST) {
-        return getSamplePlatformTimeline();
+        return \Sciecola\Support\EmptyData::like(getSamplePlatformTimeline());
     }
 
     try {
@@ -103,7 +106,7 @@ function getPlatformTimeline(int $limit, string $sort): array {
         ];
     } catch (Exception $e) {
         error_log($e->getMessage());
-        return getSamplePlatformTimeline();
+        return \Sciecola\Support\EmptyData::like(getSamplePlatformTimeline());
     }
 }
 
@@ -117,7 +120,7 @@ function getSamplePlatformTimeline(): array {
                     'date' => '2026-05-16',
                     'type' => 'milestone',
                     'title' => 'Platform Memasuki Beta Phase',
-                    'description' => 'Sciecola/SDGs Mapper resmi memasuki fase beta dengan fitur core lengkap.',
+                    'description' => 'Sciecola resmi memasuki fase beta dengan fitur core lengkap.',
                     'image_url' => null,
                     'link' => null,
                     'impact_area' => 'Infrastructure',

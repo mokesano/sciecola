@@ -31,6 +31,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/sdgs_cluster.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $years     = min(10, max(3, (int)($_GET['years'] ?? 5)));
     $sdgFilter = (int)($_GET['sdg'] ?? 0);
@@ -89,7 +92,7 @@ function fetchSdgClusterTimeline(int $years, int $sdgFilter): array
         }
     }
 
-    return getSampleClusterTimeline($startYear);
+    return \Sciecola\Support\EmptyData::like(getSampleClusterTimeline($startYear));
 }
 
 /**

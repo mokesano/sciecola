@@ -27,6 +27,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/teams.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $department = trim($_GET['department'] ?? 'all');
     $limit      = min(200, max(1, (int)($_GET['limit'] ?? 100)));
@@ -50,7 +53,7 @@ try {
 function fetchTeam(string $departmentFilter, int $limit): array
 {
     if (!defined('DB_HOST') || !DB_HOST) {
-        return [sampleMembers(), sampleDeptCounts(), sampleDepartments()];
+        return [\Sciecola\Support\EmptyData::like(sampleMembers()), \Sciecola\Support\EmptyData::like(sampleDeptCounts()), \Sciecola\Support\EmptyData::like(sampleDepartments())];
     }
 
     try {
@@ -124,7 +127,7 @@ function fetchTeam(string $departmentFilter, int $limit): array
         }
     } catch (Exception $e) { /* fall through */ }
 
-    return [sampleMembers(), sampleDeptCounts(), sampleDepartments()];
+    return [\Sciecola\Support\EmptyData::like(sampleMembers()), \Sciecola\Support\EmptyData::like(sampleDeptCounts()), \Sciecola\Support\EmptyData::like(sampleDepartments())];
 }
 
 function sampleDepartments(): array

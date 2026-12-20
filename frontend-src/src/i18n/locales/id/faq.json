@@ -31,7 +31,7 @@
     "umum":         "Umum",
     "autentikasi":  "Autentikasi",
     "apikey":       "API Key",
-    "scieco":       "Sangia Impact Score",
+    "sciecola":       "Sangia Wizdam Score",
     "sdg":          "SDG Classification",
     "database":     "Database & Migrasi",
     "frontend":     "Frontend React",
@@ -41,9 +41,9 @@
   "faqs": {
     "umum": [
       { "q": "Apa itu Sciecola?",
-        "a": "Platform analisis dampak penelitian Indonesia yang mengukur kontribusi peneliti, artikel, institusi, dan jurnal menggunakan Sangia Impact Score (Scieco) — skor komposit dari 4 pilar: Akademik, Sosial, Ekonomi, dan SDG." },
+        "a": "Platform analisis dampak penelitian Indonesia yang mengukur kontribusi peneliti, artikel, institusi, dan jurnal menggunakan Sangia Wizdam Score — skor komposit dari 4 pilar: Akademik, Sosial, Ekonomi, dan SDG." },
       { "q": "Apa itu Sciecola AI Engine?",
-        "a": "Sciecola AI Engine adalah backend analitik AI (`api.sangia.org`) yang melakukan kalkulasi berat: SDG classification, impact score, trend analysis, dan policy recommendation. Sciecola tidak menyimpan data — semua persistensi dilakukan oleh Sciecola. Sciecola Engine dikelola terpisah di repository `sciecola-apis`." },
+        "a": "Sciecola AI Engine adalah backend analitik AI (`api.sangia.org`) yang melakukan kalkulasi berat: SDG classification, impact score, trend analysis, dan policy recommendation. Engine ini tidak menyimpan data — semua persistensi dilakukan oleh Sciecola. Engine dikelola terpisah di repository `sangia-apis`." },
       { "q": "Mengapa ada dua server (PHP port 8000 dan Node port 3000)?",
         "a": "Saat development, PHP melayani halaman Twig dan REST API, sementara Vite dev server melayani React frontend dengan Hot Module Replacement (HMR). Di production, hanya PHP yang berjalan — React di-build menjadi file statis di `public/app/`." }
     ],
@@ -65,15 +65,15 @@
       { "q": "Kenapa SANGIA_SHARED_SECRET harus sama antara Sciecola dan APIs?",
         "a": "Sangia API memvalidasi HMAC key secara lokal tanpa roundtrip ke database. Agar validasi berhasil di kedua sisi, secret harus identik." }
     ],
-    "scieco": [
-      { "q": "Apakah skor Scieco bisa berubah?",
+    "sciecola": [
+      { "q": "Apakah Sangia Wizdam Score bisa berubah?",
         "a": "Ya. Skor direkam setiap kalkulasi (tidak di-update, melainkan di-insert baru). History skor tersimpan untuk grafik tren. Pemicunya bisa manual (tombol \"Hitung Ulang\") atau otomatis via job queue." },
       { "q": "Mengapa skor saya lebih rendah dari yang diharapkan?",
         "a": "Beberapa kemungkinan:\n• Data sitasi belum ter-update di Scopus/ORCID (tunggu 24–48 jam)\n• Pilar Social dan Economic membutuhkan input manual yang belum diisi\n• Karya di luar ORCID tidak terhitung (tambahkan karya di profil ORCID Anda)" },
       { "q": "Bisakah saya mengubah bobot 4 pilar?",
         "a": "Ya, melalui Admin Panel → Konfigurasi Bobot. Perubahan tersimpan di `analysis_weight_configs` dan langsung diterapkan pada kalkulasi berikutnya." },
-      { "q": "Apakah Scieco sama dengan h-index?",
-        "a": "Tidak. h-index hanya mengukur dampak akademik (sitasi). Scieco mengukur 4 dimensi: akademik, sosial, ekonomi, dan kontribusi terhadap SDG. Seorang peneliti bisa punya h-index rendah tapi Scieco tinggi jika risetnya berdampak sosial-ekonomi besar." }
+      { "q": "Apakah Sangia Wizdam Score sama dengan h-index?",
+        "a": "Tidak. h-index hanya mengukur dampak akademik (sitasi). Sangia Wizdam Score mengukur 4 dimensi: akademik, sosial, ekonomi, dan kontribusi terhadap SDG. Seorang peneliti bisa punya h-index rendah tapi Sangia Wizdam Score tinggi jika risetnya berdampak sosial-ekonomi besar." }
     ],
     "sdg": [
       { "q": "Bagaimana cara kerja klasifikasi SDG?",

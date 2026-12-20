@@ -1,12 +1,12 @@
 {
   "breadcrumb": { "home": "Beranda", "current": "Dokumentasi" },
   "title":     "Formula, Bobot, dan Metodologi",
-  "subtitle":  "Dokumentasi teknis lengkap mengenai perhitungan Wizdam Impact Score (WIS), klasifikasi SDG, integrasi API, dan pola arsitektur sistem Sangia Scieco.",
+  "subtitle":  "Dokumentasi teknis lengkap mengenai perhitungan Sangia Wizdam Score, klasifikasi SDG, integrasi API, dan pola arsitektur sistem Sangia Sciecola.",
   "search_ph": "Cari dalam dokumentasi…",
   "toc":       "Daftar Isi",
 
   "nav": {
-    "wis":      { "title": "Wizdam Impact Score", "sub": { "wis-overview": "Overview & Formula", "wis-pillars": "4 Pilar Komponen" } },
+    "wis":      { "title": "Sangia Wizdam Score", "sub": { "wis-overview": "Overview & Formula", "wis-pillars": "4 Pilar Komponen" } },
     "academic": { "title": "Pilar Academic",      "sub": { "academic-metrics": "Metrik Academic", "academic-formula": "Formula Internal" } },
     "social":   { "title": "Pilar Social",        "sub": { "social-fields": "Field & Rentang", "social-formula": "Formula Perhitungan" } },
     "economic": { "title": "Pilar Economic",      "sub": { "economic-fields": "Field Economic" } },
@@ -14,11 +14,11 @@
     "api":      { "title": "API Key & HMAC",      "sub": { "api-format": "Format API Key", "api-validation": "Validasi & TTL", "api-example": "Contoh Penggunaan" } },
     "data":     { "title": "Supplied Data Pattern", "sub": { "data-flow": "Alur Data Supplied", "data-caching": "Caching Strategy" } },
     "batch":    { "title": "Batch Anti-Timeout",  "sub": { "batch-pattern": "Pola Batch Processing", "batch-retry": "Retry Logic" } },
-    "crawler":  { "title": "WizdamCrawler",       "sub": { "crawler-sources": "Sumber Data & Prioritas", "crawler-limits": "Rate Limiting" } }
+    "crawler":  { "title": "SciecolaBot",       "sub": { "crawler-sources": "Sumber Data & Prioritas", "crawler-limits": "Rate Limiting" } }
   },
 
   "wis": {
-    "intro":         "Wizdam Impact Score adalah skor komposit 0–100 yang mengukur dampak nyata seorang peneliti atau karya riset di empat dimensi:",
+    "intro":         "Sangia Wizdam Score adalah skor komposit 0–100 yang mengukur dampak nyata seorang peneliti atau karya riset di empat dimensi:",
     "pillars_title": "Komponen 4 Pilar",
     "th_pillar":     "Pilar",
     "th_weight":     "Bobot Default",
@@ -112,7 +112,7 @@
   },
 
   "data": {
-    "intro":      "Untuk menghemat kuota API dan mengurangi latensi, Wizdam Scola mengirimkan data yang sudah ada di database ke Sangia API (supplied_data), sehingga Sangia tidak perlu fetch ulang dari ORCID/Scopus.",
+    "intro":      "Untuk menghemat kuota API dan mengurangi latensi, Sciecola mengirimkan data yang sudah ada di database ke Sangia API (supplied_data), sehingga Sangia tidak perlu fetch ulang dari ORCID/Scopus.",
     "flow_title": "Alur Data Supplied"
   },
 

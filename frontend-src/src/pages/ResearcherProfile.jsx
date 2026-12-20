@@ -5,6 +5,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area,
 } from 'recharts';
+import { useTrackView } from '../hooks/useTrackActivity';
+import { usePremiumTier } from '../hooks/usePremium';
+import PremiumBadge from '../components/premium/PremiumBadge';
+import { LookupLoader } from '../components/shared/GitLoader';
 
 // UN official SDG colour palette
 const SDG_COLORS = {
@@ -27,20 +31,9 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-const LoadingState = () => {
-  const { t } = useTranslation('researcher');
-  return (
-    <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      <div className="flex flex-col items-center justify-center py-32 gap-4">
-        <div className="w-12 h-12 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-gray-600 font-medium">{t('loading.title')}</p>
-        <p className="text-[15px] text-gray-400">{t('loading.subtitle')}</p>
-      </div>
-    </main>
-  );
-};
+const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID' };
 
-const ErrorState = ({ orcid, message, onRetry }) => {
+const ErrorState = ({ orcid, idLabel = 'ORCID', message, onRetry }) => {
   const { t } = useTranslation('researcher');
   return (
     <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
@@ -51,7 +44,7 @@ const ErrorState = ({ orcid, message, onRetry }) => {
           </svg>
         </div>
         <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('error.title')}</h2>
-        <p className="text-gray-600 mb-2">{t('error.message', { orcid })}</p>
+        <p className="text-gray-600 mb-2">{t('error.message', { orcid, idLabel })}</p>
         {message && <p className="text-[15px] text-red-500 mb-6">{message}</p>}
         <div className="flex gap-3 justify-center">
           <button onClick={onRetry} className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
@@ -76,18 +69,28 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   const { t } = useTranslation('researcher');
   const [activeTab, setActiveTab]   = useState('ringkasan');
   const [researcher, setResearcher] = useState(null);
+  useTrackView('researcher', researcher?.orcid || (researcher ? idValue : ''), researcher?.name);
+  const premiumTier = usePremiumTier(researcher?.orcid || (sourceType === 'orcid' ? idValue : ''));
   const [loading, setLoading]       = useState(true);
   const [error, setError]           = useState(null);
   const [unsupported, setUnsupported] = useState(null);
+  const [startedAt, setStartedAt]   = useState(() => Date.now());
 
   const fetchProfile = useCallback(async () => {
+    setStartedAt(Date.now());
     setLoading(true);
     setError(null);
     setUnsupported(null);
     try {
       const url = `/api/profile_lookup.php?type=${encodeURIComponent(sourceType)}&id=${encodeURIComponent(idValue)}`;
       const res  = await fetch(url);
-      const json = await res.json();
+      // Baca sebagai teks dulu: bila server membalas halaman HTML (mis. halaman error), tampilkan
+      // kode HTTP-nya alih-alih pesan "JSON.parse: unexpected character".
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch {
+        throw new Error(`HTTP ${res.status} — respons server bukan JSON`);
+      }
       if (json.status === 'success' && json.profile) {
         setResearcher(json.profile);
       } else if (json.status === 'unsupported') {
@@ -104,7 +107,8 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
 
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
 
-  if (loading) return <LoadingState />;
+  // Efek loading ala GitHub Actions (ikon git-running milik aplikasi, berputar).
+  if (loading) return <LookupLoader kind={sourceType} id={idValue} startedAt={startedAt} />;
 
   if (unsupported) {
     return (
@@ -124,14 +128,14 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
             {t('error.back')}
           </Link>
           <Link to="/" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
-            Coba dengan ORCID
+            {t('action.try_orcid')}
           </Link>
         </div>
       </main>
     );
   }
 
-  if (error || !researcher) return <ErrorState orcid={idValue} message={error} onRetry={fetchProfile} />;
+  if (error || !researcher) return <ErrorState orcid={idValue} idLabel={ID_LABELS[sourceType] ?? 'ID'} message={error} onRetry={fetchProfile} />;
 
   // Safe defaults
   const r = {
@@ -142,6 +146,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
     bio:                researcher.bio               ?? t('bio_fallback'),
     scopusId:           researcher.scopusId          ?? null,
     researcherId:       researcher.researcherId      ?? null,
+    sintaId:            researcher.sintaId           ?? null,
     views:              researcher.views             ?? 0,
     downloads:          researcher.downloads         ?? 0,
     citations:          researcher.citations         ?? 0,
@@ -207,6 +212,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
               </div>
 
               <h1 className="text-2xl font-bold text-gray-900 mb-1">{r.name}</h1>
+              {premiumTier && <PremiumBadge tier={premiumTier} size="md" className="mb-2" />}
               {r.title && <p className="text-indigo-600 font-medium mb-4">{r.title}</p>}
 
               <div className="w-full space-y-2 text-[15px]">
@@ -247,10 +253,11 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
                   <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
                   </svg>
-                  <span className="font-mono text-sm">{r.orcid}</span>
+                  <span className="font-mono text-sm">{r.orcid || '—'}</span>
                 </div>
                 {r.scopusId    && <div className="text-sm text-gray-500">Scopus ID: {r.scopusId}</div>}
                 {r.researcherId && <div className="text-sm text-gray-500">Researcher ID: {r.researcherId}</div>}
+                {r.sintaId     && <div className="text-sm text-gray-500">SINTA ID: {r.sintaId}</div>}
               </div>
 
               {/* Social links */}
@@ -265,6 +272,12 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
                   <a href={r.socialLinks.scopus} target="_blank" rel="noopener noreferrer" title="Scopus"
                     className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-orange-500 hover:text-white transition-colors">
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+                  </a>
+                )}
+                {r.socialLinks.sinta && (
+                  <a href={r.socialLinks.sinta} target="_blank" rel="noopener noreferrer" title="SINTA"
+                    className="h-8 px-2 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-600 hover:bg-red-600 hover:text-white transition-colors">
+                    SINTA
                   </a>
                 )}
                 {r.socialLinks.googleScholar && (

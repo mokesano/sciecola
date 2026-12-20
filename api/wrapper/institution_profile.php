@@ -23,6 +23,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/institution_profile.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $method        = $_SERVER['REQUEST_METHOD'];
     $institutionId = (int)($_GET['id'] ?? 0);
@@ -45,7 +48,7 @@ try {
 
 function getInstitutionProfile(int $institutionId): array {
     if (!defined('DB_HOST') || !DB_HOST) {
-        return getSampleInstitutionProfile();
+        return \Sciecola\Support\EmptyData::like(getSampleInstitutionProfile());
     }
 
     try {
@@ -76,7 +79,7 @@ function getInstitutionProfile(int $institutionId): array {
         return buildProfileResponse($inst, $news, $trends, $topResearchers, $topPublications);
     } catch (Exception $e) {
         error_log($e->getMessage());
-        return getSampleInstitutionProfile();
+        return \Sciecola\Support\EmptyData::like(getSampleInstitutionProfile());
     }
 }
 

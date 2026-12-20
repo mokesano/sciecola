@@ -75,7 +75,7 @@
     "institution": "Institusi",
     "field": "Bidang",
     "verified": "Terverifikasi",
-    "wis_score": "Skor WIS"
+    "wis_score": "Sangia Wizdam Score"
   },
   "article": {
     "title": "Judul",
@@ -114,5 +114,12 @@
     "privacy": "Privasi",
     "contact": "Kontak",
     "copyright": "Hak cipta"
+  },
+  "error": {
+    "pageNotFound": "Halaman Tidak Ditemukan",
+    "backToHome": "Kembali ke Beranda",
+    "getHelp": "Bantuan",
+    "searchSuggestion": "Cari yang Anda butuhkan:",
+    "pageNotFoundDescription": "Maaf, halaman yang Anda cari tidak dapat ditemukan. Mungkin halaman telah dipindahkan atau dihapus."
   }
 }

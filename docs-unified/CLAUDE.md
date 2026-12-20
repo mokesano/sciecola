@@ -3,13 +3,13 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Project overview
-**Sciecola / SDGs Mapper**: AI-powered research analytics platform that classifies ORCID researcher profiles and DOI articles by UN Sustainable Development Goals (SDGs 1–17). React 18 + Vite 5 frontend; PHP 8.0+ backend with PDO (MariaDB/PostgreSQL).
+**Sciecola / Sciecola**: AI-powered research analytics platform that classifies ORCID researcher profiles and DOI articles by UN Sustainable Development Goals (SDGs 1–17). React 18 + Vite 5 frontend; PHP 8.0+ backend with PDO (MariaDB/PostgreSQL).
 
 ## Stack
 - **Frontend**: React 18, Vite 5, Tailwind CSS, HashRouter v6, Recharts, react-leaflet, react-i18next, react-hot-toast
 - **Backend**: PHP 8.0+, PDO, PSR-4 namespaced classes in `src/Sciecola\*`
 - **Config**: `.env` file with built-in parser (no Composer required); env vars override defaults
-- **External APIs**: ORCID (profiles), CrossRef (DOI), OpenAlex, Wizdam/Sangia (SDG classification)
+- **External APIs**: ORCID (profiles), CrossRef (DOI), OpenAlex, Sangia (SDG classification)
 
 ## Key commands
 
@@ -18,7 +18,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 cd frontend-src
 npm install
 npm run dev        # dev server on http://localhost:5173
-npm run build      # build to ../public/assets/sicola-ui/
+npm run build      # build to ../public/assets/sciecola-ui/
 npm run lint       # eslint check (if configured)
 ```
 
@@ -30,7 +30,7 @@ php -S localhost:8000 -t public  # Built-in server; routes to /index.php
 **Environment**
 ```bash
 cp .env.example .env
-# Edit: DB_HOST, DB_NAME, DB_USER, DB_PASS, WIZDAM_API_KEY, SMTP_* (if needed)
+# Edit: DB_HOST, DB_NAME, DB_USER, DB_PASS, SANGIA_API_KEY, SMTP_* (if needed)
 # No Composer required — config/config.php parses .env directly
 ```
 
@@ -87,7 +87,7 @@ cp .env.example .env
 - `/api/cache_to_db.php?action=status|migrate|clear_cache` — cache migration
 - `/api/crawl_queue.php?action=status|enqueue|process|list` — file-based queue (JSON in storage/)
 - `/api/ORCID/` — ORCID profile fetching, cached via DbCacheService
-- `/api/proxy.php` — reverse proxy to Wizdam API (injects WIZDAM_API_KEY server-side)
+- `/api/proxy.php` — reverse proxy to Sangia API (injects SANGIA_API_KEY server-side)
 - `/api/sdgs_v1.0.0/`, `/api/sdgs_v1.1.0/` — SDG classification endpoints
 
 **Email Templates** (`templates/email/*.html`):

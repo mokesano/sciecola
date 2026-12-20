@@ -5,6 +5,8 @@ import {
   PieChart, Pie, Cell, LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area,
 } from 'recharts';
+import { useTrackView } from '../hooks/useTrackActivity';
+import { LookupLoader } from '../components/shared/GitLoader';
 
 // UN official SDG palette
 const SDG_COLORS = {
@@ -36,11 +38,14 @@ const ArticleProfile = () => {
   const navigate = useNavigate();
 
   const [article, setArticle] = useState(null);
+  useTrackView('article', article?.doi || (article ? decodeURIComponent(doiCode) : ''), article?.title);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [activeTab, setActiveTab] = useState('ringkasan');
+  const [startedAt, setStartedAt] = useState(() => Date.now());
 
   const fetchProfile = useCallback(async () => {
+    setStartedAt(Date.now());
     setLoading(true);
     setNotFound(false);
     try {
@@ -62,17 +67,11 @@ const ArticleProfile = () => {
 
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
 
+  // Efek loading ala GitHub Actions (ikon git-running milik aplikasi, berputar).
   if (loading) {
-    return (
-      <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="flex items-center justify-center min-h-screen">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-indigo-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">{t('loading')}</p>
-          </div>
-        </div>
-      </main>
-    );
+    let shown = doiCode;
+    try { shown = decodeURIComponent(doiCode); } catch { /* biarkan apa adanya */ }
+    return <LookupLoader kind="doi" id={shown} startedAt={startedAt} />;
   }
 
   if (notFound || !article) {
@@ -422,11 +421,11 @@ const ArticleProfile = () => {
                   { label: 'doi',       value: a.doi },
                   { label: 'eissn',     value: journal.eissn },
                   { label: 'pissn',     value: journal.pissn },
-                  { label: 'volume',    value: journal.volume },
-                  { label: 'issue',     value: journal.issue },
-                  { label: 'pages',     value: journal.pages },
-                  { label: 'published', value: a.publishedDate },
-                  { label: 'type',      value: a.articleType },
+                  { label: t('meta.volume'),    value: journal.volume },
+                  { label: t('meta.issue'),     value: journal.issue },
+                  { label: t('meta.pages'),     value: journal.pages },
+                  { label: t('meta.published'), value: a.publishedDate },
+                  { label: t('meta.type'),      value: a.articleType },
                 ].filter((f) => f.value).map((f) => (
                   <div key={f.label} className="flex justify-between">
                     <span className="text-gray-600">{t(`fields.${f.label}`)}</span>
@@ -749,13 +748,13 @@ const ArticleProfile = () => {
                 { label: 'doi',       value: a.doi },
                 { label: 'eissn',     value: journal.eissn },
                 { label: 'pissn',     value: journal.pissn },
-                { label: 'volume',    value: journal.volume },
-                { label: 'issue',     value: journal.issue },
-                { label: 'pages',     value: journal.pages },
-                { label: 'type',      value: a.articleType },
-                { label: 'language',  value: a.language },
-                { label: 'published', value: a.publishedDate },
-                { label: 'publisher', value: a.publisher },
+                { label: t('meta.volume'),    value: journal.volume },
+                { label: t('meta.issue'),     value: journal.issue },
+                { label: t('meta.pages'),     value: journal.pages },
+                { label: t('meta.type'),      value: a.articleType },
+                { label: t('meta.language'),  value: a.language },
+                { label: t('meta.published'), value: a.publishedDate },
+                { label: t('meta.publisher'), value: a.publisher },
               ].filter((f) => f.value).map((f) => (
                 <div key={f.label} className="flex gap-4 py-2 border-b border-gray-50 last:border-0">
                   <dt className="w-28 shrink-0 text-gray-500">{t(`fields.${f.label}`)}</dt>

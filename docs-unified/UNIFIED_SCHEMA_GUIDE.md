@@ -1,6 +1,6 @@
 # Sangia Ecosystem — Unified Database & API Architecture
 
-Panduan unified database dan API untuk keempat repository yang terintegrasi dalam ekosistem Wizdam.
+Panduan unified database dan API untuk keempat repository yang terintegrasi dalam ekosistem Sciecola.
 
 | Repository | Domain | Fungsi | Tech Stack |
 |---|---|---|---|
@@ -135,7 +135,7 @@ SANGIA_API_URL=https://api.sangia.org
 SANGIA_API_KEY=<generated-per-client>
 
 # sangia-apis server config (hanya di sangia-apis)
-WIZDAM_SHARED_SECRET=<generate-with-openssl-rand-hex-32>
+SANGIA_SHARED_SECRET=<generate-with-openssl-rand-hex-32>
 SEMANTIC_SCHOLAR_API_KEY=<dari-semanticscholar.org/product/api>
 PUBMED_API_KEY=<dari-ncbi.nlm.nih.gov/account>
 OPENALEX_MAILTO=api@sangia.org
@@ -151,24 +151,24 @@ RATE_LIMIT_WINDOW=60
 
 | Tabel | Ditulis oleh | Dibaca oleh | Keterangan |
 |---|---|---|---|
-| `institutions` | sciecola, scieco | semua | Data institusi/universitas |
-| `researchers` | sciecola, scieco | semua | Profil peneliti unified (ORCID as PK) |
+| `institutions` | sciecola, sciecola | semua | Data institusi/universitas |
+| `researchers` | sciecola, sciecola | semua | Profil peneliti unified (ORCID as PK) |
 
 ### Layer 2 — Knowledge (Publikasi & Jurnal)
 
 | Tabel | Ditulis oleh | Dibaca oleh | Keterangan |
 |---|---|---|---|
 | `journals` | sciecola | semua | Metadata jurnal (ISSN, SJR, SINTA) |
-| `publications` | sciecola, scieco | semua | Karya ilmiah (DOI as PK) |
-| `publication_authors` | sciecola, scieco | semua | Relasi publikasi ↔ peneliti |
+| `publications` | sciecola, sciecola | semua | Karya ilmiah (DOI as PK) |
+| `publication_authors` | sciecola, sciecola | semua | Relasi publikasi ↔ peneliti |
 
 ### Layer 3 — Intelligence (SDG Mapping & Analytics)
 
 | Tabel | Ditulis oleh | Dibaca oleh | Keterangan |
 |---|---|---|---|
-| `work_sdgs` | sciecola | analytics, scieco | SDG mapping per publikasi (granular) |
+| `work_sdgs` | sciecola | analytics, sciecola | SDG mapping per publikasi (granular) |
 | `ecosystem_cache` | semua | semua | Central cache layer (TTL-based) |
-| `analytics_snapshots` | analytics | analytics, scieco | Pre-computed aggregates (trends, metrics) |
+| `analytics_snapshots` | analytics | analytics, sciecola | Pre-computed aggregates (trends, metrics) |
 
 ### Layer 4 — Platform (API & Infrastructure)
 
@@ -183,7 +183,7 @@ RATE_LIMIT_WINDOW=60
 | Tabel | Ditulis oleh | Dibaca oleh | Keterangan |
 |---|---|---|---|
 | `user_accounts` | sciecola | mapper | Akun pengguna (email + optional ORCID auth) |
-| `user_external_ids` | sciecola | mapper, scieco | External IDs: Scopus, ResearcherID, SINTA, Loop |
+| `user_external_ids` | sciecola | mapper, sciecola | External IDs: Scopus, ResearcherID, SINTA, Loop |
 | `user_collections` | sciecola | mapper | Koleksi artikel per pengguna (publik/privat) |
 | `collection_items` | sciecola | mapper | Item dalam koleksi (FK ke `publications.doi`) |
 | `user_activity_log` | sciecola | mapper | Log aktivitas: viewed, saved, searched, analyzed |
@@ -260,8 +260,8 @@ export function ResearcherProfile({ orcid }) {
 public function upsertFromOrcid(string $orcid) {
   // Step 1: Call sangia-apis untuk fetch fresh data
   $profile = Http::withHeaders([
-    'X-API-Key' => config('services.wizdam_api.key')
-  ])->get(config('services.wizdam_api.url') . "/api/v1/orcid/profile?orcid=$orcid")
+    'X-API-Key' => config('services.sangia_api.key')
+  ])->get(config('services.sangia_api.url') . "/api/v1/orcid/profile?orcid=$orcid")
     ->json();
 
   // Step 2: Extract Scopus Author ID dari ORCID profile
@@ -287,8 +287,8 @@ public function upsertFromOrcid(string $orcid) {
 // sangia-scieco/app/Services/ImpactService.php
 public function calculateResearcherImpact(User $user): array {
   $response = Http::withHeaders([
-    'X-API-Key' => config('services.wizdam_api.service_key')
-  ])->post(config('services.wizdam_api.url') . '/api/v1/impact/calculate', [
+    'X-API-Key' => config('services.sangia_api.service_key')
+  ])->post(config('services.sangia_api.url') . '/api/v1/impact/calculate', [
     'orcid' => $user->orcid_id,
     'social' => [
       'media_mentions' => $user->media_mentions ?? 0,
@@ -366,7 +366,7 @@ $client = new GuzzleHttp\Client();
 $response = $client->post(
   'https://api.sangia.org/api/v1/impact/calculate',
   [
-    'headers' => ['X-API-Key' => getenv('WIZDAM_API_KEY')],
+    'headers' => ['X-API-Key' => getenv('SANGIA_API_KEY')],
     'json' => ['orcid' => $_GET['orcid']]
   ]
 );
@@ -381,7 +381,7 @@ echo json_encode($impact);
 
 ### Prinsip: Satu Secret, Semua Aplikasi
 
-`WIZDAM_SHARED_SECRET` adalah **network signing credential** yang harus **identik** di semua `.env` ekosistem:
+`SANGIA_SHARED_SECRET` adalah **network signing credential** yang harus **identik** di semua `.env` ekosistem:
 
 ```
 sangia-apis         ← validates HMAC
@@ -409,7 +409,7 @@ $ts     = (string) time();
 $hmac16 = substr(hash_hmac('sha256', $userId . ':' . $ts, $secret), 0, 16);
 $key    = 'wz_' . $userId . '_' . $ts . '_' . $hmac16;
 
-// Simpan hash ke shared DB (wizdam_ecosystem.api_keys)
+// Simpan hash ke shared DB (sangia_ecosystem.api_keys)
 DB::table('api_keys')->insert([
   'key_hash'   => hash('sha256', $key),
   'user_id'    => $userId,
@@ -446,7 +446,7 @@ def generate_key(user_id: str, secret: str) -> str:
 ```php
 // POST ke sangia-apis /api/v1/admin/keys/revoke dengan service key
 Http::withHeaders(['X-API-Key' => $serviceKey])
-    ->post(config('wizdam_api.url') . '/api/v1/admin/keys/revoke', ['key' => $keyToRevoke]);
+    ->post(config('sciecola_api.url') . '/api/v1/admin/keys/revoke', ['key' => $keyToRevoke]);
 ```
 
 > **NOTE**: `permissions_json` column exists in schema but is NOT enforced by ApiKeyMiddleware.
@@ -471,7 +471,7 @@ Http::withHeaders(['X-API-Key' => $serviceKey])
 ↓                ↓                         ↓
 Web Server 1     Web Server 2      Shared MySQL
 (sangia.org)     (stipwunaraha)    (localhost:3306)
-                                   wizdam_ecosystem
+                                   sangia_ecosystem
 • sciecola       • sangia-scieco    • institutions
 • analytics      • OJS              • researchers
 • sdg-mono       users              • publications
@@ -508,13 +508,13 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON sangia_ecosystem.collection_items TO 'sc
 GRANT SELECT, INSERT ON sangia_ecosystem.user_activity_log TO 'sciecola'@'%';
 
 -- sangia-scieco: Identity + knowledge base writer
-CREATE USER 'sangia_sciecola'@'%' IDENTIFIED BY 'scieco_password';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.institutions TO 'sangia_sciecola'@'%';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.researchers TO 'sangia_sciecola'@'%';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.publications TO 'sangia_sciecola'@'%';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.publication_authors TO 'sangia_sciecola'@'%';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.analytics_snapshots TO 'sangia_sciecola'@'%';
-GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.ecosystem_cache TO 'sangia_sciecola'@'%';
+CREATE USER 'sangia_scieco'@'%' IDENTIFIED BY 'scieco_password';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.institutions TO 'sangia_scieco'@'%';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.researchers TO 'sangia_scieco'@'%';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.publications TO 'sangia_scieco'@'%';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.publication_authors TO 'sangia_scieco'@'%';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.analytics_snapshots TO 'sangia_scieco'@'%';
+GRANT SELECT, INSERT, UPDATE ON sangia_ecosystem.ecosystem_cache TO 'sangia_scieco'@'%';
 
 -- sangia-analytics: Read-only
 CREATE USER 'sangia_analytics'@'%' IDENTIFIED BY 'analytics_password';

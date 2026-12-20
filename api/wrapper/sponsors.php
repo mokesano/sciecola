@@ -29,6 +29,9 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
+    // (/api/wrapper/sponsors.php) tanpa melalui front controller.
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $tier   = trim($_GET['tier']   ?? 'all');
     $search = trim($_GET['search'] ?? '');
@@ -56,7 +59,7 @@ try {
 function fetchSponsors(string $tier, string $search, int $limit): array
 {
     if (!defined('DB_HOST') || !DB_HOST) {
-        return [sampleSponsors(), sampleTierCounts()];
+        return [\Sciecola\Support\EmptyData::like(sampleSponsors()), \Sciecola\Support\EmptyData::like(sampleTierCounts())];
     }
 
     try {
@@ -120,7 +123,7 @@ function fetchSponsors(string $tier, string $search, int $limit): array
         }
     } catch (Exception $e) { /* fall through */ }
 
-    return [sampleSponsors(), sampleTierCounts()];
+    return [\Sciecola\Support\EmptyData::like(sampleSponsors()), \Sciecola\Support\EmptyData::like(sampleTierCounts())];
 }
 
 /* ─── sample data ─────────────────────────────────────────────────────────── */
