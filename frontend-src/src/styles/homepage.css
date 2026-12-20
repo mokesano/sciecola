@@ -458,7 +458,9 @@
 .sc-closing { text-align: center; }
 .sc-closing__title { margin-top: 1.75rem; font-size: 1.875rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; color: var(--sc-ink); }
 @media (min-width: 640px) { .sc-closing__title { font-size: 2.25rem; } }
-.sc-closing__sub { margin-inline: auto; margin-top: 1rem; max-width: 40rem; font-size: 1rem; line-height: 1.7; color: var(--sc-ink-soft); }
+/* Diawali .sc-page agar menang atas reset ".sc-page p { margin: 0 }" (spesifisitas 0,1,1),
+   yang sebelumnya menghapus margin-inline:auto sehingga paragraf ini tidak rata tengah. */
+.sc-page .sc-closing__sub { margin-inline: auto; margin-top: 1rem; font-size: 1rem; line-height: 1.7; color: var(--sc-ink-soft); }
 .sc-trust { margin-top: 2.5rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem 1.75rem; font-size: .9375rem; color: var(--sc-ink-soft); }
 .sc-trust__item { display: flex; align-items: center; gap: .5rem; }
 .sc-trust__item svg { color: var(--sc-accent); }
