@@ -33,7 +33,7 @@
   "quick": [
     "Cara menganalisis profil peneliti dengan ORCID",
     "Cara menganalisis artikel dengan DOI",
-    "Apa itu Wizdam Impact Score (WIS)?",
+    "Apa itu Sangia Wizdam Score?",
     "Melihat distribusi SDGs riset saya",
     "Cara mendaftar dan membuat akun"
   ],
@@ -53,8 +53,8 @@
     { "q": "institusi universitas riset", "a": "Kunjungi halaman Institusi untuk melihat data universitas dan lembaga riset mitra, lengkap dengan statistik peneliti dan publikasi." },
     { "q": "tren riset trends analisis waktu", "a": "Halaman Trends Analysis menampilkan perkembangan riset SDGs dari waktu ke waktu berdasarkan data publikasi dari 2019 hingga sekarang." },
     { "q": "analytics statistik data platform", "a": "Halaman Analytics menyediakan visualisasi lengkap distribusi SDGs, tren tahunan, dan metrik dampak seluruh riset di platform." },
-    { "q": "leaderboard peringkat peneliti terbaik", "a": "Halaman Leaderboard menampilkan peringkat peneliti berdasarkan Wizdam Impact Score (WIS), sitasi, dan produktivitas publikasi." },
-    { "q": "wis wizdam impact score", "a": "Wizdam Impact Score (WIS) adalah metrik komposit yang menggabungkan dampak akademik, sosial, ekonomi, dan kontribusi SDGs seorang peneliti." },
+    { "q": "leaderboard peringkat peneliti terbaik", "a": "Halaman Leaderboard menampilkan peringkat peneliti berdasarkan Sangia Wizdam Score, sitasi, dan produktivitas publikasi." },
+    { "q": "sangia wizdam score", "a": "Sangia Wizdam Score adalah metrik komposit yang menggabungkan dampak akademik, sosial, ekonomi, dan kontribusi SDGs seorang peneliti." },
     { "q": "insights ai kecerdasan buatan", "a": "Fitur Insights AI di halaman utama menganalisis data riset secara otomatis untuk menghasilkan temuan dan tren relevan dari koleksi artikel platform." },
     { "q": "daftar register akun baru", "a": "Kunjungi halaman Daftar untuk membuat akun Sciecola. Akun peneliti memberi akses ke dashboard personal dan statistik kontribusi SDGs Anda." },
     { "q": "login masuk akun", "a": "Kunjungi halaman Login untuk masuk ke akun Sciecola Anda." },

@@ -14,7 +14,7 @@ declare(strict_types=1);
  * - Database sangia_ecosystem (publications, publication_authors, work_sdgs, journals), bila ada
  * - Mesin SDG lokal (SdgEngine, in-process) bila DOI belum ada di database; hasilnya disimpan ke DB
  * - Crossref API: Journal ISSN (via Crossref direct call)
- * - wizdam-apis /api/v1/journal/metrics: Journal metrics (CiteScore, Quartile, SJR, SNIP)
+ * - sangia-apis /api/v1/journal/metrics: Journal metrics (CiteScore, Quartile, SJR, SNIP)
  *
  * Response includes: article info, authors, SDG distribution, journal metrics, citation trends
  *
@@ -212,7 +212,7 @@ function extractISSNFromCrossref($doi) {
 }
 
 /**
- * Metrik jurnal dari wizdam-apis (GET /api/v1/journal/metrics).
+ * Metrik jurnal dari sangia-apis (GET /api/v1/journal/metrics).
  * Dulu memanggil http://localhost/api/scopus/journal-checker.php yang mengembalikan HTML
  * (dan tidak terjangkau di cPanel), sehingga metrik jurnal selalu kosong.
  */

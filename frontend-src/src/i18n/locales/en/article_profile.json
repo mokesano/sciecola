@@ -87,7 +87,7 @@
     "title": "SDG Classification",
     "details": "SDG Contribution Details",
     "about_title": "About This Classification",
-    "about_text": "SDG classification is performed by the Wizdam AI model, which analyses article title, abstract and keywords. Scores reflect content relevance to each UN Sustainable Development Goal.",
+    "about_text": "SDG classification is performed by the Sciecola AI model, which analyses article title, abstract and keywords. Scores reflect content relevance to each UN Sustainable Development Goal.",
     "no_sdg": "SDG classification is not yet available for this article"
   },
   "kolaborasi": {

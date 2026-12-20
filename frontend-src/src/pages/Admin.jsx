@@ -440,7 +440,7 @@ const Admin = () => {
                 ))}
               </div>
               <div className="mt-6 p-4 bg-indigo-50 rounded-lg border border-indigo-200">
-                <p className="text-[15px] text-indigo-800"><strong>{t('wis.formula')}</strong> WIS = (Academic × {Math.round(wisWeights.academic * 100)}%) + (Social × {Math.round(wisWeights.social * 100)}%) + (Economic × {Math.round(wisWeights.economic * 100)}%) + (SDG × {Math.round(wisWeights.sdg * 100)}%)</p>
+                <p className="text-[15px] text-indigo-800"><strong>{t('wis.formula')}</strong> Sangia Wizdam Score = (Academic × {Math.round(wisWeights.academic * 100)}%) + (Social × {Math.round(wisWeights.social * 100)}%) + (Economic × {Math.round(wisWeights.economic * 100)}%) + (SDG × {Math.round(wisWeights.sdg * 100)}%)</p>
                 <p className="text-sm text-indigo-600 mt-1">{t('wis.total_prefix')} {(Object.values(wisWeights).reduce((a, b) => a + b, 0) * 100).toFixed(1)}%{Math.abs(Object.values(wisWeights).reduce((a, b) => a + b, 0) - 1.0) > 0.01 && <span className="text-red-600 ml-2">{t('wis.must_be_100')}</span>}</p>
               </div>
             </div>

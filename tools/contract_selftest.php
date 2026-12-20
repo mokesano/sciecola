@@ -17,14 +17,16 @@ declare(strict_types=1);
  *   php tools/contract_selftest.php --verbose    (tampilkan raw response)
  */
 
-require_once __DIR__ . '/../library/WizdamApiContractValidator.php';
+require_once __DIR__ . '/../library/SangiaApiContractValidator.php';
 
 // ─── Mode & Konfigurasi ───────────────────────────────────────────────────────
 
 $DIAGNOSE_MODE = in_array('--diagnose', $argv ?? [], true);
 $VERBOSE       = in_array('--verbose', $argv ?? [], true) || $DIAGNOSE_MODE;
 
-$apiBaseUrl = getenv('SANGIA_API_URL') ?: 'https://api.sangia.org/v1';
+// Alamat dasar TANPA "/api/v1" — sama dengan config/config.php (SANGIA_API_BASE; SANGIA_API_URL diterima).
+$apiBaseUrl = rtrim((string) (getenv('SANGIA_API_BASE') ?: getenv('SANGIA_API_URL') ?: 'https://api.sangia.org'), '/');
+$apiBaseUrl = (string) preg_replace('#/(api/)?v1$#', '', $apiBaseUrl);
 $apiKey     = getenv('SANGIA_API_KEY') ?: '';
 $TEST_ORCID = getenv('TEST_ORCID') ?: '0000-0002-1825-0097';
 $TEST_DOI   = getenv('TEST_DOI')   ?: '10.1038/nature12373';
@@ -82,7 +84,7 @@ function probeEndpoint(string $url, array $payload = [], string $method = 'GET')
         'Content-Type: application/json',
         'Accept: application/json',
         'X-API-Key: ' . $apiKey,
-        'X-Contract-Version: ' . WizdamApiContractValidator::CONTRACT_VERSION,
+        'X-Contract-Version: ' . SangiaApiContractValidator::CONTRACT_VERSION,
         'X-Contract-Test: true',
     ];
 
@@ -145,12 +147,12 @@ function runTest(string $name, callable $test): void
         $test();
         echo "\033[32mPASS\033[0m\n";
         $results[$name] = 'PASS';
-    } catch (WizdamContractException $e) {
+    } catch (SangiaContractException $e) {
         echo "\033[31mFAIL\033[0m\n";
         echo "    " . $e->getMessage() . "\n";
         $results[$name] = 'FAIL (contract)';
         $hasFailure = true;
-    } catch (WizdamApiException $e) {
+    } catch (SangiaApiException $e) {
         echo "\033[33mSKIP\033[0m (API error: " . $e->getMessage() . ")\n";
         $results[$name] = 'SKIP';
     } catch (\RuntimeException $e) {
@@ -163,7 +165,7 @@ function runTest(string $name, callable $test): void
 
 // ─── PHASE 1: PROBE ───────────────────────────────────────────────────────────
 
-echo "\n\033[1mWizdam APIs Contract Self-Test v2\033[0m\n";
+echo "\n\033[1mSangia APIs Contract Self-Test v2\033[0m\n";
 echo str_repeat('─', 52) . "\n";
 echo "API Base : $apiBaseUrl\n";
 echo "API Key  : " . (empty($apiKey) ? "\033[31m(tidak ada!)\033[0m" : "\033[32m" . mb_substr($apiKey, 0, 8) . "...\033[0m") . "\n";
@@ -175,16 +177,22 @@ echo "\n\033[1m[PHASE 1] Probe endpoint — cek apa yang aktif di api.sangia.org
 
 // Daftar kandidat endpoint berdasarkan arsitektur sangia-apis & sciecola
 $candidateEndpoints = [
-    // Endpoint yang diharapkan kontrak (sangia-apis v1)
-    ['label' => 'POST /v1/impact/calculate',     'method' => 'POST', 'path' => 'impact/calculate',     'payload' => ['orcid' => $TEST_ORCID]],
-    ['label' => 'POST /v1/analyze/orcid',        'method' => 'POST', 'path' => 'analyze/orcid',        'payload' => ['orcid' => $TEST_ORCID, 'include_details' => true]],
-    ['label' => 'POST /v1/analyze/doi',          'method' => 'POST', 'path' => 'analyze/doi',          'payload' => ['doi' => $TEST_DOI]],
-
-    // Endpoint alternatif tanpa /v1/ prefix
-    ['label' => 'GET  /sdgs (root tanpa v1)',    'method' => 'GET',  'path' => '../sdgs',              'payload' => ['orcid' => $TEST_ORCID]],
-
-    // Endpoint yang sudah diketahui ada di sdgs-mapper (untuk reference)
-    ['label' => 'GET  /SDG_Classification_API',  'method' => 'GET',  'path' => 'SDG_Classification_API.php', 'payload' => ['orcid' => $TEST_ORCID]],
+    // Endpoint nyata sangia-apis (lihat src/Router.php di repo sangia-apis)
+    ['label' => 'GET  /api/v1/health',           'method' => 'GET',  'path' => 'api/v1/health',        'payload' => []],
+    ['label' => 'GET  /api/v1/sdg/versions',     'method' => 'GET',  'path' => 'api/v1/sdg/versions', 'payload' => []],
+    ['label' => 'POST /api/v1/sdg/v5/classify',  'method' => 'POST', 'path' => 'api/v1/sdg/v5/classify', 'payload' => [
+        'title'    => 'Sustainable fisheries management for food security in coastal communities',
+        'abstract' => 'This study supports poverty reduction among small-scale fishers.',
+    ]],
+    // Pakai supplied_works agar tidak bergantung pada ORCID/Scopus dari runner CI.
+    ['label' => 'POST /api/v1/impact/calculate', 'method' => 'POST', 'path' => 'api/v1/impact/calculate', 'payload' => [
+        'orcid'          => $TEST_ORCID,
+        'batch_size'     => 50,
+        'supplied_works' => [
+            ['title' => 'Marine ecosystem conservation and fisheries management', 'publication_year' => 2023],
+            ['title' => 'Climate change adaptation in small islands', 'publication_year' => 2024],
+        ],
+    ]],
 ];
 
 $anyJsonEndpoint = false;
@@ -224,8 +232,7 @@ foreach ($candidateEndpoints as $ep) {
 
 echo "\033[1m[PHASE 2] Diagnosis masalah\033[0m\n\n";
 
-$impactProbe = $probeReport['POST /v1/impact/calculate'];
-$orcidProbe  = $probeReport['POST /v1/analyze/orcid'];
+$impactProbe = $probeReport['POST /api/v1/impact/calculate'];
 
 if (!$anyJsonEndpoint) {
     echo "\033[31m  MASALAH KRITIS: Tidak ada satu pun endpoint yang mengembalikan JSON.\033[0m\n\n";
@@ -235,12 +242,10 @@ if (!$anyJsonEndpoint) {
         err("Tidak bisa connect ke api.sangia.org. cURL error: {$impactProbe['curl_error']}");
         info("Cek apakah server api.sangia.org aktif dan bisa diakses dari GitHub Actions runner.");
     } elseif ($impactProbe['http_code'] === 404) {
-        err("HTTP 404 — endpoint /v1/impact/calculate tidak ada.");
+        err("HTTP 404 — endpoint /api/v1/impact/calculate tidak ditemukan.");
         info("Kemungkinan penyebab:");
-        info("  1. Endpoint belum diimplementasikan di sangia-apis");
-        info("  2. URL base salah — mungkin harusnya /api/v1/ bukan /v1/");
-        info("  3. Router sangia-apis tidak mengenali path ini");
-        info("Cek: apakah ada file index.php atau router di api.sangia.org yang handle /v1/impact/calculate ?");
+        info("  1. SANGIA_API_BASE salah (harus menunjuk ke folder public/ sangia-apis, tanpa /api/v1)");
+        info("  2. Rewrite .htaccess di public/ sangia-apis tidak aktif (mod_rewrite)");
     } elseif ($impactProbe['http_code'] === 401 || $impactProbe['http_code'] === 403) {
         warn("HTTP {$impactProbe['http_code']} — endpoint ada tapi auth gagal.");
         info("Cek SANGIA_API_KEY di GitHub Secrets. Key yang digunakan: '" . mb_substr($apiKey, 0, 8) . "...'");
@@ -259,13 +264,10 @@ if (!$anyJsonEndpoint) {
     echo "  1. Jalankan: php tools/contract_selftest.php --diagnose --verbose\n";
     echo "     untuk melihat raw response penuh dari setiap endpoint.\n\n";
     echo "  2. Akses langsung di browser:\n";
-    echo "     " . rtrim($apiBaseUrl, '/') . "/impact/calculate\n";
+    echo "     " . rtrim($apiBaseUrl, '/') . "/api/v1/health\n";
     echo "     Jika dapat HTML → routing belum benar.\n\n";
-    echo "  3. Cek apakah endpoint memang SUDAH ada di sangia-apis:\n";
-    echo "     Cari file yang menghandle 'impact/calculate' atau 'analyze/orcid'\n";
-    echo "     di repo sangia-apis. Jika belum ada → perlu dibuat dulu.\n\n";
-    echo "  4. Update SANGIA_API_URL di .env atau GitHub Secrets ke URL yang tepat.\n";
-    echo "     Contoh: SANGIA_API_URL=https://api.sangia.org (tanpa /v1/)\n\n";
+    echo "  3. Update SANGIA_API_BASE di .env atau GitHub Secrets ke URL yang tepat.\n";
+    echo "     Contoh: SANGIA_API_BASE=https://api.sangia.org (tanpa /api/v1)\n\n";
 } else {
     warn("Beberapa endpoint merespons JSON. Contract check akan dilanjutkan untuk endpoint yang aktif.");
 }
@@ -274,7 +276,7 @@ if (!$anyJsonEndpoint) {
 
 echo "\033[1m[PHASE 3] Contract validation (hanya untuk endpoint yang merespons JSON)\033[0m\n\n";
 
-$validator   = WizdamApiContractValidator::getInstance();
+$validator   = SangiaApiContractValidator::getInstance();
 $anyTestRan  = false;
 
 foreach ($probeReport as $label => $probe) {
@@ -287,15 +289,13 @@ foreach ($probeReport as $label => $probe) {
         // Deteksi tipe endpoint dari label dan validasi
         if (str_contains($label, 'impact')) {
             $validator->validateImpactCalculate($probe['raw']);
-        } elseif (str_contains($label, 'orcid') || str_contains($label, 'researcher')) {
-            $validator->validateOrcidAnalysis($probe['raw']);
-        } elseif (str_contains($label, 'doi') || str_contains($label, 'article')) {
-            $validator->validateDoiAnalysis($probe['raw']);
+        } elseif (str_contains($label, 'classify')) {
+            $validator->validateSdgClassify($probe['raw']);
         } else {
             // Generic: cek minimal envelope
             $decoded = json_decode($probe['raw'], true);
             if (!isset($decoded['status'])) {
-                throw new WizdamContractException("Field 'status' tidak ada di envelope");
+                throw new SangiaContractException("Field 'status' tidak ada di envelope");
             }
         }
     });

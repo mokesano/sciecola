@@ -31,14 +31,14 @@
     "e_citation":    "Multi-source citations",
     "e_journal":     "Scopus journal metrics",
     "e_sinta":       "SINTA journal score",
-    "e_impact":      "Wizdam Impact Score",
+    "e_impact":      "Sangia Wizdam Score",
     "e_trend":       "SDG distribution evolution by year",
     "e_policy":      "Policy Recommendations",
     "e_revoke":      "Revoke API key"
   },
 
   "auth": {
-    "intro":      "API keys are issued by Wizdam Scola and validated statelessly using HMAC-SHA256. Every endpoint requires an API key except those marked (public).",
+    "intro":      "API keys are issued by Sciecola and validated statelessly using HMAC-SHA256. Every endpoint requires an API key except those marked (public).",
     "methods":    "Sending the API Key",
     "send_via":   "Send the API key using one of these methods:",
     "key_format": "Key Format & Validation",
@@ -52,14 +52,14 @@
   },
 
   "weights": {
-    "intro":  "Every SDG classify and impact calculate endpoint accepts a weights object in the request body. Weights from the Sangia Scieco admin panel always take priority; the defaults in code are only a fallback.",
+    "intro":  "Every SDG classify and impact calculate endpoint accepts a weights object in the request body. Weights from the Sangia Sciecola admin panel always take priority; the defaults in code are only a fallback.",
     "sdg":    "SDG Classify — weight + threshold override",
     "impact": "Impact Calculate — composite weight override"
   },
 
   "batch": {
     "intro":  "Endpoints that process ORCID profiles (many works) use a batch pattern to avoid PHP timeouts. The client calls the endpoint repeatedly with next_offset until it receives status: \"success\".",
-    "example":"Example Flow (JavaScript/Sangia Scieco)",
+    "example":"Example Flow (JavaScript/Sangia Sciecola)",
     "processing":"Response while processing",
     "final":  "Response (final):"
   },
@@ -70,7 +70,7 @@
     "alias_v5":      "Alias for v5",
     "trend_desc":    "Trend analysis based on a researcher's works.",
     "policy_desc":   "Policy recommendations derived from research data.",
-    "revoke_desc":   "Revoke an API key (backend-only call from Wizdam Scola).",
+    "revoke_desc":   "Revoke an API key (backend-only call from Sciecola).",
     "scopus_trend":  "Citation growth trend from Scopus",
     "orcid_network": "Co-author network",
     "trend_series":  "Publication & citation counts per year",

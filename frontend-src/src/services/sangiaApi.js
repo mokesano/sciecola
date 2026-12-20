@@ -1,5 +1,5 @@
 /**
- * Wizdam APIs client — wraps https://api.sangia.org endpoints.
+ * Sangia APIs client — wraps https://api.sangia.org endpoints.
  * All requests are proxied through the local PHP backend (/api/proxy.php)
  * to keep the API key server-side and avoid CORS issues.
  */
@@ -100,7 +100,7 @@ export async function analyzeTrends(works) {
 // ---------- Impact ----------
 
 /**
- * Calculate Wizdam Impact Score for a researcher.
+ * Calculate Sangia Wizdam Score for a researcher.
  */
 export async function calculateImpact(orcid, suppliedData = null) {
   const body = { orcid, ...(suppliedData || {}) };

@@ -126,7 +126,7 @@ const Doc = () => {
 
   // Code snippets for copy functionality
   const codeSnippets = {
-    wisFormula: `WIS = (Academic × 40%) + (Social × 25%) + (Economic × 20%) + (SDG × 15%)`,
+    wisFormula: `Sangia Wizdam Score = (Academic × 40%) + (Social × 25%) + (Economic × 20%) + (SDG × 15%)`,
     academicFormula: `academic_raw = normalize(
   h_index       × 0.30 +
   citations_5y  × 0.35 +
@@ -141,7 +141,7 @@ Valid jika: timestamp + 365×86400 > now() AND HMAC cocok`,
     suppliedData: `IF author_profiles_cache EXISTS FOR orcid:
     kirim supplied_works, supplied_person, supplied_scopus ke Sangia
     → Sangia skip external fetch
-    → data_source = 'wizdam_scola_db'
+    → data_source = 'sangia_sciecola_db'
 ELSE:
     Sangia fetch dari ORCID/Scopus
     → simpan raw_data ke author_profiles_cache
@@ -325,7 +325,7 @@ LOOP:
         <div className="lg:col-span-3" ref={contentRef}>
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 lg:p-8 space-y-12">
             
-            {/* Wizdam Impact Score */}
+            {/* Sangia Wizdam Score */}
             <section id="wis" data-doc-section className="scroll-mt-24">
               <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                 <span className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center">
@@ -333,7 +333,7 @@ LOOP:
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                   </svg>
                 </span>
-                Wizdam Impact Score (WIS)
+                Sangia Wizdam Score
               </h2>
               
               <p className="text-gray-700 mb-4">
@@ -686,7 +686,7 @@ LOOP:
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('api.example')}</h3>
                 <CodeBlock code={codeSnippets.apiKeyExample} id="api-key-example" language="plaintext" />
                 <p className="text-[15px] text-gray-600 mt-2">
-                  <code className="bg-gray-100 px-1.5 py-0.5 rounded">SANGIA_SHARED_SECRET</code> harus sama antara sangia-scieco dan sangia-apis untuk validasi silang.
+                  <code className="bg-gray-100 px-1.5 py-0.5 rounded">SANGIA_SHARED_SECRET</code> harus sama antara sangia-sciecola dan sangia-apis untuk validasi silang.
                 </p>
               </div>
             </section>
@@ -703,7 +703,7 @@ LOOP:
               </h2>
               
               <p className="text-gray-700 mb-4">
-                Untuk menghemat kuota API dan mengurangi latensi, Wizdam Scola mengirimkan data yang sudah ada di database ke Sangia API (<code className="bg-gray-100 px-1.5 py-0.5 rounded">supplied_data</code>), sehingga Sangia tidak perlu fetch ulang dari ORCID/Scopus.
+                Untuk menghemat kuota API dan mengurangi latensi, Sciecola mengirimkan data yang sudah ada di database ke Sangia API (<code className="bg-gray-100 px-1.5 py-0.5 rounded">supplied_data</code>), sehingga Sangia tidak perlu fetch ulang dari ORCID/Scopus.
               </p>
               
               <div id="data-flow">
@@ -742,7 +742,7 @@ LOOP:
               </div>
             </section>
 
-            {/* WizdamCrawler */}
+            {/* SciecolaBot */}
             <section id="crawler" data-doc-section className="scroll-mt-24 pt-8 border-t border-gray-200">
               <h2 className="text-2xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                 <span className="w-10 h-10 bg-pink-100 rounded-lg flex items-center justify-center">
@@ -750,7 +750,7 @@ LOOP:
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                   </svg>
                 </span>
-                WizdamCrawler — Prioritas dan Rate Limit
+                SciecolaBot — Prioritas dan Rate Limit
               </h2>
               
               <div id="crawler-sources">

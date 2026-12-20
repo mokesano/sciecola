@@ -3,7 +3,7 @@
   "title":       "Terms of Service",
   "updated":     "Last updated: May 25, 2024",
   "read_time":   "Reading time: 8 minutes",
-  "footer_note": "By using WIZDAM, you agree to the terms above.",
+  "footer_note": "By using Sciecola, you agree to the terms above.",
   "cta_accept":  "I Agree & Sign Up",
   "cta_login":   "Sign In",
   "section_labels": {
@@ -23,7 +23,7 @@
     "penerimaan": {
       "title": "Acceptance of Terms",
       "paragraphs": [
-        "By accessing and using the <strong>WIZDAM (Wizdam SDGs Classification & Analytics)</strong> platform, you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, you are not permitted to use our services.",
+        "By accessing and using the <strong>Sciecola</strong> platform, you agree to be bound by these Terms of Service. If you do not agree with any part of these terms, you are not permitted to use our services.",
         "We reserve the right to change these terms at any time. Material changes will be communicated via email or dashboard notification 30 days before taking effect."
       ]
     },
@@ -31,23 +31,23 @@
       "title": "Definitions",
       "list_type": "disc",
       "items": [
-        "<strong>“Service”</strong> refers to the web platform, API, AI algorithms, and analytics tools provided by WIZDAM.",
+        "<strong>“Service”</strong> refers to the web platform, API, AI algorithms, and analytics tools provided by Sciecola.",
         "<strong>“User”</strong> is any individual or entity registered and using the service, including Researchers, Institutions, and Sponsors.",
         "<strong>“Content”</strong> covers articles, data, metrics, and analysis results produced or uploaded by users.",
-        "<strong>“Wizdam Impact Score (WIS)”</strong> is a composite metric computed by the system to measure research impact."
+        "<strong>“Sangia Wizdam Score”</strong> is a composite metric computed by the system to measure research impact."
       ]
     },
     "akun": {
       "title": "Account and Security",
       "paragraphs": [
         "You are responsible for the confidentiality of your account credentials (ORCID, email, password). You agree to notify us immediately of any unauthorized use of your account.",
-        "WIZDAM integrates with ORCID for identity verification. You warrant that any information you provide (including Scopus ID, SINTA, etc.) is accurate and belongs to you."
+        "Sciecola integrates with ORCID for identity verification. You warrant that any information you provide (including Scopus ID, SINTA, etc.) is accurate and belongs to you."
       ]
     },
     "lisensi": {
       "title": "License to Use",
       "paragraphs": [
-        "WIZDAM grants you a limited, non-exclusive, non-transferable, revocable license to access and use the Service for your internal research and analysis purposes, subject to your chosen subscription tier."
+        "Sciecola grants you a limited, non-exclusive, non-transferable, revocable license to access and use the Service for your internal research and analysis purposes, subject to your chosen subscription tier."
       ]
     },
     "pembatasan": {
@@ -76,7 +76,7 @@
     "kekayaan_intelektual": {
       "title": "Intellectual Property",
       "paragraphs": [
-        "All copyrights, trademarks, patents, and other intellectual property rights related to the WIZDAM Platform (including source code, UI design, and AI models) belong to <strong>Sangia Research Media and Publishing</strong> or its licensors.",
+        "All copyrights, trademarks, patents, and other intellectual property rights related to the Sciecola Platform (including source code, UI design, and AI models) belong to <strong>Sangia Research Media and Publishing</strong> or its licensors.",
         "You retain copyright on original content you upload, but you grant us a non-exclusive license to store, display, and distribute that content to provide the Service."
       ]
     },
@@ -89,14 +89,14 @@
     "disclaimer": {
       "title": "Warranty Disclaimer",
       "paragraphs": [
-        "THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE.” WIZDAM DOES NOT WARRANT THAT THE SERVICE WILL BE ERROR-FREE OR UNINTERRUPTED, OR THAT SDG CLASSIFICATION ALGORITHMS WILL ALWAYS BE 100% ACCURATE.",
-        "WIS analysis results and policy recommendations are informational and do not replace professional advice or official institutional decisions."
+        "THE SERVICE IS PROVIDED “AS IS” AND “AS AVAILABLE.” SCIECOLA DOES NOT WARRANT THAT THE SERVICE WILL BE ERROR-FREE OR UNINTERRUPTED, OR THAT SDG CLASSIFICATION ALGORITHMS WILL ALWAYS BE 100% ACCURATE.",
+        "Sangia Wizdam Score analysis results and policy recommendations are informational and do not replace professional advice or official institutional decisions."
       ]
     },
     "batasan_liabilitas": {
       "title": "Limitation of Liability",
       "paragraphs": [
-        "TO THE EXTENT PERMITTED BY LAW, WIZDAM IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOSS OF DATA, REVENUE, OR REPUTATION ARISING FROM USE OF THE SERVICE."
+        "TO THE EXTENT PERMITTED BY LAW, SCIECOLA IS NOT LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOSS OF DATA, REVENUE, OR REPUTATION ARISING FROM USE OF THE SERVICE."
       ]
     },
     "hukum_berlaku": {

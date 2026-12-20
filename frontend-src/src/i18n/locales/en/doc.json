@@ -1,12 +1,12 @@
 {
   "breadcrumb": { "home": "Home", "current": "Documentation" },
   "title":     "Formulas, Weights, and Methodology",
-  "subtitle":  "Complete technical documentation on Wizdam Impact Score (WIS) computation, SDG classification, API integration, and the Sangia Scieco architecture patterns.",
+  "subtitle":  "Complete technical documentation on Sangia Wizdam Score computation, SDG classification, API integration, and the Sangia Sciecola architecture patterns.",
   "search_ph": "Search the documentation…",
   "toc":       "Table of Contents",
 
   "nav": {
-    "wis":      { "title": "Wizdam Impact Score", "sub": { "wis-overview": "Overview & Formula", "wis-pillars": "The 4 Pillars" } },
+    "wis":      { "title": "Sangia Wizdam Score", "sub": { "wis-overview": "Overview & Formula", "wis-pillars": "The 4 Pillars" } },
     "academic": { "title": "Academic Pillar",     "sub": { "academic-metrics": "Academic Metrics", "academic-formula": "Internal Formula" } },
     "social":   { "title": "Social Pillar",       "sub": { "social-fields": "Fields & Ranges", "social-formula": "Computation Formula" } },
     "economic": { "title": "Economic Pillar",     "sub": { "economic-fields": "Economic Fields" } },
@@ -14,11 +14,11 @@
     "api":      { "title": "API Key & HMAC",      "sub": { "api-format": "API Key Format", "api-validation": "Validation & TTL", "api-example": "Usage Example" } },
     "data":     { "title": "Supplied Data Pattern", "sub": { "data-flow": "Supplied Data Flow", "data-caching": "Caching Strategy" } },
     "batch":    { "title": "Batch Anti-Timeout",  "sub": { "batch-pattern": "Batch Processing Pattern", "batch-retry": "Retry Logic" } },
-    "crawler":  { "title": "WizdamCrawler",       "sub": { "crawler-sources": "Data Sources & Priority", "crawler-limits": "Rate Limiting" } }
+    "crawler":  { "title": "SciecolaBot",       "sub": { "crawler-sources": "Data Sources & Priority", "crawler-limits": "Rate Limiting" } }
   },
 
   "wis": {
-    "intro":         "The Wizdam Impact Score is a composite 0–100 score measuring the real-world impact of a researcher or research output across four dimensions:",
+    "intro":         "The Sangia Wizdam Score is a composite 0–100 score measuring the real-world impact of a researcher or research output across four dimensions:",
     "pillars_title": "The 4 Pillars",
     "th_pillar":     "Pillar",
     "th_weight":     "Default Weight",
@@ -112,7 +112,7 @@
   },
 
   "data": {
-    "intro":      "To save API quota and reduce latency, Wizdam Scola sends data it already holds in the database to the Sangia API (supplied_data), so Sangia doesn't need to re-fetch it from ORCID/Scopus.",
+    "intro":      "To save API quota and reduce latency, Sciecola sends data it already holds in the database to the Sangia API (supplied_data), so Sangia doesn't need to re-fetch it from ORCID/Scopus.",
     "flow_title": "Supplied Data Flow"
   },
 

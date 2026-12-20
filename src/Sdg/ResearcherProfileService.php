@@ -27,7 +27,7 @@ use Throwable;
  *   2. Mesin SDG lokal (SdgEngine) — init + batch dalam batas waktu; setiap hasil langsung
  *      disimpan ke database. Bila waktu habis, sisa karya dititipkan ke antrean crawl
  *      dan profil ditandai analysis.complete = false.
- * Metrik dampak diambil dari wizdam-apis (/api/v1/impact/calculate) dengan supplied_works.
+ * Metrik dampak diambil dari sangia-apis (/api/v1/impact/calculate) dengan supplied_works.
  */
 final class ResearcherProfileService
 {
@@ -103,7 +103,7 @@ final class ResearcherProfileService
         $profile = self::derive($orcid, $personal, $allWorks, $totalWorks, $impactData ?? [], $scopusId);
         $profile['analysisComplete'] = $analysis['complete'];
         if ($impactData) {
-            $profile['wizdamImpact'] = [
+            $profile['sangiaWizdamScore'] = [
                 'composite' => $impactData['composite'] ?? null,
                 'pillars'   => $impactData['pillars'] ?? null,
             ];
@@ -438,7 +438,7 @@ final class ResearcherProfileService
             }
         }
 
-        // Metrik dampak: academic_metrics dari wizdam-apis (Scopus) bila tersedia; selain itu
+        // Metrik dampak: academic_metrics dari sangia-apis (Scopus) bila tersedia; selain itu
         // dihitung dari jumlah sitasi per karya (cited_by_count OpenAlex di data mesin SDG).
         $academic      = is_array($impactData['academic_metrics'] ?? null) ? $impactData['academic_metrics'] : [];
         $workCitations = array_map(fn($w) => (int)($w['cited_by_count'] ?? $w['citations'] ?? 0), $allWorks);

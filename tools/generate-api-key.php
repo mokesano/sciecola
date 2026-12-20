@@ -50,11 +50,12 @@ if (!$isCli) {
 }
 
 // ─── Generate key ─────────────────────────────────────────────
-function generate_wizdam_key(string $userId, string $sharedSecret): array
+function generate_sangia_key(string $userId, string $sharedSecret): array
 {
     $ts     = (string) time();
     $hmac16 = substr(hash_hmac('sha256', $userId . ':' . $ts, $sharedSecret), 0, 16);
-    $rawKey = 'wz_' . $userId . '_' . $ts . '_' . $hmac16;
+    // Awalan resmi sangia-apis adalah "sg_" ("wz_" hanya diterima sebagai warisan).
+    $rawKey = 'sg_' . $userId . '_' . $ts . '_' . $hmac16;
     $hash   = hash('sha256', $rawKey);
 
     return ['raw' => $rawKey, 'hash' => $hash, 'user_id' => $userId];
@@ -63,18 +64,24 @@ function generate_wizdam_key(string $userId, string $sharedSecret): array
 $action = $_POST['action'] ?? $_GET['action'] ?? ($isCli ? 'generate' : null);
 
 if ($action === 'generate') {
-    $userId       = $_POST['user_id'] ?? 'sciecola';
+    $userId       = trim((string) ($_POST['user_id'] ?? 'sciecola'));
+    // Harus sama dengan aturan sangia-apis (ApiKeyMiddleware::generateKey), kalau tidak key ditolak.
+    if (!preg_match('/^[A-Za-z0-9@.:-]{1,128}$/', $userId)) {
+        $msg = 'ERROR: user_id hanya boleh huruf, angka, dan @ . : - (maks. 128 karakter)';
+        if ($isCli) { echo $msg . PHP_EOL; exit(1); }
+        else        { http_response_code(400); echo json_encode(['error' => $msg]); exit; }
+    }
     $sharedSecret = defined('SANGIA_SHARED_SECRET')
                   ? SANGIA_SHARED_SECRET
                   : (getenv('SANGIA_SHARED_SECRET') ?: '');
 
-    if (empty($sharedSecret)) {
-        $msg = 'ERROR: SANGIA_SHARED_SECRET belum di-set di .env';
+    if (strlen((string) $sharedSecret) < 32) {
+        $msg = 'ERROR: SANGIA_SHARED_SECRET belum di-set di .env atau kurang dari 32 karakter (sangia-apis menolaknya)';
         if ($isCli) { echo $msg . PHP_EOL; exit(1); }
         else        { http_response_code(500); echo json_encode(['error' => $msg]); exit; }
     }
 
-    $key = generate_wizdam_key($userId, $sharedSecret);
+    $key = generate_sangia_key($userId, $sharedSecret);
 
     try {
         $db = Connection::getInstance();

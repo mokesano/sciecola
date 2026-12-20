@@ -5,7 +5,7 @@
   },
   "error": {
     "title": "Profile Not Found",
-    "message": "ORCID {{orcid}} was not found or cannot be accessed.",
+    "message": "{{idLabel}} {{orcid}} was not found or cannot be accessed.",
     "retry": "Try Again",
     "back": "Back to List"
   },
@@ -70,7 +70,7 @@
     "citation_trend": "Citation Trend by Year",
     "publication_trend": "Publication Trend by Year",
     "no_citation_trend": "Citation trend data not available",
-    "citation_trend_note": "Requires Wizdam Impact API integration",
+    "citation_trend_note": "Requires Sangia API integration",
     "no_data": "Data not available",
     "impact_summary": "Research Impact Summary",
     "total_articles": "Total Articles",

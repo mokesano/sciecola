@@ -108,10 +108,10 @@ function fetchScopusMetricsDirectly($issn) {
     // key tersebut sebaiknya dicabut/diganti di portal Elsevier.
     $scopusApiKey = getenv('SCOPUS_API_KEY') ?: '';
     if ($scopusApiKey === '') {
-        // Tanpa key lokal: pakai wizdam-apis (menyimpan key Scopus di servernya sendiri)
+        // Tanpa key lokal: pakai sangia-apis (menyimpan key Scopus di servernya sendiri)
         $res = \Sciecola\Integration\SangiaApiClient::journalMetrics($issn);
         if ($res) {
-            return mapWizdamJournalMetrics($res, $issn);
+            return mapSangiaJournalMetrics($res, $issn);
         }
         throw new Exception('Metrik Scopus tidak tersedia (SCOPUS_API_KEY / SANGIA_API_KEY belum diatur)', 503);
     }
@@ -572,8 +572,8 @@ function emptyScopusData($issn, array $local) {
     ];
 }
 
-/** Memetakan respons wizdam-apis /api/v1/journal/metrics ke bentuk parseScopusResponse(). */
-function mapWizdamJournalMetrics(array $res, $issn) {
+/** Memetakan respons sangia-apis /api/v1/journal/metrics ke bentuk parseScopusResponse(). */
+function mapSangiaJournalMetrics(array $res, $issn) {
     $j = $res['journal'] ?? [];
     $m = $res['metrics'] ?? [];
     return [

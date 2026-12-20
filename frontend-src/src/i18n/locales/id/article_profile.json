@@ -87,7 +87,7 @@
     "title": "Klasifikasi SDGs",
     "details": "Detail Kontribusi SDG",
     "about_title": "Tentang Klasifikasi Ini",
-    "about_text": "Klasifikasi SDG dilakukan menggunakan model AI Wizdam yang menganalisis judul, abstrak, dan kata kunci artikel. Skor mencerminkan relevansi konten terhadap masing-masing tujuan pembangunan berkelanjutan PBB.",
+    "about_text": "Klasifikasi SDG dilakukan menggunakan model AI Sciecola yang menganalisis judul, abstrak, dan kata kunci artikel. Skor mencerminkan relevansi konten terhadap masing-masing tujuan pembangunan berkelanjutan PBB.",
     "no_sdg": "Klasifikasi SDG belum tersedia untuk artikel ini"
   },
   "kolaborasi": {

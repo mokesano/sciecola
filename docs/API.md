@@ -31,11 +31,11 @@ Returns AI-generated SDG insights for the dashboard.
 
 ## `GET|POST /api/proxy.php`
 
-Reverse proxy to the Wizdam/Sangia SDG classification API. Injects `WIZDAM_API_KEY` server-side.
+Reverse proxy to the Sangia SDG classification API. Injects `SANGIA_API_KEY` server-side.
 
 **Query params**: forwarded as-is to `https://api.sangia.org`
 
-**Auth**: None (key injected server-side from `WIZDAM_API_KEY` env var)
+**Auth**: None (key injected server-side from `SANGIA_API_KEY` env var)
 
 ---
 
