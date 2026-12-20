@@ -42,10 +42,39 @@ final class AccessLogger
         'blocked_request'     => 'danger',   // ditolak .htaccess (file sensitif, user-agent/metode terlarang)
         'admin_token_invalid' => 'danger',   // header X-Admin-Token salah
         'login_failed'        => 'warning',  // satu kali login / kode 2FA gagal
-        'direct_access'       => 'warning',  // membuka alamat selain halaman utama (aplikasi memakai /#/)
+        'direct_access'       => 'warning',  // membuka alamat halaman yang tidak dikenal aplikasi
         'api_probe'           => 'warning',  // memanggil endpoint API yang tidak ada
         'bot_visit'           => 'warning',  // crawler / klien otomatis
     ];
+
+    /**
+     * Segmen pertama alamat halaman yang sah (BrowserRouter). Samakan dengan rute di
+     * frontend-src/src/App.jsx: alamat lain dijawab 404 dan dicatat sebagai direct_access.
+     */
+    public const SPA_ROUTES = [
+        'journals', 'institutions', 'researchers', 'orcid', 'scopus', 'sinta', 'researcherid',
+        'articles', 'doi', 'sdgs', 'analytics', 'trends-analysis', 'article-impact',
+        'top-researchers', 'researcher-distribution', 'leaderboard', 'insights',
+        'collaboration', 'projects', 'research-matching', 'innovation-marketplace',
+        'about', 'history', 'teams', 'sponsors', 'premium', 'become-sponsor', 'partners',
+        'terms', 'privacy', 'contact', 'sitemap', 'system-status', 'help',
+        'tutorial-orcid', 'tutorial-doi', 'tutorial-results', 'tutorial-export', 'docs',
+        'feeds', 'sciecoladash', 'my-profile', 'dashboard', 'messages', 'notifications',
+        'my-articles', 'my-collections', 'collections', 'my-statistics', 'settings',
+        'my-activity', 'log-history', 'admin',
+        'login', 'register', 'verify-email', 'forgot-password', 'reset-password', 'auth',
+        '404', '500', 'maintenance', 'offline',
+    ];
+
+    /** Apakah $path alamat halaman aplikasi (mis. /sinta/5972816, /doi/10.1/abc.2020). */
+    public static function isAppRoute(string $path): bool
+    {
+        if (in_array($path, ['/', '/index.php', ''], true)) {
+            return true;
+        }
+        $first = strtolower(explode('/', ltrim($path, '/'), 2)[0]);
+        return in_array($first, self::SPA_ROUTES, true);
+    }
 
     /** Login gagal dari satu IP dalam 15 menit yang dianggap brute force. */
     public const BRUTE_FORCE_THRESHOLD = 5;
@@ -229,9 +258,10 @@ final class AccessLogger
         }
 
         $notFound = (string) ($_SERVER['REDIRECT_SC_NOTFOUND'] ?? $_SERVER['SC_NOTFOUND'] ?? getenv('SC_NOTFOUND') ?: '');
-        $isEntry  = in_array($path, ['/', '/index.php', ''], true);
+        $uri      = rawurldecode((string) ($_SERVER['REQUEST_URI'] ?? $path));
+        $isEntry  = self::isAppRoute($path) && !preg_match(self::PROBE_PATTERN, $uri);
         if ($notFound !== '' || !$isEntry) {
-            // Aplikasi memakai HashRouter: halaman sah selalu dibuka lewat "/" (#/…).
+            // Alamat yang bukan rute halaman aplikasi (lihat SPA_ROUTES) → 404.
             $type = preg_match(self::PROBE_PATTERN, rawurldecode((string) ($_SERVER['REQUEST_URI'] ?? $path)))
                 ? 'scanner_probe' : 'direct_access';
             self::record($type);

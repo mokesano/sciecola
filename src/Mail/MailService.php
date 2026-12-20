@@ -129,10 +129,10 @@ class MailService
         return $this->send($to, 'Pemberitahuan keamanan akun', $body);
     }
 
-    /** URL halaman frontend. Aplikasi memakai HashRouter, jadi rute ada setelah "#". */
+    /** URL halaman frontend (BrowserRouter: alamat bersih, mis. https://…/reset-password?token=…). */
     public static function route(string $path): string
     {
-        return self::appUrl() . '/#' . $path;
+        return self::appUrl() . '/' . ltrim($path, '/');
     }
 
     public static function appUrl(): string

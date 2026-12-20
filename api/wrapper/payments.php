@@ -50,7 +50,7 @@ function pay_return_url(string $url, string $fallbackPath): string
     if ($url !== '' && $p && in_array($p['scheme'] ?? '', ['http', 'https'], true) && strtolower($p['host'] ?? '') . (isset($p['port']) ? ':' . $p['port'] : '') === $host) {
         return $url;
     }
-    return $scheme . '://' . $host . '/#' . $fallbackPath;
+    return $scheme . '://' . $host . '/' . ltrim($fallbackPath, '/');
 }
 
 function pay_public(array $p): array

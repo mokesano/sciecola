@@ -64,7 +64,7 @@
     },
     "data": {
       "title": "Data and Privacy",
-      "intro": "Use of your personal data is governed by our <a href=\"#/privacy\" class=\"text-indigo-600 hover:underline font-medium\">Privacy Policy</a>. In summary:",
+      "intro": "Use of your personal data is governed by our <a href=\"/privacy\" class=\"text-indigo-600 hover:underline font-medium\">Privacy Policy</a>. In summary:",
       "list_type": "disc",
       "items": [
         "We collect profile data (ORCID, name, institution) to personalize the experience.",

@@ -4,7 +4,8 @@ import { useLocation } from 'react-router';
 /**
  * Pencatatan kunjungan halaman nyata untuk Admin → Monitoring.
  *
- * Aplikasi memakai HashRouter, jadi server tidak tahu halaman mana yang dibuka.
+ * Server hanya menyajikan antarmuka React; lama tampil halaman dan perpindahan rute
+ * di dalam aplikasi hanya diketahui browser.
  * Hook ini mengirim satu "view" ke /api/track.php setiap kali rute berubah, lalu
  * mengirim lama tampil halaman (hanya selama tab terlihat) saat pindah halaman,
  * tab disembunyikan, atau ditutup.

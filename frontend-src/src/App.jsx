@@ -1,5 +1,7 @@
 import React from 'react';
-import { HashRouter as Router, Routes, Route, Outlet, Navigate } from 'react-router';
+// BrowserRouter: alamat bersih (/sinta/123, bukan /#/sinta/123). Server (public/.htaccess →
+// index.php → includes/sciecolaUI.php) menyajikan antarmuka ini untuk setiap rute halaman.
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate } from 'react-router';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';

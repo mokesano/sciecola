@@ -82,7 +82,7 @@
         "<strong>Hak Portabilitas:</strong> Mengekspor data Anda dalam format CSV/JSON.",
         "<strong>Hak Keberatan:</strong> Menolak pemrosesan data untuk keperluan pemasaran atau analitik non-esensial."
       ],
-      "outro": "Gunakan menu <a href=\"#/settings\" class=\"text-indigo-600 hover:underline font-medium\">Pengaturan Privasi & Keamanan</a> atau hubungi kami untuk menjalankan hak-hak ini."
+      "outro": "Gunakan menu <a href=\"/settings\" class=\"text-indigo-600 hover:underline font-medium\">Pengaturan Privasi & Keamanan</a> atau hubungi kami untuk menjalankan hak-hak ini."
     },
     "cookie": {
       "title": "Cookie & Teknologi Pelacakan",

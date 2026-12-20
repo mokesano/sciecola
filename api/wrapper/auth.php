@@ -306,8 +306,8 @@ function confirmIdentity(array $user, array $body): void
 function redirectTo(string $path, array $query = []): void
 {
     header_remove('Content-Type');
-    // Frontend memakai HashRouter: rute (dan query-nya) berada setelah "#".
-    header('Location: ' . OAuthClient::appUrl() . '/#' . $path . ($query ? (str_contains($path, '?') ? '&' : '?') . http_build_query($query) : ''));
+    // Frontend memakai BrowserRouter: rute adalah path biasa (mis. /login?error=…).
+    header('Location: ' . OAuthClient::appUrl() . '/' . ltrim($path, '/') . ($query ? (str_contains($path, '?') ? '&' : '?') . http_build_query($query) : ''));
     http_response_code(302);
     exit;
 }

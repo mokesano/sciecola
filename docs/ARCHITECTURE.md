@@ -25,7 +25,7 @@ Browser
 
 **Entry**: `frontend-src/index.html` → `frontend-src/src/main.jsx`
 
-**Router**: `HashRouter` in `App.jsx`. All navigation is hash-based (`/#/route`), which avoids Apache rewrite rules.
+**Router**: `BrowserRouter` in `App.jsx` — clean URLs (`/sinta/123`). `public/.htaccess` sends every page path (no file extension, not `/api/`, `/app/`, `/assets/`, `/error/`) to `index.php`, which serves `includes/sciecolaUI.php`; `AccessLogger::SPA_ROUTES` lists the valid first path segments (keep in sync with `App.jsx`). Old `/#/route` links are rewritten to `/route` in `main.jsx`.
 
 **Key pages** (`frontend-src/src/pages/`):
 

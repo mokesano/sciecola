@@ -47,7 +47,7 @@ export default function PremiumAction({ feature, params = {}, onClick, className
           <span className="mt-3 flex gap-2">
             <button type="button" onClick={() => navigate('/premium')} className="rounded-lg bg-amber-400 px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-500">{t('lock.cta')}</button>
             {!access.signed_in && (
-              <button type="button" onClick={() => navigate(`/login?next=${encodeURIComponent(window.location.hash.replace(/^#/, '') || '/')}`)}
+              <button type="button" onClick={() => navigate(`/login?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}` || '/')}`)}
                 className="rounded-lg bg-gray-100 px-3 py-1.5 text-gray-700 hover:bg-gray-200">{t('lock.login')}</button>
             )}
           </span>

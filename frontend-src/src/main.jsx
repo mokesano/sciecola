@@ -5,6 +5,13 @@ import App from './App.jsx';
 import './i18n/index.js';
 import './styles/animations.css';
 
+// Tautan lama berbentuk /#/halaman (sebelum memakai BrowserRouter) → /halaman,
+// supaya tautan yang sudah terlanjur dibagikan atau tersimpan tetap terbuka.
+// Jangkar biasa (#cta-section) tidak disentuh.
+if (window.location.hash.startsWith('#/')) {
+  window.history.replaceState(null, '', window.location.hash.slice(1) || '/');
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

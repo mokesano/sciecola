@@ -371,7 +371,7 @@ const ProjectManagement = () => {
   };
 
   const copyLink = async (p) => {
-    const url = `${window.location.origin}/#/projects?project=${p.id}`;
+    const url = `${window.location.origin}/projects?project=${p.id}`;
     try {
       if (navigator.share) await navigator.share({ title: p.title, url });
       else { await navigator.clipboard.writeText(url); toast.success(t('toast.link_copied')); }

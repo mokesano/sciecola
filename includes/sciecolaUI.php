@@ -10,12 +10,30 @@ declare(strict_types=1);
  * @ingroup includes
  * @brief Frontend Shell for Khayrakha React App.
  *
- * Routes all non-API requests to the React app entry point.
- * React handles routing internally via HashRouter (/#/route).
+ * Routes all non-API page requests to the React app entry point.
+ * React handles routing via BrowserRouter (clean URLs such as /sinta/5972816);
+ * public/.htaccess sends every page path here through index.php.
  * All API calls go through /api/* endpoints handled by bootstrap.php
  *
  * @version 1.0.0 - React + PHP Backend
  */
+
+// HTML ini tidak boleh disimpan lama oleh browser: ia yang menunjuk ke versi JS/CSS terbaru.
+header('Cache-Control: no-cache, must-revalidate');
+
+// Nama file build tetap (sciecola-app.js), jadi tambahkan versi dari waktu build agar browser
+// mengambil berkas baru setelah setiap build (.htaccess menyimpan JS/CSS selama 1 bulan).
+$sciecolaAsset = static function (string $file): string {
+    $mtime = @filemtime(ROOT_PATH . '/public/app/' . $file);
+    return '/app/' . $file . ($mtime ? '?v=' . $mtime : '');
+};
+
+// Alamat kanonis = halaman yang sedang dibuka (tanpa query), bukan selalu beranda.
+$sciecolaPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+if ($sciecolaPath === '/index.php') {
+    $sciecolaPath = '/';
+}
+$sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaPath, ENT_QUOTES, 'UTF-8');
 ?><!DOCTYPE html>
 <html lang="id">
   <head>
@@ -35,7 +53,7 @@ declare(strict_types=1);
     <meta property="og:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
     <meta property="og:image" content="https://sciecola.sangia.org/assets/cover/sciecola-cover.jpg" />
     <meta property="og:image:alt" content="Sciecola - Research Classification &amp; Analysis" />
-    <meta property="og:url" content="https://sciecola.sangia.org/" />
+    <meta property="og:url" content="<?= $sciecolaCanonical ?>" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id" />
     <meta property="fb:app_id" content="1575594642876231" />
@@ -54,12 +72,12 @@ declare(strict_types=1);
     <meta name="design" content="Rochmady and Sangia Publishing House AI Team" />
     <meta name="publisher" content="Sangia Publishing House" />
 
-    <link rel="canonical" href="https://sciecola.sangia.org/" />
+    <link rel="canonical" href="<?= $sciecolaCanonical ?>" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
     <script src="https://cdn.tailwindcss.com"></script>
 
-    <script type="module" crossorigin src="/app/sciecola-app.js"></script>
-    <link rel="stylesheet" crossorigin href="/app/sciecola-app.css">
+    <script type="module" crossorigin src="<?= htmlspecialchars($sciecolaAsset('sciecola-app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
+    <link rel="stylesheet" crossorigin href="<?= htmlspecialchars($sciecolaAsset('sciecola-app.css'), ENT_QUOTES, 'UTF-8') ?>">
   </head>
   <body>
     <div id="root"></div>

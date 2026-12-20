@@ -64,7 +64,7 @@
     },
     "data": {
       "title": "Data dan Privasi",
-      "intro": "Penggunaan data pribadi Anda diatur oleh <a href=\"#/privacy\" class=\"text-indigo-600 hover:underline font-medium\">Kebijakan Privasi</a> kami. Secara ringkas:",
+      "intro": "Penggunaan data pribadi Anda diatur oleh <a href=\"/privacy\" class=\"text-indigo-600 hover:underline font-medium\">Kebijakan Privasi</a> kami. Secara ringkas:",
       "list_type": "disc",
       "items": [
         "Kami mengumpulkan data profil (ORCID, Nama, Institusi) untuk mempersonalisasi pengalaman.",

@@ -155,7 +155,7 @@ export default function OpportunityCuration() {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <a href={`/#/innovation-marketplace?opp=${it.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-900 hover:text-indigo-600">{it.title}</a>
+                      <a href={`/innovation-marketplace?opp=${it.id}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-gray-900 hover:text-indigo-600">{it.title}</a>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${STATUS_CLS[it.curation_status] || ''}`}>{t(`curation.status.${it.curation_status}`)}</span>
                       <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${FEE_CLS[it.fee_status] || ''}`}>{t(`curation.fee.${it.fee_status}`)}</span>
                     </div>

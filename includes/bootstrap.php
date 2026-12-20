@@ -45,9 +45,9 @@ if (file_exists($functionsFile)) {
     die('System Error: file functions.php tidak ditemukan di folder includes.');
 }
 
-// 5–6. Kunjungan halaman TIDAK lagi dicatat di sini. Aplikasi memakai HashRouter
-// (/#/halaman), jadi server hanya melihat "/" untuk setiap halaman dan tidak tahu lama
-// kunjungan. Pencatatan dilakukan frontend lewat /api/track.php
+// 5–6. Kunjungan halaman TIDAK dicatat di sini. Perpindahan halaman di dalam aplikasi
+// React (BrowserRouter) tidak lewat server, dan server tidak tahu lama kunjungan.
+// Pencatatan dilakukan frontend lewat /api/track.php
 // (src/Analytics/VisitTracker.php). Sesi PHP (PHPSESSID) juga tidak lagi dibuka untuk
 // setiap pengunjung; login memakai cookie sciecola_session sendiri.
 

@@ -315,16 +315,23 @@ RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
  RewriteCond %{REQUEST_URI} \.(css|js|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|pdf|txt|xml|json)$ [NC]
  RewriteRule ^(.*)$ - [L]
  
- # ROUTE UNTUK HALAMAN APLIKASI
- # Jika file tidak exist, coba route ke controller
+ # ROUTE UNTUK HALAMAN APLIKASI (React BrowserRouter)
+ # Alamat halaman seperti /sinta/5972816 atau /my-profile tidak ada sebagai file, jadi
+ # diteruskan ke index.php yang menyajikan antarmuka React (includes/sciecolaUI.php);
+ # React yang memilih halamannya. Rute yang tidak dikenal dijawab 404 oleh
+ # AccessLogger::inspectRequest() (daftar SPA_ROUTES). Alamat berekstensi file skrip /
+ # aset (mis. /wp-login.php, /x.js) tidak termasuk dan jatuh ke FINAL FALLBACK.
+ # /doi/... boleh mengandung titik (10.1016/j.x.2020.01.003).
  RewriteCond %{REQUEST_FILENAME} !-f
  RewriteCond %{REQUEST_FILENAME} !-d
- RewriteCond %{REQUEST_URI} !^/api/
- RewriteCond %{REQUEST_URI} !^/error/
- 
+ RewriteCond %{REQUEST_URI} !^/(api|error|app|assets)/ [NC]
+ RewriteCond %{REQUEST_URI} ^/doi/ [NC,OR]
+ RewriteCond %{REQUEST_URI} !\.(php[0-9]?|phtml|aspx?|jsp|cgi|pl|sh|js|mjs|css|map|json|xml|txt|png|jpe?g|gif|svg|ico|webp|avif|woff2?|ttf|eot|pdf|zip|gz|tgz|rar|7z|sql|bak|old|log|ini|env|conf|ya?ml)$ [NC]
+ RewriteRule ^ index.php [L,QSA]
+
  # FINAL FALLBACK
- # Alamat yang tidak ada (aplikasi memakai /#/…, jadi halaman sah selalu lewat "/")
- # dicatat sebagai akses langsung / pemindaian lalu dijawab 404 oleh guard.php.
+ # File yang tidak ada (aset hilang, pemindaian celah keamanan) dicatat lalu dijawab
+ # 404 oleh guard.php.
  RewriteCond %{REQUEST_FILENAME} !-f
  RewriteCond %{REQUEST_FILENAME} !-d
  RewriteRule ^(.*)$ guard.php?r=notfound [L]

@@ -17,8 +17,8 @@ use Sciecola\Geo\GeoLite2Service;
  * @ingroup src
  * @brief Pencatatan kunjungan halaman nyata (dipakai api/wrapper/track.php dan monitoring).
  *
- * Aplikasi memakai HashRouter (/#/halaman), sehingga server tidak pernah tahu halaman
- * mana yang dibuka bila hanya mencatat permintaan HTML. Karena itu kunjungan dicatat
+ * Perpindahan halaman di dalam aplikasi React (BrowserRouter) tidak lewat server, dan
+ * server tidak tahu lama tampil halaman. Karena itu kunjungan dicatat
  * oleh frontend: satu baris per halaman yang dibuka (visit_type = 'pageview'), lalu
  * lama tampil halaman diperbarui saat pengguna pindah halaman atau menutup tab.
  *
