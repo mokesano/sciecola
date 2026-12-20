@@ -461,6 +461,7 @@
     "source": {
       "popup": "Popup",
       "contact": "Halaman Kontak",
+      "sponsor": "Jadi Sponsor",
       "footer": "Footer",
       "other": "Lainnya"
     },
@@ -469,5 +470,21 @@
     "empty": "Belum ada pelanggan.",
     "page": "Halaman {{page}} dari {{pages}} · {{total}} email",
     "note": "Ekspor CSV mengikuti filter dan pencarian yang sedang aktif. Untuk mengirim newsletter, sertakan tautan berhenti berlangganan bagi setiap penerima."
+  },
+  "sponsor_admin": {
+    "title": "Pengajuan Sponsor",
+    "description": "Pengajuan dari halaman Jadi Sponsor (/become-sponsor). Setiap pengajuan juga dikirim ke email penerima pesan Kontak.",
+    "status": {
+      "pending": "Baru",
+      "reviewing": "Ditinjau",
+      "approved": "Disetujui",
+      "rejected": "Ditolak"
+    },
+    "empty": "Tidak ada pengajuan.",
+    "phone": "Telepon",
+    "reply": "Balas lewat email",
+    "mark_as": "Tandai {{status}}",
+    "no_recipient": "Belum ada penerima email: isi email kontak/penerima di bagian Kontak & Pesan (atau ADMIN_EMAILS di .env). Pengajuan tetap tersimpan di sini.",
+    "note": "Menandai \"Disetujui\" hanya mengubah status pengajuan. Sponsor baru tampil di halaman Sponsor setelah ditambahkan ke tabel sponsors."
   }
 }

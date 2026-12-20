@@ -21,6 +21,9 @@ declare(strict_types=1);
  * Tables: sponsors, sponsor_categories, sponsorship_applications
  */
 
+use Sciecola\Support\Newsletter;
+use Sciecola\Support\SponsorApplications;
+
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
@@ -33,6 +36,7 @@ try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
+    require_once ROOT_PATH . '/includes/autoload.php';
 
     $action = $_GET['action'] ?? 'tiers';
     $method = $_SERVER['REQUEST_METHOD'];
@@ -51,16 +55,24 @@ try {
             echo json_encode(['status' => 'success', 'data' => fetchTestimonials($limit)]);
             break;
         case 'stats':
-            echo json_encode(['status' => 'success', 'data' => fetchStats()]);
+            $stats = fetchStats();
+            if ($stats === null) {
+                // Angka 0 palsu menyesatkan — beri tahu frontend bahwa data tidak tersedia.
+                http_response_code(503);
+                echo json_encode(['status' => 'error', 'message' => 'Statistik belum tersedia']);
+                break;
+            }
+            echo json_encode(['status' => 'success', 'data' => $stats]);
             break;
         default:
             http_response_code(400);
             echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
     }
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log('[become_sponsor] ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+    echo json_encode(['status' => 'error', 'message' => 'Terjadi kesalahan server.']);
 }
 
 /* ─── tiers ──────────────────────────────────────────────────────────────── */
@@ -105,11 +117,7 @@ function fetchTestimonials(int $limit): array
     if (!defined('DB_HOST') || !DB_HOST) return [];
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = pdo();
 
         $stmt = $pdo->prepare(
             "SELECT id, organization, tier, logo_url, description, website,
@@ -139,7 +147,7 @@ function fetchTestimonials(int $limit): array
 
 /* ─── coverage stats ─────────────────────────────────────────────────────── */
 
-function fetchStats(): array
+function fetchStats(): ?array
 {
     $defaults = [
         'active_sponsors'  => 0,
@@ -147,7 +155,7 @@ function fetchStats(): array
         'countries_count'  => 0,
         'publications'     => 0,
     ];
-    if (!defined('DB_HOST') || !DB_HOST) return $defaults;
+    if (!defined('DB_HOST') || !DB_HOST) return null;
 
     try {
         $pdo = pdo();
@@ -158,7 +166,8 @@ function fetchStats(): array
             'publications'     => (int)$pdo->query('SELECT COUNT(*) FROM publications')->fetchColumn(),
         ];
     } catch (Exception $e) {
-        return $defaults;
+        error_log('[become_sponsor] stats: ' . $e->getMessage());
+        return null;
     }
 }
 
@@ -170,15 +179,21 @@ function handleApplication(): array
     $data = json_decode($raw ?: '', true);
     if (!is_array($data)) $data = $_POST;
 
-    $organization  = trim((string)($data['organization_name'] ?? ''));
-    $contactName   = trim((string)($data['contact_name']      ?? ''));
-    $email         = trim((string)($data['email']             ?? ''));
-    $phone         = trim((string)($data['phone']             ?? ''));
-    $website       = trim((string)($data['website']           ?? ''));
-    $country       = trim((string)($data['country']           ?? ''));
-    $orgType       = trim((string)($data['organization_type'] ?? ''));
-    $tier          = strtolower(trim((string)($data['tier']   ?? '')));
-    $message       = trim((string)($data['message']           ?? ''));
+    // Honeypot: kolom tersembunyi yang hanya diisi bot — jawab seolah berhasil, simpan apa pun.
+    if (trim((string)($data['company_url'] ?? '')) !== '') {
+        return ['status' => 'success', 'application_id' => null];
+    }
+
+    $clip = static fn (string $k, int $max): string => mb_substr(trim(strip_tags((string)($data[$k] ?? ''))), 0, $max);
+    $organization  = $clip('organization_name', 200);
+    $contactName   = $clip('contact_name', 120);
+    $email         = mb_strtolower($clip('email', 190));
+    $phone         = $clip('phone', 40);
+    $website       = $clip('website', 300);
+    $country       = $clip('country', 60);
+    $orgType       = $clip('organization_type', 40);
+    $tier          = strtolower($clip('tier', 20));
+    $message       = trim(strip_tags((string)($data['message'] ?? '')));
     $newsletter    = !empty($data['newsletter']);
     $privacy       = !empty($data['privacy']);
 
@@ -188,8 +203,10 @@ function handleApplication(): array
     if ($orgType === '')                                       $errors['organization_type'] = 'required';
     if ($contactName === '')                                   $errors['contact_name']      = 'required';
     if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['email']       = 'invalid';
-    if (!in_array($tier, ['platinum','gold','silver','bronze'], true)) $errors['tier']      = 'invalid';
-    if (strlen($message) < 20)                                 $errors['message']           = 'too_short';
+    if (!in_array($tier, SponsorApplications::TIERS, true))    $errors['tier']              = 'invalid';
+    if ($website !== '' && !filter_var($website, FILTER_VALIDATE_URL)) $errors['website']   = 'invalid';
+    if (mb_strlen($message) < 20)                              $errors['message']           = 'too_short';
+    elseif (mb_strlen($message) > 2000)                        $errors['message']           = 'too_long';
     if (!$privacy)                                             $errors['privacy']           = 'required';
 
     if (!empty($errors)) {
@@ -201,46 +218,46 @@ function handleApplication(): array
     if ($orgType !== '') $descBlocks[] = "Type: $orgType";
     if ($country !== '') $descBlocks[] = "Country: $country";
     if ($newsletter)     $descBlocks[] = 'Newsletter: yes';
-    $description = implode(' | ', $descBlocks);
 
-    if (!defined('DB_HOST') || !DB_HOST) {
-        return [
-            'status'  => 'success',
-            'message' => 'Application accepted (no DB configured — stored locally only).',
-            'application_id' => null,
-        ];
-    }
+    $app = [
+        'organization' => $organization, 'contact_name' => $contactName, 'email' => $email,
+        'phone' => $phone, 'website' => $website, 'tier' => $tier, 'message' => $message,
+        'org_type' => $orgType, 'country' => $country, 'description' => implode(' | ', $descBlocks),
+    ];
 
     try {
-        $pdo = pdo();
-        $stmt = $pdo->prepare(
-            'INSERT INTO sponsorship_applications
-                (organization, contact_name, contact_email, contact_phone,
-                 tier, website, description, motivation, status, submitted_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
-        );
-        $stmt->execute([
-            $organization, $contactName, $email, $phone ?: null,
-            $tier, $website ?: null, $description ?: null, $message, 'pending',
-        ]);
-        return [
-            'status'         => 'success',
-            'message'        => 'Application submitted successfully.',
-            'application_id' => (int)$pdo->lastInsertId(),
-        ];
-    } catch (Exception $e) {
-        http_response_code(500);
-        return ['status' => 'error', 'message' => 'Failed to save application: ' . $e->getMessage()];
+        if (SponsorApplications::tooManyFrom($email)) {
+            http_response_code(429);
+            return ['status' => 'error', 'code' => 'RATE_LIMIT', 'message' => 'Terlalu banyak pengajuan. Coba lagi dalam satu jam.'];
+        }
+        $id = SponsorApplications::store($app);
+    } catch (Throwable $e) {
+        // Jangan pernah melaporkan "berhasil" bila pengajuan tidak tersimpan.
+        error_log('[become_sponsor] ' . $e->getMessage());
+        http_response_code(503);
+        return ['status' => 'error', 'code' => 'STORE', 'message' => 'Pengajuan belum dapat disimpan. Silakan hubungi kami lewat halaman Kontak.'];
     }
+
+    SponsorApplications::notify($id, $app);
+    if ($newsletter) {
+        try {
+            Newsletter::subscribe($email, 'sponsor', (string)($_SERVER['REMOTE_ADDR'] ?? ''));
+        } catch (Throwable $e) {
+            error_log('[become_sponsor] newsletter: ' . $e->getMessage());
+        }
+    }
+
+    return [
+        'status'         => 'success',
+        'message'        => 'Application submitted successfully.',
+        'application_id' => $id,
+    ];
 }
 
 /* ─── helpers ────────────────────────────────────────────────────────────── */
 
+/** Koneksi database bersama aplikasi (src/Database/Db.php). */
 function pdo(): PDO
 {
-    return new PDO(
-        'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-        DB_USERNAME, DB_PASSWORD,
-        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-    );
+    return SponsorApplications::pdo();
 }

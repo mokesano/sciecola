@@ -4,7 +4,7 @@
     "current": "Mitra Kami"
   },
   "header": {
-    "title": "Mitra Riset & Kolaborator",
+    "title": "Mitra & Kolaborator",
     "subtitle": "Institusi, penyedia data, dan organisasi yang berkolaborasi dalam riset, infrastruktur data, dan kebijakan untuk pencapaian SDGs."
   },
   "stats": {
@@ -56,5 +56,18 @@
   "error": "Gagal memuat data mitra. Silakan coba lagi.",
   "action": {
     "reset": "Atur Ulang"
+  },
+  "hero": {
+    "kicker": "Jaringan kolaborasi",
+    "accent": "Institusi yang ikut menggerakkan riset berbasis bukti untuk SDGs",
+    "panel": "Jaringan mitra"
+  },
+  "composition": {
+    "title": "Komposisi & saring mitra"
+  },
+  "directory": {
+    "eyebrow": "Direktori",
+    "title": "Daftar mitra",
+    "count": "{{shown}} dari {{total}}"
   }
 }

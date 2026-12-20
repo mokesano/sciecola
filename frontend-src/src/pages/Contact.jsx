@@ -1,6 +1,6 @@
 import toast from 'react-hot-toast';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   AlertCircle, ArrowUpRight, BookOpen, Bot, CheckCircle, ChevronDown, Clock, Code,
@@ -67,7 +67,10 @@ const Contact = () => {
 
   const [info, setInfo]         = useState(null);   // respons GET /api/contact.php
   const [infoError, setInfoErr] = useState(false);
-  const [form, setForm]         = useState(EMPTY_FORM);
+  // ?subject=partnership (mis. dari tombol "Ajukan Kolaborasi" di halaman Mitra) memilih jenis pertanyaan.
+  const [params] = useSearchParams();
+  const presetType = INQUIRY_TYPES.includes(params.get('subject')) ? params.get('subject') : '';
+  const [form, setForm]         = useState({ ...EMPTY_FORM, inquiryType: presetType });
   const [errors, setErrors]     = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus]     = useState(null);   // { type: 'success'|'error', text }

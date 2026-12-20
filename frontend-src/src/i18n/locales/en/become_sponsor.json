@@ -17,21 +17,21 @@
   "benefits": {
     "title": "Why Become a Sponsor?",
     "global": {
-      "title": "Global Visibility",
-      "description": "Logo and sponsor profile displayed on a platform accessed by researchers from 150+ countries."
+      "title": "Public Visibility",
+      "description": "Sponsor logo and profile shown on Sciecola's public Sponsors page."
     },
     "credibility": {
       "title": "Credibility & Trust",
-      "description": "Associate with a verified platform used by leading research institutions."
+      "description": "Associate with a research-impact analytics platform built on open data (ORCID, Crossref, OpenAlex)."
     },
     "data_access": {
-      "title": "Exclusive Data Access",
-      "description": "Sponsor-only analytics dashboard with research trend insights and SDG impact."
+      "title": "Impact Reports",
+      "description": "Periodic summaries of research trends and SDG contributions recorded on the platform."
     }
   },
   "tiers": {
     "title": "Sponsorship Tier Options",
-    "subtitle": "Choose the partnership level that suits your organisation. All tiers include platform access and quarterly impact reports.",
+    "subtitle": "Choose the partnership level that suits you. Details and fees for each tier are discussed with the team after your application is reviewed.",
     "price_custom": "Custom",
     "select": "Select {{tier}}",
     "selected": "Selected",
@@ -42,7 +42,6 @@
   "tier_features": {
     "platinum": [
       "Logo on platform header (all pages)",
-      "Premium analytics dashboard with custom metrics",
       "Co-branded webinars & events (4x/year)",
       "Priority feature requests & roadmap input",
       "Dedicated account manager & technical support",
@@ -50,7 +49,6 @@
     ],
     "gold": [
       "Logo on sponsor page & footer",
-      "Basic analytics dashboard access",
       "Newsletter mentions (2x/year)",
       "Quarterly standard impact report",
       "Access to exclusive research publications"
@@ -113,7 +111,7 @@
     "country": {
       "placeholder": "Select country"
     },
-    "char_count": "{{count}} / 500 characters",
+    "char_count": "{{count}} / 1000 characters",
     "back": "← Back",
     "next": "Continue →",
     "submit": "Submit Proposal",
@@ -124,8 +122,13 @@
       "message": "Message must be at least 20 characters",
       "tier": "Please pick a sponsorship tier",
       "privacy": "You must agree to the Privacy Policy",
-      "server": "Failed to submit. Please try again."
-    }
+      "server": "Failed to submit. Please try again.",
+      "website": "Invalid website URL (start with https://)",
+      "too_long": "Message is too long (maximum 1000 characters)",
+      "rate_limit": "Too many applications from this email. Please try again in an hour.",
+      "store": "The application could not be saved. Please contact us via the Contact page."
+    },
+    "step_tier": "Tier"
   },
   "success": {
     "title": "Proposal Submitted!",
@@ -141,12 +144,12 @@
         "a": "Our team reviews proposals within 5–7 business days. If approved, we will contact you to discuss the contract and implementation."
       },
       {
-        "q": "Can I change my sponsorship tier mid-period?",
-        "a": "Yes, sponsors can upgrade at any time. Downgrades take effect at the next renewal. Our account team will assist with the transition."
+        "q": "How is the fee for each tier determined?",
+        "a": "Fees are custom, depending on the tier and the scope of collaboration. After reviewing your application, the team will contact you by email to discuss it."
       },
       {
-        "q": "How does the sponsor analytics dashboard work?",
-        "a": "Once activated, you receive access to a dedicated dashboard with metrics such as logo traffic, co-branded content engagement, and SDG impact reports. Accessible 24/7 via the sponsor portal."
+        "q": "Can I change my sponsorship tier mid-period?",
+        "a": "Yes, sponsors can upgrade at any time. Downgrades take effect at the next renewal."
       },
       {
         "q": "Is there a minimum commitment period?",
@@ -154,21 +157,24 @@
       },
       {
         "q": "What if our organisation is based outside Indonesia?",
-        "a": "We welcome sponsors from around the world. The Sciecola platform is accessed globally, so your partnership has international reach."
-      },
-      {
-        "q": "What happens during platform downtime?",
-        "a": "We guarantee 99.5% uptime with a written SLA for Platinum and Gold tiers. If downtime affects sponsor visibility, we compensate via extended period or service credit."
+        "a": "We welcome sponsors from around the world. Sciecola is publicly accessible worldwide."
       }
     ]
   },
   "testimonials": {
     "title": "What Partners Say",
     "loading": "Loading testimonials…",
-    "empty": "No sponsor testimonials available yet."
+    "empty": "No sponsor testimonials available yet.",
+    "since": "Sponsor since {{year}}",
+    "tier_badge": "{{tier}} Sponsor"
   },
   "legal": {
     "privacy": "Privacy Policy",
     "terms": "Terms & Conditions"
+  },
+  "hero": {
+    "kicker": "Sponsor programme",
+    "accent": "Support measuring research impact on the SDGs",
+    "panel": "Platform reach"
   }
 }

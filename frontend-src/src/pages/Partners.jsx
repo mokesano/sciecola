@@ -1,84 +1,88 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import Navbar from '../components/layout/Navbar';
-import Footer from '../components/layout/Footer';
+import { ArrowUpRight, Handshake } from 'lucide-react';
+import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
 
 /* ─── constants ─────────────────────────────────────────────────────────── */
 
+// Warna per jenis mitra: titik penanda, chip, dan batang komposisi.
 const TYPE_CFG = {
-  academic:   { bg: 'bg-emerald-50',  text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500' },
-  nonprofit:  { bg: 'bg-blue-50',     text: 'text-blue-700',    border: 'border-blue-200',    dot: 'bg-blue-500'    },
-  industry:   { bg: 'bg-violet-50',   text: 'text-violet-700',  border: 'border-violet-200',  dot: 'bg-violet-500'  },
-  government: { bg: 'bg-amber-50',    text: 'text-amber-700',   border: 'border-amber-200',   dot: 'bg-amber-500'   },
+  academic:   { dot: 'bg-emerald-400', chip: 'bg-emerald-50 text-emerald-700 ring-emerald-200', bar: 'from-emerald-500 to-emerald-300', code: 'ACD' },
+  nonprofit:  { dot: 'bg-cyan-400',    chip: 'bg-cyan-50 text-cyan-700 ring-cyan-200',          bar: 'from-cyan-500 to-cyan-300',       code: 'NPO' },
+  industry:   { dot: 'bg-violet-400',  chip: 'bg-violet-50 text-violet-700 ring-violet-200',    bar: 'from-violet-500 to-violet-300',   code: 'IND' },
+  government: { dot: 'bg-amber-400',   chip: 'bg-amber-50 text-amber-700 ring-amber-200',       bar: 'from-amber-500 to-amber-300',     code: 'GOV' },
 };
-
-const STAT_ICONS = {
-  total:      'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z',
-  academic:   'M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z',
-  nonprofit:  'M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z',
-  industry:   'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4',
-  government: 'M3 6l3 1m0 0l-3 9a5.002 5.002 0 006.001 0M6 7l3 9M6 7l6-2m6 2l3-1m-3 1l-3 9a5.002 5.002 0 006.001 0M18 7l3 9m-3-9l-6-2m0-2v2m0 16V5m0 16H9m3 0h3',
-};
+const TYPES = Object.keys(TYPE_CFG);
 
 /* ─── org initials fallback ──────────────────────────────────────────────── */
-const OrgAvatar = ({ name, type }) => {
-  const cfg = TYPE_CFG[type] ?? TYPE_CFG.academic;
+const OrgAvatar = ({ name }) => {
   const initials = (name ?? '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
   return (
-    <span className={`w-14 h-14 rounded-xl flex items-center justify-center font-bold text-base flex-shrink-0 ${cfg.bg} ${cfg.text}`}>
+    <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-xl bg-slate-900 font-mono text-base font-semibold tracking-wider text-cyan-300">
       {initials}
     </span>
   );
 };
 
+/* ─── type badge ─────────────────────────────────────────────────────────── */
+const TypeBadge = ({ type, t }) => {
+  const cfg = TYPE_CFG[type] ?? TYPE_CFG.academic;
+  return (
+    <span className={`inline-flex flex-shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${cfg.chip}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />
+      {t(`type_label.${type}`, { defaultValue: type })}
+    </span>
+  );
+};
+
 /* ─── partner card ───────────────────────────────────────────────────────── */
-const PartnerCard = ({ partner, t }) => {
+const PartnerCard = ({ partner, t, code }) => {
   const [imgErr, setImgErr] = useState(false);
-  const cfg = TYPE_CFG[partner.type] ?? TYPE_CFG.academic;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-all overflow-hidden flex flex-col group">
+    <div className="group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/10">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
+
       {/* logo row */}
-      <div className="px-5 pt-5 pb-4 flex items-start gap-4">
+      <div className="flex items-start gap-4 px-5 pb-4 pt-5">
         {!imgErr && partner.logo ? (
           <img src={partner.logo} alt={partner.name}
             onError={() => setImgErr(true)}
-            className="w-14 h-14 rounded-xl object-contain flex-shrink-0 bg-gray-50 p-1" />
+            className="h-14 w-14 flex-shrink-0 rounded-xl bg-slate-50 object-contain p-1 ring-1 ring-slate-200" />
         ) : (
-          <OrgAvatar name={partner.name} type={partner.type} />
+          <OrgAvatar name={partner.name} />
         )}
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start gap-2 flex-wrap">
-            <h3 className="font-bold text-gray-900 text-base leading-snug flex-1 min-w-0">{partner.name}</h3>
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{code}</p>
+          <h3 className="text-base font-semibold leading-snug text-slate-900">{partner.name}</h3>
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <TypeBadge type={partner.type} t={t} />
+            {partner.since > 0 && (
+              <span className="font-mono text-[11px] text-slate-400">{t('card.since', { year: partner.since })}</span>
+            )}
           </div>
-          {partner.since > 0 && (
-            <p className="text-sm text-gray-400 mt-0.5">{t('card.since', { year: partner.since })}</p>
-          )}
         </div>
       </div>
 
-      {/* divider */}
-      <div className="mx-5 border-t border-gray-100" />
+      <div className="mx-5 border-t border-slate-100" />
 
       {/* body */}
-      <div className="p-5 flex flex-col gap-3 flex-1">
+      <div className="flex flex-1 flex-col gap-3 p-5">
         {partner.description && (
-          <p className="text-[15px] text-gray-600 leading-relaxed line-clamp-3 flex-1">
+          <p className="line-clamp-3 flex-1 text-[15px] leading-relaxed text-slate-600">
             {partner.description}
           </p>
         )}
 
         {partner.cooperation_areas?.length > 0 && (
           <div>
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+            <p className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
               {t('card.cooperation')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {partner.cooperation_areas.slice(0, 5).map((area, i) => (
-                <span key={i}
-                  className={`px-2 py-0.5 rounded-full text-xs font-medium border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
+                <span key={i} className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                   {area}
                 </span>
               ))}
@@ -88,26 +92,13 @@ const PartnerCard = ({ partner, t }) => {
 
         {partner.website && (
           <a href={partner.website} target="_blank" rel="noopener noreferrer"
-            className="mt-auto inline-flex items-center gap-1.5 text-[15px] font-medium text-indigo-600 hover:text-indigo-700 transition-colors group-hover:underline">
+            className="mt-auto inline-flex items-center gap-1.5 text-[14px] font-semibold text-indigo-600 transition-colors hover:text-indigo-700">
             {t('card.website')}
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
-                d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
+            <ArrowUpRight className="h-4 w-4" />
           </a>
         )}
       </div>
     </div>
-  );
-};
-
-/* ─── type badge ─────────────────────────────────────────────────────────── */
-const TypeBadge = ({ type, t }) => {
-  const cfg = TYPE_CFG[type] ?? TYPE_CFG.academic;
-  return (
-    <span className={`flex-shrink-0 px-2.5 py-0.5 rounded-full text-xs font-bold border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-      {t(`type_label.${type}`, { defaultValue: type })}
-    </span>
   );
 };
 
@@ -154,168 +145,175 @@ const Partners = () => {
   const hasFilter = activeType !== 'all' || search.trim() !== '';
   const totalAll  = partners.length;
 
+  // Panel hero: jumlah dari /api/wrapper/partners.php (bukan angka contoh).
+  const pending = loading ? '…' : error ? '—' : null;
+  const heroMetrics = [
+    { label: t('stats.total'), value: pending ?? String(totalAll), wide: true, live: !loading && !error },
+    ...TYPES.map(k => ({ label: t(`stats.${k}`), value: pending ?? String(typeCounts[k] ?? 0) })),
+  ];
+
   return (
-    <>
-      <main className="pt-[68px] pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+    <main className="w-full bg-slate-50/50 pb-16">
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: Handshake, text: t('hero.kicker') }}
+        title={t('header.title')}
+        accent={t('hero.accent')}
+        subtitle={t('header.subtitle')}
+        panelTitle={t('hero.panel')}
+        metrics={heroMetrics}
+      />
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-8">
-          <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-          <span className="text-gray-400">›</span>
-          <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-        </nav>
+      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-10 px-4 sm:px-6 lg:px-8">
 
-        {/* Header */}
-        <div className="mb-10">
-          <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-3">{t('header.title')}</h1>
-          <p className="text-lg text-gray-600 max-w-3xl">{t('header.subtitle')}</p>
-        </div>
+        {/* Komposisi jaringan + saring */}
+        <Panel className="p-5 sm:p-6">
+          <Eyebrow code="NET">{t('composition.title')}</Eyebrow>
+          {!loading && !error && totalAll > 0 && (
+            <div className="mb-5">
+              <div className="flex h-2.5 overflow-hidden rounded-full bg-slate-100">
+                {TYPES.map(k => {
+                  const n = typeCounts[k] ?? 0;
+                  return n > 0 ? (
+                    <div key={k} title={`${t(`type_label.${k}`)}: ${n}`}
+                      className={`h-full bg-gradient-to-r ${TYPE_CFG[k].bar}`} style={{ width: `${(n / totalAll) * 100}%` }} />
+                  ) : null;
+                })}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+                {TYPES.map(k => (
+                  <span key={k} className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
+                    <span className={`h-2 w-2 rounded-full ${TYPE_CFG[k].dot}`} />
+                    {TYPE_CFG[k].code} · {totalAll ? Math.round(((typeCounts[k] ?? 0) / totalAll) * 100) : 0}%
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
 
-        {/* Stats */}
-        {!loading && !error && (
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-10">
-            {[
-              { key: 'total', value: totalAll },
-              ...Object.keys(TYPE_CFG).map(k => ({ key: k, value: typeCounts[k] ?? 0 })),
-            ].map(({ key, value }) => {
-              const cfg = TYPE_CFG[key];
-              return (
-                <div key={key}
-                  className={`rounded-xl border p-4 flex items-center gap-3 ${
-                    cfg ? `${cfg.bg} ${cfg.border}` : 'bg-white border-gray-200'
-                  }`}>
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    cfg ? `bg-white/60 ${cfg.text}` : 'bg-indigo-50 text-indigo-600'
-                  }`}>
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={STAT_ICONS[key] ?? STAT_ICONS.total} />
-                    </svg>
-                  </div>
-                  <div>
-                    <p className="text-xl font-bold text-gray-900">{value}</p>
-                    <p className={`text-sm font-medium ${cfg ? cfg.text : 'text-gray-600'}`}>{t(`stats.${key}`)}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Search + type filter */}
-        <div className="flex flex-col sm:flex-row gap-3 mb-8">
-          <div className="relative flex-1">
-            <input value={search} onChange={e => setSearch(e.target.value)}
-              placeholder={t('filter.search')}
-              className="w-full pl-9 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl text-[15px] focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all" />
-            <svg className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            {search && (
-              <button onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {['all', ...Object.keys(TYPE_CFG)].map(type => {
-              const count = type === 'all' ? totalAll : (typeCounts[type] ?? 0);
-              const cfg = TYPE_CFG[type];
-              return (
-                <button key={type} onClick={() => setActiveType(type)}
-                  className={`px-3.5 py-2 rounded-xl text-[15px] font-medium transition-colors flex items-center gap-1.5 ${
-                    activeType === type
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-                  }`}>
-                  {cfg && activeType === type && (
-                    <span className="w-2 h-2 rounded-full bg-white/60 flex-shrink-0" />
-                  )}
-                  {t(`filter.${type}`)}
-                  <span className={`text-sm px-1.5 py-0.5 rounded-full ${
-                    activeType === type ? 'bg-white/25' : 'bg-gray-100 text-gray-500'
-                  }`}>{count}</span>
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <input value={search} onChange={e => setSearch(e.target.value)}
+                placeholder={t('filter.search')}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-9 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400/40" />
+              <svg className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              {search && (
+                <button onClick={() => setSearch('')} aria-label={t('action.reset')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                  <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
                 </button>
-              );
-            })}
+              )}
+            </div>
+
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
+              {['all', ...TYPES].map(type => {
+                const count  = type === 'all' ? totalAll : (typeCounts[type] ?? 0);
+                const active = activeType === type;
+                return (
+                  <button key={type} onClick={() => setActiveType(type)}
+                    className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] font-medium transition-colors ${
+                      active ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+                    }`}>
+                    {TYPE_CFG[type] && <span className={`h-2 w-2 rounded-full ${TYPE_CFG[type].dot}`} />}
+                    {t(`filter.${type}`)}
+                    <span className={`font-mono text-xs tabular-nums ${active ? 'text-cyan-300' : 'text-slate-400'}`}>{count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        </Panel>
 
         {/* Loading */}
         {loading && (
-          <div className="flex items-center justify-center gap-3 py-20 text-gray-500">
-            <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <Panel className="flex items-center justify-center gap-3 py-20 text-[15px] text-slate-500">
+            <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
             {t('loading')}
-          </div>
+          </Panel>
         )}
 
         {/* Error */}
         {error && !loading && (
-          <div className="flex flex-col items-center gap-3 py-16">
-            <p className="text-red-600 font-medium">{t('error')}</p>
+          <Panel className="flex flex-col items-center gap-3 py-16">
+            <p className="font-medium text-rose-600">{t('error')}</p>
             <button onClick={fetchData}
-              className="px-5 py-2 bg-red-600 text-white rounded-xl text-[15px] font-medium hover:bg-red-700 transition-colors">
+              className="rounded-xl bg-slate-900 px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-indigo-600">
               {t('retry')}
             </button>
-          </div>
+          </Panel>
         )}
 
         {/* Grid */}
         {!loading && !error && (
           filtered.length === 0 ? (
-            <div className="flex flex-col items-center py-20 gap-4">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center text-gray-400">
-                <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
+            <Panel className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-900 text-cyan-300">
+                <Handshake className="h-7 w-7" />
               </div>
-              <p className="font-semibold text-gray-800">
+              <p className="font-semibold text-slate-900">
                 {t(`empty.${hasFilter ? 'no_match' : 'no_data'}.title`)}
               </p>
-              <p className="text-[15px] text-gray-500 text-center max-w-sm">
+              <p className="max-w-sm text-[15px] text-slate-500">
                 {t(`empty.${hasFilter ? 'no_match' : 'no_data'}.subtitle`)}
               </p>
               {hasFilter && (
                 <button onClick={() => { setActiveType('all'); setSearch(''); }}
-                  className="mt-1 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-medium hover:bg-indigo-700 transition-colors">
+                  className="mt-1 rounded-xl bg-slate-900 px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-indigo-600">
                   {t('action.reset')}
                 </button>
               )}
-            </div>
+            </Panel>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filtered.map(p => (
-                <PartnerCard key={p.id} partner={p} t={t} />
-              ))}
-            </div>
+            <section>
+              <div className="mb-5 flex items-end justify-between gap-4 border-b border-slate-200 pb-3">
+                <div>
+                  <Eyebrow code="DIR">{t('directory.eyebrow')}</Eyebrow>
+                  <h2 className="text-2xl font-semibold text-slate-900">{t('directory.title')}</h2>
+                </div>
+                <span className="font-mono text-[13px] tabular-nums text-slate-500">
+                  {t('directory.count', { shown: filtered.length, total: totalAll })}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+                {filtered.map((p, i) => (
+                  <PartnerCard key={p.id} partner={p} t={t}
+                    code={`${(TYPE_CFG[p.type] ?? TYPE_CFG.academic).code}-${String(i + 1).padStart(2, '0')}`} />
+                ))}
+              </div>
+            </section>
           )
         )}
 
         {/* CTA */}
-        <div className="mt-16 bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-8 text-white shadow-lg">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-8 text-white sm:p-10">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+            }}
+          />
+          <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-600/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 right-0 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+          <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
             <div className="max-w-xl">
-              <h3 className="text-2xl font-bold mb-2">{t('cta.title')}</h3>
-              <p className="text-indigo-100">{t('cta.subtitle')}</p>
+              <h3 className="text-2xl font-semibold tracking-tight">{t('cta.title')}</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-slate-300">{t('cta.subtitle')}</p>
             </div>
-            <div className="flex flex-col sm:flex-row gap-3 flex-shrink-0">
-              <Link to="/contact?subject=partnership"
-                className="px-6 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors flex items-center gap-2 text-[15px] whitespace-nowrap">
-                {t('cta.button')}
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Link>
-            </div>
+            <Link to="/contact?subject=partnership"
+              className="inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-white px-6 py-3 text-[15px] font-semibold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-50">
+              {t('cta.button')} <ArrowUpRight className="h-4 w-4" />
+            </Link>
           </div>
-        </div>
-
-      </main>
-    </>
+        </section>
+      </div>
+    </main>
   );
 };
 

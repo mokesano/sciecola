@@ -4,7 +4,7 @@
     "current": "Partners"
   },
   "header": {
-    "title": "Research Partners & Collaborators",
+    "title": "Partners & Collaborators",
     "subtitle": "Institutions, data providers, and organisations collaborating with us on research, data infrastructure, and policy impact for SDG achievement."
   },
   "stats": {
@@ -56,5 +56,18 @@
   "error": "Failed to load partners. Please try again.",
   "action": {
     "reset": "Reset"
+  },
+  "hero": {
+    "kicker": "Collaboration network",
+    "accent": "Institutions advancing evidence-based research for the SDGs",
+    "panel": "Partner network"
+  },
+  "composition": {
+    "title": "Composition & filters"
+  },
+  "directory": {
+    "eyebrow": "Directory",
+    "title": "Partner list",
+    "count": "{{shown}} of {{total}}"
   }
 }

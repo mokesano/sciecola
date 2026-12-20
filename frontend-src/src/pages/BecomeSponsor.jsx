@@ -2,14 +2,17 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router';
 import { useTranslation, Trans } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { ArrowUpRight, Check, ChevronDown, Gem } from 'lucide-react';
+import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
 
 /* ─── constants ─────────────────────────────────────────────────────────── */
 
+// Aksen per tier: titik, garis atas kartu, dan chip.
 const TIER_STYLE = {
-  platinum: { ring: 'border-indigo-300',  badge: 'bg-indigo-100  text-indigo-800  border-indigo-300',  btn: 'bg-indigo-600 hover:bg-indigo-700' },
-  gold:     { ring: 'border-yellow-300',  badge: 'bg-yellow-100  text-yellow-800  border-yellow-300',  btn: 'bg-yellow-600 hover:bg-yellow-700' },
-  silver:   { ring: 'border-gray-300',    badge: 'bg-gray-100    text-gray-700    border-gray-300',    btn: 'bg-gray-600   hover:bg-gray-700'   },
-  bronze:   { ring: 'border-amber-300',   badge: 'bg-amber-100   text-amber-800   border-amber-300',   btn: 'bg-amber-600  hover:bg-amber-700'  },
+  platinum: { dot: 'bg-cyan-300',   line: 'from-indigo-500 via-cyan-400 to-emerald-400', chip: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
+  gold:     { dot: 'bg-amber-300',  line: 'from-amber-500 to-yellow-300',               chip: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  silver:   { dot: 'bg-slate-300',  line: 'from-slate-400 to-slate-200',                chip: 'bg-slate-100 text-slate-700 ring-slate-200' },
+  bronze:   { dot: 'bg-orange-300', line: 'from-orange-500 to-amber-300',               chip: 'bg-orange-50 text-orange-700 ring-orange-200' },
 };
 
 const ORG_TYPES = ['government','academic','corporate','ngo','international','other'];
@@ -27,12 +30,23 @@ const COUNTRY_LABELS = {
 };
 
 const BENEFIT_ICONS = {
-  global:      'M13 10V3L4 14h7v7l9-11h-7z',
+  global:      'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
   credibility: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
   data_access: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
 };
 
 const TIER_ORDER = ['platinum', 'gold', 'silver', 'bronze'];
+const MAX_MESSAGE = 1000;
+const EMPTY_FORM = {
+  organizationName: '', organizationType: '', contactName: '',
+  email: '', phone: '', website: '', country: '',
+  tier: '', message: '', newsletter: false, privacy: false, companyUrl: '',
+};
+
+const inputCls = (err) =>
+  `w-full rounded-xl border bg-slate-50/70 px-4 py-2.5 text-[15px] text-slate-900 placeholder-slate-400 transition-all focus:bg-white focus:outline-none focus:ring-2 ${
+    err ? 'border-rose-300 focus:ring-rose-400' : 'border-slate-200 focus:border-indigo-400 focus:ring-indigo-400/40'
+  }`;
 
 /* ─── component ──────────────────────────────────────────────────────────── */
 
@@ -40,11 +54,12 @@ const BecomeSponsor = () => {
   const { t } = useTranslation('become_sponsor');
 
   /* ── data from API ─────────────────────────────────────────────── */
-  const [tiers,            setTiers]            = useState([]);
-  const [tiersLoading,     setTiersLoading]     = useState(true);
-  const [testimonials,     setTestimonials]     = useState([]);
-  const [testiLoading,     setTestiLoading]     = useState(true);
-  const [stats,            setStats]            = useState(null);
+  const [tiers,        setTiers]        = useState([]);
+  const [tiersLoading, setTiersLoading] = useState(true);
+  const [testimonials, setTestimonials] = useState([]);
+  const [testiLoading, setTestiLoading] = useState(true);
+  const [stats,        setStats]        = useState(null);
+  const [statsState,   setStatsState]   = useState('loading'); // loading | ok | error
 
   const fetchTiers = useCallback(async () => {
     setTiersLoading(true);
@@ -52,8 +67,8 @@ const BecomeSponsor = () => {
       const r = await fetch('/api/wrapper/become_sponsor.php?action=tiers');
       const j = await r.json();
       if (j.status === 'success') setTiers(j.data ?? []);
-    } catch (e) { /* keep empty → triggers empty state */ }
-    finally     { setTiersLoading(false); }
+    } catch { /* keep empty → empty state */ }
+    finally { setTiersLoading(false); }
   }, []);
 
   const fetchTestimonials = useCallback(async () => {
@@ -62,16 +77,16 @@ const BecomeSponsor = () => {
       const r = await fetch('/api/wrapper/become_sponsor.php?action=testimonials&limit=3');
       const j = await r.json();
       if (j.status === 'success') setTestimonials(j.data ?? []);
-    } catch (e) { /* keep empty */ }
-    finally     { setTestiLoading(false); }
+    } catch { /* keep empty */ }
+    finally { setTestiLoading(false); }
   }, []);
 
   const fetchStats = useCallback(async () => {
     try {
       const r = await fetch('/api/wrapper/become_sponsor.php?action=stats');
       const j = await r.json();
-      if (j.status === 'success') setStats(j.data);
-    } catch (e) { /* silent */ }
+      if (j.status === 'success') { setStats(j.data); setStatsState('ok'); } else setStatsState('error');
+    } catch { setStatsState('error'); }
   }, []);
 
   useEffect(() => {
@@ -81,17 +96,12 @@ const BecomeSponsor = () => {
   }, [fetchTiers, fetchTestimonials, fetchStats]);
 
   /* ── form state ────────────────────────────────────────────────── */
-  const [formData, setFormData] = useState({
-    organizationName: '', organizationType: '', contactName: '',
-    email: '', phone: '', website: '', country: '',
-    tier: '', message: '',
-    newsletter: false, privacy: false,
-  });
-  const [errors, setErrors]               = useState({});
-  const [isSubmitting, setIsSubmitting]   = useState(false);
-  const [activeStep, setActiveStep]       = useState(1);
-  const [submitted, setSubmitted]         = useState(false);
-  const [expandedFaq, setExpandedFaq]     = useState(null);
+  const [formData, setFormData]         = useState(EMPTY_FORM);
+  const [errors, setErrors]             = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [activeStep, setActiveStep]     = useState(1);
+  const [submitted, setSubmitted]       = useState(false);
+  const [expandedFaq, setExpandedFaq]   = useState(null);
 
   const selectTier = (tierId) => {
     setFormData(prev => ({ ...prev, tier: tierId }));
@@ -113,12 +123,15 @@ const BecomeSponsor = () => {
       if (!formData.organizationType)        errs.organizationType = 'required';
       if (!formData.contactName.trim())      errs.contactName      = 'required';
       if (!formData.email.trim())            errs.email = 'required';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) errs.email = 'email';
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) errs.email = 'email';
+      if (formData.website.trim() && !/^https?:\/\/[^\s.]+\.[^\s]+$/i.test(formData.website.trim())) errs.website = 'website';
     }
     if (step === 2) {
-      if (!formData.message.trim())                 errs.message = 'required';
-      else if (formData.message.trim().length < 20) errs.message = 'message';
-      if (!formData.privacy)                        errs.privacy = 'privacy';
+      const len = formData.message.trim().length;
+      if (!len)                    errs.message = 'required';
+      else if (len < 20)           errs.message = 'message';
+      else if (len > MAX_MESSAGE)  errs.message = 'too_long';
+      if (!formData.privacy)       errs.privacy = 'privacy';
     }
     return errs;
   };
@@ -149,27 +162,36 @@ const BecomeSponsor = () => {
           organization_name: formData.organizationName,
           organization_type: formData.organizationType,
           contact_name:      formData.contactName,
-          email:             formData.email,
+          email:             formData.email.trim(),
           phone:             formData.phone,
-          website:           formData.website,
+          website:           formData.website.trim(),
           country:           formData.country,
           tier:              formData.tier,
           message:           formData.message,
           newsletter:        formData.newsletter,
           privacy:           formData.privacy,
+          company_url:       formData.companyUrl, // honeypot
         }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
 
       if (!res.ok || json.status !== 'success') {
-        if (json.errors) setErrors(mapServerErrors(json.errors));
-        toast.error(t('form.errors.server'));
+        if (json.errors) {
+          const mapped = mapServerErrors(json.errors);
+          setErrors(mapped);
+          // Galat di langkah 1 → kembali ke langkah 1 agar terlihat.
+          if (['organizationName', 'organizationType', 'contactName', 'email', 'website'].some(k => mapped[k])) setActiveStep(1);
+          if (mapped.tier) setFormData(p => ({ ...p, tier: '' }));
+        }
+        const key = { RATE_LIMIT: 'rate_limit', STORE: 'store' }[json.code];
+        toast.error(t(`form.errors.${key ?? 'server'}`));
         return;
       }
 
       setSubmitted(true);
       toast.success(t('success.title'));
-    } catch (err) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
       toast.error(t('form.errors.server'));
     } finally {
       setIsSubmitting(false);
@@ -177,448 +199,437 @@ const BecomeSponsor = () => {
   };
 
   const resetForm = () => {
-    setFormData({
-      organizationName: '', organizationType: '', contactName: '',
-      email: '', phone: '', website: '', country: '',
-      tier: '', message: '', newsletter: false, privacy: false,
-    });
+    setFormData(EMPTY_FORM);
     setActiveStep(1);
     setErrors({});
     setSubmitted(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const orderedTiers = [...tiers].sort(
-    (a, b) => TIER_ORDER.indexOf(a.id) - TIER_ORDER.indexOf(b.id)
-  );
+  const orderedTiers = [...tiers].sort((a, b) => TIER_ORDER.indexOf(a.id) - TIER_ORDER.indexOf(b.id));
   const selectedTierObj = tiers.find(tt => tt.id === formData.tier);
+  const faqs = t('faq.items', { returnObjects: true, defaultValue: [] });
+
+  // Panel hero: angka langsung dari ?action=stats.
+  const fmt = (v) => statsState === 'loading' ? '…' : statsState === 'error' ? '—' : (v ?? 0).toLocaleString();
+  const heroMetrics = [
+    { label: t('stats.active_sponsors'),  value: fmt(stats?.active_sponsors), live: statsState === 'ok' },
+    { label: t('stats.researcher_reach'), value: fmt(stats?.researcher_reach) },
+    { label: t('stats.countries'),        value: fmt(stats?.countries_count) },
+    { label: t('stats.publications'),     value: fmt(stats?.publications) },
+  ];
+
+  const errText = (code) => t(`form.errors.${code === 'email' || code === 'website' || code === 'message' || code === 'too_long' || code === 'privacy' ? code : 'required'}`);
 
   /* ── render ────────────────────────────────────────────────────── */
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+    <main className="w-full bg-slate-50/50 pb-16">
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        trail={[{ to: '/sponsors', label: t('breadcrumb.sponsors') }]}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: Gem, text: t('hero.kicker') }}
+        title={t('header.title')}
+        accent={t('hero.accent')}
+        subtitle={t('header.subtitle')}
+        panelTitle={t('hero.panel')}
+        metrics={heroMetrics}
+      />
 
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/"         className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">›</span>
-        <Link to="/sponsors" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.sponsors')}</Link>
-        <span className="text-gray-400">›</span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
-      {/* Header */}
-      <div className="text-center mb-10">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">{t('header.title')}</h1>
-        <p className="text-lg text-gray-600 max-w-3xl mx-auto">{t('header.subtitle')}</p>
-      </div>
-
-      {/* Stats */}
-      {stats && (
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
-          {[
-            { key: 'active_sponsors',  value: stats.active_sponsors  },
-            { key: 'researcher_reach', value: stats.researcher_reach },
-            { key: 'countries',        value: stats.countries_count  },
-            { key: 'publications',     value: stats.publications     },
-          ].map(s => (
-            <div key={s.key} className="bg-white rounded-xl border border-gray-200 p-5 text-center">
-              <p className="text-2xl lg:text-3xl font-bold text-indigo-600">{(s.value ?? 0).toLocaleString()}</p>
-              <p className="text-sm text-gray-600 mt-1">{t(`stats.${s.key}`)}</p>
+      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
+        {submitted ? (
+          /* ── Success State ───────────────────────────────────────── */
+          <Panel className="mx-auto max-w-2xl p-8 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-900 text-emerald-300">
+              <Check className="h-7 w-7" />
             </div>
-          ))}
-        </section>
-      )}
-
-      {submitted ? (
-        /* ── Success State ───────────────────────────────────────── */
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-8 text-center">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('success.title')}</h2>
-            <p className="text-gray-600 mb-6">{t('success.subtitle')}</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/sponsors" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors">
+            <h2 className="text-2xl font-semibold text-slate-900">{t('success.title')}</h2>
+            <p className="mt-2 text-slate-600">{t('success.subtitle')}</p>
+            <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link to="/sponsors" className="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white transition-colors hover:bg-indigo-600">
                 {t('success.view_sponsors')}
               </Link>
               <button onClick={resetForm}
-                className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+                className="rounded-xl border border-slate-200 bg-white px-6 py-3 font-medium text-slate-700 transition-colors hover:bg-slate-50">
                 {t('success.submit_another')}
               </button>
             </div>
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Benefits */}
-          <section className="mb-12">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {['global', 'credibility', 'data_access'].map((key) => (
-                <div key={key} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                  <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 mb-4">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={BENEFIT_ICONS[key]} />
-                    </svg>
+          </Panel>
+        ) : (
+          <>
+            {/* B-01 Manfaat */}
+            <Panel className="p-6 sm:p-8">
+              <Eyebrow code="B-01">{t('benefits.title')}</Eyebrow>
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                {['global', 'credibility', 'data_access'].map((key) => (
+                  <div key={key} className="rounded-xl border border-slate-200 p-5 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-slate-900 text-cyan-300">
+                      <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={BENEFIT_ICONS[key]} />
+                      </svg>
+                    </div>
+                    <h3 className="font-semibold text-slate-900">{t(`benefits.${key}.title`)}</h3>
+                    <p className="mt-1 text-[15px] leading-relaxed text-slate-600">{t(`benefits.${key}.description`)}</p>
                   </div>
-                  <h3 className="font-bold text-gray-900 mb-2">{t(`benefits.${key}.title`)}</h3>
-                  <p className="text-[15px] text-gray-600">{t(`benefits.${key}.description`)}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Tiers */}
-          {!formData.tier && (
-            <section className="mb-12">
-              <div className="text-center mb-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('tiers.title')}</h2>
-                <p className="text-gray-600 max-w-2xl mx-auto">{t('tiers.subtitle')}</p>
+                ))}
               </div>
+            </Panel>
 
-              {tiersLoading ? (
-                <div className="flex items-center justify-center py-12 gap-3 text-gray-500">
-                  <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                  {t('tiers.loading')}
-                </div>
-              ) : orderedTiers.length === 0 ? (
-                <div className="bg-gray-50 rounded-xl py-10 text-center text-gray-500">
-                  {t('tiers.empty')}
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {orderedTiers.map(tier => {
-                    const style    = TIER_STYLE[tier.id] ?? TIER_STYLE.bronze;
-                    const features = t(`tier_features.${tier.id}`, { returnObjects: true, defaultValue: [] });
-                    return (
-                      <div key={tier.id}
-                        className={`bg-white rounded-2xl p-6 border-2 ${style.ring} ${tier.highlight ? 'shadow-md ring-2 ring-indigo-100' : 'shadow-sm'} transition-all hover:shadow-lg flex flex-col`}>
-                        <div className="mb-4">
-                          <h3 className="text-xl font-bold text-gray-900 capitalize">{tier.name}</h3>
-                          <p className="text-2xl font-bold text-indigo-600 mt-1">{t('tiers.price_custom')}</p>
-                          <p className="text-sm text-gray-500 mt-1">
+            {/* T-02 Tier */}
+            {!formData.tier && (
+              <section>
+                <Eyebrow code="T-02">{t('form.step_tier')}</Eyebrow>
+                <h2 className="text-2xl font-semibold text-slate-900">{t('tiers.title')}</h2>
+                <p className="mt-2 max-w-3xl text-[15px] text-slate-600">{t('tiers.subtitle')}</p>
+
+                {tiersLoading ? (
+                  <Panel className="mt-6 flex items-center justify-center gap-3 py-12 text-slate-500">
+                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
+                    {t('tiers.loading')}
+                  </Panel>
+                ) : orderedTiers.length === 0 ? (
+                  <Panel className="mt-6 py-10 text-center text-slate-500">{t('tiers.empty')}</Panel>
+                ) : (
+                  <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    {orderedTiers.map((tier, i) => {
+                      const style    = TIER_STYLE[tier.id] ?? TIER_STYLE.bronze;
+                      const features = t(`tier_features.${tier.id}`, { returnObjects: true, defaultValue: [] });
+                      const dark     = !!tier.highlight;
+                      return (
+                        <div key={tier.id}
+                          className={`relative flex flex-col overflow-hidden rounded-2xl border p-6 transition-all hover:-translate-y-0.5 hover:shadow-lg ${
+                            dark ? 'border-slate-800 bg-slate-950 text-white shadow-lg shadow-indigo-500/20' : 'border-slate-200 bg-white'
+                          }`}>
+                          <div className={`pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${style.line}`} />
+                          {dark && <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-cyan-500/20 blur-2xl" />}
+                          <p className={`relative font-mono text-[10px] uppercase tracking-[0.18em] ${dark ? 'text-slate-400' : 'text-slate-400'}`}>
+                            {`TIER-${String(i + 1).padStart(2, '0')}`}
+                          </p>
+                          <h3 className="relative mt-1 flex items-center gap-2 text-xl font-semibold capitalize">
+                            <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} /> {tier.name}
+                          </h3>
+                          <p className={`relative mt-2 text-2xl font-semibold ${dark ? 'text-cyan-300' : 'text-indigo-600'}`}>{t('tiers.price_custom')}</p>
+                          <p className={`relative mt-1 font-mono text-[12px] ${dark ? 'text-slate-400' : 'text-slate-500'}`}>
                             {t('tiers.active_count', { count: tier.sponsor_count })}
                           </p>
+                          <ul className="relative mb-5 mt-5 flex-1 space-y-2">
+                            {Array.isArray(features) && features.map((f, k) => (
+                              <li key={k} className={`flex gap-2 text-[14px] ${dark ? 'text-slate-200' : 'text-slate-700'}`}>
+                                <Check className={`mt-0.5 h-4 w-4 flex-shrink-0 ${dark ? 'text-emerald-300' : 'text-emerald-500'}`} />
+                                <span>{f}</span>
+                              </li>
+                            ))}
+                          </ul>
+                          <button type="button" onClick={() => selectTier(tier.id)}
+                            className={`relative mt-auto rounded-xl px-4 py-2.5 text-[15px] font-semibold transition-colors ${
+                              dark ? 'bg-white text-slate-900 hover:bg-cyan-50' : 'bg-slate-900 text-white hover:bg-indigo-600'
+                            }`}>
+                            {t('tiers.select', { tier: tier.name })}
+                          </button>
                         </div>
-                        <ul className="space-y-2 flex-1 mb-4">
-                          {Array.isArray(features) && features.map((f, i) => (
-                            <li key={i} className="flex gap-2 text-[15px] text-gray-700">
-                              <svg className="w-4 h-4 text-green-500 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                              </svg>
-                              <span>{f}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <button type="button" onClick={() => selectTier(tier.id)}
-                          className={`mt-auto px-4 py-2.5 ${style.btn} text-white rounded-xl text-[15px] font-semibold transition-colors`}>
-                          {t('tiers.select', { tier: tier.name })}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            )}
 
-          {/* Form */}
-          {formData.tier && (
-            <>
-              {/* Step indicator */}
-              <div className="mb-8" id="sponsor-form">
-                <div className="flex items-center justify-center gap-2">
+            {/* F-03 Formulir */}
+            {formData.tier && (
+              <section id="sponsor-form" className="mx-auto max-w-4xl scroll-mt-24">
+                {/* Step indicator */}
+                <div className="mb-6 flex items-center justify-center gap-3">
                   {[1, 2].map((num, idx) => (
                     <React.Fragment key={num}>
                       <div className="flex items-center gap-2">
-                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-[15px] font-bold transition-colors ${
-                          activeStep >= num ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-500'
+                        <div className={`flex h-8 w-8 items-center justify-center rounded-lg font-mono text-[13px] font-semibold transition-colors ${
+                          activeStep >= num ? 'bg-slate-900 text-cyan-300' : 'bg-slate-200 text-slate-500'
                         }`}>
-                          {activeStep > num ? (
-                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                            </svg>
-                          ) : num}
+                          {activeStep > num ? <Check className="h-4 w-4" /> : `0${num}`}
                         </div>
-                        <span className={`text-[15px] font-medium hidden sm:inline ${
-                          activeStep >= num ? 'text-gray-900' : 'text-gray-500'
-                        }`}>
+                        <span className={`hidden text-[14px] font-medium sm:inline ${activeStep >= num ? 'text-slate-900' : 'text-slate-500'}`}>
                           {num === 1 ? t('form.step_org') : t('form.step_review')}
                         </span>
                       </div>
                       {idx === 0 && (
-                        <div className={`w-12 sm:w-24 h-0.5 ${activeStep > 1 ? 'bg-indigo-600' : 'bg-gray-200'}`} />
+                        <div className={`h-px w-12 sm:w-24 ${activeStep > 1 ? 'bg-gradient-to-r from-indigo-500 to-cyan-400' : 'bg-slate-200'}`} />
                       )}
                     </React.Fragment>
                   ))}
                 </div>
-              </div>
 
-              <div className="max-w-4xl mx-auto">
-                <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 lg:p-8">
-
-                  {/* Step 1 */}
-                  {activeStep === 1 && (
-                    <div className="space-y-6">
-                      <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-                        <h2 className="text-xl font-bold text-gray-900">{t('form.section_org')}</h2>
-                        <div className="flex items-center gap-2">
-                          <span className={`px-3 py-1 rounded-full text-sm font-bold border capitalize ${TIER_STYLE[formData.tier]?.badge ?? ''}`}>
-                            {t('form.selected_tier', { tier: selectedTierObj?.name ?? formData.tier })}
-                          </span>
-                          <button type="button" onClick={() => setFormData(p => ({ ...p, tier: '' }))}
-                            className="text-sm text-indigo-600 hover:text-indigo-700 underline">
-                            {t('form.change_tier')}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Field label={t('form.field.organization_name')} name="organizationName"
-                          value={formData.organizationName} onChange={handleChange}
-                          placeholder={t('form.placeholder.organization_name')} error={errors.organizationName} t={t} />
-
-                        <SelectField label={t('form.field.organization_type')} name="organizationType"
-                          value={formData.organizationType} onChange={handleChange} error={errors.organizationType} t={t}
-                          options={[
-                            { value: '', label: t('form.org_type.placeholder') },
-                            ...ORG_TYPES.map(v => ({ value: v, label: t(`form.org_type.${v}`) })),
-                          ]} />
-
-                        <Field label={t('form.field.contact_name')} name="contactName"
-                          value={formData.contactName} onChange={handleChange}
-                          placeholder={t('form.placeholder.contact_name')} error={errors.contactName} t={t} />
-
-                        <Field label={t('form.field.email')} name="email" type="email"
-                          value={formData.email} onChange={handleChange}
-                          placeholder={t('form.placeholder.email')} error={errors.email} t={t} />
-
-                        <Field label={t('form.field.phone')} name="phone" type="tel"
-                          value={formData.phone} onChange={handleChange}
-                          placeholder={t('form.placeholder.phone')} t={t} />
-
-                        <Field label={t('form.field.website')} name="website" type="url"
-                          value={formData.website} onChange={handleChange}
-                          placeholder={t('form.placeholder.website')} t={t} />
-
-                        <SelectField label={t('form.field.country')} name="country"
-                          value={formData.country} onChange={handleChange} t={t}
-                          options={[
-                            { value: '', label: t('form.country.placeholder') },
-                            ...COUNTRY_CODES.map(v => ({ value: v, label: COUNTRY_LABELS[v] })),
-                          ]} />
-                      </div>
+                <Panel className="p-6 lg:p-8">
+                  <form onSubmit={handleSubmit} noValidate>
+                    {/* Honeypot: tersembunyi dari pengguna, biasanya diisi bot. */}
+                    <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                      <label htmlFor="companyUrl">Company URL</label>
+                      <input id="companyUrl" name="companyUrl" tabIndex={-1} autoComplete="off" value={formData.companyUrl} onChange={handleChange} />
                     </div>
-                  )}
 
-                  {/* Step 2 */}
-                  {activeStep === 2 && (
-                    <div className="space-y-6">
-                      <h2 className="text-xl font-bold text-gray-900 mb-2">{t('form.section_review')}</h2>
-
-                      <div className="bg-gray-50 rounded-xl p-5 border border-gray-200">
-                        <h3 className="font-semibold text-gray-900 mb-4">{t('form.summary_title')}</h3>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[15px]">
-                          <SummaryRow label={t('form.summary_org')}     value={formData.organizationName} />
-                          <SummaryRow label={t('form.summary_type')}    value={formData.organizationType ? t(`form.org_type.${formData.organizationType}`) : '-'} />
-                          <SummaryRow label={t('form.summary_contact')} value={`${formData.contactName} • ${formData.email}`} />
-                          <SummaryRow label={t('form.summary_tier')}    value={selectedTierObj?.name ?? formData.tier} capitalize />
+                    {/* Step 1 */}
+                    {activeStep === 1 && (
+                      <div className="space-y-6">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <Eyebrow code="F-03">{t('form.step_org')}</Eyebrow>
+                            <h2 className="text-xl font-semibold text-slate-900">{t('form.section_org')}</h2>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold capitalize ring-1 ${TIER_STYLE[formData.tier]?.chip ?? ''}`}>
+                              <span className={`h-2 w-2 rounded-full ${TIER_STYLE[formData.tier]?.dot ?? ''}`} />
+                              {t('form.selected_tier', { tier: selectedTierObj?.name ?? formData.tier })}
+                            </span>
+                            <button type="button" onClick={() => setFormData(p => ({ ...p, tier: '' }))}
+                              className="text-sm text-indigo-600 underline hover:text-indigo-700">
+                              {t('form.change_tier')}
+                            </button>
+                          </div>
                         </div>
-                      </div>
 
-                      <div>
-                        <label htmlFor="message" className="block text-[15px] font-medium text-gray-700 mb-1.5">
-                          {t('form.field.message')}
-                        </label>
-                        <textarea id="message" name="message" rows={4}
-                          value={formData.message} onChange={handleChange}
-                          maxLength={500}
-                          placeholder={t('form.placeholder.message')}
-                          className={`w-full px-4 py-3 bg-gray-50 border rounded-xl text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all resize-none ${
-                            errors.message ? 'border-red-300 focus:ring-red-500' : 'border-gray-200'
-                          }`} />
-                        <div className="flex justify-between items-center mt-1.5">
-                          {errors.message && <p className="text-sm text-red-600">{t(`form.errors.${errors.message === 'message' ? 'message' : 'required'}`)}</p>}
-                          <p className={`text-sm ml-auto ${formData.message.length > 400 ? 'text-orange-600' : 'text-gray-500'}`}>
-                            {t('form.char_count', { count: formData.message.length })}
-                          </p>
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                          <Field label={t('form.field.organization_name')} name="organizationName"
+                            value={formData.organizationName} onChange={handleChange} maxLength={200}
+                            placeholder={t('form.placeholder.organization_name')} error={errors.organizationName && errText(errors.organizationName)} />
+
+                          <SelectField label={t('form.field.organization_type')} name="organizationType"
+                            value={formData.organizationType} onChange={handleChange} error={errors.organizationType && errText('required')}
+                            options={[
+                              { value: '', label: t('form.org_type.placeholder') },
+                              ...ORG_TYPES.map(v => ({ value: v, label: t(`form.org_type.${v}`) })),
+                            ]} />
+
+                          <Field label={t('form.field.contact_name')} name="contactName" autoComplete="name"
+                            value={formData.contactName} onChange={handleChange} maxLength={120}
+                            placeholder={t('form.placeholder.contact_name')} error={errors.contactName && errText(errors.contactName)} />
+
+                          <Field label={t('form.field.email')} name="email" type="email" autoComplete="email"
+                            value={formData.email} onChange={handleChange} maxLength={190}
+                            placeholder={t('form.placeholder.email')} error={errors.email && errText(errors.email)} />
+
+                          <Field label={t('form.field.phone')} name="phone" type="tel" autoComplete="tel"
+                            value={formData.phone} onChange={handleChange} maxLength={40}
+                            placeholder={t('form.placeholder.phone')} />
+
+                          <Field label={t('form.field.website')} name="website" type="url" autoComplete="url"
+                            value={formData.website} onChange={handleChange} maxLength={300}
+                            placeholder={t('form.placeholder.website')} error={errors.website && errText('website')} />
+
+                          <SelectField label={t('form.field.country')} name="country"
+                            value={formData.country} onChange={handleChange}
+                            options={[
+                              { value: '', label: t('form.country.placeholder') },
+                              ...COUNTRY_CODES.map(v => ({ value: v, label: COUNTRY_LABELS[v] })),
+                            ]} />
                         </div>
-                      </div>
-
-                      <div className="space-y-4">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input type="checkbox" name="newsletter" checked={formData.newsletter} onChange={handleChange}
-                            className="w-4 h-4 mt-0.5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500" />
-                          <span className="text-[15px] text-gray-700">{t('form.field.newsletter')}</span>
-                        </label>
-
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input type="checkbox" name="privacy" checked={formData.privacy} onChange={handleChange}
-                            className={`w-4 h-4 mt-0.5 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500 ${errors.privacy ? 'border-red-500' : ''}`} />
-                          <span className="text-[15px] text-gray-700">
-                            <Trans t={t} i18nKey="form.field.privacy">
-                              I agree to <Link to="/privacy" className="text-indigo-600 hover:underline">{t('legal.privacy')}</Link> and <Link to="/terms" className="text-indigo-600 hover:underline">{t('legal.terms')}</Link>
-                            </Trans>
-                          </span>
-                        </label>
-                        {errors.privacy && <p className="text-sm text-red-600">{t('form.errors.privacy')}</p>}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Buttons */}
-                  <div className="flex justify-between pt-6 border-t border-gray-200 mt-8">
-                    <button type="button" onClick={handleBack} disabled={activeStep === 1}
-                      className={`px-6 py-3 rounded-xl font-medium transition-colors ${
-                        activeStep === 1 ? 'text-gray-400 cursor-not-allowed' : 'text-gray-700 hover:bg-gray-100'
-                      }`}>
-                      {t('form.back')}
-                    </button>
-
-                    {activeStep < 2 ? (
-                      <button type="button" onClick={handleNext}
-                        className="px-8 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors">
-                        {t('form.next')}
-                      </button>
-                    ) : (
-                      <button type="submit" disabled={isSubmitting}
-                        className={`px-8 py-3 bg-indigo-600 text-white rounded-xl font-semibold transition-colors flex items-center gap-2 ${
-                          isSubmitting ? 'opacity-70 cursor-not-allowed' : 'hover:bg-indigo-700'
-                        }`}>
-                        {isSubmitting && (
-                          <svg className="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                          </svg>
-                        )}
-                        {isSubmitting ? t('form.submitting') : t('form.submit')}
-                      </button>
-                    )}
-                  </div>
-                </form>
-              </div>
-            </>
-          )}
-
-          {/* FAQ */}
-          <section className="mt-16 max-w-3xl mx-auto">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">{t('faq.title')}</h2>
-            <div className="space-y-3">
-              {t('faq.items', { returnObjects: true, defaultValue: [] }).map((faq, idx) => {
-                const open = expandedFaq === idx;
-                return (
-                  <div key={idx} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                    <button onClick={() => setExpandedFaq(open ? null : idx)}
-                      className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors">
-                      <span className="font-medium text-gray-900 pr-4">{faq.q}</span>
-                      <svg className={`w-5 h-5 text-gray-400 transition-transform flex-shrink-0 ${open ? 'rotate-180' : ''}`}
-                        fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    </button>
-                    {open && (
-                      <div className="px-6 pb-4 pt-2 border-t border-gray-100">
-                        <p className="text-[15px] text-gray-600 leading-relaxed">{faq.a}</p>
                       </div>
                     )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
 
-          {/* Testimonials */}
-          <section className="mt-16">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">{t('testimonials.title')}</h2>
-            {testiLoading ? (
-              <div className="flex items-center justify-center py-8 gap-3 text-gray-500">
-                <div className="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin" />
-                {t('testimonials.loading')}
-              </div>
-            ) : testimonials.length === 0 ? (
-              <div className="bg-gray-50 rounded-xl py-10 text-center text-gray-500">
-                {t('testimonials.empty')}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {testimonials.map(ts => {
-                  const style = TIER_STYLE[ts.tier] ?? TIER_STYLE.bronze;
-                  return (
-                    <div key={ts.id} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm flex flex-col">
-                      <div className="flex items-start gap-3 mb-4">
-                        <div className="w-12 h-12 rounded-lg bg-indigo-50 flex items-center justify-center text-indigo-600 font-bold flex-shrink-0">
-                          {ts.logo ? (
-                            <img src={ts.logo} alt={ts.organization}
-                              className="w-12 h-12 rounded-lg object-contain"
-                              onError={(e) => { e.target.replaceWith(Object.assign(document.createTextNode(ts.organization?.[0] ?? '?'), {})); }} />
-                          ) : (ts.organization?.[0] ?? '?')}
-                        </div>
+                    {/* Step 2 */}
+                    {activeStep === 2 && (
+                      <div className="space-y-6">
                         <div>
-                          <p className="font-semibold text-gray-900 text-[15px] leading-tight">{ts.organization}</p>
-                          {ts.since && <p className="text-sm text-gray-500 mt-0.5">Since {ts.since}</p>}
+                          <Eyebrow code="F-04">{t('form.step_review')}</Eyebrow>
+                          <h2 className="text-xl font-semibold text-slate-900">{t('form.section_review')}</h2>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+                          <p className="mb-4 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">{t('form.summary_title')}</p>
+                          <div className="grid grid-cols-1 gap-4 text-[15px] md:grid-cols-2">
+                            <SummaryRow label={t('form.summary_org')}     value={formData.organizationName} />
+                            <SummaryRow label={t('form.summary_type')}    value={formData.organizationType ? t(`form.org_type.${formData.organizationType}`) : '-'} />
+                            <SummaryRow label={t('form.summary_contact')} value={`${formData.contactName} • ${formData.email}`} />
+                            <SummaryRow label={t('form.summary_tier')}    value={selectedTierObj?.name ?? formData.tier} capitalize />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="message" className="mb-1.5 flex items-center justify-between text-[13px] font-medium text-slate-700">
+                            <span>{t('form.field.message')}</span>
+                            <span className={`font-mono text-[11px] ${formData.message.length > MAX_MESSAGE * 0.9 ? 'text-amber-600' : 'text-slate-400'}`}>
+                              {t('form.char_count', { count: formData.message.length })}
+                            </span>
+                          </label>
+                          <textarea id="message" name="message" rows={5}
+                            value={formData.message} onChange={handleChange}
+                            maxLength={MAX_MESSAGE}
+                            placeholder={t('form.placeholder.message')}
+                            className={`${inputCls(errors.message)} resize-y`} />
+                          <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all"
+                              style={{ width: `${Math.min(100, (formData.message.length / MAX_MESSAGE) * 100)}%` }} />
+                          </div>
+                          {errors.message && <p className="mt-1 text-sm text-rose-600">{errText(errors.message)}</p>}
+                        </div>
+
+                        <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/60 p-4">
+                          <label className="flex cursor-pointer items-start gap-3">
+                            <input type="checkbox" name="newsletter" checked={formData.newsletter} onChange={handleChange}
+                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                            <span className="text-[14px] text-slate-600">{t('form.field.newsletter')}</span>
+                          </label>
+
+                          <label className="flex cursor-pointer items-start gap-3">
+                            <input type="checkbox" name="privacy" checked={formData.privacy} onChange={handleChange}
+                              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                            <span className="text-[14px] text-slate-600">
+                              <Trans t={t} i18nKey="form.field.privacy">
+                                I agree to <Link to="/privacy" className="font-medium text-indigo-600 hover:underline">{t('legal.privacy')}</Link> and <Link to="/terms" className="font-medium text-indigo-600 hover:underline">{t('legal.terms')}</Link> *
+                              </Trans>
+                            </span>
+                          </label>
+                          {errors.privacy && <p className="text-sm text-rose-600">{t('form.errors.privacy')}</p>}
                         </div>
                       </div>
-                      <p className="text-[15px] text-gray-600 italic mb-3 flex-1">&ldquo;{ts.quote}&rdquo;</p>
-                      <span className={`inline-block w-fit px-2 py-1 rounded text-sm font-medium border capitalize ${style.badge}`}>
-                        {ts.tier} Sponsor
-                      </span>
+                    )}
+
+                    {/* Buttons */}
+                    <div className="mt-8 flex justify-between border-t border-slate-200 pt-6">
+                      <button type="button" onClick={handleBack} disabled={activeStep === 1}
+                        className={`rounded-xl px-6 py-3 font-medium transition-colors ${
+                          activeStep === 1 ? 'cursor-not-allowed text-slate-400' : 'text-slate-700 hover:bg-slate-100'
+                        }`}>
+                        {t('form.back')}
+                      </button>
+
+                      {activeStep < 2 ? (
+                        <button type="button" onClick={handleNext}
+                          className="rounded-xl bg-slate-900 px-8 py-3 font-semibold text-white transition-colors hover:bg-indigo-600">
+                          {t('form.next')}
+                        </button>
+                      ) : (
+                        <button type="submit" disabled={isSubmitting}
+                          className="flex items-center gap-2 rounded-xl bg-slate-900 px-8 py-3 font-semibold text-white shadow-lg shadow-indigo-500/20 transition-colors hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-70">
+                          {isSubmitting && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
+                          {isSubmitting ? t('form.submitting') : t('form.submit')}
+                        </button>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
+                  </form>
+                </Panel>
+              </section>
             )}
-          </section>
-        </>
-      )}
+
+            {/* T-05 Testimoni (dari deskripsi sponsor aktif) */}
+            <section>
+              <Eyebrow code="T-05">{t('breadcrumb.sponsors')}</Eyebrow>
+              <h2 className="mb-6 text-2xl font-semibold text-slate-900">{t('testimonials.title')}</h2>
+              {testiLoading ? (
+                <Panel className="flex items-center justify-center gap-3 py-8 text-slate-500">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
+                  {t('testimonials.loading')}
+                </Panel>
+              ) : testimonials.length === 0 ? (
+                <Panel className="py-10 text-center text-slate-500">{t('testimonials.empty')}</Panel>
+              ) : (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                  {testimonials.map(ts => <Testimonial key={ts.id} ts={ts} t={t} />)}
+                </div>
+              )}
+            </section>
+
+            {/* Q/A */}
+            {Array.isArray(faqs) && faqs.length > 0 && (
+              <section>
+                <Eyebrow code="Q/A">{t('faq.title')}</Eyebrow>
+                <div className="mt-4 grid items-start gap-3 md:grid-cols-2">
+                  {faqs.map((faq, idx) => {
+                    const open = expandedFaq === idx;
+                    return (
+                      <div key={idx} className={`rounded-xl border bg-white transition-colors ${open ? 'border-indigo-300 shadow-sm' : 'border-slate-200'}`}>
+                        <button type="button" onClick={() => setExpandedFaq(open ? null : idx)} aria-expanded={open}
+                          className="flex w-full items-start gap-3 px-5 py-4 text-left">
+                          <span className="mt-0.5 font-mono text-[11px] text-indigo-500">{`Q.${String(idx + 1).padStart(2, '0')}`}</span>
+                          <span className="flex-grow font-medium text-slate-900">{faq.q}</span>
+                          <ChevronDown className={`mt-0.5 h-5 w-5 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                        </button>
+                        {open && <p className="border-t border-slate-100 px-5 pb-4 pl-14 pt-3 text-[15px] leading-relaxed text-slate-600">{faq.a}</p>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </div>
     </main>
   );
 };
 
 /* ─── sub-components ─────────────────────────────────────────────────────── */
 
-const Field = ({ label, name, type = 'text', value, onChange, placeholder, error, t }) => (
+const Testimonial = ({ ts, t }) => {
+  const [imgErr, setImgErr] = useState(false);
+  const style = TIER_STYLE[ts.tier] ?? TIER_STYLE.bronze;
+  return (
+    <div className="relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className={`pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r ${style.line}`} />
+      <div className="mb-4 flex items-start gap-3">
+        <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-900 font-mono font-semibold text-cyan-300">
+          {ts.logo && !imgErr
+            ? <img src={ts.logo} alt={ts.organization} onError={() => setImgErr(true)} className="h-12 w-12 bg-white object-contain p-1" />
+            : (ts.organization?.[0] ?? '?')}
+        </div>
+        <div>
+          <p className="text-[15px] font-semibold leading-tight text-slate-900">{ts.organization}</p>
+          {ts.since > 0 && <p className="mt-0.5 font-mono text-[11px] text-slate-500">{t('testimonials.since', { year: ts.since })}</p>}
+        </div>
+      </div>
+      <p className="mb-4 flex-1 text-[15px] italic text-slate-600">&ldquo;{ts.quote}&rdquo;</p>
+      <div className="flex items-center justify-between">
+        <span className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ring-1 ${style.chip}`}>
+          <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
+          {t('testimonials.tier_badge', { tier: ts.tier })}
+        </span>
+        {ts.website && (
+          <a href={ts.website} target="_blank" rel="noopener noreferrer" className="text-slate-400 hover:text-indigo-600" aria-label={ts.organization}>
+            <ArrowUpRight className="h-4 w-4" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const Field = ({ label, name, type = 'text', value, onChange, placeholder, error, maxLength, autoComplete }) => (
   <div>
-    <label htmlFor={name} className="block text-[15px] font-medium text-gray-700 mb-1.5">{label}</label>
+    <label htmlFor={name} className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</label>
     <input id={name} name={name} type={type} value={value} onChange={onChange} placeholder={placeholder}
-      className={`w-full px-4 py-3 bg-gray-50 border rounded-xl text-gray-900 placeholder-gray-500 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all ${
-        error ? 'border-red-300 focus:ring-red-500' : 'border-gray-200'
-      }`} />
-    {error && <p className="mt-1 text-sm text-red-600">{t(`form.errors.${error === 'email' ? 'email' : 'required'}`)}</p>}
+      maxLength={maxLength} autoComplete={autoComplete} className={inputCls(error)} />
+    {error && <p className="mt-1 text-sm text-rose-600">{error}</p>}
   </div>
 );
 
-const SelectField = ({ label, name, value, onChange, options, error, t }) => (
+const SelectField = ({ label, name, value, onChange, options, error }) => (
   <div>
-    <label htmlFor={name} className="block text-[15px] font-medium text-gray-700 mb-1.5">{label}</label>
-    <select id={name} name={name} value={value} onChange={onChange}
-      className={`w-full px-4 py-3 bg-gray-50 border rounded-xl text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all appearance-none cursor-pointer ${
-        error ? 'border-red-300 focus:ring-red-500' : 'border-gray-200'
-      }`}>
-      {options.map(opt => (
-        <option key={opt.value} value={opt.value}>{opt.label}</option>
-      ))}
-    </select>
-    {error && <p className="mt-1 text-sm text-red-600">{t('form.errors.required')}</p>}
+    <label htmlFor={name} className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</label>
+    <div className="relative">
+      <select id={name} name={name} value={value} onChange={onChange} className={`${inputCls(error)} cursor-pointer appearance-none pr-10`}>
+        {options.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+    </div>
+    {error && <p className="mt-1 text-sm text-rose-600">{error}</p>}
   </div>
 );
 
 const SummaryRow = ({ label, value, capitalize }) => (
   <div>
-    <p className="text-gray-500">{label}</p>
-    <p className={`font-medium text-gray-900 ${capitalize ? 'capitalize' : ''}`}>{value || '-'}</p>
+    <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{label}</p>
+    <p className={`font-medium text-slate-900 ${capitalize ? 'capitalize' : ''}`}>{value || '-'}</p>
   </div>
 );
 
 /* ─── helpers ────────────────────────────────────────────────────────────── */
 
+/** Kode galat server → kode galat formulir. */
 function mapServerErrors(serverErrors) {
   const map = {
     organization_name: 'organizationName',
     organization_type: 'organizationType',
     contact_name:      'contactName',
     email:             'email',
+    website:           'website',
     tier:              'tier',
     message:           'message',
     privacy:           'privacy',
@@ -626,9 +637,12 @@ function mapServerErrors(serverErrors) {
   const out = {};
   Object.entries(serverErrors).forEach(([k, v]) => {
     const key = map[k] ?? k;
-    out[key] = v === 'invalid' && k === 'email' ? 'email'
+    out[key] = k === 'email' && v === 'invalid' ? 'email'
+             : k === 'website' ? 'website'
              : v === 'too_short' ? 'message'
-             : v;
+             : v === 'too_long' ? 'too_long'
+             : k === 'privacy' ? 'privacy'
+             : 'required';
   });
   return out;
 }

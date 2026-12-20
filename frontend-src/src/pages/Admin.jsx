@@ -8,6 +8,7 @@ import PremiumAdmin from '../components/admin/PremiumAdmin';
 import PaymentsAdmin from '../components/admin/PaymentsAdmin';
 import ContactAdmin from '../components/admin/ContactAdmin';
 import NewsletterAdmin from '../components/admin/NewsletterAdmin';
+import SponsorApplicationsAdmin from '../components/admin/SponsorApplicationsAdmin';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
 const Admin = () => {
@@ -636,6 +637,7 @@ const Admin = () => {
             </div>
             <ContactAdmin />
             <NewsletterAdmin />
+            <SponsorApplicationsAdmin />
           </div>
         );
 

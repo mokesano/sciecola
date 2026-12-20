@@ -461,6 +461,7 @@
     "source": {
       "popup": "Popup",
       "contact": "Contact page",
+      "sponsor": "Become a Sponsor",
       "footer": "Footer",
       "other": "Other"
     },
@@ -469,5 +470,21 @@
     "empty": "No subscribers yet.",
     "page": "Page {{page}} of {{pages}} · {{total}} emails",
     "note": "The CSV export follows the active filter and search. When sending a newsletter, include an unsubscribe link for every recipient."
+  },
+  "sponsor_admin": {
+    "title": "Sponsor Applications",
+    "description": "Applications from the Become a Sponsor page (/become-sponsor). Each application is also emailed to the Contact message recipient.",
+    "status": {
+      "pending": "New",
+      "reviewing": "Reviewing",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "empty": "No applications.",
+    "phone": "Phone",
+    "reply": "Reply by email",
+    "mark_as": "Mark {{status}}",
+    "no_recipient": "No email recipient yet: set the contact/recipient email under Contact & Messages (or ADMIN_EMAILS in .env). Applications are still stored here.",
+    "note": "Marking \"Approved\" only changes the application status. A new sponsor appears on the Sponsors page once added to the sponsors table."
   }
 }

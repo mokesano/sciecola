@@ -21,7 +21,7 @@ use Sciecola\Database\Db;
 
 final class Newsletter
 {
-    public const SOURCES = ['popup', 'contact', 'footer', 'other'];
+    public const SOURCES = ['popup', 'contact', 'sponsor', 'footer', 'other'];
 
     /** Batas pendaftaran per alamat IP dalam satu jam. */
     public const RATE_LIMIT_PER_HOUR = 10;

@@ -17,21 +17,21 @@
   "benefits": {
     "title": "Mengapa Menjadi Sponsor?",
     "global": {
-      "title": "Visibilitas Global",
-      "description": "Logo dan profil sponsor ditampilkan di platform yang diakses peneliti dari 150+ negara."
+      "title": "Visibilitas Publik",
+      "description": "Logo dan profil sponsor ditampilkan di halaman Sponsor Sciecola yang terbuka untuk publik."
     },
     "credibility": {
-      "title": "Credibility & Trust",
-      "description": "Asosiasi dengan platform terverifikasi yang digunakan oleh institusi riset terkemuka."
+      "title": "Kredibilitas & Kepercayaan",
+      "description": "Asosiasi dengan platform analitik dampak riset yang dibangun di atas data terbuka (ORCID, Crossref, OpenAlex)."
     },
     "data_access": {
-      "title": "Akses Data Eksklusif",
-      "description": "Dashboard analitik khusus sponsor dengan insights tren riset dan dampak SDGs."
+      "title": "Laporan Dampak",
+      "description": "Ringkasan berkala tentang tren riset dan kontribusi SDG yang tercatat di platform."
     }
   },
   "tiers": {
     "title": "Pilihan Tier Sponsorship",
-    "subtitle": "Pilih tingkat kemitraan yang sesuai dengan visi organisasi Anda. Semua tier mencakup akses ke platform dan laporan impact triwulanan.",
+    "subtitle": "Pilih tingkat kemitraan yang sesuai. Rincian dan biaya setiap tier dibahas bersama tim setelah pengajuan ditinjau.",
     "price_custom": "Custom",
     "select": "Pilih {{tier}}",
     "selected": "Terpilih",
@@ -42,7 +42,6 @@
   "tier_features": {
     "platinum": [
       "Logo di header platform (semua halaman)",
-      "Dashboard analitik premium dengan custom metrics",
       "Co-branding webinar & event (4x/tahun)",
       "Priority feature requests & roadmap input",
       "Dedicated account manager & technical support",
@@ -50,7 +49,6 @@
     ],
     "gold": [
       "Logo di halaman sponsor & footer",
-      "Akses dashboard analitik dasar",
       "Mention di newsletter (2x/tahun)",
       "Quarterly impact report standar",
       "Akses ke publikasi riset eksklusif"
@@ -113,7 +111,7 @@
     "country": {
       "placeholder": "Pilih negara"
     },
-    "char_count": "{{count}} / 500 karakter",
+    "char_count": "{{count}} / 1000 karakter",
     "back": "← Kembali",
     "next": "Lanjutkan →",
     "submit": "Kirim Proposal",
@@ -124,8 +122,13 @@
       "message": "Pesan minimal 20 karakter",
       "tier": "Silakan pilih tier sponsorship",
       "privacy": "Anda harus menyetujui Kebijakan Privasi",
-      "server": "Gagal mengirim. Silakan coba lagi."
-    }
+      "server": "Gagal mengirim. Silakan coba lagi.",
+      "website": "URL website tidak valid (awali dengan https://)",
+      "too_long": "Pesan terlalu panjang (maksimal 1000 karakter)",
+      "rate_limit": "Terlalu banyak pengajuan dari email ini. Coba lagi dalam satu jam.",
+      "store": "Pengajuan belum dapat disimpan. Silakan hubungi kami lewat halaman Kontak."
+    },
+    "step_tier": "Tier"
   },
   "success": {
     "title": "Proposal Terkirim!",
@@ -141,34 +144,37 @@
         "a": "Tim kami meninjau proposal dalam 5–7 hari kerja. Jika disetujui, kami akan menghubungi Anda untuk diskusi kontrak dan implementasi."
       },
       {
-        "q": "Apakah saya bisa mengubah tier sponsorship di tengah periode?",
-        "a": "Ya, sponsor dapat upgrade kapan saja. Untuk downgrade, perubahan berlaku pada periode perpanjangan berikutnya. Tim account manager akan membantu proses transisi."
+        "q": "Bagaimana biaya setiap tier ditentukan?",
+        "a": "Biaya bersifat kustom sesuai tier dan cakupan kerja sama. Setelah pengajuan ditinjau, tim akan menghubungi Anda lewat email untuk membahasnya."
       },
       {
-        "q": "Bagaimana cara kerja dashboard analitik untuk sponsor?",
-        "a": "Setelah aktivasi, Anda menerima akses ke dashboard khusus yang menampilkan metrics seperti traffic logo sponsor, engagement konten co-branded, dan impact report SDGs. Dapat diakses 24/7 via portal sponsor."
+        "q": "Apakah saya bisa mengubah tier sponsorship di tengah periode?",
+        "a": "Ya, sponsor dapat upgrade kapan saja. Untuk downgrade, perubahan berlaku pada periode perpanjangan berikutnya."
       },
       {
         "q": "Apakah ada komitmen minimum periode sponsorship?",
-        "a": "Ya, semua tier memiliki komitmen minimum 12 bulan. Ini memungkinkan kami untuk merencanakan integrasi branding dan mengukur impact secara meaningful."
+        "a": "Ya, semua tier memiliki komitmen minimum 12 bulan. Ini memungkinkan kami merencanakan integrasi branding dan mengukur dampak secara bermakna."
       },
       {
         "q": "Bagaimana jika organisasi kami berbasis di luar Indonesia?",
-        "a": "Kami menerima sponsor dari seluruh dunia. Platform diakses oleh peneliti global, sehingga kemitraan Anda memiliki jangkauan internasional."
-      },
-      {
-        "q": "Apa yang terjadi jika platform mengalami downtime?",
-        "a": "Kami menjamin uptime 99.5% dengan SLA tertulis untuk tier Platinum dan Gold. Jika downtime mempengaruhi visibilitas sponsor, kami memberikan kompensasi berupa perpanjangan periode atau credit layanan."
+        "a": "Kami menerima sponsor dari seluruh dunia. Sciecola dapat diakses publik secara global."
       }
     ]
   },
   "testimonials": {
     "title": "Kata Mereka Tentang Kemitraan",
     "loading": "Memuat testimoni…",
-    "empty": "Belum ada testimoni sponsor yang tersedia."
+    "empty": "Belum ada testimoni sponsor yang tersedia.",
+    "since": "Sponsor sejak {{year}}",
+    "tier_badge": "Sponsor {{tier}}"
   },
   "legal": {
     "privacy": "Kebijakan Privasi",
     "terms": "Syarat & Ketentuan"
+  },
+  "hero": {
+    "kicker": "Program sponsor",
+    "accent": "Dukung pengukuran dampak riset terhadap SDGs",
+    "panel": "Jangkauan platform"
   }
 }

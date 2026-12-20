@@ -15,7 +15,8 @@ import { Activity } from 'lucide-react';
  *  - accent       baris aksen bergradien, separuh ukuran judul
  *  - subtitle     paragraf pengantar
  *  - panelTitle   judul panel indikator di kanan
- *  - metrics      [{ label, value, live? }] — isi hanya dengan data yang benar-benar diketahui
+ *  - metrics      [{ label, value, live?, wide? }] — isi hanya dengan data yang benar-benar diketahui;
+ *                 wide: true membuat kotak selebar dua kolom
  */
 const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, subtitle, panelTitle, metrics = [] }) => (
   <section className="relative overflow-hidden bg-slate-950 pt-[68px] text-white">
@@ -71,7 +72,7 @@ const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, 
             </p>
             <dl className="grid grid-cols-2 gap-3">
               {metrics.map((m) => (
-                <div key={m.label} className="rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3">
+                <div key={m.label} className={`rounded-xl border border-white/10 bg-slate-900/60 px-4 py-3 ${m.wide ? 'col-span-2' : ''}`}>
                   <dt className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{m.label}</dt>
                   <dd className="mt-1 flex items-center gap-2 text-lg font-semibold text-white">
                     {m.live && (
