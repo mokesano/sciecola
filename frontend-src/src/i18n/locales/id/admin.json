@@ -393,5 +393,51 @@
       "allowApplyInReview": "Boleh melamar peluang yang masih dalam kurasi",
       "note": "Biaya berlaku untuk peluang baru. Peluang yang dipasang admin otomatis terverifikasi tanpa biaya. Jumlah 0 berarti gratis."
     }
+  },
+  "contact_admin": {
+    "title": "Kontak & Pesan",
+    "description": "Informasi yang tampil di halaman Kontak. Kolom yang dikosongkan tidak ditampilkan.",
+    "saved": "Pengaturan kontak disimpan.",
+    "form_enabled": "Formulir kontak aktif",
+    "form_enabled_desc": "Bila dimatikan, pengunjung diarahkan ke email kontak.",
+    "fields": {
+      "email": "Email kontak (publik)",
+      "notifyEmail": "Email penerima pesan formulir (tidak tampil)",
+      "phone": "Telepon",
+      "whatsapp": "WhatsApp",
+      "officeHours": "Jam layanan",
+      "responseTime": "Perkiraan waktu balasan",
+      "address": "Alamat",
+      "linkedinUrl": "LinkedIn",
+      "xUrl": "X (Twitter)",
+      "githubUrl": "GitHub",
+      "youtubeUrl": "YouTube",
+      "instagramUrl": "Instagram",
+      "facebookUrl": "Facebook",
+      "blueskyUrl": "Bluesky",
+      "mastodonUrl": "Mastodon"
+    },
+    "placeholders": {
+      "phone": "+62 …",
+      "whatsapp": "+62 …",
+      "officeHours": "Senin–Jumat, 08.00–16.00 WIB",
+      "responseTime": "1–2 hari kerja",
+      "notifyEmail": "Kosong = ADMIN_EMAILS di .env, lalu email kontak"
+    },
+    "notify_note": "Pesan formulir selalu tersimpan di kotak masuk di bawah, juga bila email gagal terkirim.",
+    "socials": "Media sosial",
+    "socials_note": "Isi dengan alamat lengkap yang diawali https://. Hanya akun yang diisi yang tampil.",
+    "inbox": "Kotak masuk pesan Kontak",
+    "empty": "Tidak ada pesan.",
+    "no_recipient": "Belum ada penerima email: isi email kontak atau email penerima di atas (atau ADMIN_EMAILS di .env). Pesan tetap tersimpan di sini.",
+    "not_mailed": "email gagal terkirim",
+    "reply": "Balas lewat email",
+    "mark_as": "Tandai {{status}}",
+    "status": {
+      "new": "Baru",
+      "read": "Dibaca",
+      "replied": "Dibalas",
+      "spam": "Spam"
+    }
   }
 }

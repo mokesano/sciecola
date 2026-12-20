@@ -4,32 +4,51 @@
     "current": "Hubungi Kami"
   },
   "title": "Hubungi Kami",
-  "subtitle": "Hubungi tim kami — kami siap membantu kebutuhan analisis SDG, dukungan teknis, dan kemitraan.",
+  "subtitle": "Pertanyaan tentang pemetaan SDG, Sangia Wizdam Score, data profil peneliti, akses API, atau kemitraan — kirim pesan dan tim Sciecola akan membalas ke email Anda.",
+  "hero": {
+    "kicker": "Saluran komunikasi",
+    "accent": "Tim Sciecola siap membantu"
+  },
+  "telemetry": {
+    "title": "Status layanan",
+    "form": "Formulir",
+    "online": "Aktif",
+    "offline": "Nonaktif",
+    "channels": "Saluran aktif",
+    "assistant": "Asisten bantuan",
+    "assistant_value": "Otomatis",
+    "response": "Waktu balasan"
+  },
   "status": {
-    "success_title": "Terima kasih!",
-    "success_body": "Pesan Anda telah terkirim. Kami akan membalas dalam 24 jam.",
-    "error_title": "Terjadi kesalahan",
-    "error_body": "Gagal mengirim pesan. Silakan coba lagi atau hubungi kami via email."
+    "success_title": "Pesan terkirim",
+    "success_body": "Terima kasih. Pesan Anda sudah kami terima dan akan dibalas ke alamat email yang Anda isi.",
+    "error_title": "Pesan belum terkirim",
+    "error_body": "Pesan gagal dikirim. Silakan coba lagi, atau hubungi kami langsung lewat email.",
+    "rate_limit": "Terlalu banyak pesan dari jaringan Anda. Coba lagi dalam satu jam.",
+    "captcha": "Verifikasi keamanan gagal. Selesaikan verifikasi lalu kirim ulang.",
+    "form_disabled": "Formulir kontak sedang dinonaktifkan. Silakan hubungi kami lewat email"
   },
   "form": {
-    "title": "Kirim Pesan",
-    "name": "Nama Lengkap *",
+    "eyebrow": "Kirim pesan",
+    "title": "Tulis pesan untuk tim",
+    "lead": "Kolom bertanda * wajib diisi. Balasan dikirim ke email Anda.",
+    "name": "Nama lengkap",
     "name_ph": "Nama Anda",
-    "email": "Alamat Email *",
-    "email_ph": "email@contoh.com",
+    "email": "Alamat email",
+    "email_ph": "email@contoh.ac.id",
     "organization": "Organisasi",
-    "organization_ph": "Universitas, Perusahaan, Lembaga Riset, dll.",
-    "inquiry_type": "Jenis Pertanyaan",
-    "subject": "Subjek *",
-    "subject_ph": "Deskripsi singkat pertanyaan Anda",
-    "message": "Pesan *",
-    "message_ph": "Silakan jelaskan detail pertanyaan Anda…",
-    "char_suffix": "karakter",
-    "newsletter": "Berlangganan newsletter kami untuk mendapatkan update dan wawasan terbaru",
-    "privacy_prefix": "Saya setuju dengan",
+    "organization_ph": "Universitas, lembaga riset, perusahaan…",
+    "inquiry_type": "Jenis pertanyaan",
+    "subject": "Subjek",
+    "subject_ph": "Ringkasan singkat pertanyaan Anda",
+    "message": "Pesan",
+    "message_ph": "Jelaskan pertanyaan Anda. Sertakan ORCID, DOI, atau tautan halaman bila berkaitan dengan data tertentu.",
+    "newsletter": "Kirimi saya kabar terbaru Sciecola lewat email",
+    "privacy_prefix": "Saya menyetujui",
     "privacy_link": "Kebijakan Privasi",
+    "secure_note": "Data hanya dipakai untuk menjawab pesan ini.",
     "submitting": "Mengirim…",
-    "submit": "Kirim Pesan"
+    "submit": "Kirim pesan"
   },
   "errors": {
     "name_required": "Nama lengkap wajib diisi",
@@ -38,88 +57,69 @@
     "subject_required": "Subjek wajib diisi",
     "message_required": "Pesan wajib diisi",
     "message_too_short": "Pesan minimal 10 karakter",
+    "message_too_long": "Pesan terlalu panjang",
     "privacy_required": "Anda harus menyetujui Kebijakan Privasi"
   },
   "toast": {
-    "success": "Pesan Anda berhasil dikirim!",
-    "error": "Gagal mengirim pesan. Silakan coba lagi."
+    "success": "Pesan Anda berhasil dikirim!"
   },
   "inquiry_types": {
-    "": "Pilih jenis pertanyaan",
-    "general": "Pertanyaan Umum",
-    "technical": "Dukungan Teknis",
-    "partnership": "Kemitraan",
+    "placeholder": "Pilih jenis pertanyaan",
+    "general": "Pertanyaan umum",
+    "technical": "Dukungan teknis",
+    "data": "Koreksi data profil / publikasi",
     "api": "Akses API",
-    "enterprise": "Solusi Enterprise",
-    "research": "Kolaborasi Riset",
-    "media": "Pertanyaan Media",
+    "partnership": "Kemitraan & sponsor",
+    "demo": "Permintaan demo",
+    "research": "Kolaborasi riset",
+    "media": "Media & publikasi",
     "other": "Lainnya"
   },
-  "sidebar": {
-    "contact_title": "Hubungi Kami",
-    "quick_links": "Tautan Cepat",
-    "office_hours": "Jam Operasional",
-    "follow_us": "Ikuti Kami",
-    "follow_note": "Dapatkan update terbaru dari kami"
+  "channels": {
+    "email": "Email",
+    "phone": "Telepon",
+    "whatsapp": "WhatsApp",
+    "address": "Alamat"
   },
-  "contact_methods": {
-    "email": {
-      "title": "Email",
-      "note": "Pertanyaan umum dan dukungan"
-    },
-    "phone": {
-      "title": "Telepon",
-      "note": "Senin – Jumat, 09.00 – 18.00 PST"
-    },
-    "address": {
-      "title": "Alamat",
-      "note": null
-    },
-    "chat": {
-      "title": "Live Chat",
-      "value": "Tersedia 24/7",
-      "button": "Mulai Chat"
-    }
+  "sidebar": {
+    "contact_title": "Saluran kontak",
+    "loading": "Memuat informasi kontak…",
+    "load_error": "Informasi kontak belum dapat dimuat. Formulir tetap bisa dipakai.",
+    "no_channels": "Belum ada saluran kontak lain. Silakan gunakan formulir.",
+    "office_hours": "Jam layanan",
+    "quick_links": "Sumber bantuan",
+    "follow_us": "Ikuti kami"
+  },
+  "assistant": {
+    "eyebrow": "Asisten Sciecola",
+    "title": "Butuh jawaban cepat?",
+    "body": "Asisten bantuan otomatis menjawab pertanyaan umum tentang cara memakai Sciecola, kapan saja.",
+    "button": "Buka asisten"
   },
   "quick_links": {
     "help": "Pusat Bantuan",
     "docs": "Dokumentasi",
     "api": "Referensi API",
-    "community": "Forum Komunitas"
+    "community": "Kolaborasi Riset"
   },
-  "office_hours": {
-    "weekdays": "Senin – Jumat",
-    "saturday": "Sabtu",
-    "sunday": "Minggu",
-    "closed": "Tutup"
-  },
-  "faq_title": "Pertanyaan yang Sering Diajukan",
+  "faq_eyebrow": "Pertanyaan umum",
+  "faq_title": "Sebelum mengirim pesan",
   "faqs": [
     {
-      "q": "Seberapa cepat Anda merespons pertanyaan?",
-      "a": "Kami biasanya merespons semua pertanyaan dalam 24 jam pada hari kerja. Untuk masalah teknis mendesak, tim dukungan kami menargetkan respons dalam 4 jam."
+      "q": "Ke mana pesan saya dikirim?",
+      "a": "Pesan disimpan di sistem Sciecola dan diteruskan ke email tim. Balasan dikirim ke alamat email yang Anda isi di formulir, jadi pastikan alamat itu benar."
     },
     {
-      "q": "Apakah Anda menyediakan dukungan enterprise?",
-      "a": "Ya! Kami menyediakan dukungan enterprise khusus dengan waktu respons prioritas, bantuan integrasi kustom, dan manajemen akun terdedikasi. Hubungi kami untuk mengetahui lebih lanjut tentang paket enterprise."
+      "q": "Data publikasi atau profil saya keliru. Apa yang harus dilakukan?",
+      "a": "Sciecola mengambil data dari ORCID, Crossref, OpenAlex, dan sumber lain. Perbaiki dulu data di sumbernya (misalnya profil ORCID), lalu klik Refresh di halaman Profil Saya. Bila masih keliru, kirim pesan dengan jenis \"Koreksi data profil / publikasi\" dan sertakan ORCID atau DOI-nya."
     },
     {
-      "q": "Bisakah saya menjadwalkan demo atau konsultasi?",
-      "a": "Tentu saja! Kami dengan senang hati memberikan demo platform yang dipersonalisasi. Sebutkan “Permintaan Demo” pada jenis pertanyaan dan cantumkan slot waktu yang Anda inginkan dalam pesan."
+      "q": "Bagaimana cara mendapatkan akses API?",
+      "a": "Baca halaman Referensi API untuk daftar endpoint. Untuk kebutuhan kunci API atau kuota khusus, kirim pesan dengan jenis \"Akses API\"."
     },
     {
-      "q": "Apakah Anda menyediakan dokumentasi dan dukungan API?",
-      "a": "Ya, kami memiliki dokumentasi API yang komprehensif dan menyediakan dukungan teknis penuh untuk integrasi API. Kunjungi halaman Referensi API atau hubungi tim teknis kami untuk bantuan."
+      "q": "Bisakah saya meminta demo untuk institusi?",
+      "a": "Bisa. Pilih jenis \"Permintaan demo\", sebutkan institusi Anda, dan cantumkan beberapa pilihan waktu di dalam pesan."
     }
-  ],
-  "cta": {
-    "title": "Butuh respons lebih cepat?",
-    "body": "Gunakan live chat kami untuk bantuan instan 24/7."
-  },
-  "note": {
-    "timezone": "Semua waktu dalam Pacific Standard Time (PST)"
-  },
-  "action": {
-    "start_chat": "Mulai Chat Sekarang"
-  }
+  ]
 }

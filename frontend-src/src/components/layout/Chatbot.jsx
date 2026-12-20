@@ -73,6 +73,13 @@ const Chatbot = () => {
     return t('reply.fallback');
   };
 
+  // Halaman lain (mis. Kontak) bisa membuka asisten: window.dispatchEvent(new Event('sciecola:open-chat')).
+  useEffect(() => {
+    const open = () => setIsOpen(true);
+    window.addEventListener('sciecola:open-chat', open);
+    return () => window.removeEventListener('sciecola:open-chat', open);
+  }, []);
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);

@@ -920,6 +920,46 @@ CREATE TABLE IF NOT EXISTS team_members (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------------
+-- Pelanggan newsletter (src/Support/Newsletter.php): popup newsletter dan centang di
+-- halaman Kontak. Juga dibuat otomatis.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+  id              INT PRIMARY KEY AUTO_INCREMENT,
+  email           VARCHAR(190) NOT NULL,
+  status          ENUM('subscribed','unsubscribed') NOT NULL DEFAULT 'subscribed',
+  source          VARCHAR(20) NOT NULL DEFAULT 'other',
+  token           CHAR(48) NOT NULL,
+  ip_address      VARCHAR(45) NOT NULL DEFAULT '',
+  created_at      DATETIME NOT NULL,
+  updated_at      DATETIME NOT NULL,
+  unsubscribed_at DATETIME NULL,
+  UNIQUE KEY uq_email (email),
+  UNIQUE KEY uq_token (token),
+  KEY idx_ip_time (ip_address, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Pesan formulir halaman Kontak (src/Support/ContactInbox.php). Juga dibuat otomatis.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS contact_messages (
+  id            INT PRIMARY KEY AUTO_INCREMENT,
+  name          VARCHAR(120) NOT NULL,
+  email         VARCHAR(190) NOT NULL,
+  organization  VARCHAR(200) NOT NULL DEFAULT '',
+  inquiry_type  VARCHAR(20) NOT NULL DEFAULT 'general',
+  subject       VARCHAR(200) NOT NULL,
+  message       TEXT NOT NULL,
+  newsletter    TINYINT(1) NOT NULL DEFAULT 0,
+  status        ENUM('new','read','replied','spam') NOT NULL DEFAULT 'new',
+  mailed        TINYINT(1) NOT NULL DEFAULT 0,
+  ip_address    VARCHAR(45) NOT NULL DEFAULT '',
+  user_agent    VARCHAR(255) NOT NULL DEFAULT '',
+  created_at    DATETIME NOT NULL,
+  KEY idx_status (status),
+  KEY idx_ip_time (ip_address, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
 -- Pilar Sosial & Ekonomi Sangia Wizdam Score — diisi peneliti di Profil Saya.
 -- raw_count = jumlah yang diisi; value = nilai 0–100 yang dikirim ke Sangia APIs
 -- (lihat src/Support/ImpactInputs.php). Juga dibuat otomatis bila belum ada.

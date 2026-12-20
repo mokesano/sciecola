@@ -1,0 +1,139 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * @file src/Support/Newsletter.php
+ *
+ * Copyright (c) 2017-2026 Sangia Publishing House
+ * Copyright (c) 2017-2026 Rochmady
+ * Distributed under the MIT License.
+ *
+ * Daftar pelanggan newsletter (tabel newsletter_subscribers).
+ * Sumber: popup newsletter (NewsletterModal.jsx) dan centang newsletter di halaman Kontak.
+ * Setiap pelanggan punya token berhenti berlangganan:
+ *   GET /api/newsletter.php?action=unsubscribe&token=…
+ */
+
+namespace Sciecola\Support;
+
+use PDO;
+use Sciecola\Database\Db;
+
+final class Newsletter
+{
+    public const SOURCES = ['popup', 'contact', 'footer', 'other'];
+
+    /** Batas pendaftaran per alamat IP dalam satu jam. */
+    public const RATE_LIMIT_PER_HOUR = 10;
+
+    private static bool $schemaReady = false;
+
+    /**
+     * Daftarkan email. Mengembalikan 'subscribed' (baru / aktif kembali) atau 'already'.
+     *
+     * @throws \InvalidArgumentException email tidak valid
+     * @throws \RuntimeException         database tidak tersedia
+     */
+    public static function subscribe(string $email, string $source, string $ip = ''): string
+    {
+        $email = mb_strtolower(trim($email));
+        if ($email === '' || mb_strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \InvalidArgumentException('email_invalid');
+        }
+        $source = in_array($source, self::SOURCES, true) ? $source : 'other';
+        $pdo = self::pdo();
+
+        $st = $pdo->prepare('SELECT id, status FROM newsletter_subscribers WHERE email = ?');
+        $st->execute([$email]);
+        $row = $st->fetch(PDO::FETCH_ASSOC);
+        if ($row) {
+            if ($row['status'] === 'subscribed') {
+                return 'already';
+            }
+            $pdo->prepare('UPDATE newsletter_subscribers SET status = ?, source = ?, unsubscribed_at = NULL, updated_at = ? WHERE id = ?')
+                ->execute(['subscribed', $source, date('Y-m-d H:i:s'), (int) $row['id']]);
+            return 'subscribed';
+        }
+        $now = date('Y-m-d H:i:s');
+        $pdo->prepare('INSERT INTO newsletter_subscribers (email, status, source, token, ip_address, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$email, 'subscribed', $source, bin2hex(random_bytes(24)), mb_substr($ip, 0, 45), $now, $now]);
+        return 'subscribed';
+    }
+
+    /** Berhenti berlangganan lewat token. true bila token dikenal. */
+    public static function unsubscribe(string $token): bool
+    {
+        if (!preg_match('/^[a-f0-9]{48}$/', $token)) {
+            return false;
+        }
+        $pdo = self::pdo();
+        $st = $pdo->prepare('UPDATE newsletter_subscribers SET status = ?, unsubscribed_at = ?, updated_at = ? WHERE token = ?');
+        $now = date('Y-m-d H:i:s');
+        $st->execute(['unsubscribed', $now, $now, $token]);
+        if ($st->rowCount() > 0) {
+            return true;
+        }
+        $chk = $pdo->prepare('SELECT 1 FROM newsletter_subscribers WHERE token = ?');
+        $chk->execute([$token]);
+        return (bool) $chk->fetchColumn();
+    }
+
+    public static function tooManyFrom(string $ip): bool
+    {
+        if ($ip === '') {
+            return false;
+        }
+        $st = self::pdo()->prepare('SELECT COUNT(*) FROM newsletter_subscribers WHERE ip_address = ? AND created_at >= ?');
+        $st->execute([$ip, date('Y-m-d H:i:s', time() - 3600)]);
+        return (int) $st->fetchColumn() >= self::RATE_LIMIT_PER_HOUR;
+    }
+
+    private static function pdo(): PDO
+    {
+        $pdo = Db::pdo();
+        if (!$pdo) {
+            throw new \RuntimeException('Database tidak dapat dihubungi');
+        }
+        self::ensureSchema($pdo);
+        return $pdo;
+    }
+
+    private static function ensureSchema(PDO $pdo): void
+    {
+        if (self::$schemaReady) {
+            return;
+        }
+        $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
+        if ($driver === 'mysql') {
+            $pdo->exec("CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+                id              INT PRIMARY KEY AUTO_INCREMENT,
+                email           VARCHAR(190) NOT NULL,
+                status          ENUM('subscribed','unsubscribed') NOT NULL DEFAULT 'subscribed',
+                source          VARCHAR(20) NOT NULL DEFAULT 'other',
+                token           CHAR(48) NOT NULL,
+                ip_address      VARCHAR(45) NOT NULL DEFAULT '',
+                created_at      DATETIME NOT NULL,
+                updated_at      DATETIME NOT NULL,
+                unsubscribed_at DATETIME NULL,
+                UNIQUE KEY uq_email (email),
+                UNIQUE KEY uq_token (token),
+                KEY idx_ip_time (ip_address, created_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+        } else {
+            $ai = $driver === 'sqlite' ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'SERIAL PRIMARY KEY';
+            $pdo->exec("CREATE TABLE IF NOT EXISTS newsletter_subscribers (
+                id {$ai},
+                email VARCHAR(190) NOT NULL UNIQUE,
+                status VARCHAR(12) NOT NULL DEFAULT 'subscribed',
+                source VARCHAR(20) NOT NULL DEFAULT 'other',
+                token CHAR(48) NOT NULL UNIQUE,
+                ip_address VARCHAR(45) NOT NULL DEFAULT '',
+                created_at TIMESTAMP NOT NULL,
+                updated_at TIMESTAMP NOT NULL,
+                unsubscribed_at TIMESTAMP NULL
+            )");
+        }
+        self::$schemaReady = true;
+    }
+}

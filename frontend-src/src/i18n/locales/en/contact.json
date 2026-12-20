@@ -4,122 +4,122 @@
     "current": "Contact Us"
   },
   "title": "Contact Us",
-  "subtitle": "Get in touch with our team — we're here to help with SDG analysis, technical support, and partnerships.",
+  "subtitle": "Questions about SDG mapping, the Sangia Wizdam Score, researcher profile data, API access, or partnerships — send a message and the Sciecola team will reply to your email.",
+  "hero": {
+    "kicker": "Communication channels",
+    "accent": "The Sciecola team is here to help"
+  },
+  "telemetry": {
+    "title": "Service status",
+    "form": "Form",
+    "online": "Active",
+    "offline": "Disabled",
+    "channels": "Active channels",
+    "assistant": "Help assistant",
+    "assistant_value": "Automated",
+    "response": "Reply time"
+  },
   "status": {
-    "success_title": "Thank you!",
-    "success_body": "Your message has been sent. We'll reply within 24 hours.",
-    "error_title": "Something went wrong",
-    "error_body": "Failed to send your message. Please try again or reach us by email."
+    "success_title": "Message sent",
+    "success_body": "Thank you. We have received your message and will reply to the email address you provided.",
+    "error_title": "Message not sent",
+    "error_body": "The message could not be sent. Please try again, or contact us directly by email.",
+    "rate_limit": "Too many messages from your network. Please try again in an hour.",
+    "captcha": "Security check failed. Complete the check and send again.",
+    "form_disabled": "The contact form is currently disabled. Please contact us by email"
   },
   "form": {
-    "title": "Send a Message",
-    "name": "Full Name *",
+    "eyebrow": "Send a message",
+    "title": "Write to the team",
+    "lead": "Fields marked * are required. We reply to your email.",
+    "name": "Full name",
     "name_ph": "Your name",
-    "email": "Email Address *",
-    "email_ph": "you@example.com",
+    "email": "Email address",
+    "email_ph": "you@example.edu",
     "organization": "Organization",
-    "organization_ph": "University, company, research institute, etc.",
-    "inquiry_type": "Inquiry Type",
-    "subject": "Subject *",
-    "subject_ph": "Brief description of your inquiry",
-    "message": "Message *",
-    "message_ph": "Please describe your inquiry in detail…",
-    "char_suffix": "characters",
-    "newsletter": "Subscribe to our newsletter for the latest updates and insights",
+    "organization_ph": "University, research institute, company…",
+    "inquiry_type": "Inquiry type",
+    "subject": "Subject",
+    "subject_ph": "A short summary of your question",
+    "message": "Message",
+    "message_ph": "Describe your question. Include an ORCID, DOI, or page link if it concerns specific data.",
+    "newsletter": "Send me Sciecola updates by email",
     "privacy_prefix": "I agree to the",
     "privacy_link": "Privacy Policy",
+    "secure_note": "Your data is only used to answer this message.",
     "submitting": "Sending…",
-    "submit": "Send Message"
+    "submit": "Send message"
   },
   "errors": {
     "name_required": "Full name is required",
     "email_required": "Email address is required",
-    "email_invalid": "Please enter a valid email address",
+    "email_invalid": "Enter a valid email address",
     "subject_required": "Subject is required",
     "message_required": "Message is required",
-    "message_too_short": "Message must be at least 10 characters long",
+    "message_too_short": "Message must be at least 10 characters",
+    "message_too_long": "Message is too long",
     "privacy_required": "You must agree to the Privacy Policy"
   },
   "toast": {
-    "success": "Your message was sent successfully!",
-    "error": "Failed to send the message. Please try again."
+    "success": "Your message was sent!"
   },
   "inquiry_types": {
-    "": "Select inquiry type",
-    "general": "General Question",
-    "technical": "Technical Support",
-    "partnership": "Partnership",
-    "api": "API Access",
-    "enterprise": "Enterprise Solutions",
-    "research": "Research Collaboration",
-    "media": "Media Inquiry",
+    "placeholder": "Select an inquiry type",
+    "general": "General question",
+    "technical": "Technical support",
+    "data": "Profile / publication data correction",
+    "api": "API access",
+    "partnership": "Partnership & sponsorship",
+    "demo": "Demo request",
+    "research": "Research collaboration",
+    "media": "Media & press",
     "other": "Other"
   },
-  "sidebar": {
-    "contact_title": "Contact Us",
-    "quick_links": "Quick Links",
-    "office_hours": "Office Hours",
-    "follow_us": "Follow Us",
-    "follow_note": "Get the latest updates from us"
+  "channels": {
+    "email": "Email",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "address": "Address"
   },
-  "contact_methods": {
-    "email": {
-      "title": "Email",
-      "note": "General inquiries and support"
-    },
-    "phone": {
-      "title": "Phone",
-      "note": "Monday – Friday, 9:00 AM – 6:00 PM PST"
-    },
-    "address": {
-      "title": "Address",
-      "note": null
-    },
-    "chat": {
-      "title": "Live Chat",
-      "value": "Available 24/7",
-      "button": "Start Chat"
-    }
+  "sidebar": {
+    "contact_title": "Contact channels",
+    "loading": "Loading contact details…",
+    "load_error": "Contact details could not be loaded. The form still works.",
+    "no_channels": "No other contact channels yet. Please use the form.",
+    "office_hours": "Service hours",
+    "quick_links": "Help resources",
+    "follow_us": "Follow us"
+  },
+  "assistant": {
+    "eyebrow": "Sciecola assistant",
+    "title": "Need a quick answer?",
+    "body": "The automated help assistant answers common questions about using Sciecola, any time.",
+    "button": "Open assistant"
   },
   "quick_links": {
     "help": "Help Center",
     "docs": "Documentation",
     "api": "API Reference",
-    "community": "Community Forum"
+    "community": "Research Collaboration"
   },
-  "office_hours": {
-    "weekdays": "Monday – Friday",
-    "saturday": "Saturday",
-    "sunday": "Sunday",
-    "closed": "Closed"
-  },
-  "faq_title": "Frequently Asked Questions",
+  "faq_eyebrow": "Common questions",
+  "faq_title": "Before you send a message",
   "faqs": [
     {
-      "q": "How quickly do you respond to inquiries?",
-      "a": "We typically respond to all inquiries within 24 hours during business days. For urgent technical issues, our support team aims to respond within 4 hours."
+      "q": "Where does my message go?",
+      "a": "Your message is stored in Sciecola and forwarded to the team by email. Replies go to the email address you entered, so please make sure it is correct."
     },
     {
-      "q": "Do you offer enterprise support?",
-      "a": "Yes! We offer dedicated enterprise support with priority response times, custom integration assistance, and dedicated account management. Contact us to learn more about our enterprise plans."
+      "q": "My publication or profile data is wrong. What should I do?",
+      "a": "Sciecola pulls data from ORCID, Crossref, OpenAlex and other sources. Fix the data at the source first (for example your ORCID record), then click Refresh on My Profile. If it is still wrong, send a message with the type \"Profile / publication data correction\" and include the ORCID or DOI."
     },
     {
-      "q": "Can I schedule a demo or consultation?",
-      "a": "Absolutely! We'd be happy to provide a personalized demo of our platform. Please mention “Demo Request” in your inquiry type and preferred time slots in your message."
+      "q": "How do I get API access?",
+      "a": "See the API Reference page for the list of endpoints. For API keys or a custom quota, send a message with the type \"API access\"."
     },
     {
-      "q": "Do you provide API documentation and support?",
-      "a": "Yes, we have comprehensive API documentation and provide full technical support for API integration. Visit our API Reference page or contact our technical team for assistance."
+      "q": "Can I request a demo for my institution?",
+      "a": "Yes. Choose \"Demo request\", name your institution, and list a few time options in your message."
     }
-  ],
-  "cta": {
-    "title": "Need a faster response?",
-    "body": "Use our live chat for instant help, 24/7."
-  },
-  "note": {
-    "timezone": "All times are Pacific Standard Time (PST)"
-  },
-  "action": {
-    "start_chat": "Start a Chat"
-  }
+  ]
 }

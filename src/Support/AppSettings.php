@@ -27,6 +27,8 @@ use Sciecola\Database\Db;
  *   content → frontend (sembunyikan halaman jurnal/institusi/peneliti dari pengunjung)
  *   ui      → frontend (warna utama/sekunder, jenis huruf)
  *   impact  → SangiaApiClient::impact (bobot Sangia Wizdam Score dikirim ke sangia-apis)
+ *   contact → halaman Kontak (/contact) dan api/wrapper/contact.php. Kolom kosong tidak
+ *             ditampilkan; notifyEmail (penerima pesan formulir) tidak pernah dikirim ke publik.
  */
 final class AppSettings
 {
@@ -87,6 +89,25 @@ final class AppSettings
             'provider'      => 'auto',   // auto | midtrans | xendit | manual
             'manualEnabled' => true,     // transfer manual + konfirmasi admin; selalu aktif bila tidak ada gateway
         ],
+        // Halaman Kontak. Hanya kolom yang terisi yang tampil; tidak ada data contoh.
+        'contact' => [
+            'email'         => 'contact@sangia.org',
+            'phone'         => '',
+            'whatsapp'      => '',
+            'address'       => '',
+            'officeHours'   => '',      // teks bebas, mis. "Senin–Jumat 08.00–16.00 WIB"
+            'responseTime'  => '',      // teks bebas, mis. "1–2 hari kerja"
+            'formEnabled'   => true,
+            'notifyEmail'   => '',      // penerima pesan formulir (rahasia); kosong = ADMIN_EMAILS / email kontak
+            'linkedinUrl'   => '',
+            'xUrl'          => '',
+            'githubUrl'     => '',
+            'youtubeUrl'    => '',
+            'instagramUrl'  => '',
+            'facebookUrl'   => '',
+            'blueskyUrl'    => '',
+            'mastodonUrl'   => '',
+        ],
         'impact' => [
             'academic' => 0.40,
             'social'   => 0.25,
@@ -96,7 +117,7 @@ final class AppSettings
     ];
 
     /** Grup yang boleh dibaca siapa pun (dipakai frontend sebelum login). */
-    public const PUBLIC_GROUPS = ['system', 'content', 'ui', 'marketplace'];
+    public const PUBLIC_GROUPS = ['system', 'content', 'ui', 'marketplace', 'contact'];
 
     /** @var array<string,array<string,mixed>>|null */
     private static ?array $cache = null;
@@ -146,7 +167,7 @@ final class AppSettings
     {
         $all = self::all();
         $out = array_intersect_key($all, array_flip(self::PUBLIC_GROUPS));
-        unset($out['system']['sessionTimeoutMinutes']);
+        unset($out['system']['sessionTimeoutMinutes'], $out['contact']['notifyEmail']);
         return $out;
     }
 
@@ -232,6 +253,21 @@ final class AppSettings
         }
         if ($group === 'premium' && (str_starts_with($key, 'quota') || $key === 'freeAnalysisRefreshPerDay')) {
             return max(0, min(10000, (int) $value));
+        }
+        if ($group === 'contact') {
+            $v = trim(strip_tags((string) $value));
+            if ($key === 'email' || $key === 'notifyEmail') {
+                return $v === '' || filter_var($v, FILTER_VALIDATE_EMAIL) ? $v : $default;
+            }
+            if ($key === 'phone' || $key === 'whatsapp') {
+                // Angka, spasi, +, -, (), titik; tanpa huruf.
+                return preg_match('/^[0-9+().\s-]{0,30}$/', $v) ? $v : $default;
+            }
+            if (str_ends_with($key, 'Url')) {
+                return $v === '' || (filter_var($v, FILTER_VALIDATE_URL) && preg_match('#^https://#i', $v))
+                    ? mb_substr($v, 0, 300) : $default;
+            }
+            return mb_substr($v, 0, $key === 'address' ? 300 : 120);
         }
         if ($key === 'contactEmail') {
             $v = trim((string) $value);

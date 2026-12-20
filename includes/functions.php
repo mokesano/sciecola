@@ -242,8 +242,8 @@ function route_api_wrapper(): void {
     static $allowed = [
         'analytics.php', 'app_settings.php', 'article_impact.php', 'article_profile.php', 'articles.php', 'auth.php',
         'admin_teams.php', 'become_sponsor.php',
-        'cache_handler.php', 'cache_migration.php', 'collaboration.php', 'crawl_queue.php',
-        'feeds.php', 'insights.php', 'innovation_marketplace.php', 'institution_profile.php', 'institutions.php',
+        'cache_handler.php', 'cache_migration.php', 'collaboration.php', 'contact.php', 'crawl_queue.php',
+        'feeds.php', 'insights.php', 'innovation_marketplace.php', 'institution_profile.php', 'institutions.php', 'newsletter.php',
         'journal_profile.php', 'journals.php', 'landing_content.php',
         'leaderboard.php', 'log_history.php', 'messages.php', 'my_activity.php',
         'my_articles.php', 'my_collections.php', 'my_impact_inputs.php', 'my_profile.php',
@@ -257,7 +257,7 @@ function route_api_wrapper(): void {
 
     static $admin_allowed = [
         'researchers.php', 'projects.php', 'opportunities.php', 'expertise.php', 'landing_content.php', 'users.php', 'settings.php',
-        'opportunity_curation.php', 'premium.php', 'payments.php'
+        'opportunity_curation.php', 'premium.php', 'payments.php', 'contact_messages.php'
     ];
 
     if ($subdir === 'admin/') {

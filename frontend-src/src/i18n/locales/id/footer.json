@@ -32,7 +32,12 @@
     "placeholder": "Masukkan email Anda",
     "subscribe":   "Berlangganan",
     "subscribed":  "Berlangganan!",
-    "dismiss":     "Lain kali saja"
+    "dismiss":     "Lain kali saja",
+    "already":    "Email ini sudah berlangganan.",
+    "thanks":     "Terima kasih! Anda sudah terdaftar.",
+    "invalid":    "Masukkan alamat email yang valid.",
+    "rate_limit": "Terlalu banyak percobaan. Coba lagi nanti.",
+    "error":      "Langganan belum berhasil. Silakan coba lagi."
   },
   "cta": {
     "eyebrow":   "Mulai gratis",

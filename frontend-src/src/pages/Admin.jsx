@@ -6,6 +6,7 @@ import { adminFetch } from '../utils/adminFetch';
 import OpportunityCuration from '../components/admin/OpportunityCuration';
 import PremiumAdmin from '../components/admin/PremiumAdmin';
 import PaymentsAdmin from '../components/admin/PaymentsAdmin';
+import ContactAdmin from '../components/admin/ContactAdmin';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
 const Admin = () => {
@@ -632,6 +633,7 @@ const Admin = () => {
               </div>
               <p className="text-sm text-gray-500">{t('settings_api.email_verify_note')}</p>
             </div>
+            <ContactAdmin />
           </div>
         );
 

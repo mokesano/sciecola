@@ -31,6 +31,8 @@ const NewsletterModal = () => {
   const [email, setEmail]           = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus]         = useState(null); // 'ok' | 'error'
+  const [message, setMessage]       = useState('');
+  const [honeypot, setHoneypot]     = useState('');
 
   useEffect(() => {
     if (readState()) return; // already seen or subscribed — never show again
@@ -51,27 +53,45 @@ const NewsletterModal = () => {
     setVisible(false);
   };
 
+  // POST /api/newsletter.php (src/Support/Newsletter.php). Popup hanya ditandai
+  // "subscribed" bila server benar-benar menyimpan email; bila gagal, pesan galat
+  // ditampilkan dan pengunjung bisa mencoba lagi atau menutup popup.
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    const value = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      setStatus('error');
+      setMessage(t('newsletter.invalid', 'Masukkan alamat email yang valid.'));
+      return;
+    }
     setSubmitting(true);
     setStatus(null);
-    // Backend endpoint is TBD — try a lightweight POST but do NOT block the UX
-    // on it: mark as subscribed locally either way so we don't nag the user.
+    setMessage('');
     try {
-      await fetch('/api/newsletter.php', {
+      const res = await fetch('/api/newsletter.php', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ email }),
-      }).catch(() => null);
-      setStatus('ok');
-      writeState('subscribed');
-      setTimeout(() => setVisible(false), 1600);
+        body:    JSON.stringify({ email: value, source: 'popup', website: honeypot }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.status === 'success') {
+        setStatus('ok');
+        setMessage(data.result === 'already'
+          ? t('newsletter.already', 'Email ini sudah berlangganan.')
+          : t('newsletter.thanks', 'Terima kasih! Anda sudah terdaftar.'));
+        writeState('subscribed');
+        setTimeout(() => setVisible(false), 2200);
+      } else {
+        setStatus('error');
+        setMessage(data?.code === 'EMAIL_INVALID'
+          ? t('newsletter.invalid', 'Masukkan alamat email yang valid.')
+          : data?.code === 'RATE_LIMIT'
+            ? t('newsletter.rate_limit', 'Terlalu banyak percobaan. Coba lagi nanti.')
+            : t('newsletter.error', 'Langganan belum berhasil. Silakan coba lagi.'));
+      }
     } catch {
-      // even on failure, respect the user's intent to not be re-prompted
-      setStatus('ok');
-      writeState('subscribed');
-      setTimeout(() => setVisible(false), 1600);
+      setStatus('error');
+      setMessage(t('newsletter.error', 'Langganan belum berhasil. Silakan coba lagi.'));
     } finally {
       setSubmitting(false);
     }
@@ -111,11 +131,14 @@ const NewsletterModal = () => {
             {t('newsletter.description', 'Dapatkan update terbaru tentang fitur dan analisis riset dari Sciecola.')}
           </h2>
 
-          <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
+          <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-3">
+            {/* Honeypot: tersembunyi dari pengguna, biasanya diisi bot. */}
+            <input type="text" name="website" value={honeypot} onChange={(e) => setHoneypot(e.target.value)}
+              tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
             <input
               type="email"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => { setEmail(e.target.value); if (status === 'error') { setStatus(null); setMessage(''); } }}
               placeholder={t('newsletter.placeholder', 'Masukkan email Anda')}
               required
               disabled={submitting || status === 'ok'}
@@ -141,6 +164,9 @@ const NewsletterModal = () => {
                 : t('newsletter.subscribe', 'Berlangganan')}
             </button>
           </form>
+          {message && (
+            <p role="status" className={`mt-3 text-sm ${status === 'ok' ? 'text-emerald-300' : 'text-rose-300'}`}>{message}</p>
+          )}
 
           <button
             type="button"

@@ -32,7 +32,12 @@
     "placeholder": "Enter your email",
     "subscribe":   "Subscribe",
     "subscribed":  "Subscribed!",
-    "dismiss":     "Maybe later"
+    "dismiss":     "Maybe later",
+    "already":    "This email is already subscribed.",
+    "thanks":     "Thank you! You are subscribed.",
+    "invalid":    "Enter a valid email address.",
+    "rate_limit": "Too many attempts. Please try again later.",
+    "error":      "Subscription failed. Please try again."
   },
   "cta": {
     "eyebrow":   "Start free",
