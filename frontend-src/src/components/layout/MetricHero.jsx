@@ -9,6 +9,7 @@ import { Activity } from 'lucide-react';
  * Props:
  *  - breadcrumb   teks halaman saat ini (tautan Beranda selalu ada)
  *  - homeLabel    teks tautan Beranda
+ *  - trail        [{ to, label }] tautan antara Beranda dan halaman saat ini (opsional)
  *  - kicker       { Icon, text } label kecil di atas judul
  *  - title        judul halaman (h1)
  *  - accent       baris aksen bergradien, separuh ukuran judul
@@ -16,7 +17,7 @@ import { Activity } from 'lucide-react';
  *  - panelTitle   judul panel indikator di kanan
  *  - metrics      [{ label, value, live? }] — isi hanya dengan data yang benar-benar diketahui
  */
-const MetricHero = ({ breadcrumb, homeLabel, kicker, title, accent, subtitle, panelTitle, metrics = [] }) => (
+const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, subtitle, panelTitle, metrics = [] }) => (
   <section className="relative overflow-hidden bg-slate-950 pt-[68px] text-white">
     <div
       className="pointer-events-none absolute inset-0 opacity-40"
@@ -35,6 +36,12 @@ const MetricHero = ({ breadcrumb, homeLabel, kicker, title, accent, subtitle, pa
       <nav className="mb-10 flex items-center gap-2 font-mono text-[12px] uppercase tracking-widest text-slate-400">
         <Link to="/" className="transition-colors hover:text-cyan-300">{homeLabel}</Link>
         <span className="text-slate-600">/</span>
+        {trail.map((c) => (
+          <React.Fragment key={c.to}>
+            <Link to={c.to} className="transition-colors hover:text-cyan-300">{c.label}</Link>
+            <span className="text-slate-600">/</span>
+          </React.Fragment>
+        ))}
         <span className="text-slate-200">{breadcrumb}</span>
       </nav>
 
