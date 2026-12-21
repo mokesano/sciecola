@@ -45,7 +45,7 @@ const MENU = [
       { key: 'distribution', to: '/researcher-distribution', icon: 'distribution' },
     ]},
     { key: 'platform', items: [
-      { key: 'overview',  to: '/sciecoladash',    icon: 'overview' },
+      { key: 'overview',  to: '/platform-overview', icon: 'overview' },
       { key: 'dashboard', to: '/analytics',       icon: 'dashboard' },
       { key: 'trends',    to: '/trends-analysis', icon: 'trends' },
       { key: 'insights',  to: '/insights',        icon: 'insights' },

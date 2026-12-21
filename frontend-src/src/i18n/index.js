@@ -133,8 +133,8 @@ import idTutorialResults    from './locales/id/tutorial_results.json';
 import enTutorialResults    from './locales/en/tutorial_results.json';
 import idTutorialExport     from './locales/id/tutorial_export.json';
 import enTutorialExport     from './locales/en/tutorial_export.json';
-import idSciecolaDashboard    from './locales/id/sciecola_dashboard.json';
-import enSciecolaDashboard    from './locales/en/sciecola_dashboard.json';
+import idPlatformOverview     from './locales/id/platform_overview.json';
+import enPlatformOverview     from './locales/en/platform_overview.json';
 import idCollectionDetail   from './locales/id/collection_detail.json';
 import enCollectionDetail   from './locales/en/collection_detail.json';
 import idContact            from './locales/id/contact.json';
@@ -233,7 +233,7 @@ i18n
         tutorial_doi:            idTutorialDoi,
         tutorial_results:        idTutorialResults,
         tutorial_export:         idTutorialExport,
-        sciecola_dashboard:        idSciecolaDashboard,
+        platform_overview:         idPlatformOverview,
         collection_detail:       idCollectionDetail,
         contact:                 idContact,
         admin:                   idAdmin,
@@ -306,7 +306,7 @@ i18n
         tutorial_doi:            enTutorialDoi,
         tutorial_results:        enTutorialResults,
         tutorial_export:         enTutorialExport,
-        sciecola_dashboard:        enSciecolaDashboard,
+        platform_overview:         enPlatformOverview,
         collection_detail:       enCollectionDetail,
         contact:                 enContact,
         admin:                   enAdmin,
@@ -318,7 +318,7 @@ i18n
     lng:         detectLang(),
     fallbackLng: 'id',
     defaultNS:   'translation',
-    ns:          ['translation', 'navbar', 'footer', 'homepage', 'dashboard', 'researcher', 'researchers', 'articles', 'journals', 'institutions', 'article_profile', 'journal_profile', 'institution_profile', 'my_collections', 'sdgs_cluster', 'analytics', 'trends_analysis', 'article_impact', 'top_researchers', 'researcher_distribution', 'leaderboard', 'become_sponsor', 'sponsors', 'partners', 'about', 'history', 'teams', 'team_member', 'admin_teams', 'insights_page', 'change_password', 'settings', 'account', 'auth', 'my_activity', 'notifications', 'my_statistics', 'messages', 'my_articles', 'dashboard_page', 'my_profile', 'feeds', 'terms', 'privacy', 'faq', 'help', 'sitemap', 'system_status', 'tutorial_orcid', 'docs_page', 'log_history', 'tutorial_doi', 'tutorial_results', 'tutorial_export', 'sciecola_dashboard', 'collection_detail', 'contact', 'admin', 'monitoring', 'doc', 'api', 'research_matching', 'collaboration_hub', 'innovation_marketplace', 'premium', 'payments', 'project_management', 'common_ui', 'chatbot', 'admin_panel', 'admin_landing'],
+    ns:          ['translation', 'navbar', 'footer', 'homepage', 'dashboard', 'researcher', 'researchers', 'articles', 'journals', 'institutions', 'article_profile', 'journal_profile', 'institution_profile', 'my_collections', 'sdgs_cluster', 'analytics', 'trends_analysis', 'article_impact', 'top_researchers', 'researcher_distribution', 'leaderboard', 'become_sponsor', 'sponsors', 'partners', 'about', 'history', 'teams', 'team_member', 'admin_teams', 'insights_page', 'change_password', 'settings', 'account', 'auth', 'my_activity', 'notifications', 'my_statistics', 'messages', 'my_articles', 'dashboard_page', 'my_profile', 'feeds', 'terms', 'privacy', 'faq', 'help', 'sitemap', 'system_status', 'tutorial_orcid', 'docs_page', 'log_history', 'tutorial_doi', 'tutorial_results', 'tutorial_export', 'platform_overview', 'collection_detail', 'contact', 'admin', 'monitoring', 'doc', 'api', 'research_matching', 'collaboration_hub', 'innovation_marketplace', 'premium', 'payments', 'project_management', 'common_ui', 'chatbot', 'admin_panel', 'admin_landing'],
     interpolation: { escapeValue: false },
   });
 

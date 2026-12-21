@@ -95,7 +95,7 @@ import AdminTeams from './pages/AdminTeams';
 
 // Impor Halaman User Dashboard 
 import Feeds from './pages/Feeds';
-import SciecolaDashboard from './pages/SciecolaDashboard';
+import PlatformOverview from './pages/PlatformOverview';
 import MyProfile from './pages/MyProfile';
 import Dashboard from './pages/Dashboard';
 import Messages from './pages/Messages';
@@ -275,7 +275,9 @@ function App() {
 
               {/* Rute Dashboard */}
               <Route path="/feeds" element={<FeedsRoute />} />
-              <Route path="/sciecoladash" element={<SciecolaDashboard />} />
+              <Route path="/platform-overview" element={<PlatformOverview />} />
+              {/* Alamat lama → alamat baru */}
+              <Route path="/sciecoladash" element={<Navigate to="/platform-overview" replace />} />
               <Route path="/my-profile" element={<RequireAuth><MyProfile /></RequireAuth>} />
               <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
               <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />

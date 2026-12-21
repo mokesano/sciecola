@@ -1,0 +1,97 @@
+{
+  "breadcrumb": {
+    "home": "Beranda",
+    "current": "Ringkasan Platform"
+  },
+  "hero": {
+    "kicker": "Ringkasan platform",
+    "title": "Ringkasan Platform",
+    "accent": "Seluruh indikator Sciecola dalam satu layar.",
+    "subtitle": "Jumlah artikel, peneliti, jurnal, dan institusi, pertumbuhan publikasi, sebaran SDG, serta peneliti dan artikel dengan dampak tertinggi — semuanya langsung dari database."
+  },
+  "panel": {
+    "title": "Indikator langsung",
+    "loading": "Memuat indikator",
+    "status": "Status data",
+    "unavailable": "Belum tersedia"
+  },
+  "eyebrow": {
+    "kpi": "Indikator utama",
+    "growth": "Pertumbuhan",
+    "sdg": "Sebaran SDG",
+    "researchers": "Peneliti",
+    "articles": "Artikel",
+    "countries": "Sebaran negara",
+    "explore": "Jelajahi"
+  },
+  "kpi": {
+    "title": "Angka platform saat ini",
+    "articles": "Artikel terklasifikasi",
+    "researchers": "Peneliti",
+    "journals": "Jurnal",
+    "institutions": "Institusi",
+    "sdgs": "SDG terwakili",
+    "citations": "Total sitasi"
+  },
+  "growth": {
+    "title": "Publikasi per tahun",
+    "delta": "{{pct}} publikasi, {{from}} → {{to}}",
+    "bar_title": "{{year}}: {{n}} publikasi, rata-rata {{avg}} sitasi",
+    "avg_citations": "Rata-rata sitasi",
+    "partial": "Tahun berjalan (belum lengkap)"
+  },
+  "sdg": {
+    "title": "Artikel per SDG",
+    "more": "+{{n}} SDG lainnya"
+  },
+  "researchers": {
+    "title": "Peneliti dengan dampak tertinggi",
+    "citations": "sitasi",
+    "note": "Skor dampak 0–100: h-index, sitasi, publikasi, dan kolaborasi."
+  },
+  "articles": {
+    "title": "Artikel dengan dampak tertinggi",
+    "citations": "Sitasi",
+    "note": "Skor dampak 0–100 dari dampak akademik (sitasi)."
+  },
+  "countries": {
+    "title": "Peneliti per negara",
+    "country": "Negara",
+    "researchers": "Peneliti",
+    "institutions": "Institusi",
+    "top_sdg": "SDG utama"
+  },
+  "explore": {
+    "title": "Analisis lengkap",
+    "article_impact": {
+      "title": "Dampak Artikel",
+      "desc": "Dampak akademik, sosial, dan praktis per artikel"
+    },
+    "top_researchers": {
+      "title": "Peneliti Teratas",
+      "desc": "Peringkat lengkap berdasarkan skor dampak"
+    },
+    "distribution": {
+      "title": "Distribusi Peneliti",
+      "desc": "Peta sebaran per negara dan institusi"
+    },
+    "trends": {
+      "title": "Tren & Perbandingan",
+      "desc": "Perubahan dari tahun ke tahun"
+    },
+    "analytics": {
+      "title": "Dasbor Analitik",
+      "desc": "Publikasi, sitasi, dan jurnal teratas"
+    }
+  },
+  "action": {
+    "details": "Detail",
+    "view_all": "Lihat semua",
+    "view_map": "Lihat peta"
+  },
+  "state": {
+    "loading": "Memuat data…",
+    "failed": "Data belum dapat dimuat.",
+    "empty": "Belum ada data."
+  }
+}

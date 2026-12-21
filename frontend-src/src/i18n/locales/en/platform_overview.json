@@ -1,0 +1,97 @@
+{
+  "breadcrumb": {
+    "home": "Home",
+    "current": "Platform Overview"
+  },
+  "hero": {
+    "kicker": "Platform overview",
+    "title": "Platform Overview",
+    "accent": "Every Sciecola indicator on one screen.",
+    "subtitle": "Articles, researchers, journals and institutions, publication growth, SDG distribution, and the highest-impact researchers and articles — all straight from the database."
+  },
+  "panel": {
+    "title": "Live indicators",
+    "loading": "Loading indicators",
+    "status": "Data status",
+    "unavailable": "Not available yet"
+  },
+  "eyebrow": {
+    "kpi": "Key indicators",
+    "growth": "Growth",
+    "sdg": "SDG distribution",
+    "researchers": "Researchers",
+    "articles": "Articles",
+    "countries": "Countries",
+    "explore": "Explore"
+  },
+  "kpi": {
+    "title": "Current platform figures",
+    "articles": "Classified articles",
+    "researchers": "Researchers",
+    "journals": "Journals",
+    "institutions": "Institutions",
+    "sdgs": "SDGs represented",
+    "citations": "Total citations"
+  },
+  "growth": {
+    "title": "Publications per year",
+    "delta": "{{pct}} publications, {{from}} → {{to}}",
+    "bar_title": "{{year}}: {{n}} publications, {{avg}} average citations",
+    "avg_citations": "Average citations",
+    "partial": "Current year (incomplete)"
+  },
+  "sdg": {
+    "title": "Articles per SDG",
+    "more": "+{{n}} more SDGs"
+  },
+  "researchers": {
+    "title": "Highest-impact researchers",
+    "citations": "citations",
+    "note": "Impact score 0–100: h-index, citations, publications, and collaboration."
+  },
+  "articles": {
+    "title": "Highest-impact articles",
+    "citations": "Citations",
+    "note": "Impact score 0–100 from academic impact (citations)."
+  },
+  "countries": {
+    "title": "Researchers per country",
+    "country": "Country",
+    "researchers": "Researchers",
+    "institutions": "Institutions",
+    "top_sdg": "Top SDG"
+  },
+  "explore": {
+    "title": "Full analysis",
+    "article_impact": {
+      "title": "Article Impact",
+      "desc": "Academic, social, and practical impact per article"
+    },
+    "top_researchers": {
+      "title": "Top Researchers",
+      "desc": "Full ranking by impact score"
+    },
+    "distribution": {
+      "title": "Researcher Distribution",
+      "desc": "Map by country and institution"
+    },
+    "trends": {
+      "title": "Trends & Comparison",
+      "desc": "Year-over-year changes"
+    },
+    "analytics": {
+      "title": "Analytics Dashboard",
+      "desc": "Publications, citations, and top journals"
+    }
+  },
+  "action": {
+    "details": "Details",
+    "view_all": "View all",
+    "view_map": "View map"
+  },
+  "state": {
+    "loading": "Loading data…",
+    "failed": "Data could not be loaded.",
+    "empty": "No data yet."
+  }
+}

@@ -59,7 +59,7 @@ final class AccessLogger
         'about', 'history', 'teams', 'sponsors', 'premium', 'become-sponsor', 'partners',
         'terms', 'privacy', 'contact', 'sitemap', 'system-status', 'help',
         'tutorial-orcid', 'tutorial-doi', 'tutorial-results', 'tutorial-export', 'docs',
-        'feeds', 'sciecoladash', 'my-profile', 'dashboard', 'messages', 'notifications',
+        'feeds', 'platform-overview', 'sciecoladash', 'my-profile', 'dashboard', 'messages', 'notifications',
         'my-articles', 'my-collections', 'collections', 'my-statistics', 'settings',
         'my-activity', 'log-history', 'admin',
         'login', 'register', 'verify-email', 'forgot-password', 'reset-password', 'auth',
