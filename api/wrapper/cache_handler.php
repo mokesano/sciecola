@@ -191,24 +191,31 @@ function syncCacheToDatabase(string $type, int $limit): int
         if (!$data) continue;
 
         try {
+            $mysql = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
             if ($type === 'orcid' && !empty($data['orcid_id'])) {
                 $stmt = $pdo->prepare(
                     'INSERT INTO researchers (orcid, name, profile_cache_json, cache_expires_at, updated_at)
-                     VALUES (?, ?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY), NOW())
-                     ON DUPLICATE KEY UPDATE profile_cache_json = VALUES(profile_cache_json),
+                     VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP) ' . ($mysql
+                    ? 'ON DUPLICATE KEY UPDATE profile_cache_json = VALUES(profile_cache_json),
                                              cache_expires_at   = VALUES(cache_expires_at),
-                                             updated_at         = NOW()'
+                                             updated_at         = CURRENT_TIMESTAMP'
+                    : 'ON CONFLICT (orcid) DO UPDATE SET profile_cache_json = EXCLUDED.profile_cache_json,
+                                             cache_expires_at   = EXCLUDED.cache_expires_at,
+                                             updated_at         = CURRENT_TIMESTAMP')
                 );
-                $stmt->execute([$data['orcid_id'], $data['name'] ?? $data['orcid_id'], json_encode($data)]);
+                $stmt->execute([$data['orcid_id'], $data['name'] ?? $data['orcid_id'], json_encode($data),
+                                date('Y-m-d H:i:s', time() + 7 * 86400)]);
 
             } elseif ($type === 'doi' && !empty($data['doi'])) {
                 $doi   = strtolower(trim($data['doi']));
                 $title = is_array($data['title'] ?? '') ? ($data['title'][0] ?? $doi) : ($data['title'] ?? $doi);
                 $stmt  = $pdo->prepare(
                     'INSERT INTO publications (doi, title, raw_data_json, updated_at)
-                     VALUES (?, ?, ?, NOW())
-                     ON DUPLICATE KEY UPDATE raw_data_json = VALUES(raw_data_json),
-                                             updated_at    = NOW()'
+                     VALUES (?, ?, ?, CURRENT_TIMESTAMP) ' . ($mysql
+                    ? 'ON DUPLICATE KEY UPDATE raw_data_json = VALUES(raw_data_json),
+                                             updated_at    = CURRENT_TIMESTAMP'
+                    : 'ON CONFLICT (doi) DO UPDATE SET raw_data_json = EXCLUDED.raw_data_json,
+                                             updated_at    = CURRENT_TIMESTAMP')
                 );
                 $stmt->execute([$doi, $title, json_encode($data)]);
             }

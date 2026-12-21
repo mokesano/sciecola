@@ -124,10 +124,13 @@ function upsertContent(PDO $pdo, array $input): array
 
     $stmt = $pdo->prepare(
         'INSERT INTO landing_content (lang, content, updated_by)
-         VALUES (:lang, :content, :updated_by)
-         ON DUPLICATE KEY UPDATE
+         VALUES (:lang, :content, :updated_by) ' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+        ? 'ON DUPLICATE KEY UPDATE
             content    = VALUES(content),
             updated_by = VALUES(updated_by)'
+        : 'ON CONFLICT (lang) DO UPDATE SET
+            content    = EXCLUDED.content,
+            updated_by = EXCLUDED.updated_by')
     );
     $stmt->execute([
         ':lang'       => $lang,

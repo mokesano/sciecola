@@ -59,10 +59,9 @@ function getUserPreferences(string $orcid): array {
         $prefs = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$prefs) {
-            $createStmt = $pdo->prepare("
-                INSERT INTO user_preferences (orcid) VALUES (?)
-                ON DUPLICATE KEY UPDATE updated_at = NOW()
-            ");
+            $createStmt = $pdo->prepare($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+                ? 'INSERT INTO user_preferences (orcid) VALUES (?) ON DUPLICATE KEY UPDATE updated_at = NOW()'
+                : 'INSERT INTO user_preferences (orcid) VALUES (?) ON CONFLICT (orcid) DO UPDATE SET updated_at = CURRENT_TIMESTAMP');
             $createStmt->execute([$orcid]);
 
             $stmt->execute([$orcid]);

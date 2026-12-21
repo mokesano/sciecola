@@ -121,10 +121,10 @@ function fetchTestimonials(int $limit): array
 
         $stmt = $pdo->prepare(
             "SELECT id, organization, tier, logo_url, description, website,
-                    YEAR(since_date) AS since_year
+                    EXTRACT(YEAR FROM since_date) AS since_year
              FROM sponsors
              WHERE is_active = 1 AND description IS NOT NULL AND description <> ''
-             ORDER BY FIELD(tier,'platinum','gold','silver','bronze'), since_date ASC
+             ORDER BY CASE tier WHEN 'platinum' THEN 1 WHEN 'gold' THEN 2 WHEN 'silver' THEN 3 WHEN 'bronze' THEN 4 ELSE 5 END, since_date ASC
              LIMIT ?"
         );
         $stmt->bindValue(1, $limit, PDO::PARAM_INT);
@@ -162,7 +162,7 @@ function fetchStats(): ?array
         return [
             'active_sponsors'  => (int)$pdo->query('SELECT COUNT(*) FROM sponsors WHERE is_active=1')->fetchColumn(),
             'researcher_reach' => (int)$pdo->query('SELECT COUNT(*) FROM researchers')->fetchColumn(),
-            'countries_count'  => (int)$pdo->query('SELECT COUNT(DISTINCT country) FROM researchers WHERE country IS NOT NULL AND country <> ""')->fetchColumn(),
+            'countries_count'  => (int)$pdo->query('SELECT COUNT(DISTINCT country) FROM researchers WHERE country IS NOT NULL AND country <> \'\'')->fetchColumn(),
             'publications'     => (int)$pdo->query('SELECT COUNT(*) FROM publications')->fetchColumn(),
         ];
     } catch (Exception $e) {

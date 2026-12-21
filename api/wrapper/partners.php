@@ -97,7 +97,7 @@ function fetchPartners(string $type, string $search, int $limit): array
 
         $sql = "SELECT p.id, p.organization, p.type, p.logo_url, p.website,
                        p.description, p.cooperation_areas,
-                       YEAR(p.since_date) AS since_year,
+                       EXTRACT(YEAR FROM p.since_date) AS since_year,
                        pc.name AS category_name
                 FROM partners p
                 LEFT JOIN partner_categories pc ON pc.id = p.category_id

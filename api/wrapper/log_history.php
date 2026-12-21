@@ -53,8 +53,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($body['action'] ?? '') === 'append
 
     $event = [
         'id'        => uniqid('evt_'),
-        'level'     => in_array($body['level'] ?? 'info', $allowedLevels) ? $body['level'] : 'info',
-        'type'      => in_array($body['type'] ?? 'system', $allowedTypes) ? $body['type'] : 'system',
+        'level'     => in_array($body['level'] ?? null, $allowedLevels, true) ? $body['level'] : 'info',
+        'type'      => in_array($body['type'] ?? null, $allowedTypes, true) ? $body['type'] : 'system',
         'message'   => substr(htmlspecialchars($body['message'] ?? '', ENT_QUOTES), 0, 500),
         'context'   => $body['context'] ?? [],
         'timestamp' => date('c'),

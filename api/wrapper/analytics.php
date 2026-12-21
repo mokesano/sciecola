@@ -58,8 +58,8 @@ function fetchAnalyticsData(int $years): array
             $institutions = (int) $pdo->query('SELECT COUNT(*) FROM institutions')->fetchColumn();
 
             if ($articles > 0) {
-                $yearWhere  = $years > 0 ? 'AND publication_year >= YEAR(NOW()) - ' . ($years - 1) : '';
-                $yearFilter = $years > 0 ? 'WHERE publication_year >= YEAR(NOW()) - ' . ($years - 1) : '';
+                $yearWhere  = $years > 0 ? 'AND publication_year >= ' . ((int) date('Y') - ($years - 1)) : '';
+                $yearFilter = $years > 0 ? 'WHERE publication_year >= ' . ((int) date('Y') - ($years - 1)) : '';
 
                 $totalCitations = (int) $pdo->query(
                     'SELECT COALESCE(SUM(citation_count), 0) FROM publications ' . $yearFilter
@@ -96,7 +96,7 @@ function fetchAnalyticsData(int $years): array
                     'SELECT ws.sdg_number, COUNT(*) AS value
                      FROM work_sdgs ws
                      JOIN publications p ON p.doi = ws.doi
-                     WHERE 1=1 ' . ($years > 0 ? "AND p.publication_year >= YEAR(NOW()) - " . ($years - 1) : '') . '
+                     WHERE 1=1 ' . ($years > 0 ? "AND p.publication_year >= " . ((int) date('Y') - ($years - 1)) : '') . '
                      GROUP BY ws.sdg_number ORDER BY value DESC LIMIT 10'
                 )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -126,7 +126,7 @@ function fetchAnalyticsData(int $years): array
                      LEFT JOIN institutions i ON i.id = r.institution_id
                      LEFT JOIN publication_authors pa ON pa.orcid = r.orcid
                      WHERE r.citation_count > 0
-                     GROUP BY r.orcid
+                     GROUP BY r.orcid, i.id
                      ORDER BY r.citation_count DESC
                      LIMIT 10'
                 )->fetchAll(PDO::FETCH_ASSOC);

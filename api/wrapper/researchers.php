@@ -29,7 +29,8 @@ try {
     $page      = max(1, (int)($_GET['page'] ?? 1));
     $limit     = min(100, max(1, (int)($_GET['limit'] ?? 20)));
     $offset    = ($page - 1) * $limit;
-    $sort      = in_array($_GET['sort'] ?? 'citations', ['citations', 'publications', 'name', 'hindex']) ? $_GET['sort'] : 'citations';
+    $sort      = (string) ($_GET['sort'] ?? 'citations');
+    $sort      = in_array($sort, ['citations', 'publications', 'name', 'hindex'], true) ? $sort : 'citations';
     $search    = trim($_GET['search'] ?? '');
     $sdgFilter = (int)($_GET['sdg'] ?? 0);
 
@@ -100,7 +101,7 @@ function fetchResearchersList(int $offset, int $limit, string $sort, string $sea
                  LEFT JOIN institutions i ON i.id = r.institution_id
                  LEFT JOIN publication_authors pa ON pa.orcid = r.orcid
                  $whereClause
-                 GROUP BY r.orcid
+                 GROUP BY r.orcid, i.id
                  ORDER BY $orderBy
                  LIMIT ? OFFSET ?"
             );

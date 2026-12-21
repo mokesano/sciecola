@@ -61,9 +61,13 @@ function fetchArticlesList(int $offset, int $limit, string $sort, string $search
             $where  = [];
             $params = [];
 
+            $pg = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
             if ($search !== '') {
-                $where[]  = '(MATCH(p.title) AGAINST(? IN BOOLEAN MODE) OR p.doi LIKE ?)';
-                $params[] = $search . '*';
+                // MySQL: indeks FULLTEXT ft_title; PostgreSQL: indeks GIN ft_publications_title (schema.pgsql.sql).
+                $where[]  = $pg
+                    ? "(to_tsvector('simple', coalesce(p.title, '')) @@ websearch_to_tsquery('simple', ?) OR p.doi LIKE ?)"
+                    : '(MATCH(p.title) AGAINST(? IN BOOLEAN MODE) OR p.doi LIKE ?)';
+                $params[] = $pg ? $search : $search . '*';
                 $params[] = "%$search%";
             }
             if ($sdgFilter >= 1 && $sdgFilter <= 17) {
@@ -82,16 +86,19 @@ function fetchArticlesList(int $offset, int $limit, string $sort, string $search
             $countStmt->execute($params);
             $total = (int) $countStmt->fetchColumn();
 
+            $authorsAgg = $pg
+                ? "STRING_AGG(CONCAT(pa.given_names, ' ', pa.family_name), ', ' ORDER BY pa.sequence)"
+                : "GROUP_CONCAT(DISTINCT CONCAT(pa.given_names, ' ', pa.family_name) ORDER BY pa.sequence SEPARATOR ', ')";
             $dataStmt = $pdo->prepare(
                 "SELECT p.doi, p.title, p.publication_year, p.citation_count, p.type,
                         p.volume, p.issue, p.pages,
                         j.title AS journal_name, j.issn,
-                        GROUP_CONCAT(DISTINCT CONCAT(pa.given_names, ' ', pa.family_name) ORDER BY pa.sequence SEPARATOR ', ') AS authors
+                        {$authorsAgg} AS authors
                  FROM publications p
                  LEFT JOIN journals j ON j.id = p.journal_id
                  LEFT JOIN publication_authors pa ON pa.doi = p.doi
                  $whereClause
-                 GROUP BY p.doi
+                 GROUP BY p.doi, j.id
                  ORDER BY $orderBy
                  LIMIT ? OFFSET ?"
             );

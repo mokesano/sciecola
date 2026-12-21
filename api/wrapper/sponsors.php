@@ -92,10 +92,10 @@ function fetchSponsors(string $tier, string $search, int $limit): array
 
         $sql = "SELECT s.id, s.organization, s.tier, s.logo_url, s.website,
                        s.description, s.focus_areas,
-                       YEAR(s.since_date) AS since_year
+                       EXTRACT(YEAR FROM s.since_date) AS since_year
                 FROM sponsors s
                 $whereClause
-                ORDER BY FIELD(s.tier,'platinum','gold','silver','bronze'),
+                ORDER BY CASE s.tier WHEN 'platinum' THEN 1 WHEN 'gold' THEN 2 WHEN 'silver' THEN 3 WHEN 'bronze' THEN 4 ELSE 5 END,
                          s.organization ASC
                 LIMIT ?";
         $params[] = $limit;

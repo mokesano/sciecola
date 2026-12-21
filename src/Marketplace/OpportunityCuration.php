@@ -72,7 +72,7 @@ final class OpportunityCuration
                          WHERE curated_at IS NULL AND fee_reference IS NULL AND fee_amount IS NULL");
         }
         $tail = $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
-        $uint = $driver === 'sqlite' ? 'INTEGER' : 'INT UNSIGNED';
+        $uint = match ($driver) { 'sqlite' => 'INTEGER', 'pgsql' => 'BIGINT', default => 'INT UNSIGNED' };
         $pdo->exec("CREATE TABLE IF NOT EXISTS opportunity_curation_votes (
             opportunity_id {$uint} NOT NULL,
             user_id {$uint} NOT NULL,
@@ -94,6 +94,10 @@ final class OpportunityCuration
             if ($driver === 'sqlite') {
                 $cols = array_column($pdo->query('PRAGMA table_info(innovation_opportunities)')->fetchAll(PDO::FETCH_ASSOC), 'name');
                 $exists = in_array($col, $cols, true);
+            } elseif ($driver === 'pgsql') {
+                $st = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?');
+                $st->execute(['innovation_opportunities', $col]);
+                $exists = (bool) $st->fetch();
             } else {
                 $st = $pdo->prepare('SHOW COLUMNS FROM innovation_opportunities LIKE ?');
                 $st->execute([$col]);

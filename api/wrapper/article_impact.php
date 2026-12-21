@@ -95,14 +95,17 @@ function buildImpactResponseFromDb(PDO $pdo, int $sdg, int $years, string $sort,
     $total = (int) $stmt->fetchColumn();
 
     // Paginated articles
+    $authorsAgg = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+        ? "STRING_AGG(TRIM(CONCAT(COALESCE(pa.given_names,''), ' ', COALESCE(pa.family_name,''))), ', ' ORDER BY pa.sequence)"
+        : "GROUP_CONCAT(DISTINCT TRIM(CONCAT(COALESCE(pa.given_names,''), ' ', COALESCE(pa.family_name,''))) ORDER BY pa.sequence SEPARATOR ', ')";
     $sql = "SELECT p.doi, p.title, p.publication_year AS year, p.citation_count AS citations,
                    j.title AS journal_name, j.sinta_grade,
-                   GROUP_CONCAT(DISTINCT TRIM(CONCAT(COALESCE(pa.given_names,''), ' ', COALESCE(pa.family_name,''))) ORDER BY pa.sequence SEPARATOR ', ') AS authors
+                   {$authorsAgg} AS authors
             FROM publications p
             LEFT JOIN journals j ON j.id = p.journal_id
             LEFT JOIN publication_authors pa ON pa.doi = p.doi
             {$where}
-            GROUP BY p.doi
+            GROUP BY p.doi, j.id
             ORDER BY {$orderBy}
             LIMIT ? OFFSET ?";
     $stmt = $pdo->prepare($sql);

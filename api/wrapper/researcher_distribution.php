@@ -103,7 +103,7 @@ function fetchByCountry(PDO $pdo, int $sdgFilter): array
         WHERE r.country IS NOT NULL AND r.country != ''
         {$where}
         GROUP BY r.country
-        HAVING researcher_count > 0
+        HAVING COUNT(DISTINCT r.orcid) > 0
         ORDER BY researcher_count DESC"
     );
     $stmt->execute($params);
@@ -169,7 +169,7 @@ function fetchByInstitution(PDO $pdo, int $sdgFilter): array
         WHERE i.name IS NOT NULL
         {$where}
         GROUP BY i.id
-        HAVING researcher_count > 0
+        HAVING COUNT(DISTINCT r.orcid) > 0
         ORDER BY researcher_count DESC
         LIMIT 100"
     );

@@ -64,7 +64,7 @@ function getPlatformTimeline(int $limit, string $sort): array {
         $stmt = $pdo->prepare("
             SELECT id, timeline_date, event_type, event_title, event_description,
                    event_image_url, event_link, impact_area, is_featured, display_order
-            FROM platform_timeline
+            FROM platform_timeline pt
             ORDER BY $orderBy
             LIMIT ?
         ");

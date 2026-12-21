@@ -131,7 +131,7 @@ function buildResponseFromDb(PDO $pdo, int $page, int $limit, int $offset, strin
             LEFT JOIN researchers       co_r    ON co_r.orcid = co_pa.orcid
             LEFT JOIN institutions      co_i    ON co_i.id = co_r.institution_id
             {$where}
-            GROUP BY r.orcid
+            GROUP BY r.orcid, i.id
             ORDER BY {$orderBy}
             LIMIT ? OFFSET ?";
     $stmt = $pdo->prepare($sql);

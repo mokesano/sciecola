@@ -84,7 +84,7 @@ function mkt_ensure_saves(PDO $pdo): void
 {
     $driver = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
     $tail = $driver === 'mysql' ? ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci' : '';
-    $uint = $driver === 'sqlite' ? 'INTEGER' : 'INT UNSIGNED';
+    $uint = match ($driver) { 'sqlite' => 'INTEGER', 'pgsql' => 'BIGINT', default => 'INT UNSIGNED' };
     $pdo->exec("CREATE TABLE IF NOT EXISTS opportunity_saves (
         user_id {$uint} NOT NULL,
         opportunity_id {$uint} NOT NULL,

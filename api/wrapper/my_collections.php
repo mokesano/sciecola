@@ -60,14 +60,17 @@ function loadCollections(string $orcid): array
     $pdo = dbPdo();
     if ($pdo) {
         try {
+            $doisAgg = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql'
+                ? "STRING_AGG(ci.doi, ',' ORDER BY ci.added_at DESC)"
+                : 'GROUP_CONCAT(ci.doi ORDER BY ci.added_at DESC)';
             $stmt = $pdo->prepare(
-                'SELECT c.id, c.name, c.description, c.privacy, c.tags, c.item_count,
+                "SELECT c.id, c.name, c.description, c.privacy, c.tags, c.item_count,
                         c.created_at, c.updated_at,
-                        GROUP_CONCAT(ci.doi ORDER BY ci.added_at DESC) AS item_dois
+                        {$doisAgg} AS item_dois
                  FROM user_collections c
                  LEFT JOIN collection_items ci ON ci.collection_id = c.id
                  WHERE c.orcid = ?
-                 GROUP BY c.id ORDER BY c.updated_at DESC'
+                 GROUP BY c.id ORDER BY c.updated_at DESC"
             );
             $stmt->execute([$orcid]);
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -119,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'create':
             $name     = substr(htmlspecialchars($body['name'] ?? 'Koleksi Baru', ENT_QUOTES), 0, 100);
             $desc     = substr(htmlspecialchars($body['description'] ?? '', ENT_QUOTES), 0, 500);
-            $privacy  = in_array($body['privacy'] ?? 'private', ['public','private']) ? $body['privacy'] : 'private';
+            $privacy  = in_array($body['privacy'] ?? null, ['public', 'private'], true) ? $body['privacy'] : 'private';
             $tags     = is_array($body['tags'] ?? null) ? $body['tags'] : explode(',', $body['tags'] ?? '');
 
             if ($pdo) {
@@ -160,8 +163,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         echo json_encode(['status' => 'error', 'message' => 'Koleksi tidak ditemukan']);
                         exit;
                     }
-                    $pdo->prepare(
-                        'INSERT IGNORE INTO collection_items (collection_id, doi, item_type) VALUES (?, ?, ?)'
+                    $pdo->prepare($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
+                        ? 'INSERT IGNORE INTO collection_items (collection_id, doi, item_type) VALUES (?, ?, ?)'
+                        : 'INSERT INTO collection_items (collection_id, doi, item_type) VALUES (?, ?, ?) ON CONFLICT DO NOTHING'
                     )->execute([(int)$collId, $doi, $body['item_type'] ?? 'article']);
                     $pdo->prepare(
                         'UPDATE user_collections SET item_count = (SELECT COUNT(*) FROM collection_items WHERE collection_id = ?), updated_at = NOW() WHERE id = ?'

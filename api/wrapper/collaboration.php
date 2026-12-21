@@ -81,19 +81,22 @@ function getCollaborationResearchers(): array {
 
         $whereClause = implode(' AND ', $where);
 
+        $pg  = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'pgsql';
+        $sdgAgg = $pg ? "STRING_AGG(DISTINCT rse.sdg_number::text, ',')" : 'GROUP_CONCAT(DISTINCT rse.sdg_number)';
+        $expAgg = $pg ? "STRING_AGG(DISTINCT re.field_name, ',')"        : 'GROUP_CONCAT(DISTINCT re.field_name)';
         $sql = "SELECT
                     r.orcid, r.name, r.h_index, r.citation_count, r.country,
                     r.bio, r.collaboration_status, r.collaboration_count,
                     r.profile_photo_url,
                     i.name AS institution,
-                    GROUP_CONCAT(DISTINCT rse.sdg_number) AS sdg_focus,
-                    GROUP_CONCAT(DISTINCT re.field_name) AS expertise_fields
+                    {$sdgAgg} AS sdg_focus,
+                    {$expAgg} AS expertise_fields
                 FROM researchers r
                 LEFT JOIN institutions i ON i.id = r.institution_id
                 LEFT JOIN researcher_sdg_expertise rse ON rse.orcid = r.orcid
                 LEFT JOIN researcher_expertise re ON re.orcid = r.orcid
                 WHERE $whereClause
-                GROUP BY r.orcid
+                GROUP BY r.orcid, i.id
                 ORDER BY r.collaboration_count DESC
                 LIMIT 50";
 
