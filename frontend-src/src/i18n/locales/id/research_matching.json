@@ -2,7 +2,9 @@
   "hero": {
     "badge": "Kolaborasi berbasis data SDG",
     "title": "Pencocokan Riset",
-    "subtitle": "Temukan mitra riset dengan fokus SDG dan keahlian yang selaras — dihitung dari karya ilmiah nyata yang tercatat di Sciecola."
+    "subtitle": "Temukan mitra riset dengan fokus SDG dan keahlian yang selaras — dihitung dari karya ilmiah nyata yang tercatat di Sciecola.",
+    "accent": "Skor kecocokan yang bisa dijelaskan, dari karya ilmiah nyata",
+    "panel": "Kumpulan peneliti"
   },
   "form": {
     "keywords_label": "Kata kunci keahlian",
@@ -17,8 +19,9 @@
     "expertise_label": "Tingkat keahlian",
     "submit": "Cari mitra",
     "searching": "Mencari kecocokan…",
-    "need_criteria": "Isi kata kunci atau pilih minimal satu SDG.",
-    "scoring_note": "Skor kecocokan = irisan SDG dari karya peneliti (70%) + kecocokan kata kunci keahlian (30%). Peneliti yang menandai diri sibuk tidak ditampilkan."
+    "need_criteria": "Isi kata kunci (min. 3 huruf) atau pilih minimal satu SDG.",
+    "scoring_note": "Skor = irisan SDG dari karya peneliti (70%) + kecocokan kata kunci keahlian (30%). Bila hanya satu kriteria diisi, kriteria itu berbobot 100%. Filter institusi menerima nama lengkap atau singkatan. Peneliti yang menandai diri sibuk tidak ditampilkan.",
+    "eyebrow": "Kriteria pencocokan"
   },
   "expertise": {
     "any": "Semua tingkat",
@@ -42,7 +45,10 @@
     "retry": "Coba lagi",
     "empty_title": "Belum ada peneliti yang cocok",
     "empty_hint": "Coba kurangi kata kunci, pilih SDG lain, atau longgarkan filter institusi, wilayah, dan tingkat keahlian.",
-    "loosen": "Longgarkan kriteria"
+    "loosen": "Longgarkan kriteria",
+    "eyebrow": "Hasil",
+    "count_top": "Menampilkan {{shown}} teratas dari {{total}} peneliti cocok",
+    "candidates": "{{n}} peneliti dinilai"
   },
   "card": {
     "role_fallback": "Peneliti",
@@ -54,7 +60,13 @@
     "status_limited": "Ketersediaan terbatas",
     "message": "Kirim pesan",
     "view_profile": "Lihat profil",
-    "copy_link": "Salin tautan profil"
+    "copy_link": "Salin tautan profil",
+    "score_sdg": "SDG {{n}} poin",
+    "score_keyword": "Kata kunci {{n}} poin",
+    "reason_sdg": "Fokus SDG yang sama: {{list}}",
+    "reason_keyword": "Kata kunci cocok: {{list}}",
+    "sdg_profile": "SDG dari karya peneliti",
+    "status_unknown": "Status kolaborasi belum diisi"
   },
   "how": {
     "step": "Langkah {{n}}",
@@ -71,6 +83,18 @@
         "title": "Hubungi mitra",
         "desc": "Buka profil, kirim pesan langsung, atau bagikan hasil pencocokan kepada tim Anda."
       }
-    ]
+    ],
+    "eyebrow": "Cara kerja"
+  },
+  "breadcrumb": {
+    "home": "Beranda",
+    "current": "Pencocokan Riset"
+  },
+  "stats": {
+    "researchers": "Peneliti yang dapat dicocokkan",
+    "open": "Terbuka berkolaborasi",
+    "with_sdg": "Memiliki karya ber-SDG",
+    "sdgs_covered": "SDG tercakup",
+    "institutions": "Institusi"
   }
 }

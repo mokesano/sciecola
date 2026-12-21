@@ -2,7 +2,9 @@
   "hero": {
     "badge": "SDG data-driven collaboration",
     "title": "Research Matching",
-    "subtitle": "Find research partners whose SDG focus and expertise align with yours — computed from real publications recorded in Sciecola."
+    "subtitle": "Find research partners whose SDG focus and expertise align with yours — computed from real publications recorded in Sciecola.",
+    "accent": "Explainable match scores, built from real scholarly work",
+    "panel": "Researcher pool"
   },
   "form": {
     "keywords_label": "Expertise keywords",
@@ -17,8 +19,9 @@
     "expertise_label": "Expertise level",
     "submit": "Find partners",
     "searching": "Finding matches…",
-    "need_criteria": "Enter keywords or pick at least one SDG.",
-    "scoring_note": "Match score = SDG overlap from the researcher's publications (70%) + expertise keyword match (30%). Researchers who marked themselves busy are not shown."
+    "need_criteria": "Enter a keyword (3+ letters) or pick at least one SDG.",
+    "scoring_note": "Score = SDG overlap from the researcher’s work (70%) + expertise keyword match (30%). If only one criterion is given, it carries 100%. The institution filter accepts full names or acronyms. Researchers who marked themselves busy are not shown.",
+    "eyebrow": "Matching criteria"
   },
   "expertise": {
     "any": "All levels",
@@ -42,7 +45,10 @@
     "retry": "Try again",
     "empty_title": "No matching researchers yet",
     "empty_hint": "Try fewer keywords, another SDG, or looser institution, region, and expertise filters.",
-    "loosen": "Loosen criteria"
+    "loosen": "Loosen criteria",
+    "eyebrow": "Results",
+    "count_top": "Showing the top {{shown}} of {{total}} matching researchers",
+    "candidates": "{{n}} researchers evaluated"
   },
   "card": {
     "role_fallback": "Researcher",
@@ -54,7 +60,13 @@
     "status_limited": "Limited availability",
     "message": "Message",
     "view_profile": "View profile",
-    "copy_link": "Copy profile link"
+    "copy_link": "Copy profile link",
+    "score_sdg": "SDG {{n}} pts",
+    "score_keyword": "Keywords {{n}} pts",
+    "reason_sdg": "Shared SDG focus: {{list}}",
+    "reason_keyword": "Matching keywords: {{list}}",
+    "sdg_profile": "SDGs from the researcher’s work",
+    "status_unknown": "Collaboration status not set"
   },
   "how": {
     "step": "Step {{n}}",
@@ -71,6 +83,18 @@
         "title": "Reach out",
         "desc": "Open a profile, send a message directly, or share the results with your team."
       }
-    ]
+    ],
+    "eyebrow": "How it works"
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "current": "Research Matching"
+  },
+  "stats": {
+    "researchers": "Matchable researchers",
+    "open": "Open to collaborate",
+    "with_sdg": "With SDG-tagged work",
+    "sdgs_covered": "SDGs covered",
+    "institutions": "Institutions"
   }
 }
