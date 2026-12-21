@@ -26,34 +26,43 @@
   },
   "growth": {
     "title": "Publications per year",
-    "delta": "{{pct}} publications, {{from}} → {{to}}",
-    "avg_citations": "Average citations (circle size)",
-    "partial": "Current year (incomplete)",
-    "unit": "1 dot = {{n}} publications",
+    "mapped": "Mapped to SDGs",
+    "unmapped": "Not yet mapped",
+    "mode_label": "Chart view",
+    "mode_pct": "Percentage",
+    "mode_total": "Total",
+    "stat_share": "Publications mapped to SDGs, {{period}}",
+    "stat_mapped": "SDG-mapped publications, {{period}}",
+    "stat_total": "All publications, {{period}}",
+    "tip_share": "mapped to SDGs",
+    "partial": "Current year, data incomplete",
     "partial_short": "in progress",
-    "tip_pubs": "{{n}} publications",
-    "tip_avg": "{{avg}} average citations"
+    "note": "Mapped = publications with at least one SDG mapping. Percentage compares that part with all publications in the same year.",
+    "delta": "Publication count changed {{pct}} from {{from}} to {{to}}."
   },
   "sdg": {
-    "title": "Articles per SDG",
-    "more": "+{{n}} more SDGs"
+    "title": "Share of mappings per SDG",
+    "tip": "{{n}} articles",
+    "note": "One square = 1% of all SDG mappings. One article can be mapped to more than one SDG."
   },
   "researchers": {
     "title": "Highest-impact researchers",
     "citations": "citations",
-    "note": "Impact score 0–100: h-index, citations, publications, and collaboration."
+    "note": "Impact score 0–100: h-index, citations, publications, and collaboration.",
+    "publications": "Publications"
   },
   "articles": {
     "title": "Highest-impact articles",
     "citations": "Citations",
-    "note": "Impact score 0–100 from academic impact (citations)."
+    "note": "Impact score 0–100 from academic impact (citations).",
+    "year": "Year"
   },
   "countries": {
     "title": "Researchers per country",
-    "country": "Country",
     "researchers": "Researchers",
     "institutions": "Institutions",
-    "top_sdg": "Top SDG"
+    "top_sdg": "Top SDG",
+    "inst": "{{n}} institutions"
   },
   "explore": {
     "title": "Full analysis",

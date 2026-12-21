@@ -1,13 +1,14 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, Database } from 'lucide-react';
-import { CountUp, Reveal, at } from '../shared/Viz';
+import { CountUp, Reveal, SignalField, at } from '../shared/Viz';
 
 /**
  * Hero untuk halaman data dinamis (hasil analisis), berbeda dari MetricHero yang dipakai
  * halaman statis (Kontak, Tim, Tentang, …). Bergaya konsol data:
  *   - baris status: breadcrumb, indikator LIVE, waktu data diperbarui, dan sumber data
  *   - judul ringkas + pengantar singkat
+ *   - pita sinyal (kanvas) selebar layar yang bereaksi pada kursor dan klik di seluruh hero
  *   - strip KPI: angka utama yang bisa diklik, opsional dengan sparkline
  *   - spektrum opsional: pita proporsi berwarna (mis. sebaran SDG)
  *
@@ -82,8 +83,9 @@ const KpiTile = ({ k }) => {
 
 const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status = {}, kpis = [], spectrum, actions }) => {
   const total = spectrum ? spectrum.items.reduce((a, b) => a + (b.value || 0), 0) : 0;
+  const heroRef = useRef(null);
   return (
-    <section className="relative overflow-hidden border-b border-white/10 bg-slate-950 pt-[60px] text-white">
+    <section ref={heroRef} className="relative overflow-hidden border-b border-white/10 bg-slate-950 pt-[60px] text-white">
       {/* Grid halus dan garis pindai: kesan layar instrumen, tanpa cahaya besar ala hero statis. */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.35]"
@@ -119,7 +121,7 @@ const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status =
         </div>
 
         {/* Judul */}
-        <div className="flex flex-wrap items-end justify-between gap-6 py-8">
+        <div className="flex flex-wrap items-end justify-between gap-6 pb-2 pt-8">
           <div className="max-w-3xl">
             {/* Ukuran judul dan pengantar sama dengan MetricHero (halaman lain). */}
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{title}</h1>
@@ -127,6 +129,14 @@ const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status =
           </div>
           {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
         </div>
+      </div>
+
+      {/* Pita sinyal selebar layar */}
+      <div className="relative h-24 w-full sm:h-28">
+        <SignalField hostRef={heroRef} />
+      </div>
+
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
         {/* Strip KPI */}
         {kpis.length > 0 && (

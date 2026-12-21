@@ -26,34 +26,43 @@
   },
   "growth": {
     "title": "Publikasi per tahun",
-    "delta": "{{pct}} publikasi, {{from}} → {{to}}",
-    "avg_citations": "Rata-rata sitasi (ukuran lingkaran)",
-    "partial": "Tahun berjalan (belum lengkap)",
-    "unit": "1 titik = {{n}} publikasi",
+    "mapped": "Terpetakan SDG",
+    "unmapped": "Belum terpetakan",
+    "mode_label": "Tampilan grafik",
+    "mode_pct": "Persentase",
+    "mode_total": "Total",
+    "stat_share": "Publikasi terpetakan ke SDG, {{period}}",
+    "stat_mapped": "Publikasi terpetakan SDG, {{period}}",
+    "stat_total": "Seluruh publikasi, {{period}}",
+    "tip_share": "terpetakan ke SDG",
+    "partial": "Tahun berjalan, datanya belum lengkap",
     "partial_short": "berjalan",
-    "tip_pubs": "{{n}} publikasi",
-    "tip_avg": "Rata-rata {{avg}} sitasi"
+    "note": "Terpetakan = publikasi yang memiliki minimal satu pemetaan SDG. Persentase membandingkan bagian itu dengan seluruh publikasi pada tahun yang sama.",
+    "delta": "Jumlah publikasi berubah {{pct}} dari {{from}} ke {{to}}."
   },
   "sdg": {
-    "title": "Artikel per SDG",
-    "more": "+{{n}} SDG lainnya"
+    "title": "Pangsa pemetaan per SDG",
+    "tip": "{{n}} artikel",
+    "note": "Satu kotak = 1% dari seluruh pemetaan SDG. Satu artikel dapat dipetakan ke lebih dari satu SDG."
   },
   "researchers": {
     "title": "Peneliti dengan dampak tertinggi",
     "citations": "sitasi",
-    "note": "Skor dampak 0–100: h-index, sitasi, publikasi, dan kolaborasi."
+    "note": "Skor dampak 0–100: h-index, sitasi, publikasi, dan kolaborasi.",
+    "publications": "Publikasi"
   },
   "articles": {
     "title": "Artikel dengan dampak tertinggi",
     "citations": "Sitasi",
-    "note": "Skor dampak 0–100 dari dampak akademik (sitasi)."
+    "note": "Skor dampak 0–100 dari dampak akademik (sitasi).",
+    "year": "Tahun"
   },
   "countries": {
     "title": "Peneliti per negara",
-    "country": "Negara",
     "researchers": "Peneliti",
     "institutions": "Institusi",
-    "top_sdg": "SDG utama"
+    "top_sdg": "SDG utama",
+    "inst": "{{n}} institusi"
   },
   "explore": {
     "title": "Analisis lengkap",
