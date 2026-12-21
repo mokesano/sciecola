@@ -59,7 +59,14 @@
     "collabs": "Collabs",
     "citations": "Citations",
     "invite": "Invite to collaborate",
-    "profile": "Profile"
+    "profile": "Profile",
+    "no_affiliation": "No affiliation recorded",
+    "no_sdg": "No SDG focus recorded",
+    "rank": "Rank",
+    "rank_title": "Collaboration-count rank among loaded researchers",
+    "h": "h-index",
+    "rel_title": "Collaborations at {{pct}}% of the top researcher",
+    "invite_short": "Invite"
   },
   "composition": {
     "title": "SDG focus in the network",

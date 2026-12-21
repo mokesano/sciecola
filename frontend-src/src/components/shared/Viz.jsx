@@ -20,17 +20,22 @@ const EASE = 'cubic-bezier(0.19, 1, 0.22, 1)';
 export const reduceMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-/** true setelah elemen pertama kali terlihat di layar. */
-export const useInView = (threshold = 0.2) => {
+/**
+ * true setelah elemen pertama kali masuk layar.
+ * threshold 0 + margin bawah: elemen yang jauh lebih tinggi dari layar (mis. direktori
+ * 50 kartu) tetap terpicu. Dengan threshold persentase (mis. 0.2), elemen setinggi itu
+ * tidak pernah mencapai 20% terlihat sehingga animasinya tertahan selamanya.
+ */
+export const useInView = (rootMargin = '0px 0px -12% 0px') => {
   const ref = useRef(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') { setSeen(true); return undefined; }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold });
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0, rootMargin });
     io.observe(el);
     return () => io.disconnect();
-  }, [threshold]);
+  }, [rootMargin]);
   return [ref, seen];
 };
 
@@ -62,10 +67,10 @@ export const CountUp = ({ value, format = (n) => String(n), duration = 900 }) =>
 
 /** Pilihan mode berbentuk tombol radio (mis. Persentase / Total). */
 export const Segmented = ({ options, value, onChange, label }) => (
-  <div role="radiogroup" aria-label={label} className="inline-flex items-center rounded-lg border border-slate-200 bg-white p-0.5">
+  <div role="radiogroup" aria-label={label} className="inline-flex max-w-full items-center overflow-x-auto rounded-lg border border-slate-200 bg-white p-0.5">
     {options.map((o) => (
       <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
-        className={`rounded-md px-3 py-1 text-[14px] font-medium transition-colors ${
+        className={`shrink-0 whitespace-nowrap rounded-md px-3 py-1 text-[14px] font-medium transition-colors ${
           value === o.value ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
         {o.label}
       </button>

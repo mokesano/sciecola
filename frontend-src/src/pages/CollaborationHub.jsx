@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowRight, Building2, Check, FolderKanban, LayoutGrid, List, MapPin, Network, Search, Send, Sparkles, UserSearch, X,
+  ArrowRight, ArrowUpRight, Check, FolderKanban, LayoutGrid, List, MapPin, Network, Search, Send, Sparkles, UserSearch, X,
 } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import NetworkCanvas, { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/Viz';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import { useAuth } from '../context/AuthContext';
+import useMediaQuery from '../hooks/useMediaQuery';
 
 /*
  * Pusat Kolaborasi (/collaboration). Data dari api/wrapper/collaboration.php:
@@ -127,80 +128,122 @@ const RequestDialog = ({ researcher, onClose, t }) => {
 
 /* ─── kartu peneliti ─────────────────────────────────────────────────────── */
 
-const Metric = ({ label, value }) => (
-  <div>
-    <p className="font-mono text-[16px] font-semibold text-slate-900">{value}</p>
-    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{label}</p>
-  </div>
-);
-
-const ResearcherCard = ({ r, t, fmt, onInvite, i }) => {
-  const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.open;
+/** Status ketersediaan sebagai pil kecil. */
+const StatusPill = ({ status, t }) => {
+  const st = STATUS_STYLE[status] ?? STATUS_STYLE.open;
   return (
-    <article className="viz-fade group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+    <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${st.chip}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} /> {t(`status.${status}`, { defaultValue: status })}
+    </span>
+  );
+};
+
+/**
+ * Kartu peneliti: kepala (identitas kiri, status kanan) · SDG (kiri) + peringkat (kanan) ·
+ * strip metrik selebar kartu + batang kolaborasi relatif · dua aksi sama tinggi.
+ * rank = urutan di respons API (sudah diurutkan menurut jumlah kolaborasi, terbanyak dulu).
+ */
+const ResearcherCard = ({ r, t, fmt, onInvite, i, rank, maxCollab }) => {
+  const where = [known(r.institution), known(r.location)].filter(Boolean).join(' · ');
+  const rel = maxCollab > 0 ? Math.round(((r.collaborations ?? 0) / maxCollab) * 100) : 0;
+  return (
+    <article className="viz-fade group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
       style={at(Math.min(i, 12) * 45, 450)}>
-      <div className="flex items-start gap-4">
-        <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-14 w-14 shrink-0 rounded-xl" textClassName="text-lg" />
+      {/* Kepala */}
+      <div className="flex items-start gap-3">
+        <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-11 w-11 shrink-0 rounded-xl" textClassName="text-[15px]" />
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[17px] font-semibold text-slate-900">
+          <h3 className="truncate text-[16px] font-semibold leading-tight text-slate-900">
             <Link to={`/orcid/${r.orcid}`} className="hover:text-indigo-700">{r.name}</Link>
           </h3>
-          <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${st.chip}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} /> {t(`status.${r.status}`, { defaultValue: r.status })}
-          </span>
+          <p className="mt-0.5 flex items-center gap-1 truncate text-[13px] text-slate-500">
+            {where ? <><MapPin className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{where}</span></> : <span className="text-slate-400">{t('card.no_affiliation')}</span>}
+          </p>
+        </div>
+        <StatusPill status={r.status} t={t} />
+      </div>
+
+      {/* SDG + peringkat */}
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap gap-1">
+          {(r.sdgFocus ?? []).length > 0
+            ? r.sdgFocus.map((n) => <SdgChip key={n} n={n} size="h-6 w-6 text-[10px]" />)
+            : <span className="text-[12px] text-slate-400">{t('card.no_sdg')}</span>}
+        </div>
+        <span className="shrink-0 font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400" title={t('card.rank_title')}>
+          {t('card.rank')} <span className="text-[13px] font-semibold text-slate-900">#{rank}</span>
+        </span>
+      </div>
+
+      {/* Metrik */}
+      <div className="mt-3 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/70">
+          {[
+            { k: 'collabs', v: r.collaborations },
+            { k: 'h', v: r.hIndex },
+            { k: 'citations', v: r.citations },
+          ].map((m) => (
+            <div key={m.k} className="px-2 py-2.5 text-center">
+              <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{fmt(m.v)}</p>
+              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="h-1 bg-slate-200/60" title={t('card.rel_title', { pct: rel })}>
+          <div className="viz-grow-x h-full bg-gradient-to-r from-indigo-500 to-cyan-400" style={{ width: `${rel}%`, ...at(250 + Math.min(i, 12) * 45, 800) }} />
         </div>
       </div>
 
-      <div className="mt-4 space-y-1.5 text-[14px] text-slate-500">
-        {known(r.institution) && <p className="flex items-center gap-2 truncate"><Building2 className="h-4 w-4 shrink-0" />{r.institution}</p>}
-        {known(r.location) && <p className="flex items-center gap-2 truncate"><MapPin className="h-4 w-4 shrink-0" />{r.location}</p>}
-      </div>
-
-      {(r.sdgFocus ?? []).length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5">{r.sdgFocus.map((n) => <SdgChip key={n} n={n} />)}</div>
-      )}
-
-      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
-        <Metric label={t('card.collabs')} value={fmt(r.collaborations)} />
-        <Metric label="h-index" value={fmt(r.hIndex)} />
-        <Metric label={t('card.citations')} value={fmt(r.citations)} />
-      </div>
-
-      <div className="mt-5 flex gap-2">
+      {/* Aksi */}
+      <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
         <button type="button" onClick={() => onInvite(r)}
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-indigo-700">
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-indigo-700">
           <Send className="h-4 w-4" /> {t('card.invite')}
         </button>
         <Link to={`/orcid/${r.orcid}`}
-          className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-[14px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
-          {t('card.profile')}
+          className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2.5 text-[14px] font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-indigo-700">
+          {t('card.profile')} <ArrowUpRight className="h-4 w-4" />
         </Link>
       </div>
     </article>
   );
 };
 
-const ResearcherRow = ({ r, t, fmt, onInvite, i }) => {
-  const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.open;
-  return (
-    <li className="viz-fade flex flex-wrap items-center gap-4 py-4" style={at(Math.min(i, 12) * 35, 400)}>
-      <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-11 w-11 shrink-0 rounded-xl" textClassName="text-sm" />
-      <div className="min-w-[180px] flex-1">
-        <Link to={`/orcid/${r.orcid}`} className="font-semibold text-slate-900 hover:text-indigo-700">{r.name}</Link>
-        <p className="truncate text-[13px] text-slate-500">{[known(r.institution), known(r.location)].filter(Boolean).join(' · ')}</p>
+/**
+ * Baris daftar. `wide` (≥1024 px, dari useMediaQuery) menentukan susunan yang dirender:
+ * kolom sejajar di layar lebar, bertumpuk di layar sempit — hanya satu versi yang masuk DOM.
+ */
+const ResearcherRow = ({ r, t, fmt, onInvite, i, rank, wide }) => (
+  <li className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[2.2fr_110px_1fr_88px_70px_88px_auto]' : 'grid-cols-[1fr_auto]'}`}
+    style={at(Math.min(i, 12) * 35, 400)}>
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="w-7 shrink-0 text-right font-mono text-[12px] font-semibold text-slate-400">#{rank}</span>
+      <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-10 w-10 shrink-0 rounded-xl" textClassName="text-sm" />
+      <div className="min-w-0">
+        <Link to={`/orcid/${r.orcid}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{r.name}</Link>
+        <p className="truncate text-[13px] text-slate-500">{[known(r.institution), known(r.location)].filter(Boolean).join(' · ') || t('card.no_affiliation')}</p>
       </div>
-      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${st.chip}`}>
-        <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} /> {t(`status.${r.status}`, { defaultValue: r.status })}
-      </span>
-      <div className="flex gap-1">{(r.sdgFocus ?? []).map((n) => <SdgChip key={n} n={n} size="h-6 w-6 text-[10px]" />)}</div>
-      <span className="w-20 text-right font-mono text-[13px] text-slate-700">{fmt(r.collaborations)} <span className="text-slate-400">⇄</span></span>
-      <button type="button" onClick={() => onInvite(r)}
-        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700">
-        <Send className="h-4 w-4" /> {t('card.invite')}
-      </button>
-    </li>
-  );
-};
+    </div>
+    <div className={wide ? '' : 'justify-self-end'}><StatusPill status={r.status} t={t} /></div>
+    <div className={`flex min-w-0 flex-wrap gap-1 ${wide ? '' : 'col-span-2 pl-[92px]'}`}>
+      {(r.sdgFocus ?? []).map((n) => <SdgChip key={n} n={n} size="h-6 w-6 text-[10px]" />)}
+    </div>
+    {wide ? [{ k: 'collabs', v: r.collaborations }, { k: 'h', v: r.hIndex }, { k: 'citations', v: r.citations }].map((m) => (
+      <div key={m.k} className="text-right">
+        <p className="font-mono text-[14px] font-semibold text-slate-900">{fmt(m.v)}</p>
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+      </div>
+    )) : (
+      <p className="pl-[92px] font-mono text-[12px] text-slate-500">
+        {fmt(r.collaborations)} {t('card.collabs').toLowerCase()} · h {fmt(r.hIndex)} · {fmt(r.citations)} {t('card.citations').toLowerCase()}
+      </p>
+    )}
+    <button type="button" onClick={() => onInvite(r)}
+      className="inline-flex items-center justify-center gap-2 justify-self-end rounded-xl bg-slate-900 px-4 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700">
+      <Send className="h-4 w-4" /> <span>{t('card.invite_short')}</span>
+    </button>
+  </li>
+);
 
 /* ─── halaman ────────────────────────────────────────────────────────────── */
 
@@ -218,6 +261,7 @@ const CollaborationHub = () => {
   const [sdg, setSdg] = useState(0);
   const [view, setView] = useState('grid');
   const [invite, setInvite] = useState(null);
+  const wide = useMediaQuery('(min-width: 1024px)');
   const dirRef = useRef(null);
 
   useEffect(() => {
@@ -246,6 +290,10 @@ const CollaborationHub = () => {
     researchers.forEach((r) => (r.sdgFocus ?? []).forEach((n) => { m[n] = (m[n] ?? 0) + 1; }));
     return Object.entries(m).map(([n, c]) => ({ n: Number(n), c })).sort((a, b) => b.c - a.c || a.n - b.n);
   }, [researchers]);
+
+  // Peringkat = urutan respons API (ORDER BY collaboration_count DESC); tetap sama saat disaring.
+  const rankOf = useMemo(() => new Map(researchers.map((r, idx) => [r.orcid, idx + 1])), [researchers]);
+  const maxCollab = useMemo(() => Math.max(0, ...researchers.map((r) => r.collaborations ?? 0)), [researchers]);
 
   const q = search.trim().toLowerCase();
   const shown = researchers.filter((r) =>
@@ -341,14 +389,6 @@ const CollaborationHub = () => {
               <h2 className="text-2xl font-semibold text-slate-900">{t('directory.title')}</h2>
               <p className="mt-1 text-[15px] text-slate-500">{t('directory.lead')}</p>
             </div>
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('directory.view_label')}>
-              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
-                <button key={v} type="button" role="radio" aria-checked={view === v} aria-label={t(`directory.view_${v}`)} onClick={() => setView(v)}
-                  className={`rounded-md p-2 transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'}`}>
-                  <Icon className="h-4 w-4" />
-                </button>
-              ))}
-            </div>
           </div>
 
           <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -366,9 +406,21 @@ const CollaborationHub = () => {
             </select>
           </div>
 
-          <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
-            {t('directory.showing', { n: fmt(shown.length), total: fmt(researchers.length) })}
-          </p>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+              {t('directory.showing', { n: fmt(shown.length), total: fmt(researchers.length) })}
+            </p>
+            {/* Pilihan tampilan: kartu (grid) atau daftar */}
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('directory.view_label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${
+                    view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" /> {t(`directory.view_${v}`)}
+                </button>
+              ))}
+            </div>
+          </div>
 
           {loading ? (
             <div className="flex items-center gap-3 py-16 text-slate-500">
@@ -379,12 +431,12 @@ const CollaborationHub = () => {
           ) : shown.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{t('list.empty')}</p>
           ) : view === 'grid' ? (
-            <Reveal className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((r, i) => <ResearcherCard key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} />)}
+            <Reveal key="grid" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((r, i) => <ResearcherCard key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} rank={rankOf.get(r.orcid)} maxCollab={maxCollab} />)}
             </Reveal>
           ) : (
-            <Reveal as="ul" className="divide-y divide-slate-100">
-              {shown.map((r, i) => <ResearcherRow key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} />)}
+            <Reveal key="list" as="ul" className="divide-y divide-slate-100">
+              {shown.map((r, i) => <ResearcherRow key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} rank={rankOf.get(r.orcid)} wide={wide} />)}
             </Reveal>
           )}
         </Panel>

@@ -59,7 +59,14 @@
     "collabs": "Kolaborasi",
     "citations": "Sitasi",
     "invite": "Ajak berkolaborasi",
-    "profile": "Profil"
+    "profile": "Profil",
+    "no_affiliation": "Afiliasi belum tercatat",
+    "no_sdg": "Fokus SDG belum tercatat",
+    "rank": "Peringkat",
+    "rank_title": "Peringkat jumlah kolaborasi di antara peneliti yang dimuat",
+    "h": "h-index",
+    "rel_title": "Kolaborasi {{pct}}% dari peneliti teratas",
+    "invite_short": "Ajak"
   },
   "composition": {
     "title": "Fokus SDG di jaringan",
