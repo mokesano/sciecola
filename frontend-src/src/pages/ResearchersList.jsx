@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
 
 // UN official SDG colour palette (1..17)
 const SDG_COLORS = {
@@ -21,20 +23,24 @@ const ResearchersList = () => {
   const [selectedCountry, setSelectedCountry] = useState('all');
   const [selectedSdg, setSelectedSdg]       = useState('all');
   const [sortBy, setSortBy]                 = useState('citations');
-  const [page, setPage]                     = useState(1);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
 
   const [researchers, setResearchers]     = useState([]);
   const [loading, setLoading]             = useState(true);
   const [totalPages, setTotalPages]       = useState(1);
   const [totalResults, setTotalResults]   = useState(0);
 
+  // Filter, urutan, atau pencarian berubah → kembali ke halaman 1.
+  useOnChange([sortBy, searchQuery, selectedSdg], resetPage);
+
   useEffect(() => {
+    let cancelled = false;
     const fetchResearchers = async () => {
       setLoading(true);
       try {
         const params = new URLSearchParams({
           page:   page,
-          limit:  20,
+          limit:  pageSize,
           sort:   sortBy === 'relevance' ? 'citations' : sortBy,
           search: searchQuery,
           sdg:    selectedSdg === 'all' ? 0 : selectedSdg,
@@ -47,6 +53,7 @@ const ResearchersList = () => {
         if (data.status !== 'success') {
           throw new Error(data.message || 'Unexpected response');
         }
+        if (cancelled) return;
 
         const sourceList = Array.isArray(data.data) ? data.data : [];
         const transformed = sourceList.map((row) => ({
@@ -65,7 +72,9 @@ const ResearchersList = () => {
         setResearchers(transformed);
         setTotalPages(data.total_pages || 1);
         setTotalResults(data.total || 0);
+        clampPage(data.total_pages || 1);
       } catch (err) {
+        if (cancelled) return;
         // Fetch failure is treated as "no data" empty state, not an error UI.
         // Log for diagnostics; user sees the informative empty state below.
         console.error('[ResearchersList] fetch failed:', err);
@@ -73,12 +82,13 @@ const ResearchersList = () => {
         setTotalPages(1);
         setTotalResults(0);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchResearchers();
-  }, [page, sortBy, searchQuery, selectedSdg]);
+    return () => { cancelled = true; };
+  }, [page, pageSize, sortBy, searchQuery, selectedSdg, clampPage]);
 
   // Country options derived from the current result set (no mock data).
   const countries = useMemo(() => {
@@ -363,50 +373,16 @@ const resetAll = () => {
       )}
 
       {/* Pagination */}
-      {!loading && researchers.length > 0 && totalPages > 1 && (
-        <div className="mt-10 flex justify-center items-center gap-2">
-          <button
-            onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.prev')}
-          </button>
-          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            const pageNum = i + 1;
-            return (
-              <button
-                key={pageNum}
-                onClick={() => setPage(pageNum)}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  page === pageNum
-                    ? 'bg-indigo-600 text-white'
-                    : 'border border-gray-200 text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-          {totalPages > 5 && (
-            <>
-              <span className="px-2 text-gray-400">…</span>
-              <button
-                onClick={() => setPage(totalPages)}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 font-medium"
-              >
-                {totalPages}
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => setPage(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.next')}
-          </button>
-        </div>
+      {!loading && researchers.length > 0 && (
+        <Pagination
+          className="mt-10"
+          page={page}
+          totalPages={totalPages}
+          total={totalResults}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </main>
   );

@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief Institutions List API.
  * 
  * Endpoint:
- * GET /api/institutions?country=&type=&search=&sort=&limit=50
+ * GET /api/institutions?country=&type=&search=&sort=&page=1&limit=25
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -45,11 +45,10 @@ function getInstitutions(): array {
     $type = trim($_GET['type'] ?? '');
     $search = trim($_GET['search'] ?? '');
     $sort = $_GET['sort'] ?? 'publications';
-    $limit = (int)($_GET['limit'] ?? 50);
-
-    // DoS protection: cap limit
-    if ($limit > 500) $limit = 500;
-    if ($limit < 1) $limit = 1;
+    // Baris per halaman: bawaan 25, paling banyak 200 (sama dengan halaman daftar lain).
+    $page   = max(1, (int)($_GET['page'] ?? 1));
+    $limit  = min(200, max(1, (int)($_GET['limit'] ?? 25)));
+    $offset = ($page - 1) * $limit;
 
     if (!defined('DB_HOST') || !DB_HOST) {
         return \Sciecola\Support\EmptyData::like(getSampleInstitutions());
@@ -79,12 +78,18 @@ function getInstitutions(): array {
 
         $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
+        // COALESCE: institusi tanpa statistik tetap di urutan akhir di MySQL maupun PostgreSQL
+        // (PostgreSQL menaruh NULL di depan pada DESC). i.id menjaga urutan antarhalaman stabil.
         $orderBy = match($sort) {
-            'citations' => 'ist.citations_count DESC',
-            'researchers' => 'ist.researchers_count DESC',
-            'hindex' => 'ist.h_index DESC',
-            default => 'ist.publications_count DESC'
-        };
+            'citations' => 'COALESCE(ist.citations_count, 0) DESC',
+            'researchers' => 'COALESCE(ist.researchers_count, 0) DESC',
+            'hindex' => 'COALESCE(ist.h_index, 0) DESC',
+            default => 'COALESCE(ist.publications_count, 0) DESC'
+        } . ', i.id ASC';
+
+        $countStmt = $pdo->prepare("SELECT COUNT(*) FROM institutions i $whereClause");
+        $countStmt->execute($params);
+        $total = (int) $countStmt->fetchColumn();
 
         $sql = "SELECT
                     i.id, i.name, i.acronym, i.country, i.city, i.website_url,
@@ -97,7 +102,7 @@ function getInstitutions(): array {
                 LEFT JOIN institution_stats ist ON ist.institution_id = i.id
                 $whereClause
                 ORDER BY $orderBy
-                LIMIT $limit";
+                LIMIT $limit OFFSET $offset";
 
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
@@ -133,7 +138,10 @@ function getInstitutions(): array {
         return [
             'status' => 'success',
             'institutions' => $institutions,
-            'total' => count($institutions),
+            'total' => $total,
+            'page' => $page,
+            'limit' => $limit,
+            'total_pages' => (int) ceil($total / $limit),
             'timestamp' => date('c')
         ];
     } catch (Exception $e) {

@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams from '../hooks/usePaginationParams';
 
 const SDG_COLORS = {
   1: '#e5243b',  2: '#dda63a',  3: '#4c9f38',  4: '#c5192d',
@@ -15,7 +17,7 @@ const JournalList = () => {
 
   const [searchQuery, setSearchQuery]   = useState('');
   const [sortBy, setSortBy]             = useState('citescore');
-  const [page, setPage]                 = useState(1);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
   const [viewMode, setViewMode]         = useState('list');
 
   const [journals, setJournals]         = useState([]);
@@ -24,12 +26,13 @@ const JournalList = () => {
   const [totalResults, setTotalResults] = useState(0);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchJournals = async () => {
       setLoading(true);
       try {
         const params = new URLSearchParams({
           page,
-          limit: 20,
+          limit: pageSize,
           sort:  sortBy,
           search: searchQuery,
           sdg: 0,
@@ -53,23 +56,27 @@ const JournalList = () => {
           sdgFocus:  Array.isArray(row.focus_sdgs) ? row.focus_sdgs : [],
         }));
 
+        if (cancelled) return;
         setJournals(transformed);
         setTotalPages(data.total_pages || 1);
         setTotalResults(data.total || 0);
+        clampPage(data.total_pages || 1);
       } catch (err) {
+        if (cancelled) return;
         console.error('[JournalList] fetch failed:', err);
         setJournals([]);
         setTotalPages(1);
         setTotalResults(0);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchJournals();
-  }, [page, sortBy, searchQuery]);
+    return () => { cancelled = true; };
+  }, [page, pageSize, clampPage, sortBy, searchQuery]);
 
   const hasActiveFilters = searchQuery.trim() !== '';
-  const resetAll = () => { setSearchQuery(''); setPage(1); };
+  const resetAll = () => { setSearchQuery(''); resetPage(); };
 
   return (
     <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
@@ -95,7 +102,7 @@ const JournalList = () => {
             type="text"
             placeholder={t('filters.search_placeholder')}
             value={searchQuery}
-            onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+            onChange={(e) => { setSearchQuery(e.target.value); resetPage(); }}
             className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border-none rounded-xl text-[15px] focus:ring-2 focus:ring-indigo-500 transition-all"
           />
           <svg className="w-5 h-5 text-gray-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -104,7 +111,7 @@ const JournalList = () => {
         </div>
         <select
           value={sortBy}
-          onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+          onChange={(e) => { setSortBy(e.target.value); resetPage(); }}
           className="bg-gray-50 border-none rounded-xl py-2.5 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
         >
           <option value="citescore">{t('filters.sort.citescore')}</option>
@@ -300,50 +307,16 @@ const JournalList = () => {
       )}
 
       {/* Pagination */}
-      {!loading && journals.length > 0 && totalPages > 1 && (
-        <div className="mt-10 flex justify-center items-center gap-2">
-          <button
-            onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.prev')}
-          </button>
-          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            const pageNum = i + 1;
-            return (
-              <button
-                key={pageNum}
-                onClick={() => setPage(pageNum)}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  page === pageNum
-                    ? 'bg-indigo-600 text-white'
-                    : 'border border-gray-200 text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-          {totalPages > 5 && (
-            <>
-              <span className="px-2 text-gray-400">…</span>
-              <button
-                onClick={() => setPage(totalPages)}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 font-medium"
-              >
-                {totalPages}
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => setPage(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.next')}
-          </button>
-        </div>
+      {!loading && journals.length > 0 && (
+        <Pagination
+          className="mt-10"
+          page={page}
+          totalPages={totalPages}
+          total={totalResults}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </main>
   );

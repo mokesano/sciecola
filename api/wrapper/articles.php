@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief Articles List API - Provides a list of articles with filtering and sorting options.
  * 
  * Endpoint:
- * GET /api/articles.php?page=1&limit=20&sort=recent&search=...&sdg=3
+ * GET /api/articles.php?page=1&limit=25&sort=recent&search=...&sdg=3&year=2025
  * Reads from: publications, publication_authors, journals, work_sdgs
  */
 
@@ -29,13 +29,14 @@ try {
     require_once ROOT_PATH . '/includes/autoload.php';
 
     $page      = max(1, (int)($_GET['page'] ?? 1));
-    $limit     = min(100, max(1, (int)($_GET['limit'] ?? 20)));
+    $limit     = min(200, max(1, (int)($_GET['limit'] ?? 25)));
     $offset    = ($page - 1) * $limit;
     $sort      = in_array($_GET['sort'] ?? 'recent', ['recent', 'citations', 'title']) ? ($_GET['sort'] ?? 'recent') : 'recent';
     $search    = trim($_GET['search'] ?? '');
     $sdgFilter = (int)($_GET['sdg'] ?? 0);
+    $year      = (int)($_GET['year'] ?? 0);   // 0 = semua tahun (filter "Tahun" di halaman Artikel)
 
-    $result = fetchArticlesList($offset, $limit, $sort, $search, $sdgFilter);
+    $result = fetchArticlesList($offset, $limit, $sort, $search, $sdgFilter, $year);
 
     echo json_encode([
         'status'      => 'success',
@@ -52,7 +53,7 @@ try {
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
 }
 
-function fetchArticlesList(int $offset, int $limit, string $sort, string $search, int $sdgFilter): array
+function fetchArticlesList(int $offset, int $limit, string $sort, string $search, int $sdgFilter, int $year = 0): array
 {
     if (defined('DB_HOST') && DB_HOST) {
         try {
@@ -73,6 +74,10 @@ function fetchArticlesList(int $offset, int $limit, string $sort, string $search
             if ($sdgFilter >= 1 && $sdgFilter <= 17) {
                 $where[]  = 'EXISTS (SELECT 1 FROM work_sdgs ws WHERE ws.doi = p.doi AND ws.sdg_number = ?)';
                 $params[] = $sdgFilter;
+            }
+            if ($year > 0) {
+                $where[]  = 'p.publication_year = ?';
+                $params[] = $year;
             }
 
             $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';

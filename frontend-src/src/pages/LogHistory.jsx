@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -22,7 +23,7 @@ const TIME_RANGES = ['all', 'today', '7days', '30days', '3months', 'year'];
 // id filter UI -> jenis aktivitas di API
 const ACTIVITY_TYPES = { view: 'viewed', search: 'searched', bookmark: 'saved', download: 'downloaded', share: 'shared', comment: 'commented' };
 const CONTENT_TYPES = ['article', 'journal', 'researcher', 'institution', 'sdg', 'search', 'other'];
-const PAGE_SIZE = 30;
+const PAGE_SIZE = INFINITE_BATCH;
 
 const ICONS = {
   viewed: STAT_META[0].icon,
@@ -68,6 +69,7 @@ const LogHistory = () => {
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [summary, setSummary] = useState(null);
   const [summaryPrev, setSummaryPrev] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -106,7 +108,12 @@ const LogHistory = () => {
           return;
         }
         const rows = data.activities ?? data.data ?? [];
-        setItems((prev) => (first ? rows : [...prev, ...rows]));
+        setItems((prev) => {
+          if (first) return rows;
+          const seen = new Set(prev.map((r) => r.id));
+          return [...prev, ...rows.filter((r) => !seen.has(r.id))];
+        });
+        setTotal(data.total ?? 0);
         setTotalPages(Math.max(1, data.total_pages ?? 1));
         setSummary(data.summary ?? null);
         setSummaryPrev(data.summary_prev ?? null);
@@ -384,17 +391,10 @@ const LogHistory = () => {
             )}
           </div>
 
-          {!loading && page < totalPages && (
-            <div className="mt-6 text-center">
-              <button
-                type="button"
-                disabled={loadingMore}
-                onClick={() => setPage((p) => p + 1)}
-                className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl text-[15px] font-medium hover:bg-gray-50 disabled:opacity-50 shadow-sm"
-              >
-                {loadingMore ? t('loading') : t('load_more')}
-              </button>
-            </div>
+          {!loading && !error && items.length > 0 && (
+            <InfiniteLoader hasMore={page < totalPages} loading={loadingMore}
+              onLoadMore={() => { if (!loadingMore) setPage((p) => p + 1); }}
+              count={items.length} total={total} className="mt-2" />
           )}
         </div>
       </div>

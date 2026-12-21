@@ -77,20 +77,20 @@ const TopResearchers = () => {
   const [countryFilter,      setCountryFilter]      = useState('');
   const [search,             setSearch]             = useState('');
   const [sort,               setSort]               = useState('impact');
-  const [page,               setPage]               = useState(1);
   const [selectedResearcher, setSelectedResearcher] = useState(null);
   const [data,               setData]               = useState(null);
   const [loading,            setLoading]            = useState(true);
   const [error,              setError]              = useState(null);
 
-  const limit = 10;
+  // Daftar peringkat ditampilkan sekaligus tanpa pagination: 50 teratas (batas API top_researchers).
+  const limit = 50;
   const hasActiveFilters = sdg > 0 || countryFilter !== '' || search.trim() !== '';
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ sort, page: String(page), limit: String(limit) });
+      const params = new URLSearchParams({ sort, page: '1', limit: String(limit) });
       if (sdg > 0)              params.set('sdg', String(sdg));
       if (countryFilter)        params.set('country', countryFilter);
       if (search.trim())        params.set('search', search.trim());
@@ -107,12 +107,9 @@ const TopResearchers = () => {
     } finally {
       setLoading(false);
     }
-  }, [sdg, countryFilter, search, sort, page, t]);
+  }, [sdg, countryFilter, search, sort, t]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
-
-  // Reset page when filters/sort change
-  useEffect(() => { setPage(1); }, [sdg, countryFilter, search, sort]);
 
   // Auto-select first researcher on data load (only if none selected)
   useEffect(() => {
@@ -123,7 +120,6 @@ const TopResearchers = () => {
 
   const researchers   = data?.researchers           ?? [];
   const total         = data?.total                 ?? 0;
-  const totalPages    = data?.total_pages           ?? 1;
   const distribution  = data?.distribution_by_sdg   ?? [];
   const countries     = data?.available_countries   ?? [];
 
@@ -132,7 +128,6 @@ const TopResearchers = () => {
     setCountryFilter('');
     setSearch('');
     setSort('impact');
-    setPage(1);
   };
 
   // Radar data for selected researcher
@@ -152,18 +147,8 @@ const TopResearchers = () => {
     ];
   }, [selectedResearcher, researchers, t]);
 
-  const pageNumbers = useMemo(() => {
-    const pages = [];
-    const max   = Math.min(totalPages, 5);
-    let start   = Math.max(1, page - 2);
-    let end     = Math.min(totalPages, start + max - 1);
-    start       = Math.max(1, end - max + 1);
-    for (let i = start; i <= end; i++) pages.push(i);
-    return pages;
-  }, [page, totalPages]);
-
-  const fromIdx = researchers.length > 0 ? (page - 1) * limit + 1 : 0;
-  const toIdx   = (page - 1) * limit + researchers.length;
+  const fromIdx = researchers.length > 0 ? 1 : 0;
+  const toIdx   = researchers.length;
 
   return (
     <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
@@ -479,40 +464,6 @@ const TopResearchers = () => {
               />
             )}
 
-            {/* Pagination */}
-            {totalPages > 1 && researchers.length > 0 && (
-              <div className="p-4 border-t border-gray-100 flex justify-between items-center">
-                <button
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  className="text-[15px] px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {t('pagination.prev')}
-                </button>
-                <div className="flex gap-1">
-                  {pageNumbers.map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      className={`text-[15px] px-3 py-1.5 rounded-lg ${
-                        page === p
-                          ? 'bg-indigo-600 text-white'
-                          : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="text-[15px] px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {t('pagination.next')}
-                </button>
-              </div>
-            )}
           </div>
 
           {/* Impact score explanation */}

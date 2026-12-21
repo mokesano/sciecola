@@ -11,7 +11,7 @@ declare(strict_types=1);
  * @ingroup api
  * @brief Notifikasi milik akun yang login (tabel user_notifications).
  *
- * GET  /api/notifications.php?filter=all|unread|message|comment|like|collaboration&limit=50
+ * GET  /api/notifications.php?filter=all|unread|message|comment|like|collaboration&limit=25&offset=0
  *      -> { status, notifications:[...], unread_count, total }
  * GET  /api/notifications.php?count=1            -> { status, unread_count }
  * POST /api/notifications.php { action: read|unread|delete, id }
@@ -75,6 +75,7 @@ try {
         }
         $filter = (string) ($_GET['filter'] ?? ((($_GET['unread_only'] ?? '') === '1') ? 'unread' : 'all'));
         $limit  = max(1, min(200, (int) ($_GET['limit'] ?? 50)));
+        $offset = max(0, (int) ($_GET['offset'] ?? 0));
 
         $where  = ['n.user_id = ?'];
         $params = [$uid];
@@ -90,9 +91,13 @@ try {
                LEFT JOIN user_accounts u ON u.id = n.actor_user_id
               WHERE ' . implode(' AND ', $where) . '
               ORDER BY n.created_at DESC, n.id DESC
-              LIMIT ' . $limit
+              LIMIT ' . $limit . ' OFFSET ' . $offset
         );
         $st->execute($params);
+        // Jumlah seluruh notifikasi untuk filter ini (untuk infinite loading).
+        $cnt = $pdo->prepare('SELECT COUNT(*) FROM user_notifications n WHERE ' . implode(' AND ', $where));
+        $cnt->execute($params);
+        $total = (int) $cnt->fetchColumn();
         $items = array_map(static fn (array $r) => [
             'id'         => (int) $r['id'],
             'type'       => $r['type'],
@@ -104,11 +109,23 @@ try {
             'created_at' => nt_iso($r['created_at']),
         ], $st->fetchAll(PDO::FETCH_ASSOC));
 
+        // Jumlah per jenis untuk tab filter (dihitung di server karena daftar dimuat bertahap).
+        $counts = ['all' => 0];
+        $cs = $pdo->prepare('SELECT type, COUNT(*) AS n FROM user_notifications WHERE user_id = ? GROUP BY type');
+        $cs->execute([$uid]);
+        foreach ($cs->fetchAll(PDO::FETCH_ASSOC) as $c) {
+            $counts[(string) $c['type']] = (int) $c['n'];
+            $counts['all'] += (int) $c['n'];
+        }
+
         nt_respond([
             'status'        => 'success',
             'notifications' => $items,
             'unread_count'  => $unread(),
-            'total'         => count($items),
+            'counts'        => $counts,
+            'total'         => $total,
+            'offset'        => $offset,
+            'has_more'      => $offset + count($items) < $total,
         ]);
     }
 

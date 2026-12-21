@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief Article Impact Metrics API - Provides impact metrics for articles based on various criteria.
  * 
  * Endpoint:
- * GET /api/article_impact.php[?sdg=13&years=5&sort=impact|citations|year&page=1&limit=10]
+ * GET /api/article_impact.php[?sdg=13&years=5&sort=impact|citations|year&page=1&limit=25]
  *
  * Dipakai oleh halaman ArticleImpactMetrics.jsx untuk:
  *   - Tabel artikel paginated dengan skor dampak per dimensi
@@ -40,7 +40,7 @@ try {
     $sort  = in_array($_GET['sort'] ?? 'impact', ['impact', 'citations', 'year'], true)
         ? ($_GET['sort'] ?? 'impact') : 'impact';
     $page  = max(1, (int)($_GET['page']  ?? 1));
-    $limit = min(50, max(1, (int)($_GET['limit'] ?? 10)));
+    $limit = min(200, max(1, (int)($_GET['limit'] ?? 25)));
 
     echo json_encode([
         'status'    => 'success',

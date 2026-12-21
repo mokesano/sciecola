@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief Journals List API - Returns paginated list of journals with Scopus metrics
  * 
  * Endpoint:
- * GET /api/journals.php?page=1&limit=20&sort=citescore&search=environmental
+ * GET /api/journals.php?page=1&limit=25&sort=citescore&search=environmental
  *
  * Reads from: journals table (with optional ecosystem_cache for metrics)
  * Falls back to: sample data if DB is unavailable
@@ -37,7 +37,7 @@ try {
 
     // Validate and sanitize parameters
     $page = max(1, (int)($_GET['page'] ?? 1));
-    $limit = min(100, max(1, (int)($_GET['limit'] ?? 20)));
+    $limit = min(200, max(1, (int)($_GET['limit'] ?? 25)));
     $offset = ($page - 1) * $limit;
     $sort = in_array($_GET['sort'] ?? 'citescore', ['citescore', 'quartile', 'name', 'articles']) ? ($_GET['sort'] ?? 'citescore') : 'citescore';
     $search = trim($_GET['search'] ?? '');
@@ -52,7 +52,7 @@ try {
         'page'      => $page,
         'limit'     => $limit,
         'total'     => $journals['total'],
-        'total_pages' => ceil($journals['total'] / $limit),
+        'total_pages' => (int) ceil($journals['total'] / $limit),
         'data'      => $journals['items'],
         'timestamp' => date('c'),
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);

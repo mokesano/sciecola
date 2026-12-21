@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell,
@@ -86,13 +88,13 @@ const ArticleImpactMetrics = () => {
   const [sdg,             setSdg]             = useState(0);
   const [years,           setYears]           = useState(0);
   const [sort,            setSort]            = useState('impact');
-  const [page,            setPage]            = useState(1);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [data,            setData]            = useState(null);
   const [loading,         setLoading]         = useState(true);
   const [error,           setError]           = useState(null);
 
-  const limit = 10;
+  const limit = pageSize;
   const hasActiveFilters = sdg > 0 || years > 0;
 
   const fetchData = useCallback(async () => {
@@ -110,6 +112,7 @@ const ArticleImpactMetrics = () => {
       const json = await r.json();
       if (json.status === 'success') {
         setData(json.data);
+        clampPage(json.data?.total_pages || 1);
       } else {
         setError(t('error'));
       }
@@ -118,12 +121,12 @@ const ArticleImpactMetrics = () => {
     } finally {
       setLoading(false);
     }
-  }, [sdg, years, sort, page, t]);
+  }, [sdg, years, sort, page, limit, clampPage, t]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  // Reset page when filters/sort change
-  useEffect(() => { setPage(1); }, [sdg, years, sort]);
+  // Filter/urutan berubah → kembali ke halaman 1.
+  useOnChange([sdg, years, sort], resetPage);
 
   const articles          = data?.articles            ?? [];
   const total             = data?.total               ?? 0;
@@ -136,19 +139,8 @@ const ArticleImpactMetrics = () => {
     setSdg(0);
     setYears(0);
     setSort('impact');
-    setPage(1);
+    resetPage();
   };
-
-  // Pagination range to render
-  const pageNumbers = useMemo(() => {
-    const pages = [];
-    const max   = Math.min(totalPages, 5);
-    let start   = Math.max(1, page - 2);
-    let end     = Math.min(totalPages, start + max - 1);
-    start       = Math.max(1, end - max + 1);
-    for (let i = start; i <= end; i++) pages.push(i);
-    return pages;
-  }, [page, totalPages]);
 
   const fromIdx = articles.length > 0 ? (page - 1) * limit + 1 : 0;
   const toIdx   = (page - 1) * limit + articles.length;
@@ -411,38 +403,16 @@ const ArticleImpactMetrics = () => {
             )}
 
             {/* Pagination */}
-            {totalPages > 1 && articles.length > 0 && (
-              <div className="p-4 border-t border-gray-100 flex justify-between items-center">
-                <button
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page <= 1}
-                  className="text-[15px] px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {t('pagination.prev')}
-                </button>
-                <div className="flex gap-1">
-                  {pageNumbers.map(p => (
-                    <button
-                      key={p}
-                      onClick={() => setPage(p)}
-                      className={`text-[15px] px-3 py-1.5 rounded-lg ${
-                        page === p
-                          ? 'bg-indigo-600 text-white'
-                          : 'border border-gray-200 text-gray-600 hover:bg-gray-50'
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                  disabled={page >= totalPages}
-                  className="text-[15px] px-3 py-1.5 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  {t('pagination.next')}
-                </button>
-              </div>
+            {articles.length > 0 && (
+              <Pagination
+                className="border-t border-gray-100 p-4"
+                page={page}
+                totalPages={totalPages}
+                total={total}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={setPageSize}
+              />
             )}
           </div>
 

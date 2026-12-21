@@ -46,5 +46,19 @@
     "render_profile": "Build profile page",
     "render_doi": "Build article page",
     "slow_hint": "The first check can take longer because data is fetched and analysed live. Results are stored, so the next visit is faster."
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "showing": "Showing {{from}}–{{to}} of {{total}}",
+    "per_page": "Rows per page",
+    "nav": "Pagination",
+    "page": "Page {{n}}"
+  },
+  "infinite": {
+    "loading": "Loading…",
+    "more": "Load more",
+    "end": "All {{n}} items are shown",
+    "end_plain": "Nothing more to load"
   }
 }

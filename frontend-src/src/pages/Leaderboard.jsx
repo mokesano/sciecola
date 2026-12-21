@@ -97,14 +97,13 @@ const Leaderboard = () => {
   const [countries, setCountries]     = useState([]);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState(null);
-  const [visibleCount, setVisible]    = useState(10);
 
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    setVisible(10);
     try {
-      const params = new URLSearchParams({ type: category, limit: '20' });
+      // Peringkat ditampilkan sekaligus tanpa pagination: 50 teratas (batas API leaderboard).
+      const params = new URLSearchParams({ type: category, limit: '50' });
       if (sdgFilter > 0) params.set('sdg', String(sdgFilter));
       if (country)       params.set('country', country);
       const res  = await fetch(`/api/leaderboard.php?${params}`);
@@ -140,7 +139,7 @@ const Leaderboard = () => {
     citations:    'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z',
   };
 
-  const visible = data.slice(0, visibleCount);
+  const visible = data;
 
   /* ── table per category ─────────────────────────────────────────────── */
   const renderTable = () => {
@@ -416,17 +415,6 @@ const Leaderboard = () => {
             </div>
           )}
           {renderTable()}
-          {!loading && !error && data.length > visibleCount && (
-            <div className="px-6 py-4 border-t border-gray-100 text-center">
-              <button onClick={() => setVisible(v => v + 10)}
-                className="px-6 py-2.5 bg-white border border-gray-300 text-gray-700 rounded-lg text-[15px] font-medium hover:bg-gray-50 transition-colors inline-flex items-center gap-2">
-                {t('table.load_more')}
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Bottom Grid */}

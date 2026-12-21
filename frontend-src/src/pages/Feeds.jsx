@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 
 /**
  * Feed komunitas (GET/POST /api/feeds.php): kiriman, suka, komentar.
@@ -113,18 +114,49 @@ export function FeedStream() {
   const { t } = useTranslation('account');
   const { user } = useAuth();
   const [posts, setPosts] = useState([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const countRef = useRef(0);
+  countRef.current = posts.length;
   const [error, setError] = useState('');
   const [content, setContent] = useState('');
   const [visibility, setVisibility] = useState('public');
   const [posting, setPosting] = useState(false);
 
+  // Muat ulang kiriman yang sudah tampil (setelah suka/komentar/hapus/kirim) tanpa
+  // memotong daftar kembali ke kelompok pertama. API membatasi 50 per permintaan.
   const load = useCallback(async () => {
-    try { setPosts((await api('?action=list&limit=30')).posts); setError(''); }
-    catch (e) { setError(e.message); setPosts([]); }
+    const want = Math.max(INFINITE_BATCH, countRef.current);
+    try {
+      let all = [];
+      let tot = 0;
+      for (let offset = 0; offset < want; offset += 50) {
+        const d = await api(`?action=list&limit=${Math.min(50, want - offset)}&offset=${offset}`);
+        all = all.concat(d.posts || []);
+        tot = d.total ?? all.length;
+        if ((d.posts || []).length < Math.min(50, want - offset)) break;
+      }
+      setPosts(all); setTotal(tot); setError('');
+    } catch (e) { setError(e.message); setPosts([]); setTotal(0); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  // Infinite loading: kelompok berikutnya saat menggulir ke bawah.
+  const loadMore = useCallback(async () => {
+    if (loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const d = await api(`?action=list&limit=${INFINITE_BATCH}&offset=${countRef.current}`);
+      setPosts((prev) => {
+        const seen = new Set(prev.map((p) => p.id));
+        return prev.concat((d.posts || []).filter((p) => !seen.has(p.id)));
+      });
+      setTotal(d.total ?? 0);
+    } catch (e) { toast.error(e.message); }
+    finally { setLoadingMore(false); }
+  }, [loadingMore]);
 
   const publish = async (e) => {
     e.preventDefault();
@@ -170,6 +202,10 @@ export function FeedStream() {
       <div className="space-y-4">
         {posts.map(p => <PostCard key={p.id} post={p} user={user} t={t} onChanged={load} />)}
       </div>
+      {!loading && !error && posts.length > 0 && (
+        <InfiniteLoader hasMore={posts.length < total} loading={loadingMore} onLoadMore={loadMore}
+          count={posts.length} total={total} />
+      )}
     </>
   );
 }

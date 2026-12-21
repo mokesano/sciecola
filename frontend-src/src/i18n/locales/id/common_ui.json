@@ -46,5 +46,19 @@
     "render_profile": "Menyusun halaman profil",
     "render_doi": "Menyusun halaman artikel",
     "slow_hint": "Pemeriksaan pertama bisa memakan waktu lebih lama karena data diambil dan dianalisis langsung. Hasilnya disimpan sehingga kunjungan berikutnya lebih cepat."
+  },
+  "pagination": {
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "showing": "Menampilkan {{from}}–{{to}} dari {{total}}",
+    "per_page": "Baris per halaman",
+    "nav": "Navigasi halaman",
+    "page": "Halaman {{n}}"
+  },
+  "infinite": {
+    "loading": "Memuat…",
+    "more": "Muat lebih banyak",
+    "end": "Semua {{n}} data sudah ditampilkan",
+    "end_plain": "Tidak ada lagi data untuk dimuat"
   }
 }

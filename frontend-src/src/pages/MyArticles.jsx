@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 
 const getSDGColor = (sdg) => {
   const colors = {
@@ -37,21 +38,28 @@ const MyArticles = () => {
   const [yearFilter, setYearFilter] = useState('All');
   const [sdgFilter, setSdgFilter] = useState('All');
   const [sortConfig, setSortConfig] = useState({ key: 'date', direction: 'desc' });
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+  const [currentPage, setCurrentPage] = useState(1);   // kelompok infinite loading yang terakhir dimuat
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [years, setYears] = useState(['All']);
+  const [summary, setSummary] = useState(null);
 
   useEffect(() => {
-    if (!user?.orcid) { setLoading(false); return; }
-    setLoading(true);
+    if (!user?.orcid) { setLoading(false); return undefined; }
+    // Semua filter (termasuk tahun) dan urutan diterapkan di server; halaman 1 mengganti daftar,
+    // kelompok berikutnya ditambahkan saat menggulir (infinite loading).
+    let cancelled = false;
+    const first = currentPage === 1;
+    if (first) setLoading(true); else setLoadingMore(true);
     setError(null);
 
     const params = new URLSearchParams({
       orcid: user.orcid,
       page:  currentPage,
-      limit: 50,
+      limit: INFINITE_BATCH,
       search: searchQuery,
       status: statusFilter,
       sdg:    sdgFilter,
+      year:   yearFilter === 'All' ? '' : yearFilter,
       sort:   sortConfig.key,
       dir:    sortConfig.direction,
     });
@@ -59,30 +67,30 @@ const MyArticles = () => {
     fetch(`/api/my_articles.php?${params}`)
       .then(r => r.json())
       .then(data => {
+        if (cancelled) return;
         if (data.status === 'success') {
-          setArticles(data.articles ?? []);
+          const list = data.articles ?? [];
+          setArticles(prev => (first ? list : prev.concat(list)));
           setTotal(data.total ?? 0);
+          setSummary(data.summary ?? null);
+          if (Array.isArray(data.years)) setYears(['All', ...data.years.map(String)]);
         } else {
           setError(data.message || t('load_failed'));
         }
       })
-      .catch(err => setError(`${t('error_prefix')} ${err.message}`))
-      .finally(() => setLoading(false));
-  }, [user?.orcid, currentPage, searchQuery, statusFilter, sdgFilter, sortConfig, t]);
+      .catch(err => { if (!cancelled) setError(`${t('error_prefix')} ${err.message}`); })
+      .finally(() => { if (!cancelled) { setLoading(false); setLoadingMore(false); } });
+    return () => { cancelled = true; };
+  }, [user?.orcid, currentPage, searchQuery, statusFilter, sdgFilter, yearFilter, sortConfig, t]);
 
-  const filteredArticles = useMemo(() => {
-    let result = [...articles];
-    if (yearFilter !== 'All') result = result.filter(a => String(new Date(a.date).getFullYear()) === yearFilter);
-    return result;
-  }, [articles, yearFilter]);
+  // Urutan kolom diganti → mulai lagi dari kelompok pertama.
+  const sortKey = `${sortConfig.key}|${sortConfig.direction}`;
+  const lastSortKey = useRef(sortKey);
+  useEffect(() => {
+    if (lastSortKey.current !== sortKey) { lastSortKey.current = sortKey; setCurrentPage(1); }
+  }, [sortKey]);
 
-  const years = useMemo(() => {
-    const ys = [...new Set(articles.map(a => String(new Date(a.date).getFullYear())).filter(Boolean))].sort().reverse();
-    return ['All', ...ys];
-  }, [articles]);
-
-  const totalPages = Math.ceil(filteredArticles.length / itemsPerPage);
-  const paginated  = filteredArticles.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  const paginated = articles;
 
   const handleSort = (key) => setSortConfig(prev => ({
     key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
@@ -122,10 +130,10 @@ const MyArticles = () => {
   }
 
   const stats = [
-    { key: 'total',     value: articles.length,                                          icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',           color: 'text-indigo-600 bg-indigo-50' },
-    { key: 'citations', value: articles.reduce((s, a) => s + (a.citations || 0), 0),    icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z',                                    color: 'text-purple-600 bg-purple-50' },
-    { key: 'avg_score', value: articles.length ? (articles.reduce((s, a) => s + (a.impactScore || 0), 0) / articles.length).toFixed(1) : '0.0', icon: 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z', color: 'text-amber-600 bg-amber-50' },
-    { key: 'published', value: articles.filter(a => a.status === 'Published').length,   icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'text-green-600 bg-green-50' },
+    { key: 'total',     value: summary?.total ?? total,                                          icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',           color: 'text-indigo-600 bg-indigo-50' },
+    { key: 'citations', value: summary?.citations ?? 0,    icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z',                                    color: 'text-purple-600 bg-purple-50' },
+    { key: 'avg_score', value: Number(summary?.avg_score ?? 0).toFixed(1), icon: 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z', color: 'text-amber-600 bg-amber-50' },
+    { key: 'published', value: summary?.published ?? 0,   icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z', color: 'text-green-600 bg-green-50' },
   ];
 
   return (
@@ -324,44 +332,11 @@ const MyArticles = () => {
           </table>
         </div>
 
-        {/* Pagination */}
-        {filteredArticles.length > itemsPerPage && (
-          <div className="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-gray-50">
-            <p className="text-[15px] text-gray-600">
-              {t('pagination.showing', {
-                from:  (currentPage - 1) * itemsPerPage + 1,
-                to:    Math.min(currentPage * itemsPerPage, filteredArticles.length),
-                total: filteredArticles.length,
-              })}
-            </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
-                disabled={currentPage === 1}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg text-[15px] font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {t('pagination.prev')}
-              </button>
-              {[...Array(totalPages)].map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentPage(idx + 1)}
-                  className={`w-8 h-8 rounded-lg text-[15px] font-medium transition-colors ${
-                    currentPage === idx + 1 ? 'bg-indigo-600 text-white' : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {idx + 1}
-                </button>
-              ))}
-              <button
-                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
-                disabled={currentPage === totalPages}
-                className="px-3 py-1.5 border border-gray-300 rounded-lg text-[15px] font-medium text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              >
-                {t('pagination.next')}
-              </button>
-            </div>
-          </div>
+        {/* Infinite loading */}
+        {!loading && !error && articles.length > 0 && (
+          <InfiniteLoader hasMore={articles.length < total} loading={loadingMore}
+            onLoadMore={() => { if (!loadingMore) setCurrentPage(p => p + 1); }}
+            count={articles.length} total={total} className="border-t border-gray-200 bg-gray-50" />
         )}
       </div>
     </main>

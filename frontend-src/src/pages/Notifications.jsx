@@ -1,6 +1,7 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 
 /**
  * Notifikasi akun yang login — data dari /api/notifications.php (tabel user_notifications).
@@ -54,32 +55,65 @@ const Notification = () => {
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const [activeFilter, setActiveFilter] = useState('all');
   const [notifications, setNotifications] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [serverUnread, setServerUnread] = useState(0);
+  const [typeCounts, setTypeCounts] = useState({});
+  const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [toast, setToast] = useState({ show: false, message: '' });
   const [loadingAction, setLoadingAction] = useState(null);
 
+  // Filter diterapkan di server dan daftar dimuat bertahap (infinite loading).
+  const countRef = useRef(0);
+  countRef.current = notifications.length;
+  const reqRef = useRef(0);
+  const fetchBatch = useCallback(async (offset, limit) => {
+    const res = await fetch(`/api/notifications.php?filter=${encodeURIComponent(activeFilter)}&limit=${limit}&offset=${offset}`,
+      { credentials: 'same-origin' });
+    const data = await res.json();
+    if (data.status !== 'success') throw new Error(data.message || t('load_failed'));
+    setTotal(data.total ?? 0);
+    setServerUnread(data.unread_count ?? 0);
+    setTypeCounts(data.counts ?? {});
+    return (data.notifications || []).map((n) => ({ ...n, read: !!n.is_read }));
+  }, [activeFilter, t]);
+
+  // Muat ulang dari awal (dipakai saat filter berganti atau setelah galat aksi).
   const load = useCallback(() => {
+    const req = ++reqRef.current;
     setError(null);
-    return fetch('/api/notifications.php?limit=200', { credentials: 'same-origin' })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.status !== 'success') throw new Error(data.message || t('load_failed'));
-        setNotifications((data.notifications || []).map((n) => ({ ...n, read: !!n.is_read })));
+    return fetchBatch(0, Math.max(INFINITE_BATCH, Math.min(200, countRef.current)))
+      .then((list) => { if (req === reqRef.current) setNotifications(list); })
+      .catch((e) => { if (req === reqRef.current) setError(e.message); })
+      .finally(() => { if (req === reqRef.current) setLoading(false); });
+  }, [fetchBatch]);
+
+  useEffect(() => { countRef.current = 0; setLoading(true); load(); }, [load]);
+
+  const loadMore = useCallback(() => {
+    if (loadingMore) return;
+    const req = reqRef.current;
+    setLoadingMore(true);
+    fetchBatch(countRef.current, INFINITE_BATCH)
+      .then((list) => {
+        if (req !== reqRef.current) return;
+        setNotifications((prev) => {
+          const seen = new Set(prev.map((n) => n.id));
+          return prev.concat(list.filter((n) => !seen.has(n.id)));
+        });
       })
-      .catch((e) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, [t]);
+      .catch((e) => showToast(e.message))
+      .finally(() => setLoadingMore(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchBatch, loadingMore]);
 
-  useEffect(() => { load(); }, [load]);
+  // Di tab "Belum dibaca", notifikasi yang baru ditandai dibaca langsung hilang dari daftar.
+  const filteredNotifications = useMemo(() => (
+    activeFilter === 'unread' ? notifications.filter((n) => !n.read) : notifications
+  ), [activeFilter, notifications]);
 
-  const filteredNotifications = useMemo(() => {
-    if (activeFilter === 'unread') return notifications.filter((n) => !n.read);
-    if (activeFilter === 'all') return notifications;
-    return notifications.filter((n) => n.type === activeFilter);
-  }, [activeFilter, notifications]);
-
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = serverUnread;
 
   const showToast = (msg) => {
     setToast({ show: true, message: msg });
@@ -88,6 +122,7 @@ const Notification = () => {
 
   const markAsRead = async (id) => {
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+    setServerUnread((c) => Math.max(0, c - 1));
     try { await notifPost({ action: 'read', id }); } catch (e) { showToast(e.message); load(); }
   };
 
@@ -96,6 +131,7 @@ const Notification = () => {
     try {
       await notifPost({ action: 'read_all' });
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      setServerUnread(0);
       showToast(t('toast.marked_all'));
     } catch (e) {
       showToast(e.message);
@@ -110,6 +146,9 @@ const Notification = () => {
     try {
       await notifPost({ action: 'clear_all' });
       setNotifications([]);
+      setTotal(0);
+      setServerUnread(0);
+      setTypeCounts({});
       showToast(t('toast.cleared'));
     } catch (e) {
       showToast(e.message);
@@ -119,7 +158,13 @@ const Notification = () => {
   };
 
   const dismiss = async (id) => {
+    const gone = notifications.find((n) => n.id === id);
     setNotifications((prev) => prev.filter((n) => n.id !== id));
+    setTotal((c) => Math.max(0, c - 1));
+    if (gone) {
+      setTypeCounts((c) => ({ ...c, all: Math.max(0, (c.all ?? 1) - 1), [gone.type]: Math.max(0, (c[gone.type] ?? 1) - 1) }));
+      if (!gone.read) setServerUnread((c) => Math.max(0, c - 1));
+    }
     try { await notifPost({ action: 'delete', id }); } catch (e) { showToast(e.message); load(); }
   };
 
@@ -129,9 +174,7 @@ const Notification = () => {
   };
 
   const counts = FILTERS.reduce((acc, f) => {
-    acc[f] = f === 'all' ? notifications.length
-      : f === 'unread' ? unreadCount
-      : notifications.filter((n) => n.type === f).length;
+    acc[f] = f === 'unread' ? unreadCount : (typeCounts[f] ?? 0);
     return acc;
   }, {});
 
@@ -282,7 +325,8 @@ const Notification = () => {
               );
             })}
           </div>
-
+          <InfiniteLoader hasMore={notifications.length < total} loading={loadingMore}
+            onLoadMore={loadMore} count={notifications.length} total={total} />
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">

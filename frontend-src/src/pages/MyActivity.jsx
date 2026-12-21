@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
 
 // Kelas Tailwind ditulis lengkap (bukan dirangkai) agar ikut ter-build.
@@ -24,28 +25,40 @@ const MyActivity = () => {
   const [activeFilter, setActiveFilter] = useState('all');
   const [dateRange, setDateRange] = useState('30days');
   const [page, setPage] = useState(1);
-  const limit = 20;
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [total, setTotal] = useState(0);
+  const limit = INFINITE_BATCH;
 
   useEffect(() => {
     if (!user?.orcid) { setLoading(false); return; }
 
-    setLoading(true);
+    // Infinite loading: halaman 1 mengganti daftar, halaman berikutnya ditambahkan di bawah.
+    let cancelled = false;
+    if (page === 1) setLoading(true); else setLoadingMore(true);
     setError(null);
 
     fetch(`/api/my_activity.php?range=${dateRange}&type=${activeFilter}&page=${page}&limit=${limit}`, { credentials: 'same-origin' })
       .then(r => r.json())
       .then(data => {
+        if (cancelled) return;
         if (data.status === 'success') {
-          setActivities(data.activities ?? []);
+          const list = data.activities ?? [];
+          setActivities(prev => {
+            if (page === 1) return list;
+            const seen = new Set(prev.map(a => a.id));
+            return prev.concat(list.filter(a => !seen.has(a.id)));
+          });
           setSummary(data.summary ?? {});
+          setTotal(data.total ?? 0);
           setTotalPages(Math.max(1, data.total_pages ?? 1));
         } else {
           setError(data.message || t('load_failed'));
         }
       })
-      .catch(err => setError(`${t('error_prefix')} ${err.message}`))
-      .finally(() => setLoading(false));
-  }, [user?.orcid, dateRange, activeFilter, page, t]);
+      .catch(err => { if (!cancelled) setError(`${t('error_prefix')} ${err.message}`); })
+      .finally(() => { if (!cancelled) { setLoading(false); setLoadingMore(false); } });
+    return () => { cancelled = true; };
+  }, [user?.orcid, dateRange, activeFilter, page, limit, t]);
 
   const getIcon = (type) => {
     const icons = {
@@ -167,15 +180,11 @@ const MyActivity = () => {
         )}
       </div>
 
-      {/* Pagination */}
+      {/* Infinite loading */}
       {!loading && !error && activities.length > 0 && (
-        <div className="flex items-center justify-center gap-2 mt-6">
-          <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
-            className="px-3 py-1.5 text-[15px] border rounded-lg disabled:opacity-40 hover:bg-gray-50">‹</button>
-          <span className="px-3 py-1.5 text-[15px] text-gray-700">{page}</span>
-          <button onClick={() => setPage(p => p + 1)} disabled={page >= totalPages}
-            className="px-3 py-1.5 text-[15px] border rounded-lg disabled:opacity-40 hover:bg-gray-50">›</button>
-        </div>
+        <InfiniteLoader hasMore={page < totalPages} loading={loadingMore}
+          onLoadMore={() => { if (!loadingMore) setPage(p => p + 1); }}
+          count={activities.length} total={total} />
       )}
     </main>
   );

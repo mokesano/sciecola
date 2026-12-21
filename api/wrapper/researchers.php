@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief API show all researchers.
  * 
  * Endpoints:
- * GET /api/researchers.php?page=1&limit=20&sort=citations&search=...&sdg=3
+ * GET /api/researchers.php?page=1&limit=25&sort=citations&search=...&sdg=3
  * Reads from: researchers, institutions, work_sdgs, publication_authors
  */
 
@@ -27,7 +27,7 @@ try {
     require_once ROOT_PATH . '/includes/autoload.php';
 
     $page      = max(1, (int)($_GET['page'] ?? 1));
-    $limit     = min(100, max(1, (int)($_GET['limit'] ?? 20)));
+    $limit     = min(200, max(1, (int)($_GET['limit'] ?? 25)));
     $offset    = ($page - 1) * $limit;
     $sort      = (string) ($_GET['sort'] ?? 'citations');
     $sort      = in_array($sort, ['citations', 'publications', 'name', 'hindex'], true) ? $sort : 'citations';

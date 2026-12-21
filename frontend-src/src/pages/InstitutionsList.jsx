@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
 import { LoadingSpinner } from '../components/shared';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
 
 const InstitutionsList = () => {
   const { t } = useTranslation('institutions');
@@ -13,7 +15,13 @@ const InstitutionsList = () => {
   const [viewMode, setViewMode]                 = useState('card');
   const [institutions, setInstitutions]         = useState([]);
   const [loading, setLoading]                   = useState(true);
+  const [totalPages, setTotalPages]             = useState(1);
+  const [totalResults, setTotalResults]         = useState(0);
   const searchTimeoutRef = useRef(null);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
+
+  // Filter, urutan, atau pencarian berubah → kembali ke halaman 1.
+  useOnChange([selectedCountry, searchQuery, sortBy], resetPage);
 
   const handleSearchChange = (e) => {
     const value = e.target.value;
@@ -23,6 +31,7 @@ const InstitutionsList = () => {
   };
 
   useEffect(() => {
+    let cancelled = false;
     const fetchInstitutions = async () => {
       setLoading(true);
       try {
@@ -30,7 +39,8 @@ const InstitutionsList = () => {
         if (selectedCountry !== 'all') params.append('country', selectedCountry);
         if (searchQuery) params.append('search', searchQuery);
         params.append('sort', sortBy);
-        params.append('limit', '50');
+        params.append('page', String(page));
+        params.append('limit', String(pageSize));
 
         const response = await fetch(`/api/institutions.php?${params}`);
         if (!response.ok) throw new Error('HTTP ' + response.status);
@@ -38,16 +48,25 @@ const InstitutionsList = () => {
         const data = await response.json();
         if (data.status !== 'success') throw new Error(data.message || 'Unexpected response');
 
-        setInstitutions(Array.isArray(data.institutions) ? data.institutions : []);
+        if (cancelled) return;
+        const list = Array.isArray(data.institutions) ? data.institutions : [];
+        setInstitutions(list);
+        setTotalResults(Number.isFinite(data.total) ? data.total : list.length);
+        setTotalPages(data.total_pages || 1);
+        clampPage(data.total_pages || 1);
       } catch (err) {
+        if (cancelled) return;
         console.error('[InstitutionsList] fetch failed:', err);
         setInstitutions([]);
+        setTotalResults(0);
+        setTotalPages(1);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     fetchInstitutions();
-  }, [selectedCountry, searchQuery, sortBy]);
+    return () => { cancelled = true; };
+  }, [selectedCountry, searchQuery, sortBy, page, pageSize, clampPage]);
 
   // Country options derived from the live API response — no static list.
   const countries = useMemo(() => {
@@ -292,6 +311,18 @@ const InstitutionsList = () => {
           <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.no_data.title')}</h3>
           <p className="text-gray-500 text-[15px] max-w-md mx-auto">{t('empty.no_data.subtitle')}</p>
         </div>
+      )}
+      {/* Pagination */}
+      {!loading && institutions.length > 0 && (
+        <Pagination
+          className="mt-10"
+          page={page}
+          totalPages={totalPages}
+          total={totalResults}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </main>
   );

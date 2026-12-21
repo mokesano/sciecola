@@ -13,7 +13,7 @@ declare(strict_types=1);
  * Returns the articles from the logged-in researcher's ORCID profile.
  * 
  * Endpoints:
- * GET /api/my_articles.php?orcid=0000-0002-...&page=1&limit=10&search=&status=&sdg=&sort=date&dir=desc
+ * GET /api/my_articles.php?orcid=0000-0002-...&page=1&limit=25&search=&status=&sdg=&year=&sort=date&dir=desc
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -33,6 +33,7 @@ $limit  = min(50, max(1, (int)($_GET['limit'] ?? 10)));
 $search = strtolower(trim($_GET['search'] ?? ''));
 $status = $_GET['status'] ?? 'All';
 $sdg    = $_GET['sdg'] ?? 'All';
+$yearFilter = (int) ($_GET['year'] ?? 0);   // 0 = semua tahun
 $sort   = $_GET['sort'] ?? 'date';
 $dir    = strtolower($_GET['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
 
@@ -99,10 +100,16 @@ if ($status !== 'All') {
 if ($sdg !== 'All') {
     $articles = array_filter($articles, fn($a) => in_array((int)$sdg, $a['sdgs']));
 }
+// Daftar tahun untuk filter diambil sebelum filter tahun diterapkan, agar semua pilihan tetap ada.
+$years = array_values(array_unique(array_filter(array_map(fn($a) => (int) $a['year'], $articles))));
+rsort($years);
+if ($yearFilter > 0) {
+    $articles = array_filter($articles, fn($a) => (int) $a['year'] === $yearFilter);
+}
 
 // ── Sort ─────────────────────────────────────────────────────────────────────
 
-$sortMap = ['date' => 'year', 'citations' => 'citations', 'views' => 'views', 'impactScore' => 'impactScore'];
+$sortMap = ['date' => 'year', 'title' => 'title', 'citations' => 'citations', 'views' => 'views', 'impactScore' => 'impactScore'];
 $sortKey = $sortMap[$sort] ?? 'year';
 
 usort($articles, function($a, $b) use ($sortKey, $dir) {
@@ -115,6 +122,13 @@ $articles = array_values($articles);
 // ── Paginate ─────────────────────────────────────────────────────────────────
 
 $total      = count($articles);
+// Ringkasan seluruh artikel yang lolos filter (bukan hanya yang sedang dimuat), untuk kartu statistik.
+$summary = [
+    'total'     => $total,
+    'citations' => array_sum(array_column($articles, 'citations')),
+    'avg_score' => $total ? round(array_sum(array_column($articles, 'impactScore')) / $total, 1) : 0,
+    'published' => count(array_filter($articles, fn($a) => $a['status'] === 'Published')),
+];
 $totalPages = max(1, (int)ceil($total / $limit));
 $offset     = ($page - 1) * $limit;
 $paginated  = array_slice($articles, $offset, $limit);
@@ -126,5 +140,8 @@ echo json_encode([
     'page'       => $page,
     'limit'      => $limit,
     'totalPages' => $totalPages,
+    'has_more'   => $offset + count($paginated) < $total,
+    'years'      => $years,
+    'summary'    => $summary,
     'articles'   => $paginated,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

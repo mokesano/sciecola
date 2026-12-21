@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { Trans, useTranslation } from 'react-i18next';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams from '../hooks/usePaginationParams';
 
 // UN official SDG colour palette (1..17) — inline style only (Tailwind cannot do dynamic hex)
 const SDG_COLORS = {
@@ -22,7 +24,7 @@ const ArticleList = () => {
 
   const [articles, setArticles]         = useState([]);
   const [loading, setLoading]           = useState(true);
-  const [page, setPage]                 = useState(1);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
   const [totalPages, setTotalPages]     = useState(1);
   const [totalResults, setTotalResults] = useState(0);
 
@@ -33,12 +35,13 @@ const ArticleList = () => {
   const [viewMode, setViewMode]         = useState('list');
 
   useEffect(() => {
+    let cancelled = false;
     const fetchArticles = async () => {
       setLoading(true);
       try {
         const params = new URLSearchParams({
           page,
-          limit: 20,
+          limit: pageSize,
           sort:   sortBy === 'relevance' ? 'recent' : sortBy === 'date' ? 'recent' : sortBy,
           search: searchQuery,
           sdg:    selectedSDG === 'all' ? 0 : selectedSDG,
@@ -68,27 +71,31 @@ const ArticleList = () => {
           thumbnail:     row.thumbnail || '/assets/img/article-default.svg',
         }));
 
+        if (cancelled) return;
         setArticles(transformed);
         setTotalPages(data.total_pages || 1);
         setTotalResults(data.total || 0);
+        clampPage(data.total_pages || 1);
       } catch (err) {
+        if (cancelled) return;
         console.error('[ArticleList] fetch failed:', err);
         setArticles([]);
         setTotalPages(1);
         setTotalResults(0);
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
 
     fetchArticles();
-  }, [page, sortBy, searchQuery, selectedSDG, selectedYear]);
+    return () => { cancelled = true; };
+  }, [page, pageSize, clampPage, sortBy, searchQuery, selectedSDG, selectedYear]);
 
   const resetAll = () => {
     setSelectedSDG('all');
     setSelectedYear('all');
     setSearchQuery('');
-    setPage(1);
+    resetPage();
   };
 
   const hasActiveFilters =
@@ -125,7 +132,7 @@ const ArticleList = () => {
               type="text"
               placeholder={t('filters.search_placeholder')}
               value={searchQuery}
-              onChange={(e) => { setSearchQuery(e.target.value); setPage(1); }}
+              onChange={(e) => { setSearchQuery(e.target.value); resetPage(); }}
               className="w-full pl-11 pr-4 py-3 bg-gray-50 border-none rounded-xl text-m focus:ring-2 focus:ring-indigo-500 transition-all"
             />
             <svg className="w-5 h-5 text-gray-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -136,7 +143,7 @@ const ArticleList = () => {
           <div className="flex flex-wrap gap-3">
             <select
               value={selectedSDG}
-              onChange={(e) => { setSelectedSDG(e.target.value); setPage(1); }}
+              onChange={(e) => { setSelectedSDG(e.target.value); resetPage(); }}
               className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="all">{t('filters.all_sdgs')}</option>
@@ -147,7 +154,7 @@ const ArticleList = () => {
 
             <select
               value={selectedYear}
-              onChange={(e) => { setSelectedYear(e.target.value); setPage(1); }}
+              onChange={(e) => { setSelectedYear(e.target.value); resetPage(); }}
               className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="all">{t('filters.all_years')}</option>
@@ -158,7 +165,7 @@ const ArticleList = () => {
 
             <select
               value={sortBy}
-              onChange={(e) => { setSortBy(e.target.value); setPage(1); }}
+              onChange={(e) => { setSortBy(e.target.value); resetPage(); }}
               className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
             >
               <option value="relevance">{t('filters.sort.relevance')}</option>
@@ -441,50 +448,16 @@ const ArticleList = () => {
       )}
 
       {/* Pagination */}
-      {!loading && articles.length > 0 && totalPages > 1 && (
-        <div className="mt-10 flex justify-center items-center gap-2">
-          <button
-            onClick={() => setPage(Math.max(1, page - 1))}
-            disabled={page === 1}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.prev')}
-          </button>
-          {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-            const pageNum = i + 1;
-            return (
-              <button
-                key={pageNum}
-                onClick={() => setPage(pageNum)}
-                className={`px-4 py-2 rounded-lg font-medium ${
-                  page === pageNum
-                    ? 'bg-indigo-600 text-white'
-                    : 'border border-gray-200 text-gray-700 hover:bg-gray-50'
-                }`}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-          {totalPages > 5 && (
-            <>
-              <span className="px-2 text-gray-400">…</span>
-              <button
-                onClick={() => setPage(totalPages)}
-                className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 font-medium"
-              >
-                {totalPages}
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => setPage(Math.min(totalPages, page + 1))}
-            disabled={page === totalPages}
-            className="px-4 py-2 border border-gray-200 rounded-lg text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {t('pagination.next')}
-          </button>
-        </div>
+      {!loading && articles.length > 0 && (
+        <Pagination
+          className="mt-10"
+          page={page}
+          totalPages={totalPages}
+          total={totalResults}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={setPageSize}
+        />
       )}
     </main>
   );
