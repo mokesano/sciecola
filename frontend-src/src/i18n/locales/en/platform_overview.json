@@ -4,19 +4,10 @@
     "current": "Platform Overview"
   },
   "hero": {
-    "kicker": "Platform overview",
     "title": "Platform Overview",
-    "accent": "Every Sciecola indicator on one screen.",
-    "subtitle": "Articles, researchers, journals and institutions, publication growth, SDG distribution, and the highest-impact researchers and articles — all straight from the database."
-  },
-  "panel": {
-    "title": "Live indicators",
-    "loading": "Loading indicators",
-    "status": "Data status",
-    "unavailable": "Not available yet"
+    "subtitle": "Sciecola indicators computed straight from the database: articles, researchers, journals, institutions, publication growth, SDG distribution, and the highest-impact researchers and articles."
   },
   "eyebrow": {
-    "kpi": "Key indicators",
     "growth": "Growth",
     "sdg": "SDG distribution",
     "researchers": "Researchers",
@@ -25,20 +16,23 @@
     "explore": "Explore"
   },
   "kpi": {
-    "title": "Current platform figures",
     "articles": "Classified articles",
     "researchers": "Researchers",
     "journals": "Journals",
     "institutions": "Institutions",
     "sdgs": "SDGs represented",
-    "citations": "Total citations"
+    "citations": "Total citations",
+    "series": "Articles per year {{from}}–{{to}}"
   },
   "growth": {
     "title": "Publications per year",
     "delta": "{{pct}} publications, {{from}} → {{to}}",
-    "bar_title": "{{year}}: {{n}} publications, {{avg}} average citations",
-    "avg_citations": "Average citations",
-    "partial": "Current year (incomplete)"
+    "avg_citations": "Average citations (circle size)",
+    "partial": "Current year (incomplete)",
+    "unit": "1 dot = {{n}} publications",
+    "partial_short": "in progress",
+    "tip_pubs": "{{n}} publications",
+    "tip_avg": "{{avg}} average citations"
   },
   "sdg": {
     "title": "Articles per SDG",
@@ -93,5 +87,15 @@
     "loading": "Loading data…",
     "failed": "Data could not be loaded.",
     "empty": "No data yet."
+  },
+  "status": {
+    "loading": "Loading data",
+    "live": "Live",
+    "unavailable": "Data not available yet",
+    "updated": "Updated {{at}}",
+    "source": "Sciecola database"
+  },
+  "spectrum": {
+    "title": "Articles per SDG"
   }
 }

@@ -3,9 +3,11 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowRight, ArrowUpRight, BarChart3, BookOpen, Building2, FileText, Gauge, Globe2,
-  LayoutDashboard, Quote, Target, TrendingDown, TrendingUp, Trophy, Users,
+  Quote, Target, TrendingDown, TrendingUp, Trophy, Users,
 } from 'lucide-react';
-import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import DataHero from '../components/layout/DataHero';
+import { DotColumns, Reveal, at } from '../components/shared/Viz';
 
 /*
  * Ringkasan Platform (/platform-overview). Semua angka dari API:
@@ -88,14 +90,45 @@ const PanelState = ({ state, empty, t, children }) => {
   return children;
 };
 
-const ScoreBar = ({ value }) => (
+const ScoreBar = ({ value, i = 0 }) => (
   <div className="flex items-center gap-2">
     <div className="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100">
-      <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+      <div className="viz-grow-x h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
+        style={{ width: `${Math.max(0, Math.min(100, value))}%`, ...at(150 + i * 90, 900) }} />
     </div>
     <span className="w-10 text-right font-mono text-[13px] font-semibold text-slate-900">{Number(value).toFixed(1)}</span>
   </div>
 );
+
+/** Batang sebaran SDG: tumbuh bergiliran; baris lain meredup saat satu baris disorot. */
+const SdgBars = ({ rows, max, fmt }) => {
+  const [focus, setFocus] = useState(null);
+  return (
+    <Reveal as="ul" className="space-y-3" data-viz-focus={focus != null || undefined}>
+      {rows.map((r, i) => (
+        <li key={r.sdg} className="viz-dim" data-viz-on={focus === r.sdg || undefined}
+          onMouseEnter={() => setFocus(r.sdg)} onMouseLeave={() => setFocus(null)}>
+          <div className="mb-1 flex items-center justify-between gap-3 text-[14px]">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="viz-pop flex h-6 w-6 shrink-0 items-center justify-center rounded text-[11px] font-bold text-white"
+                style={{ backgroundColor: r.color, ...at(i * 80, 450) }}>
+                {r.sdg}
+              </span>
+              <span className="truncate text-slate-700">{r.name}</span>
+            </span>
+            <span className="shrink-0 font-mono text-[12px] text-slate-500">
+              <span className="font-semibold text-slate-900">{fmt(r.count)}</span> · {r.percentage}%
+            </span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+            <div className="viz-grow-x h-full rounded-full"
+              style={{ width: `${(r.count / max) * 100}%`, backgroundColor: r.color, ...at(120 + i * 80, 900) }} />
+          </div>
+        </li>
+      ))}
+    </Reveal>
+  );
+};
 
 /* ─── halaman ────────────────────────────────────────────────────────────── */
 
@@ -104,7 +137,7 @@ const PlatformOverview = () => {
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const fmt = (n) => (typeof n === 'number' ? n.toLocaleString(locale) : '—');
 
-  const stats   = useApi('/api/platform_stats.php', j => j.summary ?? {});
+  const stats   = useApi('/api/platform_stats.php', j => ({ summary: j.summary ?? {}, yearly: j.yearly ?? [], timestamp: j.timestamp }));
   const trends  = useApi('/api/trends_analysis.php', j => ({ yearly: j.data?.yearly ?? [], deltas: j.data?.deltas ?? {} }));
   const sdgs    = useApi('/api/sdg_distribution.php', j => j.data ?? []);
   const people  = useApi('/api/top_researchers.php?limit=5&sort=impact', j => j.data?.researchers ?? []);
@@ -112,21 +145,44 @@ const PlatformOverview = () => {
   const nations = useApi('/api/researcher_distribution.php?groupBy=country', j =>
     [...(j.data ?? [])].sort((a, b) => (b.researchers ?? 0) - (a.researchers ?? 0)));
 
-  const s = stats.data ?? {};
-  const heroMetrics = stats.loading
-    ? [{ label: t('panel.loading'), value: '…', wide: true }]
+  const s = stats.data?.summary ?? {};
+
+  /* Baris status hero: waktu dari timestamp respons platform_stats (waktu server menghitung). */
+  const updatedAt = stats.data?.timestamp ? new Date(stats.data.timestamp) : null;
+  const heroStatus = stats.loading
+    ? { state: 'loading', label: t('status.loading') }
     : stats.failed
-      ? [{ label: t('panel.status'), value: t('panel.unavailable'), wide: true }]
-      : [
-          { label: t('kpi.articles'),     value: fmt(s.articles) },
-          { label: t('kpi.researchers'),  value: fmt(s.researchers) },
-          { label: t('kpi.journals'),     value: fmt(s.journals) },
-          { label: t('kpi.institutions'), value: fmt(s.institutions) },
-        ];
+      ? { state: 'unavailable', label: t('status.unavailable') }
+      : {
+          state: 'live',
+          label: t('status.live'),
+          updated: updatedAt && !Number.isNaN(updatedAt.getTime())
+            ? t('status.updated', { at: updatedAt.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
+            : null,
+          source: t('status.source'),
+        };
+
+  /* Sparkline artikel: artikel terklasifikasi per tahun, tanpa tahun berjalan (belum lengkap). */
+  const articleSeries = (stats.data?.yearly ?? []).filter(y => !y.partial).map(y => y.count ?? 0);
+  const seriesYears = (stats.data?.yearly ?? []).filter(y => !y.partial).map(y => y.year);
+  const heroKpis = KPI.map(({ key, Icon, to }) => ({
+    key, Icon, to,
+    label: t(`kpi.${key}`),
+    value: stats.loading ? '…' : fmt(s[key]),
+    ...(typeof s[key] === 'number' ? { raw: s[key], format: fmt } : {}),
+    ...(key === 'articles' && articleSeries.length >= 2
+      ? { series: articleSeries, seriesLabel: t('kpi.series', { from: seriesYears[0], to: seriesYears[seriesYears.length - 1] }) }
+      : {}),
+  }));
+
+  const sdgSpectrum = (sdgs.data ?? []).length > 0 ? {
+    title: t('spectrum.title'),
+    items: [...sdgs.data].sort((a, b) => a.sdg - b.sdg).map(r => ({ key: r.sdg, label: `SDG ${r.sdg}`, value: r.count ?? 0, color: r.color })),
+  } : null;
 
   const yearly = trends.data?.yearly ?? [];
   const deltas = trends.data?.deltas ?? {};
-  const maxPubs = Math.max(1, ...yearly.map(y => y.pub_count ?? 0));
+  const fmtAvg = (v) => (v != null ? Number(v).toLocaleString(locale, { maximumFractionDigits: 1 }) : '—');
 
   const sdgRows = sdgs.data ?? [];
   const maxSdg = Math.max(1, ...sdgRows.map(r => r.count ?? 0));
@@ -136,124 +192,69 @@ const PlatformOverview = () => {
 
   return (
     <main className="w-full bg-slate-50/50 pb-16">
-      <MetricHero
+      <DataHero
         homeLabel={t('breadcrumb.home')}
         breadcrumb={t('breadcrumb.current')}
-        kicker={{ Icon: LayoutDashboard, text: t('hero.kicker') }}
         title={t('hero.title')}
-        accent={t('hero.accent')}
         subtitle={t('hero.subtitle')}
-        panelTitle={t('panel.title')}
-        metrics={heroMetrics}
+        status={heroStatus}
+        kpis={heroKpis}
+        spectrum={sdgSpectrum}
       />
 
-      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
-
-        {/* O-01 Indikator utama */}
-        <Panel className="p-6 sm:p-8">
-          <SectionHead code="O-01" eyebrow={t('eyebrow.kpi')} title={t('kpi.title')} />
-          <PanelState state={stats} t={t}>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-              {KPI.map(({ key, Icon, to }) => (
-                <Link key={key} to={to}
-                  className="group rounded-xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-cyan-300">
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 text-slate-300 transition-colors group-hover:text-indigo-600" />
-                  </div>
-                  <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t(`kpi.${key}`)}</p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{fmt(s[key])}</p>
-                </Link>
-              ))}
-            </div>
-          </PanelState>
-        </Panel>
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-8 sm:px-6 lg:px-8">
 
         <div className="grid items-start gap-8 lg:grid-cols-3">
-          {/* O-02 Pertumbuhan publikasi */}
+          {/* O-01 Pertumbuhan publikasi */}
           <Panel className="p-6 sm:p-8 lg:col-span-2">
-            <SectionHead code="O-02" eyebrow={t('eyebrow.growth')} title={t('growth.title')} to="/trends-analysis" linkLabel={t('action.details')} />
+            <SectionHead code="O-01" eyebrow={t('eyebrow.growth')} title={t('growth.title')} to="/trends-analysis" linkLabel={t('action.details')} />
             <PanelState state={trends} empty={yearly.length === 0} t={t}>
               {deltas.pub_count != null && (
-                <p className={`mb-5 inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[14px] font-medium ring-1 ${
-                  deltas.pub_count >= 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-rose-50 text-rose-700 ring-rose-200'}`}>
-                  {deltas.pub_count >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
-                  {t('growth.delta', { pct: `${deltas.pub_count > 0 ? '+' : ''}${deltas.pub_count}%`, from: deltas.from_year, to: deltas.to_year })}
-                </p>
-              )}
-              <div className="flex h-60 items-end gap-2 sm:gap-3">
-                {yearly.map(y => (
-                  <div key={y.year} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
-                    <span className="font-mono text-[12px] font-semibold text-slate-900">{fmt(y.pub_count)}</span>
-                    <div
-                      className={`w-full max-w-[56px] rounded-t-md ${y.partial
-                        ? 'bg-[repeating-linear-gradient(135deg,#a5b4fc_0_6px,#e0e7ff_6px_12px)] ring-1 ring-inset ring-indigo-300'
-                        : 'bg-gradient-to-t from-indigo-600 to-cyan-400'}`}
-                      style={{ height: `${Math.max(2, ((y.pub_count ?? 0) / maxPubs) * 100)}%` }}
-                      title={t('growth.bar_title', { year: y.year, n: fmt(y.pub_count), avg: y.avg_citations ?? '—' })}
-                    />
-                    <span className="text-center font-mono text-[11px] leading-tight text-slate-500">
-                      {y.year}
-                      <span className="block text-slate-400" title={t('growth.avg_citations')}>
-                        ⌀ {y.avg_citations != null ? Number(y.avg_citations).toLocaleString(locale, { maximumFractionDigits: 1 }) : '—'}
-                      </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-5 grid gap-2 border-t border-slate-100 pt-4 sm:grid-cols-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
-                  ⌀ = {t('growth.avg_citations')}
-                </p>
-                {yearly.some(y => y.partial) && (
-                  <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400 sm:justify-end">
-                    <span className="h-3 w-3 rounded-sm bg-[repeating-linear-gradient(135deg,#a5b4fc_0_3px,#e0e7ff_3px_6px)] ring-1 ring-indigo-300" />
-                    {t('growth.partial')}
+                <Reveal className="mb-5">
+                  <p className={`viz-fade inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[14px] font-medium ring-1 ${
+                    deltas.pub_count >= 0 ? 'bg-emerald-50 text-emerald-700 ring-emerald-200' : 'bg-rose-50 text-rose-700 ring-rose-200'}`}>
+                    {deltas.pub_count >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+                    {t('growth.delta', { pct: `${deltas.pub_count > 0 ? '+' : ''}${deltas.pub_count}%`, from: deltas.from_year, to: deltas.to_year })}
                   </p>
+                </Reveal>
+              )}
+              <DotColumns
+                cols={yearly.map(y => ({
+                  key: String(y.year), label: String(y.year), value: y.pub_count ?? 0, valueLabel: fmt(y.pub_count),
+                  sub: y.avg_citations ?? null, partial: !!y.partial,
+                }))}
+                subTitle={t('growth.avg_citations')}
+                unitLabel={(u) => t('growth.unit', { n: fmt(u) })}
+                partialLabel={t('growth.partial')}
+                renderTip={(c) => (
+                  <>
+                    <p className="font-mono font-semibold">{c.label}{c.partial ? ` · ${t('growth.partial_short')}` : ''}</p>
+                    <p className="text-slate-300">{t('growth.tip_pubs', { n: c.valueLabel })}</p>
+                    <p className="text-slate-300">{t('growth.tip_avg', { avg: fmtAvg(c.sub) })}</p>
+                  </>
                 )}
-              </div>
+              />
             </PanelState>
           </Panel>
 
-          {/* O-03 Sebaran SDG */}
+          {/* O-02 Sebaran SDG */}
           <Panel className="p-6 sm:p-8">
-            <SectionHead code="O-03" eyebrow={t('eyebrow.sdg')} title={t('sdg.title')} to="/sdgs" linkLabel={t('action.details')} />
+            <SectionHead code="O-02" eyebrow={t('eyebrow.sdg')} title={t('sdg.title')} to="/sdgs" linkLabel={t('action.details')} />
             <PanelState state={sdgs} empty={sdgRows.length === 0} t={t}>
-              <ul className="space-y-3">
-                {sdgRows.slice(0, 8).map(r => (
-                  <li key={r.sdg}>
-                    <div className="mb-1 flex items-center justify-between gap-3 text-[14px]">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[11px] font-bold text-white" style={{ backgroundColor: r.color }}>
-                          {r.sdg}
-                        </span>
-                        <span className="truncate text-slate-700">{r.name}</span>
-                      </span>
-                      <span className="shrink-0 font-mono text-[12px] text-slate-500">
-                        <span className="font-semibold text-slate-900">{fmt(r.count)}</span> · {r.percentage}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full" style={{ width: `${(r.count / maxSdg) * 100}%`, backgroundColor: r.color }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <SdgBars rows={sdgRows.slice(0, 8)} max={maxSdg} fmt={fmt} />
               {sdgRows.length > 8 && <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('sdg.more', { n: sdgRows.length - 8 })}</p>}
             </PanelState>
           </Panel>
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-2">
-          {/* O-04 Peneliti teratas */}
+          {/* O-03 Peneliti teratas */}
           <Panel className="p-6 sm:p-8">
-            <SectionHead code="O-04" eyebrow={t('eyebrow.researchers')} title={t('researchers.title')} to="/top-researchers" linkLabel={t('action.view_all')} />
+            <SectionHead code="O-03" eyebrow={t('eyebrow.researchers')} title={t('researchers.title')} to="/top-researchers" linkLabel={t('action.view_all')} />
             <PanelState state={people} empty={(people.data ?? []).length === 0} t={t}>
-              <ol className="divide-y divide-slate-100">
+              <Reveal as="ol" className="divide-y divide-slate-100">
                 {(people.data ?? []).map((r, i) => (
-                  <li key={r.orcid ?? i} className="flex items-center gap-4 py-3">
+                  <li key={r.orcid ?? i} className="viz-fade flex items-center gap-4 py-3" style={at(i * 90, 500)}>
                     <span className="w-6 shrink-0 font-mono text-[13px] font-semibold text-slate-400">{String(i + 1).padStart(2, '0')}</span>
                     <div className="min-w-0 flex-1">
                       {r.orcid
@@ -266,21 +267,21 @@ const PlatformOverview = () => {
                         h {fmt(r.h_index)} · {t('researchers.citations')} {fmt(r.citations)}
                       </p>
                     </div>
-                    <ScoreBar value={r.impact_score ?? 0} />
+                    <ScoreBar value={r.impact_score ?? 0} i={i} />
                   </li>
                 ))}
-              </ol>
+              </Reveal>
               <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('researchers.note')}</p>
             </PanelState>
           </Panel>
 
-          {/* O-05 Artikel berdampak tertinggi */}
+          {/* O-04 Artikel berdampak tertinggi */}
           <Panel className="p-6 sm:p-8">
-            <SectionHead code="O-05" eyebrow={t('eyebrow.articles')} title={t('articles.title')} to="/article-impact" linkLabel={t('action.view_all')} />
+            <SectionHead code="O-04" eyebrow={t('eyebrow.articles')} title={t('articles.title')} to="/article-impact" linkLabel={t('action.view_all')} />
             <PanelState state={papers} empty={(papers.data ?? []).length === 0} t={t}>
-              <ol className="divide-y divide-slate-100">
+              <Reveal as="ol" className="divide-y divide-slate-100">
                 {(papers.data ?? []).map((a, i) => (
-                  <li key={a.doi ?? i} className="flex items-center gap-4 py-3">
+                  <li key={a.doi ?? i} className="viz-fade flex items-center gap-4 py-3" style={at(i * 90, 500)}>
                     <span className="w-6 shrink-0 font-mono text-[13px] font-semibold text-slate-400">{String(i + 1).padStart(2, '0')}</span>
                     <div className="min-w-0 flex-1">
                       {a.doi
@@ -293,19 +294,19 @@ const PlatformOverview = () => {
                         {t('articles.citations')} {fmt(a.citations)}
                       </p>
                     </div>
-                    <ScoreBar value={a.total_impact ?? 0} />
+                    <ScoreBar value={a.total_impact ?? 0} i={i} />
                   </li>
                 ))}
-              </ol>
+              </Reveal>
               <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('articles.note')}</p>
             </PanelState>
           </Panel>
         </div>
 
         <div className="grid items-start gap-8 lg:grid-cols-3">
-          {/* O-06 Sebaran negara */}
+          {/* O-05 Sebaran negara */}
           <Panel className="p-6 sm:p-8 lg:col-span-2">
-            <SectionHead code="O-06" eyebrow={t('eyebrow.countries')} title={t('countries.title')} to="/researcher-distribution" linkLabel={t('action.view_map')} />
+            <SectionHead code="O-05" eyebrow={t('eyebrow.countries')} title={t('countries.title')} to="/researcher-distribution" linkLabel={t('action.view_map')} />
             <PanelState state={nations} empty={countries.length === 0} t={t}>
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[14px]">
@@ -317,14 +318,15 @@ const PlatformOverview = () => {
                       <th className="pb-2 text-right font-medium">{t('countries.top_sdg')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {countries.map(c => (
+                  <Reveal as="tbody" className="divide-y divide-slate-100">
+                    {countries.map((c, ci) => (
                       <tr key={c.name}>
                         <td className="py-2.5 pr-4 font-medium text-slate-900">{c.name}</td>
                         <td className="py-2.5 pr-4">
                           <div className="flex items-center gap-3">
                             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                              <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400" style={{ width: `${((c.researchers ?? 0) / maxCountry) * 100}%` }} />
+                              <div className="viz-grow-x h-full rounded-full bg-gradient-to-r from-indigo-500 to-cyan-400"
+                                style={{ width: `${((c.researchers ?? 0) / maxCountry) * 100}%`, ...at(120 + ci * 80, 900) }} />
                             </div>
                             <span className="w-12 text-right font-mono text-[13px] font-semibold text-slate-900">{fmt(c.researchers)}</span>
                           </div>
@@ -337,7 +339,7 @@ const PlatformOverview = () => {
                         </td>
                       </tr>
                     ))}
-                  </tbody>
+                  </Reveal>
                 </table>
               </div>
             </PanelState>

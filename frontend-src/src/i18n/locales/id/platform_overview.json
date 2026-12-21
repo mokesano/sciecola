@@ -4,19 +4,10 @@
     "current": "Ringkasan Platform"
   },
   "hero": {
-    "kicker": "Ringkasan platform",
     "title": "Ringkasan Platform",
-    "accent": "Seluruh indikator Sciecola dalam satu layar.",
-    "subtitle": "Jumlah artikel, peneliti, jurnal, dan institusi, pertumbuhan publikasi, sebaran SDG, serta peneliti dan artikel dengan dampak tertinggi — semuanya langsung dari database."
-  },
-  "panel": {
-    "title": "Indikator langsung",
-    "loading": "Memuat indikator",
-    "status": "Status data",
-    "unavailable": "Belum tersedia"
+    "subtitle": "Indikator Sciecola yang dihitung langsung dari database: artikel, peneliti, jurnal, institusi, pertumbuhan publikasi, sebaran SDG, serta peneliti dan artikel dengan dampak tertinggi."
   },
   "eyebrow": {
-    "kpi": "Indikator utama",
     "growth": "Pertumbuhan",
     "sdg": "Sebaran SDG",
     "researchers": "Peneliti",
@@ -25,20 +16,23 @@
     "explore": "Jelajahi"
   },
   "kpi": {
-    "title": "Angka platform saat ini",
     "articles": "Artikel terklasifikasi",
     "researchers": "Peneliti",
     "journals": "Jurnal",
     "institutions": "Institusi",
     "sdgs": "SDG terwakili",
-    "citations": "Total sitasi"
+    "citations": "Total sitasi",
+    "series": "Artikel per tahun {{from}}–{{to}}"
   },
   "growth": {
     "title": "Publikasi per tahun",
     "delta": "{{pct}} publikasi, {{from}} → {{to}}",
-    "bar_title": "{{year}}: {{n}} publikasi, rata-rata {{avg}} sitasi",
-    "avg_citations": "Rata-rata sitasi",
-    "partial": "Tahun berjalan (belum lengkap)"
+    "avg_citations": "Rata-rata sitasi (ukuran lingkaran)",
+    "partial": "Tahun berjalan (belum lengkap)",
+    "unit": "1 titik = {{n}} publikasi",
+    "partial_short": "berjalan",
+    "tip_pubs": "{{n}} publikasi",
+    "tip_avg": "Rata-rata {{avg}} sitasi"
   },
   "sdg": {
     "title": "Artikel per SDG",
@@ -93,5 +87,15 @@
     "loading": "Memuat data…",
     "failed": "Data belum dapat dimuat.",
     "empty": "Belum ada data."
+  },
+  "status": {
+    "loading": "Memuat data",
+    "live": "Live",
+    "unavailable": "Data belum tersedia",
+    "updated": "Diperbarui {{at}}",
+    "source": "Database Sciecola"
+  },
+  "spectrum": {
+    "title": "Sebaran artikel per SDG"
   }
 }

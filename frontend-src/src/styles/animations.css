@@ -67,3 +67,33 @@
   .sc-layer--art { animation: none; }
   .sc-layer--art.is-lit { background-image: none; }
 }
+
+/*
+ * Animasi grafik data (viz-*). Hanya CSS: tiap elemen grafik membawa jeda sendiri
+ * lewat --viz-at sehingga grafik "tumbuh" bergiliran, lalu diam. Selama wadahnya
+ * bertanda [data-viz-hold] (belum terlihat di layar) animasinya dijeda pada keadaan
+ * awal; komponen melepas tanda itu saat wadah masuk layar (lihat components/shared/Viz.jsx).
+ */
+:root { --viz-ease: cubic-bezier(.16, 1, .3, 1); }
+
+@keyframes viz-grow-x { 0% { transform: scaleX(0); } }
+@keyframes viz-grow-y { 0% { transform: scaleY(0); } }
+@keyframes viz-fade   { 0% { opacity: 0; } }
+@keyframes viz-pop    { 0% { opacity: 0; transform: scale(.35); } }
+@keyframes viz-draw   { 0% { clip-path: inset(0 100% 0 0); } }
+
+.viz-grow-x { transform-origin: left center;   animation: viz-grow-x var(--viz-dur, .7s) var(--viz-ease) var(--viz-at, 0s) both; }
+.viz-grow-y { transform-origin: center bottom; animation: viz-grow-y var(--viz-dur, .7s) var(--viz-ease) var(--viz-at, 0s) both; }
+.viz-fade   { animation: viz-fade var(--viz-dur, .45s) var(--viz-ease) var(--viz-at, 0s) both; }
+.viz-pop    { transform-box: fill-box; transform-origin: center; animation: viz-pop var(--viz-dur, .5s) var(--viz-ease) var(--viz-at, 0s) both; }
+.viz-draw   { animation: viz-draw var(--viz-dur, .9s) var(--viz-ease) var(--viz-at, 0s) both; }
+
+[data-viz-hold] :is(.viz-grow-x, .viz-grow-y, .viz-fade, .viz-pop, .viz-draw) { animation-play-state: paused; }
+
+/* Sorotan: elemen lain meredup saat satu elemen disorot. */
+.viz-dim { transition: opacity .2s var(--viz-ease); }
+[data-viz-focus] .viz-dim:not([data-viz-on]) { opacity: .28; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.viz-grow-x, .viz-grow-y, .viz-fade, .viz-pop, .viz-draw) { animation: none; }
+}
