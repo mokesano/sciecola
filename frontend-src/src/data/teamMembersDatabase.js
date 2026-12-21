@@ -3,7 +3,7 @@
  * Digunakan bersama oleh Teams.jsx (daftar) dan TeamMemberProfile.jsx (profil detail).
  *
  * Skema ID:
- *   slug   → ID URL yang human-readable, dipakai di route /teams/:slug
+ *   slug   → ID URL yang human-readable, dipakai di route /about/teams/:slug
  *   code   → Kode internal unik: TM-L### (leadership) / TM-A### (advisor)
  *
  * Saat backend siap, ganti lookup lokal di TeamMemberProfile dengan:

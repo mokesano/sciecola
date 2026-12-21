@@ -1,40 +1,136 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import Navbar from '../components/layout/Navbar';
-import Footer from '../components/layout/Footer';
+import {
+  Award, CalendarClock, ExternalLink, Flag, FlaskConical, Handshake, Star, Zap,
+} from 'lucide-react';
+import MetricHero, { Eyebrow, Panel } from '../components/layout/MetricHero';
 
-/* ─── event-type styling ─────────────────────────────────────────────────── */
+/* ─── jenis peristiwa (sama dengan ENUM platform_timeline.event_type) ─────── */
 
 const TYPE_CFG = {
-  milestone:   { color: 'bg-emerald-100 text-emerald-700 border-emerald-300', icon: 'M5 13l4 4L19 7' },
-  feature:     { color: 'bg-indigo-100 text-indigo-700 border-indigo-300',    icon: 'M13 10V3L4 14h7v7l9-11h-7z' },
-  partnership: { color: 'bg-purple-100 text-purple-700 border-purple-300',    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-  award:       { color: 'bg-amber-100 text-amber-700 border-amber-300',       icon: 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L4.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z' },
-  research:    { color: 'bg-blue-100 text-blue-700 border-blue-300',          icon: 'M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z' },
+  milestone:   { Icon: Flag,         dot: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  feature:     { Icon: Zap,          dot: 'bg-indigo-500',  chip: 'bg-indigo-50 text-indigo-700 ring-indigo-200' },
+  partnership: { Icon: Handshake,    dot: 'bg-violet-500',  chip: 'bg-violet-50 text-violet-700 ring-violet-200' },
+  award:       { Icon: Award,        dot: 'bg-amber-500',   chip: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  research:    { Icon: FlaskConical, dot: 'bg-cyan-500',    chip: 'bg-cyan-50 text-cyan-700 ring-cyan-200' },
+};
+const TYPE_KEYS = Object.keys(TYPE_CFG);
+
+/**
+ * 'YYYY-MM-DD' dibaca sebagai tanggal lokal. new Date('2026-05-01') dibaca sebagai UTC,
+ * sehingga di zona waktu negatif bisa bergeser ke hari (dan bulan) sebelumnya.
+ */
+const parseDate = (s) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 };
 
-/* ─── component ──────────────────────────────────────────────────────────── */
+const SectionHead = ({ code, eyebrow, title, lead, children }) => (
+  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <Eyebrow code={code}>{eyebrow}</Eyebrow>
+      <h2 className="text-2xl font-semibold text-slate-900">{title}</h2>
+      {lead && <p className="mt-2 max-w-3xl text-[15px] leading-relaxed text-slate-600">{lead}</p>}
+    </div>
+    {children}
+  </div>
+);
+
+/* ─── satu peristiwa ─────────────────────────────────────────────────────── */
+
+const EventCard = ({ event, t, locale }) => {
+  const cfg  = TYPE_CFG[event.type] ?? TYPE_CFG.milestone;
+  const date = parseDate(event.date);
+  return (
+    <li className="relative pl-10">
+      {/* simpul di rel linimasa */}
+      <span className="absolute left-0 top-5 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white ring-1 ring-slate-200">
+        <span className={`h-2.5 w-2.5 rounded-full ${cfg.dot}`} />
+      </span>
+
+      <article className="group rounded-xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md">
+        <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
+          <div className="min-w-0 flex-1">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              {date && (
+                <time dateTime={event.date} className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-cyan-300">
+                  {date.toLocaleDateString(locale, { day: '2-digit', month: 'short' }).toUpperCase()}
+                </time>
+              )}
+              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${cfg.chip}`}>
+                <cfg.Icon className="h-3.5 w-3.5" />
+                {t(`type_label.${event.type}`, { defaultValue: event.type })}
+              </span>
+              {event.is_featured && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/15 px-2.5 py-0.5 text-[12px] font-semibold text-amber-700 ring-1 ring-amber-300">
+                  <Star className="h-3 w-3 fill-current" /> {t('badge.featured')}
+                </span>
+              )}
+            </div>
+
+            <h3 className="text-lg font-semibold text-slate-900">{event.title}</h3>
+            {event.description && (
+              <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-slate-600">{event.description}</p>
+            )}
+
+            {(event.impact_area || event.link) && (
+              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                {event.impact_area && (
+                  <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                    {t('impact_area')} · <span className="text-slate-600">{event.impact_area}</span>
+                  </span>
+                )}
+                {event.link && (
+                  <a href={event.link} target="_blank" rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[14px] font-semibold text-indigo-700 hover:text-indigo-900">
+                    {t('action.learn_more')} <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+
+          {event.image_url && (
+            <img src={event.image_url} alt="" loading="lazy"
+              className="h-40 w-full shrink-0 rounded-lg object-cover ring-1 ring-slate-200 sm:h-24 sm:w-36" />
+          )}
+        </div>
+      </article>
+    </li>
+  );
+};
+
+/* ─── halaman ────────────────────────────────────────────────────────────── */
+
+const STAT_KEYS = ['articles', 'researchers', 'journals', 'sdgs', 'citations'];
 
 const History = () => {
   const { t, i18n } = useTranslation('history');
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
 
-  const [timeline,     setTimeline]      = useState({});
-  const [stats,        setStats]         = useState([]);
-  const [statsLoading, setStatsLoading]  = useState(true);
-  const [loading,      setLoading]       = useState(true);
-  const [error,        setError]         = useState(null);
-  const [showFeaturedOnly, setShowFeaturedOnly] = useState(false);
+  const [timeline, setTimeline]     = useState({});
+  const [total, setTotal]           = useState(0);
+  const [unavailable, setUnavail]   = useState(false);
+  const [loading, setLoading]       = useState(true);
+  const [error, setError]           = useState(null);
+  const [featuredOnly, setFeatured] = useState(false);
+
+  const [stats, setStats]               = useState([]);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   const fetchTimeline = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/platform_timeline.php?limit=100&sort=date');
+      // 500 = batas maksimum endpoint, agar hitungan di panel mencakup seluruh linimasa.
+      const res = await fetch('/api/platform_timeline.php?limit=500&sort=date');
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
       if (json.status !== 'success') throw new Error(json.message || 'error');
       setTimeline(json.timeline ?? {});
+      setTotal(Number(json.total) || 0);
+      setUnavail(json.data_source === 'unavailable');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -52,211 +148,210 @@ const History = () => {
       .finally(() => setStatsLoading(false));
   }, [fetchTimeline]);
 
-  /* sort years descending, filter events */
-  const years = Object.keys(timeline).sort((a, b) => Number(b) - Number(a));
-  const filtered = years
-    .map(year => ({
-      year,
-      events: (timeline[year] ?? []).filter(e => !showFeaturedOnly || e.is_featured),
-    }))
+  /* Tahun terbaru di atas; peristiwa dalam satu tahun sudah urut tanggal terbaru dari API. */
+  const groups = useMemo(() => Object.keys(timeline)
+    .sort((a, b) => Number(b) - Number(a))
+    .map(year => ({ year, events: timeline[year] ?? [] }))
+    .filter(g => g.events.length > 0), [timeline]);
+
+  const allEvents = useMemo(() => groups.flatMap(g => g.events), [groups]);
+  const featuredCount = allEvents.filter(e => e.is_featured).length;
+  const typeCounts = TYPE_KEYS
+    .map(k => ({ k, n: allEvents.filter(e => e.type === k).length }))
+    .filter(x => x.n > 0);
+
+  const visible = groups
+    .map(g => ({ ...g, events: g.events.filter(e => !featuredOnly || e.is_featured) }))
     .filter(g => g.events.length > 0);
 
-  const isEmpty = !loading && !error && filtered.length === 0;
-  const localeStr = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const firstYear = groups.length ? groups[groups.length - 1].year : null;
+  const latest    = allEvents.length ? parseDate(allEvents[0].date) : null;
+
+  /* Panel hero: semua angka dihitung dari linimasa yang dimuat. */
+  const heroMetrics = loading
+    ? [{ label: t('panel.loading'), value: '…', wide: true }]
+    : error || unavailable
+      ? [{ label: t('panel.status'), value: t('panel.unavailable'), wide: true }]
+      : [
+          { label: t('panel.events'),   value: total.toLocaleString(locale) },
+          { label: t('panel.featured'), value: featuredCount.toLocaleString(locale) },
+          { label: t('panel.since'),    value: firstYear ?? '—' },
+          { label: t('panel.latest'),   value: latest ? latest.toLocaleDateString(locale, { month: 'short', year: 'numeric' }) : '—' },
+        ];
+
+  const filterBtn = (on) => `rounded-lg px-3.5 py-1.5 text-[14px] font-medium transition-colors ${
+    on ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-white hover:text-slate-900'}`;
 
   return (
-      <main className="pt-[68px] pb-16 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto w-full">
+    <main className="w-full bg-slate-50/50 pb-16">
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        trail={[{ to: '/about', label: t('breadcrumb.about') }]}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: CalendarClock, text: t('hero.kicker') }}
+        title={t('header.title')}
+        accent={t('hero.accent')}
+        subtitle={t('header.subtitle')}
+        panelTitle={t('panel.title')}
+        metrics={heroMetrics}
+      />
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-8">
-          <Link to="/"      className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-          <span className="text-gray-400">›</span>
-          <Link to="/about" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.about')}</Link>
-          <span className="text-gray-400">›</span>
-          <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-        </nav>
+      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-14 px-4 sm:px-6 lg:px-8">
 
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-100 text-orange-500 mb-4">
-            <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-3">{t('header.title')}</h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">{t('header.subtitle')}</p>
-        </div>
+        {/* L-01 Linimasa */}
+        <Panel className="p-6 sm:p-8">
+          <SectionHead code="L-01" eyebrow={t('eyebrow.timeline')} title={t('timeline.title')} lead={t('timeline.lead')}>
+            {allEvents.length > 0 && (
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 ring-1 ring-slate-200" role="group" aria-label={t('filter.label')}>
+                <button type="button" onClick={() => setFeatured(false)} aria-pressed={!featuredOnly} className={filterBtn(!featuredOnly)}>
+                  {t('filter.all')} <span className="ml-1 font-mono text-[12px] opacity-70">{allEvents.length}</span>
+                </button>
+                <button type="button" onClick={() => setFeatured(true)} aria-pressed={featuredOnly} className={filterBtn(featuredOnly)}>
+                  {t('filter.featured')} <span className="ml-1 font-mono text-[12px] opacity-70">{featuredCount}</span>
+                </button>
+              </div>
+            )}
+          </SectionHead>
 
-        {/* Filter pills */}
-        <div className="flex justify-center mb-10 gap-2">
-          <button onClick={() => setShowFeaturedOnly(false)}
-            className={`px-4 py-2 rounded-full text-[15px] font-medium transition-colors ${
-              !showFeaturedOnly
-                ? 'bg-orange-500 text-white shadow-sm'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-            }`}>
-            {t('filter.all')}
-          </button>
-          <button onClick={() => setShowFeaturedOnly(true)}
-            className={`px-4 py-2 rounded-full text-[15px] font-medium transition-colors flex items-center gap-1.5 ${
-              showFeaturedOnly
-                ? 'bg-orange-500 text-white shadow-sm'
-                : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50'
-            }`}>
-            <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-            </svg>
-            {t('filter.featured')}
-          </button>
-        </div>
-
-        {/* Loading */}
-        {loading && (
-          <div className="flex items-center justify-center py-20 gap-3 text-gray-500">
-            <div className="w-5 h-5 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" />
-            {t('loading')}
-          </div>
-        )}
-
-        {/* Error */}
-        {error && !loading && (
-          <div className="flex flex-col items-center gap-3 py-16">
-            <p className="text-red-600 font-medium">{t('error')}</p>
-            <button onClick={fetchTimeline}
-              className="px-5 py-2 bg-red-600 text-white rounded-xl text-[15px] font-medium hover:bg-red-700 transition-colors">
-              {t('retry')}
-            </button>
-          </div>
-        )}
-
-        {/* Empty */}
-        {isEmpty && (
-          <div className="flex flex-col items-center py-20 gap-3">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center text-gray-400">
-              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                  d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
+          {/* Legenda jenis peristiwa (hanya jenis yang ada) */}
+          {typeCounts.length > 0 && (
+            <div className="mb-8 flex flex-wrap gap-2">
+              {typeCounts.map(({ k, n }) => {
+                const cfg = TYPE_CFG[k];
+                return (
+                  <span key={k} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] text-slate-600">
+                    <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
+                    {t(`type_label.${k}`)}
+                    <span className="font-mono text-[12px] font-semibold text-slate-900">{n}</span>
+                  </span>
+                );
+              })}
             </div>
-            <p className="font-semibold text-gray-800">{t('empty.title')}</p>
-            <p className="text-[15px] text-gray-500 text-center max-w-sm">{t('empty.subtitle')}</p>
-          </div>
-        )}
+          )}
 
-        {/* Timeline */}
-        {!loading && !error && filtered.length > 0 && (
-          <div className="relative max-w-5xl mx-auto">
-            <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-gradient-to-b from-orange-300 via-orange-400 to-orange-300 transform md:-translate-x-1/2" />
+          {loading && (
+            <div className="flex items-center justify-center gap-3 py-20 text-slate-500">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" />
+              {t('loading')}
+            </div>
+          )}
 
+          {error && !loading && (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-rose-200 bg-rose-50/50 py-14">
+              <p className="font-medium text-rose-700">{t('error')}</p>
+              <button type="button" onClick={fetchTimeline}
+                className="rounded-lg bg-slate-900 px-5 py-2 text-[15px] font-medium text-white transition-colors hover:bg-slate-800">
+                {t('retry')}
+              </button>
+            </div>
+          )}
+
+          {!loading && !error && groups.length === 0 && (
+            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-slate-300 py-16 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-900 text-cyan-300">
+                <CalendarClock className="h-6 w-6" />
+              </div>
+              <p className="font-semibold text-slate-900">{unavailable ? t('unavailable.title') : t('empty.title')}</p>
+              <p className="max-w-sm text-[15px] text-slate-500">{unavailable ? t('unavailable.subtitle') : t('empty.subtitle')}</p>
+            </div>
+          )}
+
+          {!loading && !error && visible.length > 0 && (
             <div className="space-y-12">
-              {filtered.map(({ year, events }) => (
-                <div key={year} className="relative">
-                  <div className="text-center mb-8 relative z-10">
-                    <h2 className="text-3xl font-bold text-orange-500 bg-white inline-block px-6 py-2 rounded-2xl">{year}</h2>
+              {visible.map(({ year, events }) => (
+                <section key={year} className="grid gap-6 lg:grid-cols-[140px_1fr]">
+                  {/* Tahun: menempel saat digulir di layar lebar */}
+                  <div className="lg:sticky lg:top-24 lg:self-start">
+                    <p className="bg-gradient-to-r from-indigo-600 via-cyan-600 to-emerald-600 bg-clip-text font-mono text-4xl font-semibold tracking-tight text-transparent">
+                      {year}
+                    </p>
+                    <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">
+                      {t('timeline.count', { n: events.length })}
+                    </p>
                   </div>
-                  <div className="space-y-4">
-                    {events.map((event, idx) => {
-                      const cfg  = TYPE_CFG[event.type] ?? TYPE_CFG.milestone;
-                      const side = idx % 2 === 0 ? 'right' : 'left';
-                      const monthLabel = event.date
-                        ? new Date(event.date).toLocaleDateString(localeStr, { month: 'long' })
-                        : '';
-                      return (
-                        <div key={event.id ?? idx}
-                          className={`relative flex items-center gap-8 ${side === 'left' ? 'md:flex-row-reverse' : 'md:flex-row'}`}>
-                          <div className={`ml-12 md:ml-0 md:w-1/2 ${side === 'left' ? 'md:pr-12 md:text-right' : 'md:pl-12 md:text-left'}`}>
-                            <div className="bg-white p-5 rounded-2xl border border-orange-200 shadow-sm hover:shadow-md transition-shadow">
-                              <div className="flex items-center gap-2 mb-3 flex-wrap">
-                                {monthLabel && (
-                                  <span className="inline-block px-3 py-1 bg-orange-100 text-orange-700 rounded-full text-sm font-bold">
-                                    {monthLabel}
-                                  </span>
-                                )}
-                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize ${cfg.color}`}>
-                                  {t(`type_label.${event.type}`, { defaultValue: event.type })}
-                                </span>
-                                {event.is_featured && (
-                                  <svg className="w-3.5 h-3.5 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                  </svg>
-                                )}
-                              </div>
-                              <h4 className="font-bold text-gray-900 text-lg mb-2">{event.title}</h4>
-                              {event.description && (
-                                <p className="text-[15px] text-gray-600 leading-relaxed">{event.description}</p>
-                              )}
-                              {event.impact_area && (
-                                <p className={`text-sm text-gray-400 mt-3 ${side === 'left' ? 'md:text-right' : 'md:text-left'}`}>
-                                  {event.impact_area}
-                                </p>
-                              )}
-                              {event.link && (
-                                <a href={event.link} target="_blank" rel="noopener noreferrer"
-                                  className={`inline-flex items-center gap-1 text-sm mt-3 text-orange-600 hover:text-orange-700 font-medium ${side === 'left' ? 'md:float-right md:clear-both' : ''}`}>
-                                  {t('action.learn_more')}
-                                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                                  </svg>
-                                </a>
-                              )}
-                            </div>
-                          </div>
 
-                          <div className="absolute left-4 md:left-1/2 transform md:-translate-x-1/2 z-10">
-                            <div className={`w-12 h-12 rounded-full border-4 border-white shadow-md flex items-center justify-center ${cfg.color}`}>
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={cfg.icon} />
-                              </svg>
-                            </div>
-                          </div>
-
-                          <div className="hidden md:block md:w-1/2" />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Platform-today summary from DB */}
-        <section className="mt-20">
-          <h2 className="text-xl font-bold text-gray-900 mb-2 text-center">{t('summary.title')}</h2>
-          {statsLoading ? (
-            <p className="text-center text-gray-500 py-6">{t('summary.loading')}</p>
-          ) : stats.length === 0 ? (
-            <p className="text-center text-gray-500 py-6">{t('summary.empty')}</p>
-          ) : (
-            <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto">
-              {stats.slice(0, 4).map((s, idx) => (
-                <div key={idx} className="bg-white p-5 rounded-2xl border border-orange-200 shadow-sm text-center">
-                  <p className="text-2xl font-bold text-orange-500">{s.value}</p>
-                  <p className="text-sm text-gray-600 mt-1">{s.label}</p>
-                </div>
+                  <ol className="relative space-y-4">
+                    {/* rel vertikal */}
+                    <span aria-hidden="true" className="absolute bottom-2 left-[10px] top-2 w-px bg-gradient-to-b from-indigo-300 via-slate-200 to-transparent" />
+                    {events.map((event, idx) => (
+                      <EventCard key={event.id ?? idx} event={event} t={t} locale={locale} />
+                    ))}
+                  </ol>
+                </section>
               ))}
             </div>
           )}
+        </Panel>
+
+        {/* D-02 Platform hari ini (dari database) */}
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-6 text-white sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-20 -left-10 h-56 w-56 rounded-full bg-indigo-600/25 blur-3xl" />
+          <div className="relative">
+            <p className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-400">
+              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] text-cyan-300">D-02</span>
+              {t('eyebrow.today')}
+            </p>
+            <h2 className="text-2xl font-semibold">{t('summary.title')}</h2>
+            <p className="mt-2 max-w-3xl text-[15px] text-slate-300">{t('summary.subtitle')}</p>
+
+            {statsLoading ? (
+              <div className="flex items-center gap-3 py-10 text-slate-400">
+                <div className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
+                {t('summary.loading')}
+              </div>
+            ) : stats.length === 0 ? (
+              <div className="mt-6 rounded-xl border border-dashed border-white/20 py-10 text-center text-slate-400">
+                {t('summary.empty')}
+              </div>
+            ) : (
+              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+                {stats.map((s, idx) => (
+                  <div key={s.key ?? idx} className="rounded-xl border border-white/10 bg-slate-900/60 px-4 py-4">
+                    {/* Label diterjemahkan lewat key; label API (bahasa Indonesia) sebagai cadangan. */}
+                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">
+                      {STAT_KEYS.includes(s.key) ? t(`summary.labels.${s.key}`) : s.label}
+                    </p>
+                    <p className="mt-1 bg-gradient-to-r from-indigo-200 via-cyan-200 to-emerald-200 bg-clip-text text-2xl font-semibold text-transparent lg:text-3xl">
+                      {typeof s.raw === 'number' ? s.raw.toLocaleString(locale) : s.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         {/* CTA */}
-        <div className="mt-16 text-center">
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-8 text-white shadow-lg max-w-3xl mx-auto">
-            <h3 className="text-2xl font-bold mb-3">{t('cta.title')}</h3>
-            <p className="text-indigo-100 mb-6">{t('cta.subtitle')}</p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link to="/sponsors/become-sponsor" className="px-8 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors">
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-8 text-white">
+          <div
+            className="pointer-events-none absolute inset-0 opacity-30"
+            style={{
+              backgroundImage:
+                'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)',
+              backgroundSize: '44px 44px',
+            }}
+          />
+          <div className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-indigo-600/30 blur-3xl" />
+          <div className="relative flex flex-col items-center justify-between gap-6 lg:flex-row">
+            <div>
+              <h2 className="flex items-center gap-2 text-2xl font-semibold">
+                <Zap className="h-6 w-6 text-cyan-300" /> {t('cta.title')}
+              </h2>
+              <p className="mt-2 max-w-xl text-slate-300">{t('cta.subtitle')}</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3 lg:justify-end">
+              <Link to="/sponsors/become-sponsor" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-indigo-500/20 transition-colors hover:bg-cyan-50">
                 {t('cta.sponsor')}
               </Link>
-              <Link to="/contact" className="px-8 py-3 bg-indigo-500 text-white rounded-xl font-semibold hover:bg-indigo-400 transition-colors">
+              <Link to="/contact" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
                 {t('cta.contact')}
               </Link>
             </div>
           </div>
-        </div>
-
-      </main>
+        </section>
+      </div>
+    </main>
   );
 };
 

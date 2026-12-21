@@ -49,7 +49,7 @@ const Portrait = ({ photo, name }) => {
 
 /* ─── member record ──────────────────────────────────────────────────────── */
 const MemberCard = ({ member, t, code }) => (
-  <Link to={`/teams/${member.slug}`}
+  <Link to={`/about/teams/${member.slug}`}
     className="group relative flex flex-col items-center overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/10">
     <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
     <span className="absolute left-4 top-4 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{code}</span>

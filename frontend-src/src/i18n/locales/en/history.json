@@ -4,9 +4,32 @@
     "about": "About Us",
     "current": "History"
   },
+  "hero": {
+    "kicker": "Platform timeline",
+    "accent": "Every milestone on record, from idea to SDG analytics platform."
+  },
   "header": {
     "title": "Our Platform Journey",
     "subtitle": "From a simple idea to a leading research analytics platform for SDG achievement."
+  },
+  "panel": {
+    "title": "Timeline summary",
+    "loading": "Loading timeline",
+    "events": "Recorded events",
+    "featured": "Featured events",
+    "since": "Recorded since",
+    "latest": "Latest update",
+    "status": "Data status",
+    "unavailable": "Not available yet"
+  },
+  "eyebrow": {
+    "timeline": "Timeline",
+    "today": "Current state"
+  },
+  "timeline": {
+    "title": "Milestones & updates",
+    "lead": "Key events of the Sciecola platform, newest first.",
+    "count": "{{n}} events"
   },
   "type_label": {
     "milestone": "Milestone",
@@ -15,18 +38,35 @@
     "award": "Award",
     "research": "Research"
   },
+  "badge": {
+    "featured": "Featured"
+  },
+  "impact_area": "Impact area",
   "filter": {
-    "all": "All Events",
-    "featured": "Featured Only"
+    "label": "Filter events",
+    "all": "All",
+    "featured": "Featured"
   },
   "summary": {
     "title": "Platform Today",
+    "subtitle": "Figures straight from the Sciecola database.",
     "loading": "Loading current platform stats…",
-    "empty": "No platform stats available yet."
+    "empty": "No platform stats available yet.",
+    "labels": {
+      "articles": "Classified articles",
+      "researchers": "Researchers",
+      "journals": "Journals",
+      "sdgs": "SDGs represented",
+      "citations": "Total citations"
+    }
   },
   "empty": {
     "title": "No timeline events yet",
     "subtitle": "Major milestones and platform updates will appear here as the journey unfolds."
+  },
+  "unavailable": {
+    "title": "Timeline could not be loaded",
+    "subtitle": "The timeline database is currently unreachable. Please try again shortly."
   },
   "cta": {
     "title": "Want to Be Part of Our Journey?",

@@ -147,8 +147,8 @@ function getStaticGroups(): array
             'title' => 'Tentang & Dukungan',
             'links' => [
                 ['label' => 'Tentang Kami', 'to' => '/about'],
-                ['label' => 'Sejarah', 'to' => '/history'],
-                ['label' => 'Tim', 'to' => '/teams'],
+                ['label' => 'Sejarah', 'to' => '/about/history'],
+                ['label' => 'Tim', 'to' => '/about/teams'],
                 ['label' => 'Sponsor', 'to' => '/sponsors'],
                 ['label' => 'Partner', 'to' => '/partners'],
                 ['label' => 'Kontak', 'to' => '/contact'],

@@ -26,58 +26,261 @@
     "register": "Register",
     "profile": "My Profile",
     "settings": "Settings",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "admin": "Admin"
   },
   "menu": {
     "home": "Home",
     "groups": {
-      "research": {
-        "label": "Research",
+      "explore": {
+        "label": "Explore",
+        "columns": {
+          "data": "Research data",
+          "rankings": "Rankings"
+        },
         "items": {
-          "researchers": "Researchers",
-          "articles": "Articles",
-          "journals": "Journals",
-          "institutions": "Institutions"
-        }
-      },
-      "sdg": {
-        "label": "SDGs",
-        "items": {
-          "explorer": "SDG Explorer",
-          "impact": "Article Impact",
-          "distribution": "Researcher Distribution"
+          "researchers": {
+            "title": "Researchers",
+            "desc": "Profiles, expertise, and SDG focus"
+          },
+          "articles": {
+            "title": "Articles",
+            "desc": "Scholarly works classified by SDG"
+          },
+          "journals": {
+            "title": "Journals",
+            "desc": "Journals and their SDG spread"
+          },
+          "institutions": {
+            "title": "Institutions",
+            "desc": "Universities and research bodies"
+          },
+          "top": {
+            "title": "Top Researchers",
+            "desc": "The 50 highest-impact researchers"
+          },
+          "leaderboard": {
+            "title": "Leaderboard",
+            "desc": "Rankings of researchers, journals, institutions"
+          }
+        },
+        "feature": {
+          "eyebrow": "Quick start",
+          "title": "Search from the home page.",
+          "desc": "Enter an ORCID, Scopus ID, SINTA ID, or DOI to map SDGs instantly.",
+          "cta": "Open search"
         }
       },
       "analytics": {
         "label": "Analytics",
+        "columns": {
+          "sdg": "SDG mapping",
+          "platform": "Platform analytics"
+        },
         "items": {
-          "dashboard": "Analytics Dashboard",
-          "trends": "Trends & Comparison",
-          "insights": "AI Insights",
-          "leaderboard": "Leaderboard"
+          "explorer": {
+            "title": "SDG Explorer",
+            "desc": "17 goal clusters and yearly trends"
+          },
+          "impact": {
+            "title": "Article Impact",
+            "desc": "Citations and impact per SDG"
+          },
+          "distribution": {
+            "title": "Researcher Distribution",
+            "desc": "Spread by country and institution"
+          },
+          "overview": {
+            "title": "Platform Overview",
+            "desc": "Headline figures across Sciecola"
+          },
+          "dashboard": {
+            "title": "Analytics Dashboard",
+            "desc": "Publications, citations, top journals"
+          },
+          "trends": {
+            "title": "Trends & Comparison",
+            "desc": "Year-over-year change"
+          },
+          "insights": {
+            "title": "AI Insights",
+            "desc": "Automatic findings from SDG data"
+          }
+        },
+        "feature": {
+          "eyebrow": "Highlight",
+          "title": "SDG Explorer.",
+          "desc": "See how scholarly work spreads across the 17 Sustainable Development Goals.",
+          "cta": "Open SDG Explorer"
         }
       },
       "collab": {
-        "label": "Collaboration",
+        "label": "Collaborate",
+        "columns": {
+          "work": "Work together",
+          "support": "Opportunities & support"
+        },
         "items": {
-          "matching": "Research Matching",
-          "projects": "Shared Projects",
-          "marketplace": "Innovation Opportunities",
-          "sponsor": "Become a Sponsor",
-          "premium": "Premium Services"
+          "matching": {
+            "title": "Research Matching",
+            "desc": "Find partners with a match score"
+          },
+          "hub": {
+            "title": "Collaboration Hub",
+            "desc": "Researchers open to collaborate"
+          },
+          "projects": {
+            "title": "Shared Projects",
+            "desc": "Manage projects, members, milestones"
+          },
+          "feeds": {
+            "title": "Community Feed",
+            "desc": "News and discussion from researchers"
+          },
+          "marketplace": {
+            "title": "Innovation Opportunities",
+            "desc": "Grants, challenges, and partnerships"
+          },
+          "sponsors": {
+            "title": "Sponsors",
+            "desc": "Organizations supporting Sciecola"
+          },
+          "sponsor": {
+            "title": "Become a Sponsor",
+            "desc": "Support SDG-driven research"
+          },
+          "premium": {
+            "title": "Premium Services",
+            "desc": "Advanced features for researchers"
+          }
+        }
+      },
+      "resources": {
+        "label": "Resources",
+        "columns": {
+          "docs": "Documentation",
+          "guides": "Guides",
+          "service": "Service"
+        },
+        "items": {
+          "docs": {
+            "title": "Documentation",
+            "desc": "How it works and methodology"
+          },
+          "api": {
+            "title": "API Reference",
+            "desc": "Endpoints, parameters, examples"
+          },
+          "faq": {
+            "title": "FAQ",
+            "desc": "Frequently asked questions"
+          },
+          "help": {
+            "title": "Help Center",
+            "desc": "Answers and support"
+          },
+          "orcid": {
+            "title": "ORCID Tutorial",
+            "desc": "Analyze a researcher profile"
+          },
+          "doi": {
+            "title": "DOI Tutorial",
+            "desc": "Analyze a single article"
+          },
+          "results": {
+            "title": "Reading Results",
+            "desc": "Understand SDG scores and classes"
+          },
+          "export": {
+            "title": "Exporting Data",
+            "desc": "Download analysis results"
+          },
+          "status": {
+            "title": "System Status",
+            "desc": "Current service availability"
+          },
+          "sitemap": {
+            "title": "Sitemap",
+            "desc": "Every Sciecola page"
+          }
         }
       },
       "about": {
         "label": "About",
+        "columns": {
+          "org": "Sciecola",
+          "connect": "Connect"
+        },
         "items": {
-          "about": "About Us",
-          "teams": "Our Team",
-          "partners": "Partners",
-          "docs": "Documentation",
-          "api": "API Reference",
-          "contact": "Contact"
+          "about": {
+            "title": "About Us",
+            "desc": "Mission, methodology, technology"
+          },
+          "history": {
+            "title": "History",
+            "desc": "The Sciecola journey"
+          },
+          "teams": {
+            "title": "Team",
+            "desc": "The people behind Sciecola"
+          },
+          "partners": {
+            "title": "Partners",
+            "desc": "Partner institutions and organizations"
+          },
+          "contact": {
+            "title": "Contact",
+            "desc": "Get in touch with our team"
+          }
         }
       }
     }
-  }
+  },
+  "account": {
+    "label": "My Account",
+    "columns": {
+      "space": "My space",
+      "activity": "Communication & activity"
+    },
+    "items": {
+      "dashboard": {
+        "title": "My Dashboard",
+        "desc": "Your research and impact summary"
+      },
+      "profile": {
+        "title": "My Profile",
+        "desc": "Personal data, ORCID, and impact"
+      },
+      "articles": {
+        "title": "My Articles",
+        "desc": "Your works and their SDGs"
+      },
+      "collections": {
+        "title": "My Collections",
+        "desc": "Articles you have saved"
+      },
+      "statistics": {
+        "title": "My Statistics",
+        "desc": "Citation and publication figures"
+      },
+      "messages": {
+        "title": "Messages",
+        "desc": "Conversations with other researchers"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "desc": "Messages, comments, collaboration"
+      },
+      "activity": {
+        "title": "My Activity",
+        "desc": "Summary of recent activity"
+      },
+      "log": {
+        "title": "Log History",
+        "desc": "Full trail of your browsing"
+      }
+    }
+  },
+  "lang_label": "Select language",
+  "menu_toggle": "Toggle menu"
 }

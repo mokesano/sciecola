@@ -1,7 +1,7 @@
 import React from 'react';
 // BrowserRouter: alamat bersih (/sinta/123, bukan /#/sinta/123). Server (public/.htaccess →
 // index.php → includes/sciecolaUI.php) menyajikan antarmuka ini untuk setiap rute halaman.
-import { BrowserRouter as Router, Routes, Route, Outlet, Navigate } from 'react-router';
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useParams } from 'react-router';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
@@ -129,6 +129,12 @@ import ErrorBoundary from './components/shared/ErrorBoundary';
 // =====================================================================
 // LAYOUT UTAMA (dengan Navbar, Footer, Chatbot)
 // =====================================================================
+/** Alamat lama /teams/:memberSlug → /about/teams/:memberSlug (Navigate tidak mengisi parameter sendiri). */
+const TeamMemberRedirect = () => {
+  const { memberSlug } = useParams();
+  return <Navigate to={`/about/teams/${encodeURIComponent(memberSlug ?? '')}`} replace />;
+};
+
 const MainLayout = () => {
   const { settings, loaded } = useAppSettings();
   const { user, loading } = useAuth();
@@ -234,9 +240,13 @@ function App() {
 
               {/* Rute Tentang */}
               <Route path="/about" element={<About />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/teams" element={<Teams />} />
-              <Route path="/teams/:memberSlug" element={<TeamMemberProfile />} />
+              <Route path="/about/history" element={<History />} />
+              <Route path="/about/teams" element={<Teams />} />
+              <Route path="/about/teams/:memberSlug" element={<TeamMemberProfile />} />
+              {/* Alamat lama → alamat baru di bawah /about */}
+              <Route path="/history" element={<Navigate to="/about/history" replace />} />
+              <Route path="/teams" element={<Navigate to="/about/teams" replace />} />
+              <Route path="/teams/:memberSlug" element={<TeamMemberRedirect />} />
               <Route path="/sponsors" element={<Sponsors />} />
               <Route path="/premium" element={<Premium />} />
               <Route path="/sponsors/become-sponsor" element={<BecomeSponsor />} />

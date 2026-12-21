@@ -4,9 +4,32 @@
     "about": "Tentang Kami",
     "current": "Sejarah"
   },
+  "hero": {
+    "kicker": "Linimasa platform",
+    "accent": "Setiap tonggak tercatat, dari ide hingga platform analitik SDG."
+  },
   "header": {
     "title": "Perjalanan Platform Kami",
     "subtitle": "Dari ide sederhana hingga menjadi platform analitik riset terdepan untuk pencapaian SDGs."
+  },
+  "panel": {
+    "title": "Ringkasan linimasa",
+    "loading": "Memuat linimasa",
+    "events": "Peristiwa tercatat",
+    "featured": "Peristiwa unggulan",
+    "since": "Tercatat sejak",
+    "latest": "Pembaruan terakhir",
+    "status": "Status data",
+    "unavailable": "Belum tersedia"
+  },
+  "eyebrow": {
+    "timeline": "Linimasa",
+    "today": "Kondisi terkini"
+  },
+  "timeline": {
+    "title": "Tonggak & pembaruan",
+    "lead": "Peristiwa penting platform Sciecola, diurutkan dari yang terbaru.",
+    "count": "{{n}} peristiwa"
   },
   "type_label": {
     "milestone": "Tonggak",
@@ -15,18 +38,35 @@
     "award": "Penghargaan",
     "research": "Riset"
   },
+  "badge": {
+    "featured": "Unggulan"
+  },
+  "impact_area": "Area dampak",
   "filter": {
-    "all": "Semua Peristiwa",
-    "featured": "Unggulan Saja"
+    "label": "Saring peristiwa",
+    "all": "Semua",
+    "featured": "Unggulan"
   },
   "summary": {
     "title": "Platform Hari Ini",
+    "subtitle": "Angka langsung dari database Sciecola.",
     "loading": "Memuat statistik terkini…",
-    "empty": "Statistik platform belum tersedia."
+    "empty": "Statistik platform belum tersedia.",
+    "labels": {
+      "articles": "Artikel terklasifikasi",
+      "researchers": "Peneliti",
+      "journals": "Jurnal",
+      "sdgs": "SDG terwakili",
+      "citations": "Total sitasi"
+    }
   },
   "empty": {
     "title": "Belum ada peristiwa",
     "subtitle": "Tonggak penting dan pembaruan platform akan muncul di sini seiring perjalanan."
+  },
+  "unavailable": {
+    "title": "Linimasa belum dapat dimuat",
+    "subtitle": "Database linimasa sedang tidak terjangkau. Silakan coba beberapa saat lagi."
   },
   "cta": {
     "title": "Ingin Menjadi Bagian dari Perjalanan Kami?",
@@ -34,9 +74,9 @@
     "sponsor": "Jadi Sponsor",
     "contact": "Hubungi Kami"
   },
-  "loading": "Memuat timeline…",
+  "loading": "Memuat linimasa…",
   "retry": "Coba lagi",
-  "error": "Gagal memuat timeline. Silakan coba lagi.",
+  "error": "Gagal memuat linimasa. Silakan coba lagi.",
   "action": {
     "learn_more": "Selengkapnya"
   }

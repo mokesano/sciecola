@@ -194,8 +194,8 @@ const About = () => {
           <SectionHead code="NAV" eyebrow={t('eyebrow.see_also')} title={t('see_also.title')} />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[
-              { to: '/history', Icon: Clock, key: 'history' },
-              { to: '/teams',   Icon: Users, key: 'team' },
+              { to: '/about/history', Icon: Clock, key: 'history' },
+              { to: '/about/teams',   Icon: Users, key: 'team' },
             ].map(({ to, Icon, key }) => (
               <Link key={key} to={to} className={`group flex items-center gap-4 ${TILE}`}>
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-cyan-300">

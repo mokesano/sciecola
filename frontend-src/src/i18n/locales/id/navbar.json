@@ -26,58 +26,261 @@
     "register": "Daftar",
     "profile": "Profil Saya",
     "settings": "Pengaturan",
-    "logout": "Keluar"
+    "logout": "Keluar",
+    "admin": "Admin"
   },
   "menu": {
     "home": "Beranda",
     "groups": {
-      "research": {
-        "label": "Riset",
+      "explore": {
+        "label": "Jelajahi",
+        "columns": {
+          "data": "Data riset",
+          "rankings": "Peringkat"
+        },
         "items": {
-          "researchers": "Peneliti",
-          "articles": "Artikel",
-          "journals": "Jurnal",
-          "institutions": "Institusi"
-        }
-      },
-      "sdg": {
-        "label": "SDG",
-        "items": {
-          "explorer": "Jelajah SDG",
-          "impact": "Dampak Artikel",
-          "distribution": "Distribusi Peneliti"
+          "researchers": {
+            "title": "Peneliti",
+            "desc": "Profil, keahlian, dan fokus SDG"
+          },
+          "articles": {
+            "title": "Artikel",
+            "desc": "Karya ilmiah terklasifikasi SDG"
+          },
+          "journals": {
+            "title": "Jurnal",
+            "desc": "Jurnal beserta sebaran SDG-nya"
+          },
+          "institutions": {
+            "title": "Institusi",
+            "desc": "Universitas dan lembaga riset"
+          },
+          "top": {
+            "title": "Peneliti Teratas",
+            "desc": "50 peneliti dengan dampak tertinggi"
+          },
+          "leaderboard": {
+            "title": "Papan Peringkat",
+            "desc": "Peringkat peneliti, jurnal, institusi"
+          }
+        },
+        "feature": {
+          "eyebrow": "Mulai cepat",
+          "title": "Cari langsung dari beranda.",
+          "desc": "Masukkan ORCID, Scopus ID, SINTA ID, atau DOI untuk memetakan SDG secara langsung.",
+          "cta": "Buka pencarian"
         }
       },
       "analytics": {
         "label": "Analitik",
+        "columns": {
+          "sdg": "Pemetaan SDG",
+          "platform": "Analitik platform"
+        },
         "items": {
-          "dashboard": "Dasbor Analitik",
-          "trends": "Tren & Perbandingan",
-          "insights": "AI Insights",
-          "leaderboard": "Papan Peringkat"
+          "explorer": {
+            "title": "Jelajah SDG",
+            "desc": "Klaster 17 tujuan dan tren per tahun"
+          },
+          "impact": {
+            "title": "Dampak Artikel",
+            "desc": "Sitasi dan dampak per SDG"
+          },
+          "distribution": {
+            "title": "Distribusi Peneliti",
+            "desc": "Sebaran menurut negara dan institusi"
+          },
+          "overview": {
+            "title": "Ringkasan Platform",
+            "desc": "Angka utama seluruh Sciecola"
+          },
+          "dashboard": {
+            "title": "Dasbor Analitik",
+            "desc": "Publikasi, sitasi, dan jurnal teratas"
+          },
+          "trends": {
+            "title": "Tren & Perbandingan",
+            "desc": "Perubahan dari tahun ke tahun"
+          },
+          "insights": {
+            "title": "AI Insights",
+            "desc": "Temuan otomatis dari data SDG"
+          }
+        },
+        "feature": {
+          "eyebrow": "Sorotan",
+          "title": "Jelajah SDG.",
+          "desc": "Lihat bagaimana karya ilmiah tersebar di 17 Tujuan Pembangunan Berkelanjutan.",
+          "cta": "Buka Jelajah SDG"
         }
       },
       "collab": {
         "label": "Kolaborasi",
+        "columns": {
+          "work": "Bekerja bersama",
+          "support": "Peluang & dukungan"
+        },
         "items": {
-          "matching": "Pencocokan Riset",
-          "projects": "Proyek Bersama",
-          "marketplace": "Peluang Inovasi",
-          "sponsor": "Jadi Sponsor",
-          "premium": "Layanan Premium"
+          "matching": {
+            "title": "Pencocokan Riset",
+            "desc": "Temukan mitra dengan skor kecocokan"
+          },
+          "hub": {
+            "title": "Hub Kolaborasi",
+            "desc": "Peneliti yang terbuka berkolaborasi"
+          },
+          "projects": {
+            "title": "Proyek Bersama",
+            "desc": "Kelola proyek, anggota, dan tonggak"
+          },
+          "feeds": {
+            "title": "Feed Komunitas",
+            "desc": "Kabar dan diskusi para peneliti"
+          },
+          "marketplace": {
+            "title": "Peluang Inovasi",
+            "desc": "Hibah, tantangan, dan kerja sama"
+          },
+          "sponsors": {
+            "title": "Sponsor",
+            "desc": "Organisasi yang mendukung Sciecola"
+          },
+          "sponsor": {
+            "title": "Jadi Sponsor",
+            "desc": "Dukung riset berbasis SDG"
+          },
+          "premium": {
+            "title": "Layanan Premium",
+            "desc": "Fitur lanjutan untuk peneliti"
+          }
+        }
+      },
+      "resources": {
+        "label": "Sumber Daya",
+        "columns": {
+          "docs": "Dokumentasi",
+          "guides": "Panduan",
+          "service": "Layanan"
+        },
+        "items": {
+          "docs": {
+            "title": "Dokumentasi",
+            "desc": "Cara kerja dan metodologi"
+          },
+          "api": {
+            "title": "Referensi API",
+            "desc": "Endpoint, parameter, dan contoh"
+          },
+          "faq": {
+            "title": "FAQ",
+            "desc": "Pertanyaan yang sering diajukan"
+          },
+          "help": {
+            "title": "Pusat Bantuan",
+            "desc": "Jawaban dan dukungan"
+          },
+          "orcid": {
+            "title": "Tutorial ORCID",
+            "desc": "Menganalisis profil peneliti"
+          },
+          "doi": {
+            "title": "Tutorial DOI",
+            "desc": "Menganalisis satu artikel"
+          },
+          "results": {
+            "title": "Membaca Hasil",
+            "desc": "Memahami skor dan klasifikasi SDG"
+          },
+          "export": {
+            "title": "Ekspor Data",
+            "desc": "Mengunduh hasil analisis"
+          },
+          "status": {
+            "title": "Status Sistem",
+            "desc": "Ketersediaan layanan saat ini"
+          },
+          "sitemap": {
+            "title": "Peta Situs",
+            "desc": "Semua halaman Sciecola"
+          }
         }
       },
       "about": {
         "label": "Tentang",
+        "columns": {
+          "org": "Sciecola",
+          "connect": "Terhubung"
+        },
         "items": {
-          "about": "Tentang Kami",
-          "teams": "Tim Kami",
-          "partners": "Mitra",
-          "docs": "Dokumentasi",
-          "api": "API Reference",
-          "contact": "Kontak"
+          "about": {
+            "title": "Tentang Kami",
+            "desc": "Misi, metodologi, dan teknologi"
+          },
+          "history": {
+            "title": "Sejarah",
+            "desc": "Perjalanan Sciecola"
+          },
+          "teams": {
+            "title": "Tim",
+            "desc": "Orang-orang di balik Sciecola"
+          },
+          "partners": {
+            "title": "Mitra",
+            "desc": "Institusi dan organisasi mitra"
+          },
+          "contact": {
+            "title": "Kontak",
+            "desc": "Hubungi tim kami"
+          }
         }
       }
     }
-  }
+  },
+  "account": {
+    "label": "Akun Saya",
+    "columns": {
+      "space": "Ruang saya",
+      "activity": "Komunikasi & aktivitas"
+    },
+    "items": {
+      "dashboard": {
+        "title": "Dasbor Saya",
+        "desc": "Ringkasan riset dan dampak Anda"
+      },
+      "profile": {
+        "title": "Profil Saya",
+        "desc": "Data diri, ORCID, dan dampak"
+      },
+      "articles": {
+        "title": "Artikel Saya",
+        "desc": "Karya Anda beserta SDG-nya"
+      },
+      "collections": {
+        "title": "Koleksi Saya",
+        "desc": "Artikel yang Anda simpan"
+      },
+      "statistics": {
+        "title": "Statistik Saya",
+        "desc": "Angka sitasi dan publikasi"
+      },
+      "messages": {
+        "title": "Pesan",
+        "desc": "Percakapan dengan peneliti lain"
+      },
+      "notifications": {
+        "title": "Notifikasi",
+        "desc": "Pesan, komentar, dan kolaborasi"
+      },
+      "activity": {
+        "title": "Aktivitas Saya",
+        "desc": "Ringkasan aktivitas terbaru"
+      },
+      "log": {
+        "title": "Riwayat Log",
+        "desc": "Jejak lengkap penelusuran Anda"
+      }
+    }
+  },
+  "lang_label": "Pilih bahasa",
+  "menu_toggle": "Buka/tutup menu"
 }

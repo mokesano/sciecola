@@ -114,7 +114,7 @@ const NotFound = ({ slug, t }) => (
       <p className="mt-2 text-[15px] text-slate-500">
         {t('not_found.subtitle')} <span className="font-mono text-slate-900">{slug}</span>.
       </p>
-      <Link to="/teams"
+      <Link to="/about/teams"
         className="mt-6 inline-flex items-center rounded-lg bg-indigo-600 px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-indigo-700">
         {t('not_found.button')}
       </Link>
@@ -189,7 +189,7 @@ const TeamMemberProfile = () => {
           <nav className="mb-8 flex items-center gap-2 text-[15px] text-slate-700">
             <Link to="/"      className="hover:text-indigo-700 hover:underline">{t('breadcrumb.home')}</Link>
             <span className="text-slate-500">/</span>
-            <Link to="/teams" className="hover:text-indigo-700 hover:underline">{t('breadcrumb.teams')}</Link>
+            <Link to="/about/teams" className="hover:text-indigo-700 hover:underline">{t('breadcrumb.teams')}</Link>
             <span className="text-slate-500">/</span>
             <span className="max-w-[220px] truncate text-slate-900">{m.name}</span>
           </nav>
@@ -369,7 +369,7 @@ const TeamMemberProfile = () => {
                 </dl>
               </Panel>
 
-              <Link to="/teams"
+              <Link to="/about/teams"
                 className="mt-5 inline-flex items-center gap-2 text-[15px] font-medium text-slate-500 underline-offset-4 hover:text-indigo-700 hover:underline">
                 <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" />
