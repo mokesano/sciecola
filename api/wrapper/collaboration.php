@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @brief Collaboration Hub API - Aggregates collaboration opportunities with SDG classification.
  * 
  * Endpoints:
- * GET /api/collaboration/researchers?status=open&sdg=13
+ * GET /api/collaboration/researchers?status=open|busy|limited|all&sdg=13   (status default: open)
  * GET /api/collaboration/stats
  * POST /api/collaboration/request
  */
@@ -60,12 +60,21 @@ function getCollaborationResearchers(): array {
     try {
         $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
-        $status = $_GET['status'] ?? 'open';
+        // Nilai sah sesuai skema (researchers.collaboration_status); 'all' = tanpa saringan status.
+        $status = (string) ($_GET['status'] ?? 'open');
+        if (!in_array($status, ['open', 'busy', 'limited', 'all'], true)) {
+            http_response_code(422);
+            return ['status' => 'error', 'message' => 'status harus open, busy, limited, atau all'];
+        }
         $sdg = (int)($_GET['sdg'] ?? 0);
         $search = trim($_GET['search'] ?? '');
 
-        $where = ['r.collaboration_status = ?'];
-        $params = [$status];
+        $where = ['1 = 1'];
+        $params = [];
+        if ($status !== 'all') {
+            $where[] = 'r.collaboration_status = ?';
+            $params[] = $status;
+        }
 
         if ($sdg >= 1 && $sdg <= 17) {
             $where[] = 'EXISTS (SELECT 1 FROM researcher_sdg_expertise rse WHERE rse.orcid = r.orcid AND rse.sdg_number = ?)';
@@ -111,13 +120,14 @@ function getCollaborationResearchers(): array {
                 'institution' => $row['institution'] ?? 'Unknown',
                 'location' => $row['country'] ?? 'Unknown',
                 'bio' => $row['bio'],
-                'sdgFocus' => array_filter(array_map('intval', explode(',', $row['sdg_focus'] ?? ''))),
+                // array_values: indeks berurutan agar selalu menjadi array JSON, bukan objek.
+                'sdgFocus' => array_values(array_filter(array_map('intval', explode(',', $row['sdg_focus'] ?? '')))),
                 'collaborations' => (int)$row['collaboration_count'],
                 'hIndex' => (int)$row['h_index'],
                 'citations' => (int)$row['citation_count'],
                 'status' => $row['collaboration_status'],
                 'avatar' => $row['profile_photo_url'] ?: null, // tanpa foto -> inisial di frontend
-                'expertise' => array_filter(explode(',', $row['expertise_fields'] ?? ''))
+                'expertise' => array_values(array_filter(explode(',', $row['expertise_fields'] ?? '')))
             ];
         }, $rows);
 

@@ -1,63 +1,111 @@
 {
+  "breadcrumb": {
+    "home": "Beranda",
+    "current": "Pusat Kolaborasi"
+  },
   "hero": {
-    "badge": "Jaringan riset global",
+    "kicker": "Jaringan kolaborasi",
     "title": "Pusat Kolaborasi",
-    "subtitle": "Terhubung dengan peneliti dari berbagai negara, temukan peluang kerja sama, dan percepat dampak riset terhadap SDG.",
+    "subtitle": "Temukan peneliti yang terbuka untuk bekerja sama, lihat fokus SDG mereka, dan kirim permintaan kolaborasi langsung dari sini.",
+    "legend_node": "Satu titik = satu peneliti; ukuran = jumlah kolaborasi; warna = SDG utama",
+    "legend_edge": "Garis = berbagi fokus SDG yang sama",
+    "legend_click": "Klik titik untuk mengajak berkolaborasi",
     "cta_find": "Cari Kolaborator",
-    "cta_start": "Mulai Proyek"
+    "cta_match": "Pencocokan Riset",
+    "loading": "Memuat jaringan…",
+    "network_label": "Jaringan · {{n}} peneliti",
+    "canvas_label": "Jaringan peneliti berdasarkan fokus SDG"
   },
   "stats": {
-    "researchers": "Peneliti",
-    "collaborations": "Kolaborasi",
+    "researchers": "Peneliti terdaftar",
+    "collaborations": "Kolaborasi disepakati",
     "countries": "Negara",
     "institutions": "Institusi",
-    "projects": "Proyek",
-    "avg_score": "Rata-rata Kolaborasi per Peneliti"
+    "projects": "Proyek selesai",
+    "avg": "Rata-rata kolaborasi / peneliti aktif"
+  },
+  "status": {
+    "open": "Terbuka",
+    "busy": "Sibuk",
+    "limited": "Selektif"
+  },
+  "eyebrow": {
+    "directory": "Direktori",
+    "composition": "Komposisi",
+    "how": "Cara kerja"
+  },
+  "directory": {
+    "title": "Direktori kolaborator",
+    "lead": "Peneliti dengan kolaborasi terbanyak beserta status ketersediaannya.",
+    "showing": "Menampilkan {{n}} dari {{total}} peneliti",
+    "view_label": "Tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar"
   },
   "filter": {
-    "search_placeholder": "Cari peneliti berdasarkan nama, institusi, atau bidang keahlian…",
+    "search_placeholder": "Cari nama, institusi, negara, atau bidang keahlian…",
     "all": "Semua",
-    "open": "Terbuka untuk kolaborasi",
-    "more": "Filter Lain",
-    "export": "Ekspor"
+    "status_label": "Status ketersediaan",
+    "sdg_label": "Saring berdasarkan SDG",
+    "sdg_all": "Semua SDG"
   },
   "list": {
-    "empty": "Tidak ada peneliti yang cocok",
-    "role_fallback": "Peneliti",
-    "collabs": "Kolaborasi",
-    "publications": "Publikasi"
-  },
-  "features_section": {
-    "title": "Mengapa Memakai Pusat Kolaborasi?",
-    "subtitle": "Perkuat dampak riset Anda lewat kemitraan yang tepat sasaran."
-  },
-  "features": [
-    {
-      "title": "Pencocokan Berbasis AI",
-      "description": "Kolaborator dicarikan berdasarkan minat riset, fokus SDG, dan keahlian yang saling melengkapi."
-    },
-    {
-      "title": "Kesesuaian SDG",
-      "description": "Terhubung dengan peneliti yang menggarap Tujuan Pembangunan Berkelanjutan yang sama."
-    },
-    {
-      "title": "Penemuan Proyek",
-      "description": "Telusuri proyek yang sedang berjalan dan temukan celah tempat keahlian Anda dibutuhkan."
-    },
-    {
-      "title": "Jaringan Tepercaya",
-      "description": "Bangun reputasi lewat kolaborasi terverifikasi dan rekomendasi sesama peneliti."
-    }
-  ],
-  "cta": {
-    "title": "Siap memperluas jaringan riset Anda?",
-    "subtitle": "Bergabung dengan ribuan peneliti yang sudah berkolaborasi lewat Sciecola.",
-    "primary": "Buat Profil Anda",
-    "secondary": "Pelajari Lebih Lanjut"
+    "loading": "Memuat peneliti…",
+    "failed": "Data peneliti belum dapat dimuat.",
+    "empty": "Tidak ada peneliti yang cocok dengan saringan ini.",
+    "empty_all": "Belum ada peneliti di jaringan."
   },
   "card": {
-    "contact": "Hubungi",
-    "profile": "Profil",
-    "connect": "Terhubung"
+    "collabs": "Kolaborasi",
+    "citations": "Sitasi",
+    "invite": "Ajak berkolaborasi",
+    "profile": "Profil"
+  },
+  "composition": {
+    "title": "Fokus SDG di jaringan",
+    "lead": "Jumlah peneliti per SDG dari {{n}} peneliti yang dimuat. Satu peneliti dapat berfokus pada lebih dari satu SDG.",
+    "row": "{{n}} peneliti",
+    "empty": "Belum ada fokus SDG yang tercatat."
+  },
+  "how": {
+    "title": "Cara kerja pusat kolaborasi",
+    "browse": {
+      "title": "Telusuri direktori",
+      "desc": "Saring menurut status ketersediaan dan fokus SDG."
+    },
+    "request": {
+      "title": "Kirim permintaan",
+      "desc": "Penerima mendapat notifikasi bila ORCID-nya tertaut ke akun Sciecola."
+    },
+    "match": {
+      "title": "Pencocokan riset",
+      "desc": "Temukan peneliti dengan irisan SDG dan kata kunci terbanyak."
+    },
+    "project": {
+      "title": "Proyek bersama",
+      "desc": "Kelola kolaborasi yang sudah berjalan sebagai proyek."
+    }
+  },
+  "request": {
+    "eyebrow": "Ajak berkolaborasi",
+    "close": "Tutup",
+    "message_label": "Pesan (opsional)",
+    "placeholder": "Perkenalkan diri dan jelaskan gagasan kolaborasi Anda…",
+    "note": "Permintaan dikirim atas nama ORCID yang tertaut di akun Anda.",
+    "send": "Kirim permintaan",
+    "sending": "Mengirim…",
+    "cancel": "Batal",
+    "sent": "Permintaan kolaborasi untuk {{name}} sudah terkirim.",
+    "failed": "Permintaan belum dapat dikirim. Silakan coba lagi.",
+    "login_needed": "Masuk terlebih dahulu untuk mengirim permintaan kolaborasi.",
+    "login": "Masuk",
+    "orcid_needed": "Tautkan ORCID Anda terlebih dahulu.",
+    "settings": "Buka Pengaturan"
+  },
+  "cta": {
+    "title": "Siap memperluas jaringan riset Anda?",
+    "subtitle": "Lengkapi profil agar peneliti lain mengetahui fokus SDG dan ketersediaan Anda untuk berkolaborasi.",
+    "primary": "Lengkapi Profil",
+    "secondary": "Lihat Proyek Bersama"
   }
 }

@@ -1,445 +1,461 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Users, Network, TrendingUp, Globe, Search, Filter, 
-  Download, Share2, MessageSquare, Mail, ExternalLink, Award,
-  BookOpen, Building2, MapPin, Calendar, ArrowRight, Zap,
-  Target, Lightbulb, Handshake
+import {
+  ArrowRight, Building2, Check, FolderKanban, LayoutGrid, List, MapPin, Network, Search, Send, Sparkles, UserSearch, X,
 } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import NetworkCanvas, { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/Viz';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
+import { useAuth } from '../context/AuthContext';
 
-const CollaborationHub = () => {
-  const { t } = useTranslation('collaboration_hub');
+/*
+ * Pusat Kolaborasi (/collaboration). Data dari api/wrapper/collaboration.php:
+ *   ?action=researchers&status=all → maks. 50 peneliti dengan kolaborasi terbanyak (semua status)
+ *   ?action=stats                  → angka jaringan (null = belum dapat dihitung → "—")
+ *   POST ?action=request           → kirim permintaan kolaborasi (wajib login + ORCID tertaut)
+ */
 
-  /* Ikon dan warna tetap di kode karena bukan teks; judul dan keterangannya
-     diambil dari locale supaya ikut berganti bahasa. */
-  const featureText = t('features', { returnObjects: true });
-  const featureCards = [
-    { icon: Zap,       color: 'from-yellow-400 to-orange-500' },
-    { icon: Target,    color: 'from-green-400 to-emerald-500' },
-    { icon: Lightbulb, color: 'from-blue-400 to-indigo-500' },
-    { icon: Handshake, color: 'from-purple-400 to-pink-500' },
-  ].map((card, i) => ({
-    ...card,
-    title:       Array.isArray(featureText) ? featureText[i]?.title ?? '' : '',
-    description: Array.isArray(featureText) ? featureText[i]?.description ?? '' : '',
-  }));
+const STATUSES = ['open', 'busy', 'limited']; // sesuai CHECK researchers.collaboration_status
+const STATUS_STYLE = {
+  open:    { dot: 'bg-emerald-400', chip: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  busy:    { dot: 'bg-amber-400',   chip: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  limited: { dot: 'bg-violet-400',  chip: 'bg-violet-50 text-violet-700 ring-violet-200' },
+};
+// API mengisi 'Unknown' bila institusi/negara kosong; jangan tampilkan sebagai data.
+const known = (v) => (v && v !== 'Unknown' ? v : null);
 
-  const navigate = useNavigate();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [activeFilter, setActiveFilter] = useState('all');
-  const [selectedResearcher, setSelectedResearcher] = useState(null);
-  const [viewMode, setViewMode] = useState('grid');
-  const [researchers, setResearchers] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [networkStats, setNetworkStats] = useState(null);
+const SdgChip = ({ n, size = 'h-7 w-7 text-[11px]' }) => (
+  <span className={`inline-flex ${size} items-center justify-center rounded-md font-bold text-white`} style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>
+    {n}
+  </span>
+);
 
-  // Fetch data dari API
+/* ─── dialog permintaan kolaborasi ───────────────────────────────────────── */
+
+const RequestDialog = ({ researcher, onClose, t }) => {
+  const { user } = useAuth();
+  const [message, setMessage] = useState('');
+  const [state, setState] = useState({ phase: 'idle', error: null }); // idle | sending | sent | failed
+  const boxRef = useRef(null);
+
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const statusParam = activeFilter === 'all' ? '' : `&status=${activeFilter}`;
-        const [researchersRes, statsRes] = await Promise.all([
-          fetch(`/api/collaboration.php?action=researchers${statusParam}`),
-          fetch('/api/collaboration.php?action=stats')
-        ]);
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    boxRef.current?.querySelector('textarea, a, button')?.focus();
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
-        const researchersJson = await researchersRes.json();
-        const statsJson = await statsRes.json();
-
-        if (researchersJson.status === 'success') {
-          // Set actual API result - preserve empty results as legitimate
-          setResearchers(researchersJson.data || []);
-        } else {
-          // Only fallback on API error, not on empty results
-          setResearchers([]);
-        }
-        if (statsJson.status === 'success') {
-          setNetworkStats(statsJson.data);
-        }
-      } catch (e) {
-        console.error('Error fetching collaboration data:', e);
-        setResearchers([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchData();
-  }, [activeFilter]);
-
-
-  // Statistik hanya dari API; nilai yang belum tersedia ditampilkan "—".
-  const fmtStat = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString());
-  const statsDisplay = networkStats || {};
-
-  const sdgColors = {
-    1: 'bg-red-500',
-    2: 'bg-orange-500',
-    3: 'bg-green-500',
-    4: 'bg-red-600',
-    5: 'bg-orange-600',
-    6: 'bg-cyan-500',
-    7: 'bg-yellow-500',
-    8: 'bg-red-700',
-    9: 'bg-orange-700',
-    10: 'bg-pink-500',
-    11: 'bg-orange-800',
-    12: 'bg-brown-500',
-    13: 'bg-green-600',
-    14: 'bg-blue-500',
-    15: 'bg-green-700',
-    16: 'bg-blue-600',
-    17: 'bg-navy-500'
-  };
-
-  const getStatusColor = (status) => {
-    switch(status) {
-      case 'open': return 'bg-green-100 text-green-700';
-      case 'busy': return 'bg-yellow-100 text-yellow-700';
-      case 'limited': return 'bg-orange-100 text-orange-700';
-      default: return 'bg-gray-100 text-gray-700';
+  const send = async () => {
+    setState({ phase: 'sending', error: null });
+    try {
+      const res = await fetch('/api/collaboration.php?action=request', {
+        method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to_orcid: researcher.orcid, message: message.trim() || null }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.status === 'success') setState({ phase: 'sent', error: null });
+      else setState({ phase: 'failed', error: json.code === 'ORCID_REQUIRED' ? 'orcid' : (json.message || t('request.failed')) });
+    } catch {
+      setState({ phase: 'failed', error: t('request.failed') });
     }
   };
 
-  const filteredResearchers = researchers.filter(researcher => {
-    const name = (researcher.name || '').toLowerCase();
-    const institution = (researcher.institution || '').toLowerCase();
-    const bio = (researcher.bio || researcher.title || '').toLowerCase();
-    const matchesSearch = name.includes(searchTerm.toLowerCase()) ||
-                         institution.includes(searchTerm.toLowerCase()) ||
-                         bio.includes(searchTerm.toLowerCase());
-
-    if (activeFilter === 'all') return matchesSearch;
-    if (activeFilter === 'open') return matchesSearch && researcher.status === 'open';
-
-    return matchesSearch;
-  });
-
   return (
-    <main className="min-h-screen pt-[60px] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white py-20 overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <div className="absolute inset-0">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-white/10 rounded-full blur-3xl animate-pulse"></div>
-          <div className="absolute bottom-10 right-10 w-96 h-96 bg-purple-300/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center bg-slate-950/60 p-4 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="collab-dialog-title"
+        className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-6">
+          <div className="flex min-w-0 items-center gap-4">
+            <InitialsAvatar src={researcher.avatar} name={researcher.name} seed={researcher.orcid} className="h-12 w-12 shrink-0 rounded-xl" textClassName="text-base" />
+            <div className="min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('request.eyebrow')}</p>
+              <h2 id="collab-dialog-title" className="truncate text-lg font-semibold text-slate-900">{researcher.name}</h2>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label={t('request.close')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+            <X className="h-5 w-5" />
+          </button>
         </div>
-        
-        <div className="container px-8 max-w-7xl mx-auto relative z-10">
-          <div className="text-center px-8 max-w-7xl mx-auto">
-            <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full mb-6">
-              <Network className="w-5 h-5" />
-              <span className="text-[15px] font-medium">{t('hero.badge')}</span>
-            </div>
-            
-            <h1 className="text-5xl md:text-6xl font-bold mb-6 leading-tight">
-              {t('hero.title')}
-            </h1>
-            
-            <p className="text-xl md:text-2xl mb-8 text-white/90 max-w-3xl mx-auto">
-              {t('hero.subtitle')}
-            </p>
-            
-            <div className="flex flex-wrap justify-center gap-4">
-              <button className="bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold hover:bg-white/90 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center gap-2">
-                <Search className="w-5 h-5" />
-                {t('hero.cta_find')}
-              </button>
-              <button className="bg-white/20 backdrop-blur-sm text-white px-8 py-4 rounded-xl font-semibold hover:bg-white/30 transition-all duration-300 border border-white/30 flex items-center gap-2">
-                <Handshake className="w-5 h-5" />
-                {t('hero.cta_start')}
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Stats Section */}
-      <section className="py-12 -mt-8">
-        <div className="container max-w-7xl mx-auto w-full px-8">
-          <div className="bg-white rounded-3xl shadow-2xl p-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6">
-            {[
-              { label: t('stats.researchers'), value: fmtStat(statsDisplay.totalResearchers), icon: Users },
-              { label: t('stats.collaborations'), value: fmtStat(statsDisplay.activeCollaborations), icon: Handshake },
-              { label: t('stats.countries'), value: fmtStat(statsDisplay.countries), icon: Globe },
-              { label: t('stats.institutions'), value: fmtStat(statsDisplay.institutions), icon: Building2 },
-              { label: t('stats.projects'), value: fmtStat(statsDisplay.projectsCompleted), icon: Target },
-              { label: t('stats.avg_score'), value: fmtStat(statsDisplay.avgCollaborations), icon: Award }
-            ].map((stat, index) => (
-              <div key={index} className="text-center group">
-                <div className="inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br from-indigo-100 to-purple-100 rounded-xl mb-3 group-hover:scale-110 transition-transform duration-300">
-                  <stat.icon className="w-6 h-6 text-indigo-600" />
-                </div>
-                <div className="text-2xl md:text-3xl font-bold text-gray-900 mb-1">{stat.value}</div>
-                <div className="text-[15px] text-gray-600">{stat.label}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Search & Filter Section */}
-      <section className="py-8">
-        <div className="container max-w-7xl mx-auto w-full px-8">
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-8">
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-              <div className="relative flex-1 w-full">
-                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder={t('filter.search_placeholder')}
-                  className="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-              
-              <div className="flex gap-2 flex-wrap">
-                <button
-                  onClick={() => setActiveFilter('all')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                    activeFilter === 'all'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {t('filter.all')}
-                </button>
-                <button
-                  onClick={() => setActiveFilter('open')}
-                  className={`px-4 py-2 rounded-lg font-medium transition-all ${
-                    activeFilter === 'open'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {t('filter.open')}
-                </button>
-                <button className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all">
-                  <Filter className="w-4 h-4" />
-                  {t('filter.more')}
-                </button>
-                <button className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all">
-                  <Download className="w-4 h-4" />
-                  {t('filter.export')}
-                </button>
-              </div>
+        <div className="p-6">
+          {!user ? (
+            <div className="space-y-4">
+              <p className="text-[15px] text-slate-600">{t('request.login_needed')}</p>
+              <Link to="/login" className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 font-semibold text-white hover:bg-slate-800">
+                {t('request.login')} <ArrowRight className="h-4 w-4" />
+              </Link>
             </div>
-          </div>
-
-          {/* View Toggle */}
-          <div className="flex justify-between items-center mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">
-              Researchers ({filteredResearchers.length})
-            </h2>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setViewMode('grid')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'grid' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                <Network className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => setViewMode('list')}
-                className={`p-2 rounded-lg transition-all ${
-                  viewMode === 'list' ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700'
-                }`}
-              >
-                <Users className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Researchers Grid/List */}
-          {viewMode === 'grid' ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {loading ? (
-                <div className="col-span-full flex justify-center items-center py-12">
-                  <div className="w-12 h-12 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                </div>
-              ) : filteredResearchers.length === 0 ? (
-                <div className="col-span-full text-center py-12 text-gray-500">{t('list.empty')}</div>
-              ) : filteredResearchers.map((researcher) => (
-                <div
-                  key={researcher.orcid || researcher.id}
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 overflow-hidden group cursor-pointer transform hover:-translate-y-2"
-                  onClick={() => setSelectedResearcher(researcher)}
-                >
-                  <div className="relative h-32 bg-gradient-to-br from-indigo-500 to-purple-600">
-                    <div className="absolute top-4 right-4">
-                      <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(researcher.status)}`}>
-                        {researcher.status === 'open' ? 'Open to Collaborate' : 
-                         researcher.status === 'busy' ? 'Limited Availability' : 'Selective'}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="p-6 -mt-24 relative">
-                    <InitialsAvatar src={researcher.avatar} name={researcher.name} seed={researcher.orcid} className="w-24 h-24 rounded-2xl border-4 border-white shadow-lg mb-4" textClassName="text-2xl" />
-                    
-                    <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-indigo-600 transition-colors">
-                      {researcher.name}
-                    </h3>
-                    <p className="text-gray-600 text-[15px] mb-2">{researcher.title || researcher.bio || t('list.role_fallback')}</p>
-                    
-                    <div className="flex items-center gap-2 text-gray-500 text-[15px] mb-4">
-                      <Building2 className="w-4 h-4" />
-                      {researcher.institution}
-                    </div>
-                    
-                    <div className="flex items-center gap-2 text-gray-500 text-[15px] mb-4">
-                      <MapPin className="w-4 h-4" />
-                      {researcher.location}
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {researcher.sdgFocus.map(sdg => (
-                        <span
-                          key={sdg}
-                          className={`w-8 h-8 rounded-full ${sdgColors[sdg]} text-white text-sm font-bold flex items-center justify-center`}
-                          title={`SDG ${sdg}`}
-                        >
-                          {sdg}
-                        </span>
-                      ))}
-                    </div>
-                    
-                    <div className="grid grid-cols-3 gap-4 py-4 border-t border-gray-100">
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-indigo-600">{researcher.collaborations}</div>
-                        <div className="text-sm text-gray-500">{t('list.collabs')}</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-indigo-600">{researcher.hIndex}</div>
-                        <div className="text-sm text-gray-500">H-Index</div>
-                      </div>
-                      <div className="text-center">
-                        <div className="text-lg font-bold text-indigo-600">{researcher.publications ?? researcher.citations ?? 0}</div>
-                        <div className="text-sm text-gray-500">{t('list.publications')}</div>
-                      </div>
-                    </div>
-                    
-                    <div className="flex gap-2 mt-4">
-                      <button className="flex-1 bg-indigo-600 text-white py-2 rounded-lg hover:bg-indigo-700 transition-colors text-[15px] font-medium flex items-center justify-center gap-2">
-                        <Mail className="w-4 h-4" />
-                        {t('card.contact')}
-                      </button>
-                      <button className="flex-1 bg-gray-100 text-gray-700 py-2 rounded-lg hover:bg-gray-200 transition-colors text-[15px] font-medium flex items-center justify-center gap-2">
-                        <ExternalLink className="w-4 h-4" />
-                        {t('card.profile')}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+          ) : state.phase === 'sent' ? (
+            <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4 text-emerald-800 ring-1 ring-emerald-200">
+              <Check className="mt-0.5 h-5 w-5 shrink-0" />
+              <p className="text-[15px]">{t('request.sent', { name: researcher.name })}</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {loading ? (
-                <div className="flex justify-center items-center py-12">
-                  <div className="w-12 h-12 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                </div>
-              ) : filteredResearchers.length === 0 ? (
-                <div className="text-center py-12 text-gray-500">{t('list.empty')}</div>
-              ) : filteredResearchers.map((researcher) => (
-                <div
-                  key={researcher.orcid || researcher.id}
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 p-6 flex items-center gap-6 cursor-pointer group"
-                  onClick={() => setSelectedResearcher(researcher)}
-                >
-                  <InitialsAvatar src={researcher.avatar} name={researcher.name} seed={researcher.orcid} className="w-20 h-20 rounded-xl shrink-0" textClassName="text-xl" />
-                  
-                  <div className="flex-1">
-                    <h3 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-indigo-600 transition-colors">
-                      {researcher.name}
-                    </h3>
-                    <p className="text-gray-600 text-[15px] mb-2">{researcher.title || researcher.bio || 'Researcher'}</p>
-                    <div className="flex items-center gap-4 text-gray-500 text-[15px]">
-                      <span className="flex items-center gap-1">
-                        <Building2 className="w-4 h-4" />
-                        {researcher.institution}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="w-4 h-4" />
-                        {researcher.location}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center gap-6">
-                    <div className="flex flex-wrap gap-2">
-                      {researcher.sdgFocus.map(sdg => (
-                        <span
-                          key={sdg}
-                          className={`w-8 h-8 rounded-full ${sdgColors[sdg]} text-white text-sm font-bold flex items-center justify-center`}
-                        >
-                          {sdg}
-                        </span>
-                      ))}
-                    </div>
-                    
-                    <div className="text-right">
-                      <div className="text-lg font-bold text-indigo-600">{researcher.collaborations}</div>
-                      <div className="text-sm text-gray-500">{t('list.collabs')}</div>
-                    </div>
-                    
-                    <button className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition-colors font-medium">
-                      {t('card.connect')}
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
+            <>
+              <label htmlFor="collab-msg" className="mb-2 block text-[14px] font-medium text-slate-700">{t('request.message_label')}</label>
+              <textarea id="collab-msg" rows={5} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)}
+                placeholder={t('request.placeholder')}
+                className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-[15px] outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+              <p className="mt-1 text-right font-mono text-[11px] text-slate-400">{message.length}/1000</p>
+              {state.phase === 'failed' && (
+                <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[14px] text-rose-700 ring-1 ring-rose-200">
+                  {state.error === 'orcid'
+                    ? <>{t('request.orcid_needed')} <Link to="/settings" className="font-semibold underline">{t('request.settings')}</Link></>
+                    : state.error}
+                </p>
+              )}
+              <p className="mt-4 text-[13px] text-slate-500">{t('request.note')}</p>
+            </>
           )}
         </div>
-      </section>
 
-      {/* Collaboration Features */}
-      <section className="py-28 bg-white">
-        <div className="container max-w-7xl mx-auto w-full px-8">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">{t('features_section.title')}</h2>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
-              {t('features_section.subtitle')}
-            </p>
+        {user && state.phase !== 'sent' && (
+          <div className="flex justify-end gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+            <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 font-medium text-slate-600 hover:bg-slate-100">{t('request.cancel')}</button>
+            <button type="button" onClick={send} disabled={state.phase === 'sending'}
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+              <Send className="h-4 w-4" /> {state.phase === 'sending' ? t('request.sending') : t('request.send')}
+            </button>
           </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {featureCards.map((feature, index) => (
-              <div key={index} className="bg-gradient-to-br from-gray-50 to-white p-8 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 group">
-                <div className={`inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br ${feature.color} rounded-2xl mb-6 group-hover:scale-110 transition-transform duration-300`}>
-                  <feature.icon className="w-8 h-8 text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-3">{feature.title}</h3>
-                <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/* ─── kartu peneliti ─────────────────────────────────────────────────────── */
+
+const Metric = ({ label, value }) => (
+  <div>
+    <p className="font-mono text-[16px] font-semibold text-slate-900">{value}</p>
+    <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{label}</p>
+  </div>
+);
+
+const ResearcherCard = ({ r, t, fmt, onInvite, i }) => {
+  const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.open;
+  return (
+    <article className="viz-fade group flex flex-col rounded-2xl border border-slate-200 bg-white p-5 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+      style={at(Math.min(i, 12) * 45, 450)}>
+      <div className="flex items-start gap-4">
+        <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-14 w-14 shrink-0 rounded-xl" textClassName="text-lg" />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-[17px] font-semibold text-slate-900">
+            <Link to={`/orcid/${r.orcid}`} className="hover:text-indigo-700">{r.name}</Link>
+          </h3>
+          <span className={`mt-1 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${st.chip}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} /> {t(`status.${r.status}`, { defaultValue: r.status })}
+          </span>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-1.5 text-[14px] text-slate-500">
+        {known(r.institution) && <p className="flex items-center gap-2 truncate"><Building2 className="h-4 w-4 shrink-0" />{r.institution}</p>}
+        {known(r.location) && <p className="flex items-center gap-2 truncate"><MapPin className="h-4 w-4 shrink-0" />{r.location}</p>}
+      </div>
+
+      {(r.sdgFocus ?? []).length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-1.5">{r.sdgFocus.map((n) => <SdgChip key={n} n={n} />)}</div>
+      )}
+
+      <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4">
+        <Metric label={t('card.collabs')} value={fmt(r.collaborations)} />
+        <Metric label="h-index" value={fmt(r.hIndex)} />
+        <Metric label={t('card.citations')} value={fmt(r.citations)} />
+      </div>
+
+      <div className="mt-5 flex gap-2">
+        <button type="button" onClick={() => onInvite(r)}
+          className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-indigo-700">
+          <Send className="h-4 w-4" /> {t('card.invite')}
+        </button>
+        <Link to={`/orcid/${r.orcid}`}
+          className="inline-flex items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-[14px] font-semibold text-slate-700 transition-colors hover:bg-slate-50">
+          {t('card.profile')}
+        </Link>
+      </div>
+    </article>
+  );
+};
+
+const ResearcherRow = ({ r, t, fmt, onInvite, i }) => {
+  const st = STATUS_STYLE[r.status] ?? STATUS_STYLE.open;
+  return (
+    <li className="viz-fade flex flex-wrap items-center gap-4 py-4" style={at(Math.min(i, 12) * 35, 400)}>
+      <InitialsAvatar src={r.avatar} name={r.name} seed={r.orcid} className="h-11 w-11 shrink-0 rounded-xl" textClassName="text-sm" />
+      <div className="min-w-[180px] flex-1">
+        <Link to={`/orcid/${r.orcid}`} className="font-semibold text-slate-900 hover:text-indigo-700">{r.name}</Link>
+        <p className="truncate text-[13px] text-slate-500">{[known(r.institution), known(r.location)].filter(Boolean).join(' · ')}</p>
+      </div>
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ring-1 ${st.chip}`}>
+        <span className={`h-1.5 w-1.5 rounded-full ${st.dot}`} /> {t(`status.${r.status}`, { defaultValue: r.status })}
+      </span>
+      <div className="flex gap-1">{(r.sdgFocus ?? []).map((n) => <SdgChip key={n} n={n} size="h-6 w-6 text-[10px]" />)}</div>
+      <span className="w-20 text-right font-mono text-[13px] text-slate-700">{fmt(r.collaborations)} <span className="text-slate-400">⇄</span></span>
+      <button type="button" onClick={() => onInvite(r)}
+        className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700">
+        <Send className="h-4 w-4" /> {t('card.invite')}
+      </button>
+    </li>
+  );
+};
+
+/* ─── halaman ────────────────────────────────────────────────────────────── */
+
+const CollaborationHub = () => {
+  const { t, i18n } = useTranslation('collaboration_hub');
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+
+  const [researchers, setResearchers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [stats, setStats] = useState(null);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [sdg, setSdg] = useState(0);
+  const [view, setView] = useState('grid');
+  const [invite, setInvite] = useState(null);
+  const dirRef = useRef(null);
+
+  useEffect(() => {
+    let alive = true;
+    // Satu permintaan untuk semua status: hitungan per status dan saringan dihitung di sini.
+    fetch('/api/collaboration.php?action=researchers&status=all')
+      .then((r) => r.json())
+      .then((j) => { if (!alive) return; if (j.status === 'success') setResearchers(j.data ?? []); else setFailed(true); })
+      .catch(() => alive && setFailed(true))
+      .finally(() => alive && setLoading(false));
+    fetch('/api/collaboration.php?action=stats')
+      .then((r) => r.json())
+      .then((j) => { if (alive && j.status === 'success') setStats(j.data); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
+  const counts = useMemo(() => {
+    const c = { all: researchers.length };
+    STATUSES.forEach((s) => { c[s] = researchers.filter((r) => r.status === s).length; });
+    return c;
+  }, [researchers]);
+
+  const sdgCounts = useMemo(() => {
+    const m = {};
+    researchers.forEach((r) => (r.sdgFocus ?? []).forEach((n) => { m[n] = (m[n] ?? 0) + 1; }));
+    return Object.entries(m).map(([n, c]) => ({ n: Number(n), c })).sort((a, b) => b.c - a.c || a.n - b.n);
+  }, [researchers]);
+
+  const q = search.trim().toLowerCase();
+  const shown = researchers.filter((r) =>
+    (status === 'all' || r.status === status)
+    && (!sdg || (r.sdgFocus ?? []).includes(sdg))
+    && (!q || [r.name, known(r.institution), known(r.location), r.bio, ...(r.expertise ?? [])].some((v) => (v || '').toLowerCase().includes(q))));
+
+  const scrollToDir = () => dirRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const readout = [
+    { k: 'researchers',   v: stats?.totalResearchers },
+    { k: 'collaborations', v: stats?.activeCollaborations },
+    { k: 'countries',     v: stats?.countries },
+    { k: 'institutions',  v: stats?.institutions },
+    { k: 'projects',      v: stats?.projectsCompleted },
+    { k: 'avg',           v: stats?.avgCollaborations, dec: true },
+  ];
+
+  return (
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: rasi jaringan kolaborasi ── */}
+      <section className="relative overflow-hidden bg-slate-950 pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 70% 40%, rgba(34,211,238,0.12), transparent 55%), radial-gradient(ellipse at 15% 80%, rgba(99,102,241,0.18), transparent 50%)' }} />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:items-center lg:px-8 lg:py-16">
+          <div>
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-cyan-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[13px] font-medium text-cyan-200">
+              <Network className="h-4 w-4" /> {t('hero.kicker')}
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
+
+            <ul className="mt-8 space-y-2.5 text-[14px] text-slate-400">
+              <li className="flex items-center gap-3"><span className="h-3 w-3 shrink-0 rounded-full bg-gradient-to-br from-cyan-400 to-indigo-500" />{t('hero.legend_node')}</li>
+              <li className="flex items-center gap-3"><span className="h-px w-3 shrink-0 bg-slate-400" />{t('hero.legend_edge')}</li>
+              <li className="flex items-center gap-3"><Sparkles className="h-3 w-3 shrink-0 text-cyan-300" />{t('hero.legend_click')}</li>
+            </ul>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={scrollToDir}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-cyan-500/10 transition-colors hover:bg-cyan-50">
+                <UserSearch className="h-5 w-5" /> {t('hero.cta_find')}
+              </button>
+              <Link to="/research-matching"
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 transition-colors hover:bg-white/20">
+                {t('hero.cta_match')} <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="relative h-[360px] overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 sm:h-[440px]">
+            <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-md bg-slate-950/75 px-2 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400 backdrop-blur">
+              {loading ? t('hero.loading') : t('hero.network_label', { n: fmt(researchers.length) })}
+            </div>
+            {!loading && researchers.length > 0 && (
+              <NetworkCanvas researchers={researchers} onSelect={setInvite} ariaLabel={t('hero.canvas_label')} className="h-full w-full" />
+            )}
+            {!loading && researchers.length === 0 && (
+              <p className="absolute inset-0 flex items-center justify-center px-6 text-center text-slate-400">{failed ? t('list.failed') : t('list.empty_all')}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Pembacaan jaringan */}
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-6 lg:px-8">
+            {readout.map((s, i) => (
+              <div key={s.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {typeof s.v === 'number'
+                    ? (s.dec ? s.v.toLocaleString(locale, { maximumFractionDigits: 1 }) : <CountUp value={s.v} format={fmt} />)
+                    : '—'}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${s.k}`)}</p>
               </div>
             ))}
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-28 bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white">
-        <div className="container mx-auto px-8 text-center">
-          <h2 className="text-4xl md:text-5xl font-bold mb-6">{t('cta.title')}</h2>
-          <p className="text-xl mb-8 text-white/90 max-w-3xl mx-auto">
-            {t('cta.subtitle')}
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {/* C-01 Direktori kolaborator */}
+        <Panel className="p-6 sm:p-8">
+          <div ref={dirRef} className="scroll-mt-24" />
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <Eyebrow code="C-01">{t('eyebrow.directory')}</Eyebrow>
+              <h2 className="text-2xl font-semibold text-slate-900">{t('directory.title')}</h2>
+              <p className="mt-1 text-[15px] text-slate-500">{t('directory.lead')}</p>
+            </div>
+            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('directory.view_label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} aria-label={t(`directory.view_${v}`)} onClick={() => setView(v)}
+                  className={`rounded-md p-2 transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-500 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-6 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('filter.search_placeholder')}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-[15px] outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <Segmented label={t('filter.status_label')} value={status} onChange={setStatus}
+              options={['all', ...STATUSES].map((s) => ({ value: s, label: `${t(s === 'all' ? 'filter.all' : `status.${s}`)} · ${counts[s] ?? 0}` }))} />
+            <select value={sdg} onChange={(e) => setSdg(Number(e.target.value))} aria-label={t('filter.sdg_label')}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400">
+              <option value={0}>{t('filter.sdg_all')}</option>
+              {sdgCounts.map(({ n, c }) => <option key={n} value={n}>{`SDG ${n} · ${c}`}</option>)}
+            </select>
+          </div>
+
+          <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+            {t('directory.showing', { n: fmt(shown.length), total: fmt(researchers.length) })}
           </p>
-          <div className="flex flex-wrap justify-center gap-4">
-            <button className="bg-white text-indigo-600 px-8 py-4 rounded-xl font-semibold hover:bg-white/90 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center gap-2">
-              {t('cta.primary')}
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <button className="bg-white/20 backdrop-blur-sm text-white px-8 py-4 rounded-xl font-semibold hover:bg-white/30 transition-all duration-300 border border-white/30 flex items-center gap-2">
-              {t('cta.secondary')}
-            </button>
-          </div>
-        </div>
-      </section>
 
+          {loading ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('list.loading')}
+            </div>
+          ) : failed ? (
+            <p className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 py-10 text-center text-rose-700">{t('list.failed')}</p>
+          ) : shown.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{t('list.empty')}</p>
+          ) : view === 'grid' ? (
+            <Reveal className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((r, i) => <ResearcherCard key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} />)}
+            </Reveal>
+          ) : (
+            <Reveal as="ul" className="divide-y divide-slate-100">
+              {shown.map((r, i) => <ResearcherRow key={r.orcid} r={r} t={t} fmt={fmt} onInvite={setInvite} i={i} />)}
+            </Reveal>
+          )}
+        </Panel>
+
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          {/* C-02 Komposisi SDG jaringan */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="C-02">{t('eyebrow.composition')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('composition.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('composition.lead', { n: fmt(researchers.length) })}</p>
+            {sdgCounts.length === 0
+              ? <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{loading ? t('list.loading') : t('composition.empty')}</p>
+              : (
+                <Lollipop
+                  rows={sdgCounts.slice(0, 8).map(({ n, c }) => ({
+                    key: n, value: c, display: fmt(c), color: SDG_COLORS[n],
+                    label: <button type="button" onClick={() => { setSdg(n); scrollToDir(); }} className="hover:text-indigo-700">SDG {n}</button>,
+                    sub: t('composition.row', { n: fmt(c) }),
+                  }))}
+                />
+              )}
+          </Panel>
+
+          {/* C-03 Cara kerja */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="C-03">{t('eyebrow.how')}</Eyebrow>
+            <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('how.title')}</h2>
+            <ol className="space-y-3">
+              {[
+                { k: 'browse', Icon: UserSearch, action: scrollToDir },
+                { k: 'request', Icon: Send, action: scrollToDir },
+                { k: 'match', Icon: Sparkles, to: '/research-matching' },
+                { k: 'project', Icon: FolderKanban, to: '/projects' },
+              ].map(({ k, Icon, to, action }, i) => {
+                const body = (
+                  <>
+                    <span className="font-mono text-[12px] font-semibold text-slate-400">{String(i + 1).padStart(2, '0')}</span>
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-cyan-300"><Icon className="h-4 w-4" /></span>
+                    <span className="min-w-0 flex-1 text-left">
+                      <span className="block text-[15px] font-semibold text-slate-900">{t(`how.${k}.title`)}</span>
+                      <span className="block text-[14px] text-slate-500">{t(`how.${k}.desc`)}</span>
+                    </span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-600" />
+                  </>
+                );
+                const cls = 'group flex w-full items-center gap-4 rounded-xl border border-slate-200 bg-white px-4 py-3.5 transition-colors hover:border-indigo-300';
+                return <li key={k}>{to ? <Link to={to} className={cls}>{body}</Link> : <button type="button" onClick={action} className={cls}>{body}</button>}</li>;
+              })}
+            </ol>
+          </Panel>
+        </div>
+
+        {/* CTA */}
+        <section className="relative overflow-hidden rounded-2xl bg-slate-950 p-8 text-white">
+          <div className="pointer-events-none absolute inset-0 opacity-30"
+            style={{ backgroundImage: 'linear-gradient(rgba(148,163,184,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.12) 1px, transparent 1px)', backgroundSize: '44px 44px' }} />
+          <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-cyan-500/20 blur-3xl" />
+          <div className="relative flex flex-col items-center justify-between gap-6 lg:flex-row">
+            <div>
+              <h2 className="text-2xl font-semibold">{t('cta.title')}</h2>
+              <p className="mt-2 max-w-xl text-slate-300">{t('cta.subtitle')}</p>
+            </div>
+            <div className="flex flex-wrap justify-center gap-3">
+              <Link to="/my-profile" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('cta.primary')}</Link>
+              <Link to="/projects" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">{t('cta.secondary')}</Link>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {invite && <RequestDialog researcher={invite} onClose={() => setInvite(null)} t={t} />}
     </main>
   );
 };

@@ -1,63 +1,111 @@
 {
+  "breadcrumb": {
+    "home": "Home",
+    "current": "Collaboration Hub"
+  },
   "hero": {
-    "badge": "Global research network",
+    "kicker": "Collaboration network",
     "title": "Collaboration Hub",
-    "subtitle": "Connect with researchers across the world, find opportunities to work together, and speed up your research impact on the SDGs.",
+    "subtitle": "Find researchers open to working together, see their SDG focus, and send collaboration requests right from here.",
+    "legend_node": "One dot = one researcher; size = collaborations; color = main SDG",
+    "legend_edge": "Line = shared SDG focus",
+    "legend_click": "Click a dot to invite a collaboration",
     "cta_find": "Find Collaborators",
-    "cta_start": "Start a Project"
+    "cta_match": "Research Matching",
+    "loading": "Loading network…",
+    "network_label": "Network · {{n}} researchers",
+    "canvas_label": "Researcher network by SDG focus"
   },
   "stats": {
-    "researchers": "Researchers",
-    "collaborations": "Collaborations",
+    "researchers": "Registered researchers",
+    "collaborations": "Agreed collaborations",
     "countries": "Countries",
     "institutions": "Institutions",
-    "projects": "Projects",
-    "avg_score": "Avg. Collaborations per Researcher"
+    "projects": "Completed projects",
+    "avg": "Avg collaborations / active researcher"
+  },
+  "status": {
+    "open": "Open",
+    "busy": "Busy",
+    "limited": "Selective"
+  },
+  "eyebrow": {
+    "directory": "Directory",
+    "composition": "Composition",
+    "how": "How it works"
+  },
+  "directory": {
+    "title": "Collaborator directory",
+    "lead": "Researchers with the most collaborations and their availability.",
+    "showing": "Showing {{n}} of {{total}} researchers",
+    "view_label": "View",
+    "view_grid": "Cards",
+    "view_list": "List"
   },
   "filter": {
-    "search_placeholder": "Search researchers by name, institution or expertise…",
+    "search_placeholder": "Search name, institution, country, or expertise…",
     "all": "All",
-    "open": "Open to collaborate",
-    "more": "More Filters",
-    "export": "Export"
+    "status_label": "Availability",
+    "sdg_label": "Filter by SDG",
+    "sdg_all": "All SDGs"
   },
   "list": {
-    "empty": "No matching researchers",
-    "role_fallback": "Researcher",
-    "collabs": "Collaborations",
-    "publications": "Publications"
-  },
-  "features_section": {
-    "title": "Why Use the Collaboration Hub?",
-    "subtitle": "Strengthen your research impact through partnerships that fit."
-  },
-  "features": [
-    {
-      "title": "AI-Powered Matching",
-      "description": "Collaborators are found from research interests, SDG focus and complementary expertise."
-    },
-    {
-      "title": "SDG Alignment",
-      "description": "Connect with researchers working on the same Sustainable Development Goals."
-    },
-    {
-      "title": "Project Discovery",
-      "description": "Browse ongoing projects and find where your expertise is needed."
-    },
-    {
-      "title": "Trust Network",
-      "description": "Build a reputation through verified collaborations and peer recommendations."
-    }
-  ],
-  "cta": {
-    "title": "Ready to widen your research network?",
-    "subtitle": "Join thousands of researchers already collaborating through Sciecola.",
-    "primary": "Create Your Profile",
-    "secondary": "Learn More"
+    "loading": "Loading researchers…",
+    "failed": "Researcher data could not be loaded.",
+    "empty": "No researchers match these filters.",
+    "empty_all": "No researchers in the network yet."
   },
   "card": {
-    "contact": "Contact",
-    "profile": "Profile",
-    "connect": "Connect"
+    "collabs": "Collabs",
+    "citations": "Citations",
+    "invite": "Invite to collaborate",
+    "profile": "Profile"
+  },
+  "composition": {
+    "title": "SDG focus in the network",
+    "lead": "Researchers per SDG among the {{n}} researchers loaded. One researcher can focus on more than one SDG.",
+    "row": "{{n}} researchers",
+    "empty": "No SDG focus recorded yet."
+  },
+  "how": {
+    "title": "How the hub works",
+    "browse": {
+      "title": "Browse the directory",
+      "desc": "Filter by availability and SDG focus."
+    },
+    "request": {
+      "title": "Send a request",
+      "desc": "The recipient is notified when their ORCID is linked to a Sciecola account."
+    },
+    "match": {
+      "title": "Research matching",
+      "desc": "Find researchers with the largest SDG and keyword overlap."
+    },
+    "project": {
+      "title": "Joint projects",
+      "desc": "Manage ongoing collaborations as projects."
+    }
+  },
+  "request": {
+    "eyebrow": "Invite to collaborate",
+    "close": "Close",
+    "message_label": "Message (optional)",
+    "placeholder": "Introduce yourself and describe your collaboration idea…",
+    "note": "The request is sent on behalf of the ORCID linked to your account.",
+    "send": "Send request",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Your collaboration request to {{name}} has been sent.",
+    "failed": "The request could not be sent. Please try again.",
+    "login_needed": "Sign in first to send a collaboration request.",
+    "login": "Sign in",
+    "orcid_needed": "Link your ORCID first.",
+    "settings": "Open Settings"
+  },
+  "cta": {
+    "title": "Ready to grow your research network?",
+    "subtitle": "Complete your profile so other researchers know your SDG focus and availability to collaborate.",
+    "primary": "Complete Profile",
+    "secondary": "View Joint Projects"
   }
 }

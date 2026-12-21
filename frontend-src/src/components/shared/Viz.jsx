@@ -234,7 +234,8 @@ export const Waffle = ({ items, renderTip, formatValue = String, cols = 10, rows
 /* ─── Lollipop ───────────────────────────────────────────────────────────── */
 
 /**
- * rows: [{ key, label, sub?, value, display?, link? }]   max: nilai skala penuh
+ * rows: [{ key, label, sub?, value, display?, color? }]   max: nilai skala penuh
+ * color per baris (opsional) menimpa `color` bawaan, mis. warna resmi SDG.
  * label & sub boleh berupa elemen React (mis. <Link>).
  */
 export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
@@ -247,6 +248,7 @@ export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
       {rows.map((r, i) => {
         const pct = Math.max(0, Math.min(100, ((r.value || 0) / top) * 100));
         const dim = focus != null && focus !== r.key;
+        const c = r.color ?? color;
         return (
           <li key={r.key} className="relative transition-opacity duration-200" style={{ opacity: dim ? 0.35 : 1 }}
             onMouseEnter={() => setFocus(r.key)}>
@@ -259,7 +261,7 @@ export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
             <div className="relative mt-3 h-4">
               <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-slate-100" />
               <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 origin-left rounded-full"
-                style={{ width: `${pct}%`, backgroundColor: color, opacity: 0.55,
+                style={{ width: `${pct}%`, backgroundColor: c, opacity: 0.55,
                   transform: `scaleX(${seen ? 1 : 0})`, transition: animate ? `transform 900ms ${EASE} ${150 + i * 80}ms` : 'none' }} />
               <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
                 style={{ left: `${seen ? pct : 0}%`, transition: animate ? `left 900ms ${EASE} ${150 + i * 80}ms` : 'none' }}>
@@ -267,7 +269,7 @@ export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
                   {r.display ?? r.value}
                 </span>
                 <span className={`block h-3 w-3 rounded-[2px] ring-2 ring-white transition-transform ${focus === r.key ? 'scale-125' : ''}`}
-                  style={{ backgroundColor: color }} />
+                  style={{ backgroundColor: c }} />
               </div>
             </div>
             {focus === r.key && renderTip && (
