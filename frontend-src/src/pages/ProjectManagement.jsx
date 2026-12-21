@@ -8,6 +8,7 @@ import { FolderOpen, Users, Calendar, CheckCircle, Clock, AlertCircle, Plus,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
+import MetricHero, { Panel, Eyebrow } from '../components/layout/MetricHero';
 
 /**
  * Proyek Bersama — data dari /api/projects.php.
@@ -16,6 +17,7 @@ import InitialsAvatar from '../components/shared/InitialsAvatar';
  */
 
 const STATUSES = ['planning', 'active', 'paused', 'completed', 'cancelled'];
+const STATUS_DOT = { active: 'bg-emerald-500', planning: 'bg-sky-500', completed: 'bg-slate-400' };
 const SDG_HEX = {
   1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d', 5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942',
   9: '#fd6925', 10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e', 13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d', 17: '#19486a',
@@ -45,11 +47,12 @@ function Modal({ title, onClose, children, wide = false }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-black/50 p-4 pt-20" onMouseDown={onClose}>
-      <div className={`w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} rounded-2xl bg-white shadow-2xl`} onMouseDown={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-gray-100 px-6 py-4">
-          <h2 className="text-lg font-bold text-gray-900">{title}</h2>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Tutup">
+    <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-slate-950/60 p-4 pt-20 backdrop-blur-sm" onMouseDown={onClose}>
+      <div className={`relative w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl`} onMouseDown={(e) => e.stopPropagation()}>
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/70 to-transparent" />
+        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -61,12 +64,12 @@ function Modal({ title, onClose, children, wide = false }) {
 
 const Field = ({ label, children, hint }) => (
   <label className="block">
-    <span className="mb-1 block text-sm font-medium text-gray-700">{label}</span>
+    <span className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{label}</span>
     {children}
-    {hint && <span className="mt-1 block text-xs text-gray-500">{hint}</span>}
+    {hint && <span className="mt-1 block text-xs text-slate-500">{hint}</span>}
   </label>
 );
-const inputCls = 'w-full rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-[15px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500 outline-none';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-[15px] text-slate-900 placeholder:text-slate-400 outline-none focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-400/40';
 
 function SdgPicker({ value, onChange }) {
   return (
@@ -75,7 +78,7 @@ function SdgPicker({ value, onChange }) {
         const on = value.includes(n);
         return (
           <button key={n} type="button" onClick={() => onChange(on ? value.filter((x) => x !== n) : [...value, n].sort((a, b) => a - b))}
-            className={`h-8 w-8 rounded-full text-sm font-bold transition ${on ? 'text-white ring-2 ring-offset-1 ring-gray-300' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}
+            className={`h-8 w-8 rounded-full text-sm font-bold transition ${on ? 'text-white ring-2 ring-offset-1 ring-slate-300' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}
             style={on ? { backgroundColor: SDG_HEX[n] } : undefined} title={`SDG ${n}`}>
             {n}
           </button>
@@ -106,7 +109,7 @@ function ProjectForm({ initial, onSubmit, submitting, t }) {
         </Field>
         <Field label={t('form.visibility')} hint={t(`form.visibility_hint.${f.visibility}`)}>
           <select className={inputCls} value={f.visibility} onChange={set('visibility')}>
-            {['public', 'private'].map((v) => <option key={v} value={v}>{t(`visibility.${v}`)}</option>)}
+            {['public', 'private', ...(initial?.visibility === 'restricted' ? ['restricted'] : [])].map((v) => <option key={v} value={v}>{t(`visibility.${v}`)}</option>)}
           </select>
         </Field>
         <Field label={t('form.start_date')}><input type="date" className={inputCls} value={f.start_date || ''} onChange={set('start_date')} /></Field>
@@ -121,7 +124,7 @@ function ProjectForm({ initial, onSubmit, submitting, t }) {
       )}
       <Field label={t('form.sdg')}><SdgPicker value={f.sdg_focus} onChange={(v) => setF((x) => ({ ...x, sdg_focus: v }))} /></Field>
       <div className="flex justify-end gap-2 pt-2">
-        <button type="submit" disabled={submitting} className="rounded-lg bg-indigo-600 px-5 py-2 text-[15px] font-medium text-white hover:bg-indigo-700 disabled:opacity-60">
+        <button type="submit" disabled={submitting} className="rounded-xl bg-slate-900 px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-indigo-600 disabled:opacity-60">
           {submitting ? t('common.saving') : editing ? t('common.save') : t('form.create')}
         </button>
       </div>
@@ -153,7 +156,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
     finally { setBusy(false); }
   };
 
-  if (!p) return <Modal title={t('detail.loading')} onClose={onClose}><p className="text-gray-500">{t('detail.loading')}</p></Modal>;
+  if (!p) return <Modal title={t('detail.loading')} onClose={onClose}><p className="text-slate-500">{t('detail.loading')}</p></Modal>;
 
   const lead = p.my_role === 'lead';
   const member_ = p.my_role === 'member';
@@ -161,10 +164,10 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
 
   return (
     <Modal title={p.title} onClose={onClose} wide>
-      <div className="mb-4 flex flex-wrap gap-2 border-b border-gray-100 pb-3">
+      <div className="mb-4 flex flex-wrap gap-2 border-b border-slate-100 pb-3">
         {tabs.map((k) => (
           <button key={k} type="button" onClick={() => setTab(k)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${tab === k ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+            className={`rounded-xl px-3 py-1.5 text-sm font-medium transition-colors ${tab === k ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'}`}>
             {t(`detail.tabs.${k}`)}
           </button>
         ))}
@@ -172,7 +175,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
 
       {tab === 'overview' && (
         <div className="space-y-4 text-[15px]">
-          <p className="whitespace-pre-wrap text-gray-700">{p.description || t('detail.no_description')}</p>
+          <p className="whitespace-pre-wrap text-slate-700">{p.description || t('detail.no_description')}</p>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               ['status', t(`status.${p.status}`)],
@@ -182,9 +185,9 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
               ['budget', `${fmtNum(p.spent, locale)} / ${fmtNum(p.budget, locale)}`],
               ['progress', `${p.progress}%`],
             ].map(([k, v]) => (
-              <div key={k} className="rounded-lg bg-gray-50 p-3">
-                <dt className="text-xs text-gray-500">{t(`detail.fields.${k}`)}</dt>
-                <dd className="font-medium text-gray-900">{v}</dd>
+              <div key={k} className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400">{t(`detail.fields.${k}`)}</dt>
+                <dd className="mt-0.5 font-medium text-slate-900">{v}</dd>
               </div>
             ))}
           </dl>
@@ -197,7 +200,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
           )}
           {p.publication_list?.length > 0 && (
             <div>
-              <h3 className="mb-2 font-semibold text-gray-900">{t('detail.publications')}</h3>
+              <h3 className="mb-2 font-semibold text-slate-900">{t('detail.publications')}</h3>
               <ul className="space-y-1">
                 {p.publication_list.map((x) => (
                   <li key={x.doi}><button type="button" className="text-left text-indigo-600 hover:underline" onClick={() => navigate(`/doi/${encodeURIComponent(x.doi)}`)}>{x.title || x.doi}</button></li>
@@ -208,12 +211,12 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
           <div className="flex flex-wrap gap-2 pt-2">
             {!lead && p.lead_orcid && (
               <button type="button" onClick={() => navigate(`/messages?to=${encodeURIComponent(p.lead_orcid)}`)}
-                className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700">
+                className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-white transition-colors hover:bg-indigo-600">
                 <MessageSquare className="h-4 w-4" /> {t('detail.contact_lead')}
               </button>
             )}
             {p.lead_orcid && (
-              <button type="button" onClick={() => navigate(`/orcid/${p.lead_orcid}`)} className="rounded-lg border border-gray-200 px-4 py-2 text-gray-700 hover:bg-gray-50">
+              <button type="button" onClick={() => navigate(`/orcid/${p.lead_orcid}`)} className="rounded-lg border border-slate-200 px-4 py-2 text-slate-700 hover:bg-slate-50">
                 {t('detail.lead_profile')}
               </button>
             )}
@@ -223,35 +226,35 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
 
       {tab === 'members' && (
         <div className="space-y-4">
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-100">
             <li className="flex items-center gap-3 py-2">
               <InitialsAvatar name={p.lead_name || p.lead_orcid} seed={p.lead_orcid} className="h-9 w-9 rounded-full" textClassName="text-sm" />
-              <div className="flex-1"><p className="font-medium text-gray-900">{p.lead_name || p.lead_orcid}</p><p className="text-xs text-gray-500">{t('detail.lead_role')}</p></div>
+              <div className="flex-1"><p className="font-medium text-slate-900">{p.lead_name || p.lead_orcid}</p><p className="text-xs text-slate-500">{t('detail.lead_role')}</p></div>
             </li>
             {p.members.map((m) => (
               <li key={m.orcid} className="flex items-center gap-3 py-2">
                 <InitialsAvatar name={m.name} seed={m.orcid} className="h-9 w-9 rounded-full" textClassName="text-sm" />
                 <div className="flex-1">
-                  <button type="button" onClick={() => navigate(`/orcid/${m.orcid}`)} className="font-medium text-gray-900 hover:text-indigo-600">{m.name}</button>
-                  <p className="text-xs text-gray-500">{m.role} · {m.orcid}</p>
+                  <button type="button" onClick={() => navigate(`/orcid/${m.orcid}`)} className="font-medium text-slate-900 hover:text-indigo-600">{m.name}</button>
+                  <p className="text-xs text-slate-500">{m.role} · {m.orcid}</p>
                 </div>
                 {(lead || (member_ && m.is_me)) && (
                   <button type="button" disabled={busy} onClick={() => window.confirm(t('detail.confirm_remove_member')) && run({ action: 'remove_member', project_id: p.id, orcid: m.orcid }, t('toast.member_removed'))}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600" title={t('detail.remove')}><Trash2 className="h-4 w-4" /></button>
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" title={t('detail.remove')}><Trash2 className="h-4 w-4" /></button>
                 )}
               </li>
             ))}
           </ul>
-          {p.members.length === 0 && <p className="text-sm text-gray-500">{t('detail.no_members')}</p>}
+          {p.members.length === 0 && <p className="text-sm text-slate-500">{t('detail.no_members')}</p>}
           {lead ? (
-            <form className="grid grid-cols-1 gap-2 rounded-xl bg-gray-50 p-4 sm:grid-cols-[1fr_1fr_auto]"
+            <form className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-[1fr_1fr_auto]"
               onSubmit={async (e) => { e.preventDefault(); if (await run({ action: 'add_member', project_id: p.id, ...member }, t('toast.member_added'))) setMember({ orcid: '', role: '' }); }}>
               <input className={inputCls} placeholder="0000-0000-0000-0000" value={member.orcid} onChange={(e) => setMember((x) => ({ ...x, orcid: e.target.value }))} required />
               <input className={inputCls} placeholder={t('detail.role_ph')} value={member.role} onChange={(e) => setMember((x) => ({ ...x, role: e.target.value }))} maxLength={100} />
-              <button type="submit" disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-60">
+              <button type="submit" disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-white transition-colors hover:bg-indigo-600 disabled:opacity-60">
                 <UserPlus className="h-4 w-4" /> {t('detail.add_member')}
               </button>
-              <p className="text-xs text-gray-500 sm:col-span-3">{t('detail.member_hint')}</p>
+              <p className="text-xs text-slate-500 sm:col-span-3">{t('detail.member_hint')}</p>
             </form>
           ) : member_ ? (
             <button type="button" disabled={busy} onClick={() => window.confirm(t('detail.confirm_leave')) && run({ action: 'remove_member', project_id: p.id, orcid: p.members.find((x) => x.is_me)?.orcid || '' }, t('toast.left'))}
@@ -262,31 +265,31 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
 
       {tab === 'milestones' && (
         <div className="space-y-4">
-          {p.milestones.length === 0 && <p className="text-sm text-gray-500">{t('detail.no_milestones')}</p>}
+          {p.milestones.length === 0 && <p className="text-sm text-slate-500">{t('detail.no_milestones')}</p>}
           <ul className="space-y-2">
             {p.milestones.map((m) => (
-              <li key={m.id} className="flex items-start gap-3 rounded-lg border border-gray-100 p-3">
+              <li key={m.id} className="flex items-start gap-3 rounded-lg border border-slate-100 p-3">
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-indigo-600" checked={m.status === 'completed'} disabled={busy || !(lead || member_)}
                   onChange={() => run({ action: 'milestone_status', id: m.id, status: m.status === 'completed' ? 'in-progress' : 'completed' })} />
                 <div className="flex-1">
-                  <p className={`font-medium ${m.status === 'completed' ? 'text-gray-400 line-through' : 'text-gray-900'}`}>{m.title}</p>
-                  <p className={`text-xs ${m.status === 'overdue' ? 'text-red-600' : 'text-gray-500'}`}>
+                  <p className={`font-medium ${m.status === 'completed' ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{m.title}</p>
+                  <p className={`text-xs ${m.status === 'overdue' ? 'text-red-600' : 'text-slate-500'}`}>
                     {t('detail.target')}: {fmtDate(m.target_date, locale)} · {t(`milestone.${m.status}`)}
                   </p>
                 </div>
                 {lead && (
                   <button type="button" disabled={busy} onClick={() => window.confirm(t('detail.confirm_delete_milestone')) && run({ action: 'delete_milestone', id: m.id })}
-                    className="rounded-lg p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"><Trash2 className="h-4 w-4" /></button>
                 )}
               </li>
             ))}
           </ul>
           {(lead || member_) && (
-            <form className="grid grid-cols-1 gap-2 rounded-xl bg-gray-50 p-4 sm:grid-cols-[1fr_auto_auto]"
+            <form className="grid grid-cols-1 gap-2 rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:grid-cols-[1fr_auto_auto]"
               onSubmit={async (e) => { e.preventDefault(); if (await run({ action: 'add_milestone', project_id: p.id, ...milestone }, t('toast.milestone_added'))) setMilestone({ title: '', target_date: '' }); }}>
               <input className={inputCls} placeholder={t('detail.milestone_ph')} value={milestone.title} onChange={(e) => setMilestone((x) => ({ ...x, title: e.target.value }))} required maxLength={255} />
               <input type="date" className={inputCls} value={milestone.target_date} onChange={(e) => setMilestone((x) => ({ ...x, target_date: e.target.value }))} required />
-              <button type="submit" disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700 disabled:opacity-60">
+              <button type="submit" disabled={busy} className="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-white transition-colors hover:bg-indigo-600 disabled:opacity-60">
                 <Flag className="h-4 w-4" /> {t('detail.add_milestone')}
               </button>
             </form>
@@ -385,6 +388,10 @@ const ProjectManagement = () => {
     completed: projects.filter((p) => p.status === 'completed').length,
     totalBudget: projects.reduce((s, p) => s + (p.budget || 0), 0),
     totalPublications: projects.reduce((s, p) => s + (p.publications || 0), 0),
+    collaborators: projects.reduce((s, p) => s + (p.collaborators || 0), 0),
+    milestonesDone: projects.reduce((s, p) => s + (p.milestones_done || 0), 0),
+    milestonesTotal: projects.reduce((s, p) => s + (p.milestones_total || 0), 0),
+    avgProgress: projects.length ? Math.round(projects.reduce((s, p) => s + (Number(p.progress) || 0), 0) / projects.length) : 0,
   }), [projects]);
 
   const myProjects = projects.filter((p) => p.can_edit);
@@ -425,10 +432,10 @@ const ProjectManagement = () => {
   /* Ikon dan warna tetap di kode; judul dan keterangannya dari locale. */
   const quickText = t('quick.items', { returnObjects: true });
   const quickActions = [
-    { icon: Plus,      color: 'from-blue-500 to-indigo-600', run: () => requireOrcid() && setCreating(true) },
-    { icon: Users,     color: 'from-green-500 to-emerald-600', run: () => requireOrcid() && setPicker('members') },
-    { icon: BarChart3, color: 'from-purple-500 to-pink-600', run: () => requireOrcid() && exportCsv(projects.filter((p) => p.can_edit || p.is_member), 'laporan-proyek-saya') },
-    { icon: Target,    color: 'from-orange-500 to-red-600', run: () => requireOrcid() && setPicker('milestones') },
+    { icon: Plus,      run: () => requireOrcid() && setCreating(true) },
+    { icon: Users,     run: () => requireOrcid() && setPicker('members') },
+    { icon: BarChart3, run: () => requireOrcid() && exportCsv(projects.filter((p) => p.can_edit || p.is_member), 'laporan-proyek-saya') },
+    { icon: Target,    run: () => requireOrcid() && setPicker('milestones') },
   ].map((card, i) => ({
     ...card,
     title: Array.isArray(quickText) ? quickText[i]?.title ?? '' : '',
@@ -436,298 +443,295 @@ const ProjectManagement = () => {
   }));
 
   const getStatusColor = (status) => ({
-    active: 'bg-green-100 text-green-700 border-green-200',
-    planning: 'bg-blue-100 text-blue-700 border-blue-200',
-    completed: 'bg-gray-100 text-gray-700 border-gray-200',
-    paused: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-    cancelled: 'bg-red-100 text-red-700 border-red-200',
-  }[status] || 'bg-gray-100 text-gray-700 border-gray-200');
+    active: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    planning: 'bg-sky-50 text-sky-700 ring-sky-200',
+    completed: 'bg-slate-100 text-slate-700 ring-slate-200',
+    paused: 'bg-amber-50 text-amber-700 ring-amber-200',
+    cancelled: 'bg-rose-50 text-rose-700 ring-rose-200',
+  }[status] || 'bg-slate-100 text-slate-700 ring-slate-200');
   const getStatusIcon = (status) => ({ active: Zap, planning: Clock, completed: CheckCircle, paused: AlertCircle, cancelled: X }[status] || Clock);
 
   const stop = (fn) => (e) => { e.stopPropagation(); fn(); };
 
+  const portfolio = [
+    { code: 'P-01', label: t('stats.budget'), value: stats.totalBudget ? Number(stats.totalBudget).toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 }) : '—', Icon: BarChart3 },
+    { code: 'P-02', label: t('stats.publications'), value: fmtNum(stats.totalPublications, locale), Icon: FileText },
+    { code: 'P-03', label: t('stats.collaborators'), value: fmtNum(stats.collaborators, locale), Icon: Users },
+    { code: 'P-04', label: t('stats.milestones'), value: stats.milestonesTotal ? `${stats.milestonesDone}/${stats.milestonesTotal}` : '—', Icon: Flag },
+  ];
+
+  const pending = loading ? '…' : loadError ? '—' : null;
+  const heroMetrics = [
+    { label: t('stats.total'),     value: pending ?? String(stats.total), wide: true, live: !loading && !loadError },
+    { label: t('stats.active'),    value: pending ?? String(stats.active) },
+    { label: t('stats.planning'),  value: pending ?? String(stats.planning) },
+    { label: t('stats.completed'), value: pending ?? String(stats.completed) },
+    { label: t('stats.avg_progress'), value: pending ?? `${stats.avgProgress}%` },
+  ];
+
   return (
-    <main className="min-h-screen pt-[60px] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+    <main className="w-full bg-slate-50/50 pb-16">
+      <MetricHero
+        homeLabel={t('breadcrumb.home')}
+        breadcrumb={t('breadcrumb.current')}
+        kicker={{ Icon: FolderOpen, text: t('hero.badge') }}
+        title={t('hero.title')}
+        accent={t('hero.accent')}
+        subtitle={t('hero.subtitle')}
+        panelTitle={t('hero.panel')}
+        metrics={heroMetrics}
+        actions={(
+          <button type="button" onClick={() => requireOrcid() && setCreating(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-indigo-500/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-50">
+            <Plus className="h-5 w-5" /> {t('hero.new_project')}
+          </button>
+        )}
+      />
 
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white py-28 overflow-hidden">
-        <div className="absolute inset-0 bg-black/10"></div>
-        <div className="container px-8 max-w-7xl mx-auto relative z-10">
-          <div className="flex flex-col gap-6 md:flex-row justify-between md:items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full mb-4">
-                <FolderOpen className="w-5 h-5" />
-                <span className="text-[15px] font-medium">{t('hero.badge')}</span>
-              </div>
-              <h1 className="text-4xl md:text-5xl font-bold mb-4">{t('hero.title')}</h1>
-              <p className="text-xl text-white/90 max-w-2xl">{t('hero.subtitle')}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => requireOrcid() && setCreating(true)}
-              className="self-start md:self-auto bg-white text-indigo-600 px-6 py-3 rounded-xl font-semibold hover:bg-white/90 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-1 flex items-center gap-2"
-            >
-              <Plus className="w-5 h-5" />
-              {t('hero.new_project')}
-            </button>
-          </div>
-        </div>
-      </section>
+      <div className="relative z-10 mx-auto -mt-8 max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
 
-      {/* Stats Overview */}
-      <section className="py-8">
-        <div className="container px-8 max-w-7xl mx-auto relative z-10">
-          <div className="bg-white rounded-2xl shadow-xl p-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {[
-              { label: t('stats.total'), value: stats.total, icon: FolderOpen, color: 'from-blue-500 to-indigo-600' },
-              { label: t('stats.active'), value: stats.active, icon: Zap, color: 'from-green-500 to-emerald-600' },
-              { label: t('stats.planning'), value: stats.planning, icon: Clock, color: 'from-orange-500 to-red-600' },
-              { label: t('stats.completed'), value: stats.completed, icon: CheckCircle, color: 'from-purple-500 to-pink-600' },
-              { label: t('stats.budget'), value: stats.totalBudget ? Number(stats.totalBudget).toLocaleString(locale, { notation: 'compact', maximumFractionDigits: 1 }) : '—', icon: BarChart3, color: 'from-cyan-500 to-blue-600' },
-              { label: t('stats.publications'), value: stats.totalPublications, icon: FileText, color: 'from-yellow-500 to-orange-600' },
-            ].map((stat, index) => (
-              <div key={index} className="text-center group">
-                <div className={`inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br ${stat.color} rounded-xl mb-3 group-hover:scale-110 transition-transform duration-300`}>
-                  <stat.icon className="w-6 h-6 text-white" />
+        {/* Ringkasan portofolio (dihitung dari daftar proyek yang bisa Anda lihat) */}
+        <Panel className="p-5 sm:p-6">
+          <Eyebrow code="PRT">{t('portfolio.title')}</Eyebrow>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {portfolio.map((m) => (
+              <div key={m.code} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-cyan-300"><m.Icon className="h-5 w-5" /></div>
+                <div className="min-w-0">
+                  <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{m.code} · {m.label}</p>
+                  <p className="truncate text-xl font-semibold text-slate-900">{loading ? '…' : m.value}</p>
                 </div>
-                <div className="text-2xl font-bold text-gray-900 mb-1">{stat.value}</div>
-                <div className="text-[15px] text-gray-600">{stat.label}</div>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </Panel>
 
-      {/* Tabs & Search */}
-      <section className="py-6">
-        <div className="container px-8 max-w-7xl mx-auto relative z-10">
-          <div className="bg-white rounded-2xl shadow-lg p-6 mb-6">
-            <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
-              <div className="flex gap-2 overflow-x-auto pb-2">
-                {[
-                  { id: 'all', label: t('tabs.all'), count: stats.total },
-                  { id: 'active', label: t('tabs.active'), count: stats.active },
-                  { id: 'planning', label: t('tabs.planning'), count: stats.planning },
-                  { id: 'completed', label: t('tabs.completed'), count: stats.completed },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-all whitespace-nowrap flex items-center gap-2 ${
-                      activeTab === tab.id ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
+        {/* Tab, pencarian, saring, ekspor */}
+        <Panel className="p-4 sm:p-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:pb-0">
+              {[
+                { id: 'all', label: t('tabs.all'), count: stats.total },
+                { id: 'active', label: t('tabs.active'), count: stats.active },
+                { id: 'planning', label: t('tabs.planning'), count: stats.planning },
+                { id: 'completed', label: t('tabs.completed'), count: stats.completed },
+              ].map((tab) => {
+                const on = activeTab === tab.id;
+                return (
+                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)}
+                    className={`flex shrink-0 items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] font-medium transition-colors ${
+                      on ? 'bg-slate-900 text-white shadow-sm' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+                    }`}>
+                    {STATUS_DOT[tab.id] && <span className={`h-2 w-2 rounded-full ${STATUS_DOT[tab.id]}`} />}
                     {tab.label}
-                    <span className={`text-sm px-2 py-0.5 rounded-full ${activeTab === tab.id ? 'bg-white/20' : 'bg-gray-200'}`}>{tab.count}</span>
+                    <span className={`font-mono text-xs tabular-nums ${on ? 'text-cyan-300' : 'text-slate-400'}`}>{tab.count}</span>
                   </button>
-                ))}
-              </div>
-
-              <div className="flex gap-2 w-full md:w-auto">
-                <div className="relative flex-1 md:w-80">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
-                    type="text"
-                    placeholder={t('filter.search_placeholder')}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-                <button type="button" onClick={() => setShowFilters((v) => !v)}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all ${showFilters || filters.mine || filters.sdg ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-                  <Filter className="w-4 h-4" />
-                  {t('filter.filters')}
-                </button>
-                <button type="button" onClick={() => exportCsv()} className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-all">
-                  <Download className="w-4 h-4" />
-                  {t('filter.export')}
-                </button>
-              </div>
+                );
+              })}
             </div>
 
-            {showFilters && (
-              <div className="mt-4 grid grid-cols-1 gap-3 border-t border-gray-100 pt-4 sm:grid-cols-3">
-                <label className="flex items-center gap-2 text-[15px] text-gray-700">
-                  <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={filters.mine}
-                    onChange={() => (user ? setFilters((f) => ({ ...f, mine: !f.mine })) : requireOrcid())} />
-                  {t('filter.mine')}
-                </label>
-                <select className={inputCls} value={filters.sdg} onChange={(e) => setFilters((f) => ({ ...f, sdg: e.target.value }))}>
-                  <option value="">{t('filter.all_sdgs')}</option>
-                  {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>SDG {n}</option>)}
-                </select>
-                <select className={inputCls} value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}>
-                  {['updated', 'progress', 'end', 'title'].map((s) => <option key={s} value={s}>{t(`filter.sort.${s}`)}</option>)}
-                </select>
+            <div className="flex w-full gap-2 lg:w-auto">
+              <div className="relative flex-1 lg:w-80">
+                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input type="text" placeholder={t('filter.search_placeholder')} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-10 pr-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-400/40" />
               </div>
-            )}
+              <button type="button" onClick={() => setShowFilters((v) => !v)}
+                className={`flex items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] font-medium transition-colors ${
+                  showFilters || filters.mine || filters.sdg ? 'bg-slate-900 text-cyan-300' : 'bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50'
+                }`}>
+                <Filter className="h-4 w-4" /> <span className="hidden sm:inline">{t('filter.filters')}</span>
+              </button>
+              <button type="button" onClick={() => exportCsv()}
+                className="flex items-center gap-2 rounded-xl bg-white px-3.5 py-2 text-[15px] font-medium text-slate-700 ring-1 ring-slate-200 transition-colors hover:bg-slate-50">
+                <Download className="h-4 w-4" /> <span className="hidden sm:inline">{t('filter.export')}</span>
+              </button>
+            </div>
           </div>
 
-          {/* Projects List */}
+          {showFilters && (
+            <div className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3">
+              <label className="flex items-center gap-2 text-[15px] text-slate-700">
+                <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={filters.mine}
+                  onChange={() => (user ? setFilters((f) => ({ ...f, mine: !f.mine })) : requireOrcid())} />
+                {t('filter.mine')}
+              </label>
+              <select className={inputCls} value={filters.sdg} onChange={(e) => setFilters((f) => ({ ...f, sdg: e.target.value }))}>
+                <option value="">{t('filter.all_sdgs')}</option>
+                {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>SDG {n}</option>)}
+              </select>
+              <select className={inputCls} value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}>
+                {['updated', 'progress', 'end', 'title'].map((s) => <option key={s} value={s}>{t(`filter.sort.${s}`)}</option>)}
+              </select>
+            </div>
+          )}
+        </Panel>
+
+        {/* Daftar proyek */}
+        <section>
+          {!loading && !loadError && filteredProjects.length > 0 && (
+            <div className="mb-5 flex items-end justify-between gap-4 border-b border-slate-200 pb-3">
+              <div>
+                <Eyebrow code="LST">{t('list.eyebrow')}</Eyebrow>
+                <h2 className="text-2xl font-semibold text-slate-900">{t('list.title')}</h2>
+              </div>
+              <span className="font-mono text-[13px] tabular-nums text-slate-500">{t('list.count', { shown: filteredProjects.length, total: projects.length })}</span>
+            </div>
+          )}
+
           <div className="space-y-4">
             {loading ? (
-              <div className="flex justify-center items-center py-12">
-                <div className="w-12 h-12 border-4 border-gray-200 border-t-indigo-600 rounded-full animate-spin"></div>
-              </div>
+              <Panel className="flex items-center justify-center gap-3 py-16 text-[15px] text-slate-500">
+                <div className="h-4 w-4 animate-spin rounded-full border-2 border-slate-200 border-t-indigo-500" />
+                {t('list.loading')}
+              </Panel>
             ) : loadError ? (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-                <AlertCircle className="mx-auto mb-2 h-8 w-8 text-red-500" />
-                <p className="font-semibold text-red-800">{t('list.load_error_title')}</p>
-                <p className="mt-1 text-sm text-red-700">
+              <Panel className="p-6 text-center">
+                <AlertCircle className="mx-auto mb-2 h-8 w-8 text-rose-500" />
+                <p className="font-semibold text-slate-900">{t('list.load_error_title')}</p>
+                <p className="mt-1 text-sm text-slate-600">
                   {loadError.message || ([502, 503, 504].includes(loadError.status) || loadError.status === 0
                     ? t('list.load_error_gateway', { status: loadError.status || '—' })
                     : t('list.load_error_generic', { status: loadError.status }))}
                 </p>
                 <button type="button" onClick={() => { setLoading(true); fetchProjects(); }}
-                  className="mt-4 rounded-lg bg-red-600 px-5 py-2 text-white hover:bg-red-700">{t('list.retry')}</button>
-              </div>
+                  className="mt-4 rounded-xl bg-slate-900 px-5 py-2.5 text-white transition-colors hover:bg-indigo-600">{t('list.retry')}</button>
+              </Panel>
             ) : filteredProjects.length === 0 ? (
-              <div className="text-center py-12">
-                <p className="text-gray-600">{projects.length ? t('list.empty') : t('list.none')}</p>
+              <Panel className="flex flex-col items-center gap-3 px-6 py-14 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-900 text-cyan-300"><FolderOpen className="h-7 w-7" /></div>
+                <p className="text-slate-600">{projects.length ? t('list.empty') : t('list.none')}</p>
                 {!projects.length && (
-                  <button type="button" onClick={() => requireOrcid() && setCreating(true)} className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">
+                  <button type="button" onClick={() => requireOrcid() && setCreating(true)}
+                    className="mt-1 rounded-xl bg-slate-900 px-5 py-2.5 text-white transition-colors hover:bg-indigo-600">
                     {t('hero.new_project')}
                   </button>
                 )}
-              </div>
+              </Panel>
             ) : (filteredProjects.map((project) => {
               const StatusIcon = getStatusIcon(project.status);
+              const msPct = project.milestones_total ? Math.round((project.milestones_done / project.milestones_total) * 100) : null;
               return (
                 <div
                   key={project.id}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => { if (e.key === 'Enter') setDetail({ id: project.id, tab: 'overview' }); }}
-                  className="bg-white rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 p-6 cursor-pointer group"
                   onClick={() => setDetail({ id: project.id, tab: 'overview' })}
+                  className="group relative cursor-pointer overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg hover:shadow-indigo-500/10 sm:p-6"
                 >
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-3 mb-2">
-                        <h3 className="text-xl font-bold text-gray-900 group-hover:text-indigo-600 transition-colors">{project.title}</h3>
-                        <span className={`px-3 py-1 rounded-full text-sm font-semibold border ${getStatusColor(project.status)} flex items-center gap-1`}>
-                          <StatusIcon className="w-3 h-3" />
-                          {t(`status.${project.status}`)}
+                  <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
+                  <div className="grid gap-5 lg:grid-cols-[1fr_260px]">
+                    {/* Kiri: identitas proyek */}
+                    <div className="min-w-0">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{`PRJ-${String(project.id).padStart(3, '0')}`}</span>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${getStatusColor(project.status)}`}>
+                          <StatusIcon className="h-3 w-3" /> {t(`status.${project.status}`)}
                         </span>
                         {project.visibility !== 'public' && (
-                          <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{t(`visibility.${project.visibility}`)}</span>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t(`visibility.${project.visibility}`)}</span>
                         )}
-                        {project.can_edit && <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{t('card.yours')}</span>}
+                        {project.can_edit && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs text-cyan-300">{t('card.yours')}</span>}
                       </div>
-                      <p className="text-gray-600 text-[15px] mb-3 line-clamp-2">{project.description}</p>
+                      <h3 className="text-xl font-semibold text-slate-900 transition-colors group-hover:text-indigo-700">{project.title}</h3>
+                      {project.description && <p className="mt-1 line-clamp-2 text-[15px] text-slate-600">{project.description}</p>}
 
-                      <div className="flex flex-wrap items-center gap-4 text-[15px] text-gray-500 mb-3">
-                        <span className="flex items-center gap-1">
-                          <Calendar className="w-4 h-4" />
-                          {fmtDate(project.start_date, locale)} – {fmtDate(project.end_date, locale)}
-                        </span>
-                        <span className="flex items-center gap-1"><Users className="w-4 h-4" />{t('card.collaborators', { count: project.collaborators })}</span>
-                        <span className="flex items-center gap-1"><Flag className="w-4 h-4" />{t('card.milestones', { done: project.milestones_done, total: project.milestones_total })}</span>
-                        <span className="flex items-center gap-1"><FileText className="w-4 h-4" />{t('card.publications', { count: project.publications })}</span>
+                      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] text-slate-500">
+                        <span className="flex items-center gap-1.5"><Calendar className="h-3.5 w-3.5" />{fmtDate(project.start_date, locale)} – {fmtDate(project.end_date, locale)}</span>
+                        <span className="flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{t('card.collaborators', { count: project.collaborators })}</span>
+                        <span className="flex items-center gap-1.5"><FileText className="h-3.5 w-3.5" />{t('card.publications', { count: project.publications })}</span>
+                        {project.institution && <span className="flex items-center gap-1.5 font-sans text-[13px]">{project.institution}</span>}
                       </div>
 
-                      <div className="flex flex-wrap gap-2 mb-4">
-                        {project.sdg_focus.map((sdg) => (
-                          <span key={sdg} className="w-8 h-8 rounded-full text-white text-sm font-bold flex items-center justify-center" style={{ backgroundColor: SDG_HEX[sdg] }} title={`SDG ${sdg}`}>{sdg}</span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <button type="button" onClick={stop(() => copyLink(project))} className="p-2 hover:bg-gray-100 rounded-lg transition-colors" title={t('card.share')}>
-                      <Share2 className="w-5 h-5 text-gray-400" />
-                    </button>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="mb-4">
-                    <div className="flex justify-between text-[15px] mb-2">
-                      <span className="text-gray-600">{t('card.progress')}</span>
-                      <span className="font-semibold text-indigo-600">{project.progress}%</span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2">
-                      <div className="bg-gradient-to-r from-indigo-500 to-purple-600 h-2 rounded-full transition-all duration-500" style={{ width: `${project.progress}%` }}></div>
-                    </div>
-                  </div>
-
-                  {/* Team & Budget */}
-                  <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pt-4 border-t border-gray-100">
-                    <div className="flex items-center gap-3">
-                      <div className="flex -space-x-2">
-                        <InitialsAvatar name={project.lead_name || project.lead_orcid} seed={project.lead_orcid}
-                          className="w-8 h-8 rounded-full border-2 border-white" textClassName="text-xs" alt={t('detail.lead_role')} />
-                        {project.members.slice(0, 4).map((m) => (
-                          <InitialsAvatar key={m.orcid} name={m.name} seed={m.orcid} className="w-8 h-8 rounded-full border-2 border-white" textClassName="text-xs" />
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-500">{project.lead_name || project.lead_orcid}</span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-6">
-                      {project.budget ? (
-                        <div className="text-right">
-                          <div className="text-[15px] text-gray-500">{t('card.budget_used')}</div>
-                          <div className="font-semibold text-gray-900">{fmtNum(project.spent, locale)} / {fmtNum(project.budget, locale)}</div>
-                        </div>
-                      ) : null}
-                      {project.institution && (
-                        <div className="text-right">
-                          <div className="text-[15px] text-gray-500">{t('card.institution')}</div>
-                          <div className="font-semibold text-gray-900">{project.institution}</div>
+                      {project.sdg_focus.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-1.5">
+                          {project.sdg_focus.map((sdg) => (
+                            <span key={sdg} className="flex h-7 w-7 items-center justify-center rounded-md text-xs font-bold text-white" style={{ backgroundColor: SDG_HEX[sdg] }} title={`SDG ${sdg}`}>{sdg}</span>
+                          ))}
                         </div>
                       )}
-                      <div className="flex gap-2">
-                        <button type="button" onClick={stop(() => setDetail({ id: project.id, tab: 'overview' }))} className="p-2 hover:bg-indigo-50 rounded-lg transition-colors group/btn" title={t('card.view')}>
-                          <Eye className="w-5 h-5 text-gray-400 group-hover/btn:text-indigo-600" />
+
+                      <div className="mt-4 flex items-center gap-3">
+                        <div className="flex -space-x-2">
+                          <InitialsAvatar name={project.lead_name || project.lead_orcid} seed={project.lead_orcid}
+                            className="h-8 w-8 rounded-full border-2 border-white" textClassName="text-xs" alt={t('detail.lead_role')} />
+                          {project.members.slice(0, 4).map((m) => (
+                            <InitialsAvatar key={m.orcid} name={m.name} seed={m.orcid} className="h-8 w-8 rounded-full border-2 border-white" textClassName="text-xs" />
+                          ))}
+                        </div>
+                        <span className="truncate text-sm text-slate-500">{project.lead_name || project.lead_orcid}</span>
+                      </div>
+                    </div>
+
+                    {/* Kanan: panel metrik proyek */}
+                    <div className="rounded-xl bg-slate-950 p-4 text-white">
+                      <div className="flex items-baseline justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-400">{t('card.progress')}</span>
+                        <span className="font-mono text-2xl font-semibold text-cyan-300">{project.progress}%</span>
+                      </div>
+                      <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 via-cyan-400 to-emerald-400 transition-all duration-500" style={{ width: `${project.progress}%` }} />
+                      </div>
+                      <dl className="mt-4 space-y-2 text-[13px]">
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-slate-400">{t('card.milestones_label')}</dt>
+                          <dd className="font-mono text-slate-100">{project.milestones_total ? `${project.milestones_done}/${project.milestones_total} · ${msPct}%` : '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-slate-400">{t('card.budget_used')}</dt>
+                          <dd className="font-mono text-slate-100">{project.budget ? `${fmtNum(project.spent, locale)} / ${fmtNum(project.budget, locale)}` : '—'}</dd>
+                        </div>
+                        <div className="flex justify-between gap-2">
+                          <dt className="text-slate-400">{t('card.updated_label')}</dt>
+                          <dd className="font-mono text-slate-100">{project.updated_at ? new Date(project.updated_at.replace(' ', 'T')).toLocaleDateString(locale) : t('card.recently')}</dd>
+                        </div>
+                      </dl>
+                      <div className="mt-4 flex justify-end gap-1 border-t border-white/10 pt-3">
+                        <button type="button" onClick={stop(() => copyLink(project))} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-cyan-300" title={t('card.share')}>
+                          <Share2 className="h-4 w-4" />
+                        </button>
+                        <button type="button" onClick={stop(() => setDetail({ id: project.id, tab: 'overview' }))} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-cyan-300" title={t('card.view')}>
+                          <Eye className="h-4 w-4" />
                         </button>
                         {project.can_edit && (
-                          <button type="button" onClick={stop(() => setDetail({ id: project.id, tab: 'settings' }))} className="p-2 hover:bg-indigo-50 rounded-lg transition-colors group/btn" title={t('card.edit')}>
-                            <Edit2 className="w-5 h-5 text-gray-400 group-hover/btn:text-indigo-600" />
+                          <button type="button" onClick={stop(() => setDetail({ id: project.id, tab: 'settings' }))} className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-cyan-300" title={t('card.edit')}>
+                            <Edit2 className="h-4 w-4" />
                           </button>
                         )}
                         {!project.can_edit && project.lead_orcid && (
                           <button type="button" onClick={stop(() => (user ? navigate(`/messages?to=${encodeURIComponent(project.lead_orcid)}`) : requireOrcid()))}
-                            className="p-2 hover:bg-indigo-50 rounded-lg transition-colors group/btn" title={t('detail.contact_lead')}>
-                            <MessageSquare className="w-5 h-5 text-gray-400 group-hover/btn:text-indigo-600" />
+                            className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-cyan-300" title={t('detail.contact_lead')}>
+                            <MessageSquare className="h-4 w-4" />
                           </button>
                         )}
                       </div>
                     </div>
-                  </div>
-
-                  <div className="text-sm text-gray-400 mt-3 text-right">
-                    {t('card.updated', { when: project.updated_at ? new Date(project.updated_at.replace(' ', 'T')).toLocaleDateString(locale) : t('card.recently') })}
                   </div>
                 </div>
               );
             }))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Quick Actions */}
-      <section className="pt-20 pb-28 bg-white">
-        <div className="container px-8 max-w-7xl mx-auto relative z-10">
-          <h2 className="text-3xl font-bold text-gray-900 mb-8 text-center">{t('quick.title')}</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        {/* Aksi cepat */}
+        <section>
+          <Eyebrow code="ACT">{t('quick.title')}</Eyebrow>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {quickActions.map((action, index) => (
-              <button
-                key={index}
-                type="button"
-                onClick={action.run}
-                className="bg-gradient-to-br from-gray-50 to-white p-6 rounded-2xl shadow-lg hover:shadow-2xl transition-all duration-300 group text-left border border-gray-100"
-              >
-                <div className={`inline-flex items-center justify-center w-12 h-12 bg-gradient-to-br ${action.color} rounded-xl mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                  <action.icon className="w-6 h-6 text-white" />
+              <button key={index} type="button" onClick={action.run}
+                className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
+                <span className="absolute right-4 top-4 font-mono text-[10px] text-slate-300">{`A-${String(index + 1).padStart(2, '0')}`}</span>
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg bg-slate-900 text-cyan-300 transition-colors group-hover:bg-indigo-600 group-hover:text-white">
+                  <action.icon className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{action.title}</h3>
-                <p className="text-gray-600 text-[15px]">{action.desc}</p>
+                <h3 className="font-semibold text-slate-900">{action.title}</h3>
+                <p className="mt-1 text-[15px] text-slate-600">{action.desc}</p>
               </button>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {creating && (
         <Modal title={t('form.new_title')} onClose={() => setCreating(false)}>
@@ -739,17 +743,17 @@ const ProjectManagement = () => {
         <Modal title={t('picker.title')} onClose={() => setPicker(null)}>
           {myProjects.length === 0 ? (
             <div className="text-center">
-              <p className="mb-4 text-gray-600">{t('picker.empty')}</p>
-              <button type="button" onClick={() => { setPicker(null); setCreating(true); }} className="rounded-lg bg-indigo-600 px-5 py-2 text-white hover:bg-indigo-700">{t('hero.new_project')}</button>
+              <p className="mb-4 text-slate-600">{t('picker.empty')}</p>
+              <button type="button" onClick={() => { setPicker(null); setCreating(true); }} className="rounded-xl bg-slate-900 px-5 py-2.5 text-white transition-colors hover:bg-indigo-600">{t('hero.new_project')}</button>
             </div>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-slate-100">
               {myProjects.map((p) => (
                 <li key={p.id}>
                   <button type="button" onClick={() => { setDetail({ id: p.id, tab: picker }); setPicker(null); }}
                     className="flex w-full items-center justify-between gap-3 py-3 text-left hover:text-indigo-600">
                     <span className="font-medium">{p.title}</span>
-                    <span className="text-sm text-gray-500">{t(`status.${p.status}`)}</span>
+                    <span className="text-sm text-slate-500">{t(`status.${p.status}`)}</span>
                   </button>
                 </li>
               ))}

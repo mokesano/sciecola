@@ -1,9 +1,11 @@
 {
   "hero": {
-    "badge": "Research collaboration workspace",
-    "title": "Project Management",
-    "subtitle": "Run your research collaborations, follow their progress, and reach impact sooner.",
-    "new_project": "New Project"
+    "badge": "Research collaboration space",
+    "title": "Research Projects",
+    "subtitle": "Manage shared research projects, track progress and milestones, and link publications to SDG focus areas — every figure on this page is computed live from project data.",
+    "new_project": "New Project",
+    "accent": "Measurable collaboration, tracked SDG impact",
+    "panel": "Portfolio telemetry"
   },
   "stats": {
     "total": "Total Projects",
@@ -11,7 +13,10 @@
     "planning": "Planning",
     "completed": "Completed",
     "budget": "Total Budget",
-    "publications": "Publications"
+    "publications": "Publications",
+    "avg_progress": "Average progress",
+    "collaborators": "Team members",
+    "milestones": "Milestones done"
   },
   "tabs": {
     "all": "All Projects",
@@ -46,7 +51,9 @@
     "publications_other": "{{count}} publications",
     "share": "Share / copy link",
     "view": "View details",
-    "edit": "Edit project"
+    "edit": "Edit project",
+    "milestones_label": "Milestones",
+    "updated_label": "Updated"
   },
   "quick": {
     "title": "Quick Actions",
@@ -61,7 +68,7 @@
       },
       {
         "title": "Generate a Report",
-        "desc": "Export project analytics and metrics."
+        "desc": "Export a CSV of the projects you lead or belong to."
       },
       {
         "title": "Set Milestones",
@@ -75,7 +82,11 @@
     "load_error_title": "Projects could not be loaded",
     "load_error_gateway": "The API server did not respond (HTTP {{status}}). This usually means the PHP server is not running or timed out. Please try again shortly.",
     "load_error_generic": "Something went wrong while loading data (HTTP {{status}}).",
-    "retry": "Try again"
+    "retry": "Try again",
+    "eyebrow": "Project directory",
+    "title": "Project list",
+    "count": "{{shown}} of {{total}} projects",
+    "loading": "Loading projects…"
   },
   "status": {
     "planning": "Planning",
@@ -171,5 +182,12 @@
     "milestone_added": "Milestone added",
     "link_copied": "Project link copied",
     "nothing_to_export": "No projects to export"
+  },
+  "breadcrumb": {
+    "home": "Home",
+    "current": "Projects"
+  },
+  "portfolio": {
+    "title": "Portfolio summary"
   }
 }

@@ -1,9 +1,11 @@
 {
   "hero": {
-    "badge": "Wadah kolaborasi riset",
-    "title": "Manajemen Proyek",
-    "subtitle": "Kelola kolaborasi riset Anda, pantau kemajuannya, dan percepat capaian dampaknya.",
-    "new_project": "Proyek Baru"
+    "badge": "Ruang kolaborasi riset",
+    "title": "Proyek Riset",
+    "subtitle": "Kelola proyek riset bersama, pantau kemajuan dan tonggaknya, serta tautkan publikasi ke fokus SDG — semua angka di halaman ini dihitung langsung dari data proyek.",
+    "new_project": "Proyek Baru",
+    "accent": "Kolaborasi terukur, dampak SDG yang terpantau",
+    "panel": "Telemetri portofolio"
   },
   "stats": {
     "total": "Total Proyek",
@@ -11,7 +13,10 @@
     "planning": "Perencanaan",
     "completed": "Selesai",
     "budget": "Total Anggaran",
-    "publications": "Publikasi"
+    "publications": "Publikasi",
+    "avg_progress": "Rata-rata kemajuan",
+    "collaborators": "Anggota tim",
+    "milestones": "Tonggak selesai"
   },
   "tabs": {
     "all": "Semua Proyek",
@@ -44,7 +49,9 @@
     "publications": "{{count}} publikasi",
     "share": "Bagikan / salin tautan",
     "view": "Lihat detail",
-    "edit": "Ubah proyek"
+    "edit": "Ubah proyek",
+    "milestones_label": "Tonggak",
+    "updated_label": "Diperbarui"
   },
   "quick": {
     "title": "Aksi Cepat",
@@ -59,7 +66,7 @@
       },
       {
         "title": "Susun Laporan",
-        "desc": "Ekspor analitik dan metrik proyek."
+        "desc": "Ekspor CSV proyek yang Anda pimpin atau ikuti."
       },
       {
         "title": "Tetapkan Tonggak",
@@ -73,7 +80,11 @@
     "load_error_title": "Daftar proyek belum dapat dimuat",
     "load_error_gateway": "Server API tidak menjawab (HTTP {{status}}). Biasanya karena server PHP sedang tidak berjalan atau kehabisan waktu. Coba lagi beberapa saat lagi.",
     "load_error_generic": "Terjadi kesalahan saat memuat data (HTTP {{status}}).",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "eyebrow": "Direktori proyek",
+    "title": "Daftar proyek",
+    "count": "{{shown}} dari {{total}} proyek",
+    "loading": "Memuat proyek…"
   },
   "status": {
     "planning": "Perencanaan",
@@ -169,5 +180,12 @@
     "milestone_added": "Tonggak ditambahkan",
     "link_copied": "Tautan proyek disalin",
     "nothing_to_export": "Tidak ada proyek untuk diekspor"
+  },
+  "breadcrumb": {
+    "home": "Beranda",
+    "current": "Proyek"
+  },
+  "portfolio": {
+    "title": "Ringkasan portofolio"
   }
 }

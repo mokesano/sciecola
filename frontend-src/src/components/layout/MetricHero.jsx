@@ -14,11 +14,12 @@ import { Activity } from 'lucide-react';
  *  - title        judul halaman (h1)
  *  - accent       baris aksen bergradien, separuh ukuran judul
  *  - subtitle     paragraf pengantar
+ *  - actions      elemen opsional (mis. tombol) di bawah paragraf pengantar
  *  - panelTitle   judul panel indikator di kanan
  *  - metrics      [{ label, value, live?, wide? }] — isi hanya dengan data yang benar-benar diketahui;
  *                 wide: true membuat kotak selebar dua kolom
  */
-const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, subtitle, panelTitle, metrics = [] }) => (
+const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, subtitle, actions, panelTitle, metrics = [] }) => (
   <section className="relative overflow-hidden bg-slate-950 pt-[68px] text-white">
     <div
       className="pointer-events-none absolute inset-0 opacity-40"
@@ -63,6 +64,7 @@ const MetricHero = ({ breadcrumb, homeLabel, trail = [], kicker, title, accent, 
             )}
           </h1>
           {subtitle && <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">{subtitle}</p>}
+          {actions && <div className="mt-8 flex flex-wrap gap-3">{actions}</div>}
         </div>
 
         {metrics.length > 0 && (
