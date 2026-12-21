@@ -67,11 +67,7 @@ function fetchTopResearchersData(int $page, int $limit, string $sort, int $sdg, 
 
     if (defined('DB_HOST') && DB_HOST) {
         try {
-            $pdo = new PDO(
-                'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-                DB_USERNAME, DB_PASSWORD,
-                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-            );
+            $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
             $totalResearchers = (int) $pdo->query('SELECT COUNT(*) FROM researchers')->fetchColumn();
             if ($totalResearchers > 0) {

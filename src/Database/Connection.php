@@ -17,37 +17,51 @@ use PDOStatement;
  * @ingroup src
  * @brief Implementation for database connection using PDO.
  * 
- * PDO singleton supporting MariaDB and PostgreSQL.
+ * PDO singleton supporting MariaDB/MySQL and PostgreSQL (SQLite for local tests).
+ * Satu-satunya tempat koneksi PDO dibuat; Db::pdo() dan api/Database.php memakainya.
  */
 
 class Connection
 {
+    /**
+     * Driver yang didukung beserta port bawaannya. Nilai di luar daftar ini menimbulkan galat.
+     * sqlite (berkas lokal, tanpa port) dipertahankan dari Db.php untuk pengujian lokal.
+     */
+    private const PORTS = ['mysql' => '3306', 'pgsql' => '5432', 'sqlite' => ''];
+
     private static ?self $instance = null;
     private PDO $pdo;
+    private string $driver;
 
+    /**
+     * Semua nilai berasal dari .env lewat konstanta di config/config.php. DB_PORT boleh kosong:
+     * port bawaan driver yang dipakai. DB_CHARSET berlaku untuk MySQL/MariaDB (DSN charset).
+     */
     private function __construct()
     {
-        $driver  = defined('DB_DRIVER')  ? DB_DRIVER  : (getenv('DB_DRIVER')  ?: 'mysql');
-        $host    = defined('DB_HOST')    ? DB_HOST    : (getenv('DB_HOST')    ?: 'localhost');
-        $port    = defined('DB_PORT')    ? DB_PORT    : (getenv('DB_PORT')    ?: '3306');
-        $dbName  = defined('DB_NAME')    ? DB_NAME    : (getenv('DB_DATABASE') ?: (getenv('DB_NAME') ?: 'sangia_ecosystem'));
-        $charset = defined('DB_CHARSET') ? DB_CHARSET : 'utf8mb4';
-        $user    = defined('DB_USER')    ? DB_USER    : (getenv('DB_USER')    ?: '');
-        $pass    = defined('DB_PASS')    ? DB_PASS    : (getenv('DB_PASS')    ?: '');
-
-        if ($driver === 'pgsql') {
-            $dsn     = "pgsql:host={$host};port={$port};dbname={$dbName}";
-            $options = [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION];
-        } else {
-            $dsn     = "mysql:host={$host};port={$port};dbname={$dbName};charset={$charset}";
-            $options = [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES {$charset}",
-            ];
+        $driver = defined('DB_DRIVER') ? DB_DRIVER : (getenv('DB_DRIVER') ?: 'mysql');
+        if (!isset(self::PORTS[$driver])) {
+            throw new \RuntimeException("DB_DRIVER tidak didukung: {$driver} (gunakan mysql, pgsql, atau sqlite)");
         }
+        $host    = defined('DB_HOST')     ? DB_HOST     : (getenv('DB_HOST')     ?: 'localhost');
+        $port    = (defined('DB_PORT')    ? DB_PORT     :  getenv('DB_PORT'))    ?: self::PORTS[$driver];
+        $dbName  = defined('DB_DATABASE') ? DB_DATABASE : (getenv('DB_DATABASE') ?: 'sangia_ecosystem');
+        $charset = defined('DB_CHARSET')  ? DB_CHARSET  : (getenv('DB_CHARSET')  ?: 'utf8mb4');
+        $user    = defined('DB_USERNAME') ? DB_USERNAME : (getenv('DB_USERNAME') ?: '');
+        $pass    = defined('DB_PASSWORD') ? DB_PASSWORD : (getenv('DB_PASSWORD') ?: '');
 
-        $this->pdo = new PDO($dsn, $user, $pass, $options);
+        $dsn = match ($driver) {
+            'pgsql'  => "pgsql:host={$host};port={$port};dbname={$dbName}",
+            'sqlite' => "sqlite:{$dbName}",
+            default  => "mysql:host={$host};port={$port};dbname={$dbName};charset={$charset}",
+        };
+
+        $this->pdo = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
+        $this->driver = $driver;
     }
 
     public static function getInstance(): self
@@ -90,10 +104,9 @@ class Connection
 
     public function upsert(string $table, array $data, array $conflictCols): void
     {
-        $driver = defined('DB_DRIVER') ? DB_DRIVER : (getenv('DB_DRIVER') ?: 'mysql');
-        $cols   = array_keys($data);
+        $cols = array_keys($data);
 
-        if ($driver === 'pgsql') {
+        if ($this->driver === 'pgsql' || $this->driver === 'sqlite') {
             $conflict = implode(', ', $conflictCols);
             $updates  = implode(', ', array_map(
                 fn (string $c): string => "{$c} = EXCLUDED.{$c}",

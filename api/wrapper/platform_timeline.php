@@ -52,11 +52,7 @@ function getPlatformTimeline(int $limit, string $sort): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $orderBy = 'pt.timeline_date DESC';
         if ($sort === 'featured') {

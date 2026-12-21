@@ -107,11 +107,7 @@ function cq_counts(array $queue): array
 
 function cq_pdo(): PDO
 {
-    $driver = defined('DB_DRIVER') ? DB_DRIVER : 'mysql';
-    $dsn = $driver === 'pgsql'
-        ? sprintf('pgsql:host=%s;port=%s;dbname=%s', DB_HOST, DB_PORT, DB_DATABASE)
-        : sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', DB_HOST, DB_PORT, DB_DATABASE);
-    return new PDO($dsn, DB_USERNAME, DB_PASSWORD, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    return \Sciecola\Database\Connection::getInstance()->getPdo();
 }
 
 function cq_add_result(array &$job, array $migrated, bool $countPublications = true): void

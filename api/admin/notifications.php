@@ -97,11 +97,7 @@ function insertNotifications(string $adminOrcid, string $ipAddress, array $input
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $norm = normalizeNotificationInput($input);
         $stmt = $pdo->prepare("
@@ -144,11 +140,7 @@ function listNotifications(int $limit, int $offset): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $countStmt = $pdo->query("SELECT COUNT(*) as count FROM notifications");
         $total     = (int)$countStmt->fetch(PDO::FETCH_ASSOC)['count'];
@@ -232,11 +224,7 @@ function logActivity(string $adminOrcid, string $action, string $tableName, stri
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $stmt = $pdo->prepare("
             INSERT INTO admin_data_logs (admin_orcid, action, table_name, entity_id, old_values, new_values, ip_address)

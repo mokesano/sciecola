@@ -43,11 +43,7 @@ function dbPdo(): ?PDO
 {
     if (!defined('DB_HOST') || !DB_HOST) return null;
     try {
-        return new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        return \Sciecola\Database\Connection::getInstance()->getPdo();
     } catch (Exception $e) { return null; }
 }
 

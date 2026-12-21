@@ -52,11 +52,7 @@ function getInstitutionProfile(int $institutionId): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $instStmt = $pdo->prepare("
             SELECT i.*, ist.*

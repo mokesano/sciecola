@@ -52,11 +52,7 @@ function fetchMember(int $memberId, string $slug): array
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $where  = $memberId > 0 ? 'tm.id = ?' : 'tm.slug = ?';
         $param  = $memberId > 0 ? $memberId : $slug;

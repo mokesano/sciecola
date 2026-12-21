@@ -20,9 +20,14 @@ declare(strict_types=1);
  * bila hanya satu kriteria diisi, kriteria itu berbobot 100%. Tidak ada data contoh: bila
  * database tidak terjangkau, endpoint menjawab 503 agar halaman menampilkan galat, bukan
  * "tidak ada hasil".
+ *
+ * Koneksi: Sciecola\Database\Connection — jenis database mengikuti DB_DRIVER/DB_PORT di .env
+ * (mysql/MariaDB atau pgsql; lihat docs/DATABASE.md). Semua SQL di berkas ini memakai SQL
+ * standar (tanpa GROUP_CONCAT/STRING_AGG); penggabungan per peneliti dilakukan di PHP agar
+ * berjalan sama di MySQL/MariaDB maupun PostgreSQL.
  */
 
-use Sciecola\Database\Db;
+use Sciecola\Database\Connection;
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/json; charset=utf-8');
@@ -40,31 +45,33 @@ require_once ROOT_PATH . '/includes/autoload.php';
 const RM_LEVELS = ['leading' => [41, PHP_INT_MAX], 'established' => [20, 40], 'emerging' => [0, 19]];
 const RM_LIMIT  = 20;
 
-function rm_out(array $data, int $code = 200): void
+function rm_out(array $data, int $code = 200): never
 {
     http_response_code($code);
     echo json_encode($data, JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-function rm_fail(string $code, string $message, int $http): void
+function rm_fail(string $code, string $message, int $http): never
 {
     rm_out(['status' => 'error', 'code' => $code, 'message' => $message], $http);
 }
 
-function rm_pdo(): PDO
+function rm_db(): Connection
 {
-    $pdo = Db::pdo();
-    if (!$pdo) rm_fail('UNAVAILABLE', 'Basis data belum dapat dijangkau.', 503);
-    $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    return $pdo;
+    try {
+        return Connection::getInstance();
+    } catch (\Throwable $e) {
+        error_log('[research_matching] koneksi: ' . $e->getMessage());
+        rm_fail('UNAVAILABLE', 'Basis data belum dapat dijangkau.', 503);
+    }
 }
 
 /** Satu angka ringkasan; null bila kuerinya gagal (tabel belum ada, dll.). */
-function rm_scalar(PDO $pdo, string $sql): ?int
+function rm_scalar(Connection $db, string $sql): ?int
 {
     try {
-        $v = $pdo->query($sql)->fetchColumn();
+        $v = $db->query($sql)->fetchColumn();
         return $v === false || $v === null ? 0 : (int) $v;
     } catch (\Throwable $e) {
         error_log('[research_matching] stats: ' . $e->getMessage());
@@ -74,18 +81,18 @@ function rm_scalar(PDO $pdo, string $sql): ?int
 
 function rm_stats(): array
 {
-    $pdo = rm_pdo();
+    $db = rm_db();
     $notBusy = "(r.collaboration_status IS NULL OR r.collaboration_status <> 'busy')";
     $data = [
-        'researchers'  => rm_scalar($pdo, "SELECT COUNT(*) FROM researchers r WHERE {$notBusy}"),
-        'open'         => rm_scalar($pdo, "SELECT COUNT(*) FROM researchers r WHERE r.collaboration_status = 'open'"),
-        'with_sdg'     => rm_scalar($pdo, "SELECT COUNT(DISTINCT r.orcid) FROM researchers r
+        'researchers'  => rm_scalar($db, "SELECT COUNT(*) FROM researchers r WHERE {$notBusy}"),
+        'open'         => rm_scalar($db, "SELECT COUNT(*) FROM researchers r WHERE r.collaboration_status = 'open'"),
+        'with_sdg'     => rm_scalar($db, "SELECT COUNT(DISTINCT r.orcid) FROM researchers r
                                              JOIN publication_authors pa ON pa.orcid = r.orcid
                                              JOIN work_sdgs ws ON ws.doi = pa.doi WHERE {$notBusy}"),
-        'sdgs_covered' => rm_scalar($pdo, "SELECT COUNT(DISTINCT ws.sdg_number) FROM researchers r
+        'sdgs_covered' => rm_scalar($db, "SELECT COUNT(DISTINCT ws.sdg_number) FROM researchers r
                                              JOIN publication_authors pa ON pa.orcid = r.orcid
                                              JOIN work_sdgs ws ON ws.doi = pa.doi WHERE {$notBusy}"),
-        'institutions' => rm_scalar($pdo, "SELECT COUNT(DISTINCT r.institution_id) FROM researchers r
+        'institutions' => rm_scalar($db, "SELECT COUNT(DISTINCT r.institution_id) FROM researchers r
                                              WHERE r.institution_id IS NOT NULL AND {$notBusy}"),
     ];
     if (count(array_filter($data, static fn ($v) => $v !== null)) === 0) {
@@ -132,24 +139,42 @@ function rm_match(): array
         rm_fail('NO_CRITERIA', 'Isi kata kunci (min. 3 huruf) atau pilih minimal satu SDG.', 422);
     }
 
-    $pdo = rm_pdo();
+    $db = rm_db();
 
-    // Kandidat: peneliti + SDG nyata dari karya mereka (work_sdgs) + jumlah publikasi & kolaborator.
-    $rows = $pdo->query("
+    // Kandidat: peneliti yang tidak menandai diri sibuk.
+    $rows = $db->fetchAll("
         SELECT r.orcid, r.name, r.h_index, r.country, r.collaboration_status, r.profile_photo_url,
-               i.name AS institution,
-               (SELECT GROUP_CONCAT(DISTINCT ws.sdg_number)
-                  FROM publication_authors pa JOIN work_sdgs ws ON ws.doi = pa.doi
-                 WHERE pa.orcid = r.orcid) AS sdgs,
-               (SELECT GROUP_CONCAT(DISTINCT re.field_name) FROM researcher_expertise re WHERE re.orcid = r.orcid) AS expertise,
-               (SELECT COUNT(DISTINCT pa.doi) FROM publication_authors pa WHERE pa.orcid = r.orcid) AS pub_count,
-               (SELECT COUNT(DISTINCT co.name) FROM publication_authors pa
-                  JOIN publication_authors co ON co.doi = pa.doi AND (co.orcid IS NULL OR co.orcid <> r.orcid)
-                 WHERE pa.orcid = r.orcid) AS collab_count
-        FROM researchers r
-        LEFT JOIN institutions i ON i.id = r.institution_id
-        WHERE r.collaboration_status IS NULL OR r.collaboration_status <> 'busy'
-    ")->fetchAll(PDO::FETCH_ASSOC);
+               i.name AS institution
+          FROM researchers r
+          LEFT JOIN institutions i ON i.id = r.institution_id
+         WHERE r.collaboration_status IS NULL OR r.collaboration_status <> 'busy'
+    ");
+
+    // Data pendukung per peneliti, dengan SQL standar lalu digabung di PHP:
+    // SDG nyata dari karya (work_sdgs), bidang keahlian, jumlah publikasi, dan jumlah kolaborator.
+    $sdgMap = [];
+    foreach ($db->fetchAll('SELECT DISTINCT pa.orcid, ws.sdg_number
+                              FROM publication_authors pa JOIN work_sdgs ws ON ws.doi = pa.doi
+                             WHERE pa.orcid IS NOT NULL') as $x) {
+        $sdgMap[(string) $x['orcid']][] = (int) $x['sdg_number'];
+    }
+    $expMap = [];
+    foreach ($db->fetchAll('SELECT DISTINCT orcid, field_name FROM researcher_expertise WHERE orcid IS NOT NULL') as $x) {
+        $expMap[(string) $x['orcid']][] = (string) $x['field_name'];
+    }
+    $pubMap = [];
+    foreach ($db->fetchAll('SELECT pa.orcid, COUNT(DISTINCT pa.doi) AS n
+                              FROM publication_authors pa
+                             WHERE pa.orcid IS NOT NULL GROUP BY pa.orcid') as $x) {
+        $pubMap[(string) $x['orcid']] = (int) $x['n'];
+    }
+    $colMap = [];
+    foreach ($db->fetchAll('SELECT pa.orcid, COUNT(DISTINCT co.name) AS n
+                              FROM publication_authors pa
+                              JOIN publication_authors co ON co.doi = pa.doi AND (co.orcid IS NULL OR co.orcid <> pa.orcid)
+                             WHERE pa.orcid IS NOT NULL GROUP BY pa.orcid') as $x) {
+        $colMap[(string) $x['orcid']] = (int) $x['n'];
+    }
 
     $candidates = count($rows);
     $matches = [];
@@ -160,10 +185,10 @@ function rm_match(): array
         if ($location !== '' && !str_contains(mb_strtolower((string) $r['country']), $location)) continue;
         if ($institution !== '' && !rm_institution_matches((string) $r['institution'], $institution)) continue;
 
-        $sdgs = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($r['sdgs'] ?? ''))),
-            static fn ($n) => $n >= 1 && $n <= 17)));
+        $key  = (string) $r['orcid'];
+        $sdgs = array_values(array_unique(array_filter($sdgMap[$key] ?? [], static fn ($n) => $n >= 1 && $n <= 17)));
         sort($sdgs);
-        $expertise = array_values(array_filter(array_map('trim', explode(',', (string) ($r['expertise'] ?? '')))));
+        $expertise = array_values(array_unique(array_filter(array_map('trim', $expMap[$key] ?? []))));
         $haystack  = mb_strtolower(implode(' ', $expertise) . ' ' . $r['name']);
 
         $commonSdgs = $wantSdgs ? array_values(array_intersect($wantSdgs, $sdgs)) : [];
@@ -192,8 +217,8 @@ function rm_match(): array
             ],
             'sdg_focus'      => $sdgs,
             'h_index'        => $h,
-            'publications'   => (int) $r['pub_count'],
-            'collaborations' => (int) $r['collab_count'],
+            'publications'   => $pubMap[$key] ?? 0,
+            'collaborations' => $colMap[$key] ?? 0,
             'collaboration_status' => $r['collaboration_status'] ?: null, // open | limited | null
             'expertise'      => $expertise,
         ];
@@ -204,7 +229,7 @@ function rm_match(): array
     $tiers = [];
     $priority = false;
     try {
-        $tiers = \Sciecola\Premium\Premium::tiersForOrcids($pdo, array_column($matches, 'orcid'));
+        $tiers = \Sciecola\Premium\Premium::tiersForOrcids($db->getPdo(), array_column($matches, 'orcid'));
         $priority = \Sciecola\Premium\Premium::active('priority_matching');
     } catch (\Throwable $e) {
         error_log('[research_matching] premium: ' . $e->getMessage());

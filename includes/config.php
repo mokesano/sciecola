@@ -93,20 +93,10 @@ $CONFIG = [
 ];
 
 // ==============================================
-// KONFIGURASI DATABASE (OPSIONAL)
+// KONFIGURASI DATABASE
 // ==============================================
-
-// Jika Anda menggunakan database untuk logging atau caching
-$DB_CONFIG = [
-    'host'     => getenv('DB_HOST')     ?: 'localhost',
-    'port'     => getenv('DB_PORT')     ?: '3306',
-    'database' => getenv('DB_DATABASE') ?: (getenv('DB_NAME') ?: 'sangia_ecosystem'),
-    'username' => getenv('DB_USER')     ?: '',
-    'password' => getenv('DB_PASS')     ?: '',
-    'driver'   => getenv('DB_DRIVER')   ?: 'mysql',
-    'charset'  => 'utf8mb4',
-    'enabled'  => (getenv('DB_USER') !== '' && getenv('DB_USER') !== false),
-];
+// Nilai DB_* dibaca dari .env oleh config/config.php; koneksi dibuat oleh
+// src/Database/Connection.php.
 
 // ==============================================
 // KONFIGURASI KEAMANAN

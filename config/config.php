@@ -103,8 +103,8 @@ $LOG_CONFIG = [
 // ================================================================
 
 define('DB_HOST',     getenv('DB_HOST')     ?: 'localhost');
-define('DB_PORT',     getenv('DB_PORT')     ?: '3306');
-define('DB_CHARSET',  'utf8mb4');
+define('DB_PORT',     getenv('DB_PORT')     ?: '');        // kosong = port bawaan driver (Connection)
+define('DB_CHARSET',  getenv('DB_CHARSET')  ?: 'utf8mb4'); // charset koneksi MySQL/MariaDB
 define('DB_DRIVER',   getenv('DB_DRIVER')   ?: 'mysql');
 
 // Canonical names (sangia_ecosystem unified schema). Accept both new and legacy env-var names.
@@ -115,7 +115,7 @@ $_db_pass = getenv('DB_PASSWORD') ?: (getenv('DB_PASS') ?: '');
 define('DB_DATABASE', $_db_name);  // canonical
 define('DB_USERNAME', $_db_user);  // canonical
 define('DB_PASSWORD', $_db_pass);  // canonical
-define('DB_NAME',     $_db_name);  // alias: legacy code + src/Database/Connection.php
+define('DB_NAME',     $_db_name);  // alias: nama lama
 define('DB_USER',     $_db_user);  // alias
 define('DB_PASS',     $_db_pass);  // alias
 
@@ -172,6 +172,7 @@ if (ENVIRONMENT === 'development') {
 // setiap endpoint /api/*.php yang memuat file ini lewat front controller berhenti
 // dengan fatal error "Cannot redeclare getConfig()".
 if (!function_exists('getConfig')) {
+    /** @param mixed $key */
     function getConfig($key, $default = null) {
         if (defined($key)) {
             return constant($key);

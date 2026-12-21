@@ -52,11 +52,7 @@ function getUserPreferences(string $orcid): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE orcid = ?");
         $stmt->execute([$orcid]);
@@ -199,11 +195,7 @@ function updateUserPreferences(): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $collected = collectPreferenceUpdates($input);
         $updates   = $collected['updates'];

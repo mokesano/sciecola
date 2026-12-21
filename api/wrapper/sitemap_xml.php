@@ -17,6 +17,7 @@ declare(strict_types=1);
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/xml; charset=utf-8');
+require_once dirname(__DIR__, 2) . '/includes/autoload.php';
 
 $baseUrl = getBaseUrl();
 $today = date('Y-m-d');
@@ -24,12 +25,7 @@ $urls = getStaticSitemapUrls($today);
 
 if (defined('DB_HOST') && DB_HOST) {
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME,
-            DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $urls = array_merge($urls,
             fetchDynamicSitemapUrls($pdo, 'publications', 'doi', '/doi/', 'created_at', 5000, 'weekly', '0.7'),

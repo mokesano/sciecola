@@ -98,11 +98,7 @@ function createInstitution(string $adminOrcid, string $ipAddress): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $stmt = $pdo->prepare("
             INSERT INTO institutions
@@ -181,11 +177,7 @@ function updateInstitution(string $adminOrcid, string $ipAddress): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $oldStmt = $pdo->prepare("SELECT * FROM institutions WHERE id = ?");
         $oldStmt->execute([$input['id']]);
@@ -232,11 +224,7 @@ function deleteInstitution(string $adminOrcid, string $ipAddress): array {
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $getStmt = $pdo->prepare("SELECT * FROM institutions WHERE id = ?");
         $getStmt->execute([$input['id']]);
@@ -268,11 +256,7 @@ function logActivity(string $adminOrcid, string $action, string $tableName, stri
     }
 
     try {
-        $pdo = new PDO(
-            'mysql:host=' . DB_HOST . ';dbname=' . DB_DATABASE . ';charset=utf8mb4',
-            DB_USERNAME, DB_PASSWORD,
-            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
-        );
+        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
         $stmt = $pdo->prepare("
             INSERT INTO admin_data_logs (admin_orcid, action, table_name, entity_id, old_values, new_values, ip_address)

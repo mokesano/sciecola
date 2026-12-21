@@ -72,14 +72,7 @@ if (in_array($action, ['migrate', 'archive'], true) && $method !== 'POST') {
 
 // ── Koneksi database ─────────────────────────────────────────────────────────
 try {
-    $driver = defined('DB_DRIVER') ? DB_DRIVER : 'mysql';
-    $dsn = $driver === 'pgsql'
-        ? sprintf('pgsql:host=%s;port=%s;dbname=%s', DB_HOST, DB_PORT, DB_DATABASE)
-        : sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', DB_HOST, DB_PORT, DB_DATABASE);
-    $pdo = new PDO($dsn, DB_USERNAME, DB_PASSWORD, [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 } catch (Throwable $e) {
     cm_respond([
         'status'       => $action === 'status' ? 'success' : 'error',
