@@ -47,7 +47,7 @@ $sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaP
     <meta name="access" content="Yes" />
     <meta name="applicable-device" content="pc,mobile" />
     <meta name="google-site-verification" content="9mVvrkXamiUxutovEQqEk2eiRcjLUWHLHcwssZo3GYs" />
-    <meta name="referrer" content="origin-when-cross-origin" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
 
     <meta property="og:title" content="Sciecola - Research Classification & Analysis" />
     <meta property="og:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
@@ -74,7 +74,7 @@ $sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaP
 
     <link rel="canonical" href="<?= $sciecolaCanonical ?>" />
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind sudah dikompilasi ke sciecola-app.css saat build (tanpa CDN). -->
 
     <script type="module" crossorigin src="<?= htmlspecialchars($sciecolaAsset('sciecola-app.js'), ENT_QUOTES, 'UTF-8') ?>"></script>
     <link rel="stylesheet" crossorigin href="<?= htmlspecialchars($sciecolaAsset('sciecola-app.css'), ENT_QUOTES, 'UTF-8') ?>">

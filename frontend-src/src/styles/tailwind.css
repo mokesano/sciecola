@@ -1,0 +1,30 @@
+/*
+ * Tailwind CSS v4, dikompilasi saat build oleh @tailwindcss/vite (lihat vite.config.js)
+ * dan ikut masuk ke public/app/sciecola-app.css. Sebelumnya Tailwind dimuat dari
+ * cdn.tailwindcss.com (Play CDN v3), yang diblokir Content-Security-Policy di
+ * public/.htaccess sehingga halaman tampil tanpa gaya.
+ *
+ * Kelas di berkas .jsx/.js/.mdx di bawah frontend-src/ terdeteksi otomatis.
+ */
+@import "tailwindcss";
+
+/* ── Kompatibilitas kelas Tailwind v3 yang masih dipakai di kode ─────────────
+ * v4 menghapus flex-grow / flex-shrink-* (penggantinya grow / shrink-*). */
+@utility flex-grow { flex-grow: 1; }
+@utility flex-grow-0 { flex-grow: 0; }
+@utility flex-shrink { flex-shrink: 1; }
+@utility flex-shrink-0 { flex-shrink: 0; }
+
+/* Bawaan v3 yang berubah di v4: warna border (v4 = currentColor), warna placeholder,
+ * dan kursor tombol. Dipertahankan agar tampilan sama seperti saat memakai CDN. */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--color-gray-400);
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { Toaster } from 'react-hot-toast';
 import App from './App.jsx';
 import './i18n/index.js';
+import './styles/tailwind.css';
 import './styles/animations.css';
 
 // Tautan lama berbentuk /#/halaman (sebelum memakai BrowserRouter) → /halaman,
