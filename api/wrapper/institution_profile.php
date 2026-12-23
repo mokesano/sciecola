@@ -12,241 +12,253 @@ declare(strict_types=1);
  * @brief Institution Profile API - Aggregates institution metrics with SDG classification.
  * 
  * Endpoint:
- * GET /api/institution_profile.php?id={institutionId}
+ * GET /api/institution_profile.php?id={kode publik 11 digit}
+ *
+ * Hanya kode publik (src/Institution/PublicCode.php) yang diterima; id angka urut tidak lagi
+ * bisa dipakai dari luar. Semua angka dihitung dari data Sciecola (peneliti yang berafiliasi →
+ * publikasi mereka → SDG), bukan dari institution_stats / institution_publication_trend yang
+ * tidak pernah diisi untuk institusi hasil migrasi. Tidak ada lagi profil contoh (MIT).
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
+use Sciecola\Institution\PublicCode;
+
 try {
     if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
     $configFile = ROOT_PATH . '/config/config.php';
     if (file_exists($configFile)) require_once $configFile;
-    // Muat autoloader Sciecola\ sendiri agar berkas ini tetap jalan saat dipanggil langsung
-    // (/api/wrapper/institution_profile.php) tanpa melalui front controller.
     require_once ROOT_PATH . '/includes/autoload.php';
 
-    $method        = $_SERVER['REQUEST_METHOD'];
-    $institutionId = (int)($_GET['id'] ?? 0);
-
-    if ($method === 'GET') {
-        if (!$institutionId) {
-            http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'Institution ID required']);
-            exit;
-        }
-        echo json_encode(getInstitutionProfile($institutionId));
-    } else {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
         http_response_code(405);
         echo json_encode(['status' => 'error', 'message' => 'Method not allowed']);
+        exit;
     }
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
+    $code = trim((string) ($_GET['id'] ?? ''));
+    if (!PublicCode::valid($code)) {
+        http_response_code(400);
+        echo json_encode(['status' => 'error', 'message' => 'Kode institusi harus 11 angka']);
+        exit;
+    }
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo === null) {
+        throw new RuntimeException('Database tidak dapat dihubungi', 503);
+    }
+    $id = PublicCode::resolve($pdo, $code);
+    if ($id === null) {
+        http_response_code(404);
+        echo json_encode(['status' => 'error', 'message' => 'Institusi tidak ditemukan']);
+        exit;
+    }
+    echo json_encode(getInstitutionProfile($pdo, $id), JSON_UNESCAPED_UNICODE);
+} catch (Throwable $e) {
+    $c = (int) $e->getCode();
+    http_response_code($c >= 400 && $c < 600 ? $c : 500);
+    error_log('[institution_profile] ' . $e->getMessage());
+    echo json_encode(['status' => 'error', 'message' => $c === 503 ? $e->getMessage() : 'Profil institusi gagal dimuat']);
 }
 
-function getInstitutionProfile(int $institutionId): array {
-    if (!defined('DB_HOST') || !DB_HOST) {
-        return \Sciecola\Support\EmptyData::like(getSampleInstitutionProfile());
+function profileNz($v): ?int {
+    return $v === null || $v === '' || (int) $v === 0 ? null : (int) $v;
+}
+
+function getInstitutionProfile(PDO $pdo, int $id): array {
+    $st = $pdo->prepare('SELECT * FROM institutions WHERE id = ?');
+    $st->execute([$id]);
+    $inst = $st->fetch(PDO::FETCH_ASSOC);
+
+    // Publikasi unik institusi: DOI yang salah satu penulisnya peneliti berafiliasi ke institusi ini.
+    $pubSql = 'SELECT DISTINCT p.doi, p.title, p.publication_year, p.citation_count, p.journal_id
+               FROM researchers r
+               JOIN publication_authors pa ON pa.orcid = r.orcid
+               JOIN publications p ON p.doi = pa.doi
+               WHERE r.institution_id = ?';
+    $st = $pdo->prepare($pubSql . ' ORDER BY p.citation_count DESC, p.publication_year DESC, p.doi');
+    $st->execute([$id]);
+    $pubs = $st->fetchAll(PDO::FETCH_ASSOC);
+    $dois = array_column($pubs, 'doi');
+
+    // h-index & i10 dari sitasi publikasi unik
+    $h = 0; $i10 = 0;
+    foreach ($pubs as $k => $p) {
+        $c = (int) $p['citation_count'];
+        if ($c >= $k + 1) $h = $k + 1;
+        if ($c >= 10) $i10++;
     }
+    $citations = array_sum(array_map(fn ($p) => (int) $p['citation_count'], $pubs));
 
-    try {
-        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
-
-        $instStmt = $pdo->prepare("
-            SELECT i.*, ist.*
-            FROM institutions i
-            LEFT JOIN institution_stats ist ON ist.institution_id = i.id
-            WHERE i.id = ?
-        ");
-        $instStmt->execute([$institutionId]);
-        $inst = $instStmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$inst) {
-            return ['status' => 'error', 'message' => 'Institution not found'];
+    // SDG per publikasi
+    $sdgOf = [];
+    if ($dois) {
+        foreach (array_chunk($dois, 500) as $chunk) {
+            $place = implode(',', array_fill(0, count($chunk), '?'));
+            $q = $pdo->prepare("SELECT DISTINCT doi, sdg_number FROM work_sdgs WHERE doi IN ($place)");
+            $q->execute($chunk);
+            foreach ($q->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $sdgOf[$r['doi']][] = (int) $r['sdg_number'];
+            }
         }
-
-        $news           = fetchNewsRows($pdo, $institutionId);
-        $trends         = fetchTrendRows($pdo, $institutionId);
-        $topResearchers = fetchTopResearcherRows($pdo, $institutionId);
-        $topPublications = fetchTopPublicationRows($pdo, $institutionId);
-
-        return buildProfileResponse($inst, $news, $trends, $topResearchers, $topPublications);
-    } catch (Exception $e) {
-        error_log($e->getMessage());
-        return \Sciecola\Support\EmptyData::like(getSampleInstitutionProfile());
     }
-}
+    $total = count($pubs);
+    $sdgCount = [];
+    $years = [];
+    foreach ($pubs as $p) {
+        foreach (array_unique($sdgOf[$p['doi']] ?? []) as $n) $sdgCount[$n] = ($sdgCount[$n] ?? 0) + 1;
+        if ($p['publication_year'] !== null) {
+            $y = (int) $p['publication_year'];
+            $years[$y] ??= ['year' => $y, 'publications' => 0, 'withSdg' => 0, 'citations' => 0];
+            $years[$y]['publications']++;
+            $years[$y]['citations'] += (int) $p['citation_count'];
+            if (!empty($sdgOf[$p['doi']])) $years[$y]['withSdg']++;
+        }
+    }
+    ksort($years);
+    arsort($sdgCount);
+    $sdgList = [];
+    foreach ($sdgCount as $n => $c) {
+        $sdgList[] = ['sdg' => (int) $n, 'articles' => $c, 'share' => $total ? round($c / $total * 100, 1) : 0];
+    }
+    $withSdg = count(array_filter($pubs, fn ($p) => !empty($sdgOf[$p['doi']])));
 
-function fetchNewsRows(PDO $pdo, int $institutionId): array {
-    $stmt = $pdo->prepare("
-        SELECT id, title, description, image_url, category, news_date
-        FROM institution_news
-        WHERE institution_id = ?
-        ORDER BY news_date DESC
-        LIMIT 5
-    ");
-    $stmt->execute([$institutionId]);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+    // Peneliti berafiliasi: artikel & sitasi di Sciecola, h-index dari profil ORCID
+    $st = $pdo->prepare(
+        'SELECT r.orcid, r.name, r.h_index, COUNT(DISTINCT p.doi) AS n, COALESCE(SUM(p.citation_count), 0) AS c
+         FROM researchers r
+         LEFT JOIN publication_authors pa ON pa.orcid = r.orcid
+         LEFT JOIN publications p ON p.doi = pa.doi
+         WHERE r.institution_id = ?
+         GROUP BY r.orcid, r.name, r.h_index
+         ORDER BY n DESC, c DESC, r.name
+         LIMIT 12'
+    );
+    $st->execute([$id]);
+    $researchers = array_map(fn ($r) => [
+        'orcid' => $r['orcid'], 'name' => $r['name'], 'articles' => (int) $r['n'],
+        'citations' => (int) $r['c'], 'hIndex' => profileNz($r['h_index']),
+    ], $st->fetchAll(PDO::FETCH_ASSOC));
+    $st = $pdo->prepare('SELECT COUNT(*) FROM researchers WHERE institution_id = ?');
+    $st->execute([$id]);
+    $researcherTotal = (int) $st->fetchColumn();
 
-function fetchTrendRows(PDO $pdo, int $institutionId): array {
-    $stmt = $pdo->prepare("
-        SELECT publication_year, publications_count, citations_count, average_citation
-        FROM institution_publication_trend
-        WHERE institution_id = ?
-        ORDER BY publication_year ASC
-    ");
-    $stmt->execute([$institutionId]);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+    // Jurnal: semua jurnal publikasi institusi
+    $journalCount = [];
+    foreach ($pubs as $p) if ($p['journal_id'] !== null) $journalCount[(int) $p['journal_id']] = ($journalCount[(int) $p['journal_id']] ?? 0) + 1;
+    arsort($journalCount);
+    $journals = [];
+    $jq = $pdo->prepare('SELECT title, issn, e_issn FROM journals WHERE id = ?');
+    foreach (array_slice($journalCount, 0, 8, true) as $jid => $n) {
+        $jq->execute([$jid]);
+        if ($j = $jq->fetch(PDO::FETCH_ASSOC)) {
+            $journals[] = [
+                'name' => $j['title'], 'articles' => $n,
+                'issn' => \Sciecola\Journal\IssnResolver::normalize($j['issn']) ?? \Sciecola\Journal\IssnResolver::normalize($j['e_issn']),
+            ];
+        }
+    }
 
-function fetchTopResearcherRows(PDO $pdo, int $institutionId): array {
-    $stmt = $pdo->prepare("
-        SELECT r.orcid, r.name, r.h_index, r.citation_count
-        FROM researchers r
-        WHERE r.institution_id = ?
-        ORDER BY r.citation_count DESC
-        LIMIT 10
-    ");
-    $stmt->execute([$institutionId]);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+    // Publikasi teratas (unik) + jurnal + SDG
+    $jt = $pdo->prepare('SELECT title, issn, e_issn FROM journals WHERE id = ?');
+    $top = [];
+    foreach (array_slice($pubs, 0, 10) as $p) {
+        $jn = null; $ji = null;
+        if ($p['journal_id'] !== null) {
+            $jt->execute([(int) $p['journal_id']]);
+            if ($j = $jt->fetch(PDO::FETCH_ASSOC)) {
+                $jn = $j['title'];
+                $ji = \Sciecola\Journal\IssnResolver::normalize($j['issn']) ?? \Sciecola\Journal\IssnResolver::normalize($j['e_issn']);
+            }
+        }
+        $top[] = [
+            'doi' => $p['doi'], 'title' => $p['title'],
+            'year' => $p['publication_year'] !== null ? (int) $p['publication_year'] : null,
+            'citations' => (int) $p['citation_count'], 'journal' => $jn, 'journalIssn' => $ji,
+            'sdgs' => array_values(array_unique($sdgOf[$p['doi']] ?? [])),
+        ];
+    }
 
-function fetchTopPublicationRows(PDO $pdo, int $institutionId): array {
-    $stmt = $pdo->prepare("
-        SELECT p.doi, p.title, p.publication_year, p.citation_count
-        FROM publications p
-        JOIN publication_authors pa ON pa.doi = p.doi
-        JOIN researchers r ON r.orcid = pa.orcid
-        WHERE r.institution_id = ?
-        ORDER BY p.citation_count DESC
-        LIMIT 10
-    ");
-    $stmt->execute([$institutionId]);
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
+    // Kolaborasi: institusi lain yang penelitinya menulis bersama pada DOI yang sama
+    $st = $pdo->prepare(
+        'SELECT i2.' . PublicCode::COLUMN . ' AS code, i2.name, i2.country, COUNT(DISTINCT pa2.doi) AS shared
+         FROM (' . $pubSql . ') mine
+         JOIN publication_authors pa2 ON pa2.doi = mine.doi
+         JOIN researchers r2 ON r2.orcid = pa2.orcid
+         JOIN institutions i2 ON i2.id = r2.institution_id
+         WHERE r2.institution_id <> ?
+         GROUP BY i2.id, i2.' . PublicCode::COLUMN . ', i2.name, i2.country
+         ORDER BY shared DESC, i2.name
+         LIMIT 10'
+    );
+    $st->execute([$id, $id]);
+    $collab = array_map(fn ($r) => ['id' => $r['code'], 'name' => $r['name'], 'country' => $r['country'] ?: null, 'shared' => (int) $r['shared']],
+        $st->fetchAll(PDO::FETCH_ASSOC));
 
-function buildProfileResponse(array $inst, array $news, array $trends, array $topResearchers, array $topPublications): array {
-    $sdgFocus = json_decode($inst['sdg_focus'] ?? '[]', true);
+    $st = $pdo->prepare(
+        'SELECT COUNT(DISTINCT r2.institution_id)
+         FROM (' . $pubSql . ') mine
+         JOIN publication_authors pa2 ON pa2.doi = mine.doi
+         JOIN researchers r2 ON r2.orcid = pa2.orcid
+         WHERE r2.institution_id IS NOT NULL AND r2.institution_id <> ?'
+    );
+    $st->execute([$id, $id]);
+    $collabTotal = (int) $st->fetchColumn();
 
+    $news = [];
+    try {
+        $st = $pdo->prepare('SELECT title, description, image_url, category, news_date FROM institution_news WHERE institution_id = ? ORDER BY news_date DESC LIMIT 5');
+        $st->execute([$id]);
+        $news = array_map(fn ($r) => [
+            'title' => $r['title'], 'description' => mb_substr((string) $r['description'], 0, 200),
+            'image' => $r['image_url'] ?: null, 'category' => $r['category'] ?: null, 'date' => $r['news_date'],
+        ], $st->fetchAll(PDO::FETCH_ASSOC));
+    } catch (Throwable) {
+        // tabel institution_news belum ada
+    }
+
+    $yearKeys = array_keys($years);
     return [
         'status' => 'success',
         'institution' => [
-            'id'               => (int)$inst['id'],
-            'name'             => $inst['name'],
-            'acronym'          => $inst['acronym'],
-            'logo'             => $inst['logo_url'] ?? ('https://via.placeholder.com/150?text=' . urlencode($inst['acronym'] ?? 'INST')),
-            'type'             => $inst['type'],
-            'country'          => $inst['country'],
-            'city'             => $inst['city'],
-            'website'          => $inst['website_url'],
-            'motto'            => $inst['motto'],
-            'rector'           => $inst['rector_name'],
-            'established_year' => (int)($inst['established_year'] ?? 0),
-            'faculties'        => (int)($inst['faculties_count'] ?? 0),
-            'students'         => (int)($inst['students_count'] ?? 0),
-            'lecturers'        => (int)($inst['lecturers_count'] ?? 0)
+            'id'          => $inst[PublicCode::COLUMN],
+            'name'        => $inst['name'],
+            'acronym'     => $inst['acronym'] ?: null,
+            'type'        => ($inst['type'] ?? null) ?: null,
+            'country'     => $inst['country'] ?: null,
+            'city'        => $inst['city'] ?: null,
+            'website'     => $inst['website_url'] ?: null,
+            'logo'        => ($inst['logo_url'] ?? null) ?: null,
+            'motto'       => ($inst['motto'] ?? null) ?: null,
+            'rector'      => ($inst['rector_name'] ?? null) ?: null,
+            'established' => profileNz($inst['established_year'] ?? null),
+            'faculties'   => profileNz($inst['faculties_count'] ?? null),
+            'students'    => profileNz($inst['students_count'] ?? null),
+            'lecturers'   => profileNz($inst['lecturers_count'] ?? null),
+            'rorId'       => ($inst['ror_id'] ?? null) ?: null,
+            'scopusId'    => ($inst['scopus_affil_id'] ?? null) ?: null,
         ],
         'statistics' => [
-            'publications'                 => (int)($inst['publications_count'] ?? 0),
-            'researchers'                  => (int)($inst['researchers_count'] ?? 0),
-            'citations'                    => (int)($inst['citations_count'] ?? 0),
-            'hIndex'                       => (int)($inst['h_index'] ?? 0),
-            'i10Index'                     => (int)($inst['i10_index'] ?? 0),
-            'journals'                     => (int)($inst['journals_count'] ?? 0),
-            'collaborations'               => (int)($inst['collaborations_count'] ?? 0),
-            'average_citations_per_article' => (float)($inst['average_citations_per_article'] ?? 0),
-            'sdg_focus'                    => is_array($sdgFocus) ? $sdgFocus : []
+            'researchers'    => $researcherTotal,
+            'publications'   => $total,
+            'withSdg'        => $withSdg,
+            'citations'      => $citations,
+            'cpp'            => $total ? round($citations / $total, 2) : null,
+            'hIndex'         => $h,
+            'i10Index'       => $i10,
+            'sdgCount'       => count($sdgList),
+            'journals'       => count($journalCount),
+            'collaborations' => $collabTotal,
+            'firstYear'      => $yearKeys ? min($yearKeys) : null,
+            'lastYear'       => $yearKeys ? max($yearKeys) : null,
         ],
-        'publication_trend' => array_map(function ($row) {
-            return [
-                'year'            => (int)$row['publication_year'],
-                'publications'    => (int)$row['publications_count'],
-                'citations'       => (int)$row['citations_count'],
-                'average_citation' => (int)$row['average_citation']
-            ];
-        }, $trends),
-        'top_researchers' => array_map(function ($row) {
-            return [
-                'orcid'     => $row['orcid'],
-                'name'      => $row['name'],
-                'h_index'   => (int)$row['h_index'],
-                'citations' => (int)$row['citation_count']
-            ];
-        }, $topResearchers),
-        'top_publications' => array_map(function ($row) {
-            return [
-                'doi'       => $row['doi'],
-                'title'     => $row['title'],
-                'year'      => (int)$row['publication_year'],
-                'citations' => (int)$row['citation_count']
-            ];
-        }, $topPublications),
-        'news' => array_map(function ($row) {
-            return [
-                'title'       => $row['title'],
-                'description' => substr($row['description'], 0, 200),
-                'image'       => $row['image_url'],
-                'category'    => $row['category'],
-                'date'        => $row['news_date']
-            ];
-        }, $news),
-        'timestamp' => date('c')
-    ];
-}
-
-function getSampleInstitutionProfile(): array {
-    return [
-        'status' => 'success',
-        'institution' => [
-            'id'               => 1,
-            'name'             => 'Massachusetts Institute of Technology',
-            'acronym'          => 'MIT',
-            'logo'             => 'https://logo.clearbit.com/mit.edu',
-            'type'             => 'university',
-            'country'          => 'United States',
-            'city'             => 'Cambridge',
-            'website'          => 'https://mit.edu',
-            'motto'            => 'Mens et Manus',
-            'rector'           => 'Sally Johnson',
-            'established_year' => 1861,
-            'faculties'        => 5,
-            'students'         => 4600,
-            'lecturers'        => 1000
-        ],
-        'statistics' => [
-            'publications'                  => 8934,
-            'researchers'                   => 1250,
-            'citations'                     => 456000,
-            'hIndex'                        => 185,
-            'i10Index'                      => 1089,
-            'journals'                      => 56,
-            'collaborations'                => 234,
-            'average_citations_per_article' => 51.05,
-            'sdg_focus'                     => [4, 7, 9, 11, 13]
-        ],
-        'publication_trend' => [
-            ['year' => 2018, 'publications' => 734,  'citations' => 34560, 'average_citation' => 47],
-            ['year' => 2019, 'publications' => 812,  'citations' => 38900, 'average_citation' => 48],
-            ['year' => 2020, 'publications' => 956,  'citations' => 42100, 'average_citation' => 44],
-            ['year' => 2021, 'publications' => 1089, 'citations' => 48900, 'average_citation' => 45],
-            ['year' => 2022, 'publications' => 1245, 'citations' => 54200, 'average_citation' => 44],
-            ['year' => 2023, 'publications' => 1234, 'citations' => 52300, 'average_citation' => 42]
-        ],
-        'top_researchers' => [
-            ['orcid' => '0000-0001-1234-5678', 'name' => 'Dr. Sarah Chen',    'h_index' => 52, 'citations' => 12400],
-            ['orcid' => '0000-0002-8765-4321', 'name' => 'Prof. Ahmed Hassan', 'h_index' => 48, 'citations' => 11200]
-        ],
-        'top_publications' => [
-            ['doi' => '10.1234/example.1', 'title' => 'Breakthrough in Quantum Computing', 'year' => 2023, 'citations' => 234],
-            ['doi' => '10.1234/example.2', 'title' => 'AI and Climate Change Mitigation',  'year' => 2022, 'citations' => 189]
-        ],
-        'news' => [
-            ['title' => 'MIT Launches New Climate Research Center', 'description' => 'MIT announced the opening of its new..', 'image' => 'https://via.placeholder.com/300', 'category' => 'announcement', 'date' => '2024-01-15'],
-            ['title' => 'Research Team Wins International Award',   'description' => 'MIT researchers recognized for breakthrough...', 'image' => 'https://via.placeholder.com/300', 'category' => 'achievement',   'date' => '2024-01-10']
-        ],
-        'timestamp' => date('c')
+        'publication_trend' => array_values($years),
+        'sdgs'              => $sdgList,
+        'top_researchers'   => $researchers,
+        'top_publications'  => $top,
+        'journals'          => $journals,
+        'collaborators'     => $collab,
+        'news'              => $news,
+        'timestamp'         => date('c'),
     ];
 }

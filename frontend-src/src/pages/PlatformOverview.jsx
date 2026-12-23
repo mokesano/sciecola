@@ -9,6 +9,7 @@ import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import DataHero from '../components/layout/DataHero';
 import { Lollipop, Reveal, Segmented, StackedColumns, Waffle } from '../components/shared/Viz';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 /*
  * Ringkasan Platform (/platform-overview). Semua angka dari API:
@@ -290,7 +291,7 @@ const PlatformOverview = () => {
                   key: a.doi ?? i,
                   value: a.total_impact ?? 0,
                   display: Number(a.total_impact ?? 0).toFixed(1),
-                  label: a.doi ? <Link to={doiPath(a.doi)} className="hover:text-indigo-700">{a.title}</Link> : a.title,
+                  label: a.doi ? <Link to={doiPath(a.doi)} className="hover:text-indigo-700"><RichText text={a.title} /></Link> : <RichText text={a.title} />,
                   sub: [a.journal, a.year].filter(Boolean).join(' · '),
                   raw: a,
                 }))}

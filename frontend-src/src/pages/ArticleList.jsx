@@ -10,6 +10,7 @@ import Pagination from '../components/shared/Pagination';
 import usePaginationParams from '../hooks/usePaginationParams';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 /*
  * Data Artikel (/articles). Data dari api/wrapper/articles.php:
@@ -71,7 +72,7 @@ const ArticleCard = ({ a, t, fmt, i }) => (
       </span>
     </div>
     <h3 className="mt-2 line-clamp-3 text-[16px] font-semibold leading-snug text-slate-900">
-      <Link to={doiPath(a.doi)} className="hover:text-indigo-700">{a.title}</Link>
+      <Link to={doiPath(a.doi)} className="hover:text-indigo-700"><RichText text={a.title} /></Link>
     </h3>
     {a.authors.length > 0 && <p className="mt-2 line-clamp-2 text-[13px] text-slate-500"><Authors a={a} /></p>}
     <p className="mt-1 line-clamp-2 text-[13px] text-slate-500"><JournalRef a={a} />{a.journal && biblio(a) ? ` · ${biblio(a)}` : ''}</p>
@@ -93,7 +94,7 @@ const ArticleRow = ({ a, t, fmt, i, wide }) => (
     style={at(Math.min(i, 12) * 35, 400)}>
     {wide && <span className="font-mono text-[13px] text-slate-400">{a.year ?? '—'}</span>}
     <div className="min-w-0">
-      <Link to={doiPath(a.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700">{a.title}</Link>
+      <Link to={doiPath(a.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700"><RichText text={a.title} /></Link>
       <p className="mt-1 truncate text-[13px] text-slate-500">
         {!wide && a.year ? `${a.year} · ` : ''}{a.authors.length > 0 && <Authors a={a} />}{a.journal && <> · <JournalRef a={a} /></>}
       </p>

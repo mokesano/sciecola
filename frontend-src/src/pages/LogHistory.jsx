@@ -43,7 +43,7 @@ function linkFor(item) {
     case 'article':     return /^10\./.test(id) ? doiPath(id) : null;
     case 'researcher':  return /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(id) ? `/orcid/${id}` : null;
     case 'journal':     return `/journals/${encodeURIComponent(id)}`;
-    case 'institution': return `/institutions/${encodeURIComponent(id)}`;
+    case 'institution': return /^[1-9]\d{10}$/.test(id) ? `/institutions/${id}` : null; // kode publik 11 digit; id urut lama tidak lagi berlaku
     default:            return null;
   }
 }

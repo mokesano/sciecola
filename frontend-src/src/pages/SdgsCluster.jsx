@@ -10,6 +10,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { SDG_META } from '../components/shared/icons';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 // UN official SDG hex palette
 const SDG_COLORS = {
@@ -577,7 +578,7 @@ const SdgsCluster = () => {
                             </div>
                             <div className="flex-grow min-w-0">
                               <h4 className="font-semibold text-gray-900 text-[15px] line-clamp-2 group-hover:text-indigo-600 transition-colors">
-                                {article.title}
+                                <RichText text={article.title} />
                               </h4>
                               <p className="text-sm text-gray-500 mt-1 truncate">
                                 {Array.isArray(article.authors)

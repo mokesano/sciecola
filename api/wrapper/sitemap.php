@@ -46,8 +46,7 @@ function buildSitemap(): array
                 'links' => [
                     ['label' => 'Contoh Artikel', 'to' => '/doi/10.1016/j.jclepro.2023.001'],
                     ['label' => 'Contoh Peneliti', 'to' => '/orcid/0000-0002-5152-9727'],
-                    ['label' => 'Contoh Jurnal', 'to' => '/journals/jcp-2024'],
-                    ['label' => 'Contoh Institusi', 'to' => '/institutions/1'],
+                    ['label' => 'Contoh Jurnal', 'to' => '/journals/0959-6526'],
                 ],
             ],
         ]);
@@ -55,6 +54,8 @@ function buildSitemap(): array
 
     try {
         $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
+        // Institusi tampil dengan kode publik 11 digit (bukan id urut); pastikan kodenya ada.
+        \Sciecola\Institution\PublicCode::ensure($pdo);
 
         $dynamicGroups = [
             [
@@ -67,11 +68,11 @@ function buildSitemap(): array
             ],
             [
                 'title' => 'Jurnal Populer',
-                'links' => fetchDynamicLinks($pdo, 'journals', 'id', 'title', '/journals/', 8, 'created_at'),
+                'links' => fetchDynamicLinks($pdo, 'journals', 'COALESCE(issn, e_issn)', 'title', '/journals/', 8, 'created_at'),
             ],
             [
                 'title' => 'Institusi Aktif',
-                'links' => fetchDynamicLinks($pdo, 'institutions', 'id', 'name', '/institutions/', 8, 'id'),
+                'links' => fetchDynamicLinks($pdo, 'institutions', 'public_code', 'name', '/institutions/', 8, 'id'),
             ],
         ];
 

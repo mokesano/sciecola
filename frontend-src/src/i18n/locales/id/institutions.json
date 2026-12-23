@@ -1,49 +1,103 @@
 {
   "breadcrumb": {
-    "home":    "Beranda",
-    "current": "Institusi"
+    "home": "Beranda",
+    "current": "Data Institusi"
   },
-  "header": {
-    "title":    "Daftar Institusi",
-    "subtitle": "Jelajahi profil institusi penelitian dan kontribusi mereka terhadap SDGs."
+  "hero": {
+    "kicker": "Peta institusi riset",
+    "title": "Data Institusi",
+    "subtitle": "Institusi tempat para peneliti Sciecola berafiliasi, dipetakan per negara: luas petak menunjukkan jumlah publikasi atau peneliti. Klik petak untuk membuka profil institusi.",
+    "countries": "Negara dengan institusi terbanyak"
+  },
+  "treemap": {
+    "title": "Negara → institusi",
+    "metric_label": "Ukuran petak",
+    "publications": "Publikasi",
+    "researchers": "Peneliti",
+    "aria": "Peta petak institusi per negara",
+    "hint": "Sorot petak untuk membaca · klik untuk membuka profil",
+    "readout": "{{p}} publikasi · {{r}} peneliti",
+    "empty": "Belum ada institusi dengan peneliti atau publikasi.",
+    "loading": "Memuat ringkasan…",
+    "unknown_country": "Negara tidak diketahui"
+  },
+  "stats": {
+    "institutions": "Institusi",
+    "active": "Aktif berpublikasi",
+    "researchers": "Peneliti berafiliasi",
+    "publications": "Publikasi",
+    "countries": "Negara"
+  },
+  "eyebrow": {
+    "directory": "Direktori institusi",
+    "countries": "Sebaran negara"
+  },
+  "directory": {
+    "title": "Direktori institusi",
+    "lead": "Cari nama, singkatan, atau kota; saring menurut negara.",
+    "showing": "Menampilkan {{n}} dari {{total}} institusi",
+    "view_label": "Pilihan tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "loading": "Memuat institusi…"
   },
   "filters": {
-    "search_placeholder": "Cari nama institusi…",
-    "all_countries":      "Semua Negara",
+    "search_placeholder": "Cari nama institusi, singkatan, atau kota…",
+    "country_label": "Saring menurut negara",
+    "country_all": "Semua negara",
+    "type_label": "Saring menurut jenis",
+    "type_all": "Semua jenis",
+    "sort_label": "Urutkan",
     "sort": {
-      "relevance":    "Relevansi",
-      "publications": "Publikasi Terbanyak",
-      "citations":    "Sitasi Tertinggi",
-      "hIndex":       "H-Index Tertinggi"
+      "publications": "Publikasi terbanyak",
+      "citations": "Sitasi terbanyak",
+      "researchers": "Peneliti terbanyak",
+      "name": "Nama (A–Z)"
     },
-    "view": {
-      "list_aria": "Tampilan daftar",
-      "card_aria": "Tampilan kartu"
-    }
+    "reset_all": "Hapus semua saringan"
   },
-  "results": {
-    "count":        "Menampilkan <strong>{{shown}}</strong> institusi",
-    "established":  "Berdiri sejak {{year}}",
-    "metrics": {
-      "publications": "Publikasi",
-      "researchers":  "Peneliti",
-      "hindex":       "H-Index"
-    },
-    "footer": {
-      "journals":       "{{count}} Jurnal",
-      "collaborations": "{{count}} Kolaborasi",
-      "sdgs":           "{{count}} SDGs"
-    }
+  "card": {
+    "researchers": "Peneliti",
+    "publications": "Publikasi",
+    "citations": "Sitasi",
+    "open": "Lihat profil",
+    "no_place": "Lokasi belum diketahui",
+    "no_sdg": "Belum ada publikasi ber-SDG",
+    "cpp": "{{v}} sitasi/publikasi",
+    "last_year": "terakhir terbit {{y}}",
+    "rel_title": "{{pct}}% dari institusi dengan publikasi terbanyak"
+  },
+  "countries": {
+    "title": "Publikasi per negara",
+    "lead": "Publikasi unik peneliti yang berafiliasi ke institusi di tiap negara. Klik untuk menyaring.",
+    "meta": "{{i}} institusi · {{r}} peneliti",
+    "empty": "Belum ada data negara."
+  },
+  "types": {
+    "university": "Universitas",
+    "research_center": "Pusat riset",
+    "hospital": "Rumah sakit",
+    "corporate_lab": "Lab korporat",
+    "government": "Pemerintah",
+    "ngo": "Organisasi nirlaba",
+    "polytechnic": "Politeknik",
+    "institute": "Institut",
+    "college": "Sekolah tinggi"
   },
   "empty": {
+    "failed": "Data institusi gagal dimuat.",
     "no_match": {
-      "title":    "Tidak ada institusi yang cocok",
-      "subtitle": "Filter atau kata kunci Anda tidak menemukan institusi. Coba longgarkan filter atau ubah kata kunci.",
-      "reset":    "Reset Filter"
+      "title": "Tidak ada institusi yang cocok",
+      "subtitle": "Kata kunci atau saringan tidak menemukan institusi.",
+      "reset": "Atur ulang saringan"
     },
     "no_data": {
-      "title":    "Data institusi belum tersedia",
-      "subtitle": "Belum ada institusi yang terindeks di database. Data akan muncul setelah administrator mengisi direktori institusi."
+      "title": "Data institusi belum tersedia",
+      "subtitle": "Institusi akan muncul setelah profil peneliti beserta afiliasinya dimigrasikan."
     }
+  },
+  "pagination": {
+    "prev": "Sebelumnya",
+    "next": "Selanjutnya"
   }
 }

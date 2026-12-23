@@ -1,126 +1,156 @@
 {
-  "loading": "Memuat institusi…",
+  "loading": "Memuat profil institusi…",
   "breadcrumb": {
     "home": "Beranda",
-    "institutions": "Institusi",
-    "current": "Profil Institusi"
+    "institutions": "Data Institusi"
   },
-  "not_found": {
-    "title": "Institusi Tidak Ditemukan",
-    "subtitle": "Institusi dengan ID tersebut belum tersedia di basis data.",
-    "back": "Kembali ke daftar institusi"
-  },
-  "header": {
-    "no_description": "Deskripsi institusi belum tersedia.",
-    "fields": {
-      "website": "Website",
-      "location": "Lokasi",
-      "established": "Didirikan: {{value}}",
-      "type": "Tipe Institusi: {{value}}",
-      "rector": "Rektor: {{value}}",
-      "faculties": "Jumlah Fakultas: {{value}}",
-      "students": "Jumlah Mahasiswa: {{value}}",
-      "lecturers": "Jumlah Dosen: {{value}}"
+  "error": {
+    "invalid": {
+      "title": "Kode institusi tidak valid",
+      "message": "\"{{code}}\" bukan kode institusi. Alamat profil institusi memakai kode 11 angka, mis. /institutions/48213097561."
     },
-    "social": {
-      "globe": "Kunjungi website",
-      "linkedin": "Kunjungi LinkedIn",
-      "youtube": "Kunjungi YouTube",
-      "instagram": "Kunjungi Instagram"
-    }
+    "not_found": {
+      "title": "Institusi tidak ditemukan",
+      "message": "Tidak ada institusi dengan kode {{code}}."
+    },
+    "failed": {
+      "title": "Profil institusi gagal dimuat",
+      "message": "Terjadi gangguan saat mengambil data institusi {{code}}. Coba lagi beberapa saat lagi."
+    },
+    "retry": "Coba lagi",
+    "back": "Kembali ke Data Institusi"
+  },
+  "hero": {
+    "established": "Berdiri {{y}}",
+    "summary": "{{r}} peneliti berafiliasi dengan {{p}} publikasi di Sciecola ({{years}}), mencakup {{sdgs}} SDG.",
+    "summary_empty": "{{r}} peneliti berafiliasi; belum ada publikasi mereka yang tersimpan di Sciecola.",
+    "cta_pubs": "Publikasi teratas",
+    "cta_export": "Unduh laporan"
+  },
+  "skyline": {
+    "title": "Cakrawala riset · publikasi per tahun",
+    "aria": "Menara publikasi per tahun dengan garis sitasi",
+    "hint": "Sorot menara untuk membaca angka tahunnya",
+    "pubs": "{{n}} publikasi",
+    "sdg": "{{n}} ber-SDG",
+    "cites": "{{n}} sitasi",
+    "legend_sdg": "Terpetakan SDG",
+    "legend_other": "Belum terpetakan",
+    "legend_cites": "Sitasi",
+    "empty": "Belum ada publikasi bertahun terbit."
   },
   "stats": {
-    "publications": "Total Publikasi",
     "researchers": "Peneliti",
-    "journals": "Jurnal Terafiliasi",
-    "collaborations": "Kolaborasi Institusi",
+    "publications": "Publikasi",
     "citations": "Sitasi",
-    "sdgs": "SDGs Terlibat",
+    "cpp": "Sitasi / publikasi",
     "hindex": "h-index",
-    "i10": "i10-index"
+    "sdgs": "SDG tercakup"
   },
-  "tabs": {
-    "ringkasan": "Ringkasan",
-    "publikasi": "Publikasi",
-    "peneliti": "Peneliti",
-    "sdgs": "SDGs",
-    "kolaborasi": "Kolaborasi",
-    "jurnal": "Jurnal",
-    "berita": "Berita",
-    "informasi": "Informasi"
+  "note": "Angka dihitung dari publikasi peneliti yang berafiliasi ke institusi ini dan tersimpan di Sciecola; satu publikasi dihitung sekali walau ditulis beberapa peneliti institusi yang sama.",
+  "eyebrow": {
+    "trend": "Tren publikasi",
+    "sdg": "Sebaran SDG",
+    "researchers": "Peneliti",
+    "publications": "Publikasi",
+    "journals": "Jurnal",
+    "collab": "Kolaborasi",
+    "identity": "Identitas"
   },
-  "ringkasan": {
-    "publication_trend": "Tren Publikasi per Tahun",
-    "sdg_distribution": "Distribusi Publikasi per SDGs",
-    "research_topics": "Topik Penelitian Utama",
-    "citation_trend": "Tren Sitasi",
-    "collaboration_map": "Peta Kolaborasi Institusi",
-    "map_legend_high": "Kontribusi Tinggi",
-    "map_legend_low": "Kontribusi Rendah",
-    "map_placeholder": "Peta kolaborasi dunia",
-    "top_collaborators": "Top Kolaborator",
-    "publications_unit": "publikasi",
-    "view_all_collab": "Lihat semua kolaborator",
-    "journals_title": "Jurnal yang Diterbitkan",
-    "articles_unit": "artikel",
-    "view_all_journals": "Lihat semua jurnal",
-    "news_title": "Berita & Kegiatan Terbaru",
-    "view_all_news": "Lihat semua berita",
-    "all_years": "Semua Tahun",
-    "last_5_years": "5 Tahun Terakhir",
-    "empty": {
-      "trend": "Data tren publikasi belum tersedia",
-      "sdg": "Distribusi SDG belum tersedia",
-      "citation": "Data tren sitasi belum tersedia",
-      "topics": "Topik penelitian belum diekstrak",
-      "collaborators": "Data kolaborator belum tersedia",
-      "journals": "Data jurnal terafiliasi belum tersedia",
-      "news": "Belum ada berita terbaru"
-    }
+  "trend": {
+    "title": "Publikasi per tahun terbit",
+    "lead": "12 tahun terakhir; bagian berwarna = publikasi yang terpetakan SDG.",
+    "mode_label": "Satuan",
+    "total": "Total",
+    "pct": "Persentase",
+    "partial": "Tahun berjalan, data belum lengkap",
+    "tip_pubs": "publikasi",
+    "tip_sdg": "terpetakan SDG",
+    "tip_cites": "sitasi",
+    "empty": "Belum ada data."
   },
-  "publikasi": {
-    "title": "Publikasi Teratas",
-    "empty": "Belum ada publikasi yang terindeks untuk institusi ini",
-    "year": "Tahun",
-    "citations": "Sitasi"
+  "sdg": {
+    "title": "Publikasi per SDG",
+    "lead": "Jumlah dan persentase dari {{n}} publikasi; satu publikasi bisa membawa lebih dari satu SDG.",
+    "empty": "Belum ada publikasi yang dipetakan ke SDG."
   },
-  "peneliti": {
-    "title": "Peneliti Teratas",
-    "empty": "Belum ada peneliti yang terindeks untuk institusi ini",
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "researchers": {
+    "title": "Peneliti paling produktif",
+    "lead": "Jumlah publikasi dan sitasi di Sciecola; h-index dari profil ORCID peneliti.",
+    "showing": "Menampilkan {{n}} dari {{total}} peneliti",
+    "pubs": "Publikasi",
+    "cites": "Sitasi",
     "hindex": "h-index",
-    "citations": "Sitasi"
+    "empty": "Belum ada peneliti yang berafiliasi."
   },
-  "sdgs_tab": {
-    "title": "Distribusi SDGs",
-    "empty": "Distribusi SDG belum tersedia"
+  "publications": {
+    "title": "Publikasi paling banyak disitasi",
+    "lead": "10 publikasi teratas menurut jumlah sitasi.",
+    "showing": "Menampilkan {{n}} dari {{total}} publikasi",
+    "citations": "Sitasi",
+    "empty": "Belum ada publikasi."
   },
-  "kolaborasi_tab": {
-    "title": "Daftar Kolaborator",
-    "empty": "Belum ada kolaborator yang terindeks"
+  "journals": {
+    "title": "Jurnal tujuan utama",
+    "lead": "Jurnal tempat publikasi institusi paling sering terbit ({{n}} jurnal).",
+    "empty": "Belum ada data jurnal."
   },
-  "jurnal_tab": {
-    "title": "Daftar Jurnal Terafiliasi",
-    "empty": "Belum ada jurnal terafiliasi yang terindeks"
+  "collab": {
+    "title": "Institusi mitra",
+    "lead": "Institusi lain yang penelitinya menulis bersama ({{n}} institusi); angka = publikasi bersama.",
+    "shared": "{{n}} publikasi bersama",
+    "empty": "Belum ada kolaborasi antarinstitusi yang tercatat."
   },
-  "berita": {
-    "title": "Berita & Kegiatan",
-    "empty": "Belum ada berita yang dipublikasikan"
+  "identity": {
+    "title": "Identitas institusi",
+    "acronym": "Singkatan",
+    "type": "Jenis",
+    "location": "Lokasi",
+    "established": "Tahun berdiri",
+    "rector": "Pimpinan",
+    "faculties": "Fakultas",
+    "students": "Mahasiswa",
+    "lecturers": "Dosen",
+    "ror": "ROR ID",
+    "scopus": "Scopus Affiliation ID",
+    "code": "Kode Sciecola",
+    "news": "Berita",
+    "updated": "Diambil {{time}}",
+    "website": "Situs web resmi"
   },
-  "informasi_tab": {
-    "title": "Informasi Lengkap Institusi",
-    "no_data": "Detail tambahan belum tersedia."
+  "view": {
+    "label": "Pilihan tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
   },
-  "cta": {
-    "title": "Jelajahi riset dan kolaborasi {{name}} di Sciecola",
-    "subtitle": "Temukan publikasi, peneliti, dan dampak riset untuk masa depan berkelanjutan.",
-    "placeholder": "Cari publikasi atau peneliti dari institusi ini…",
-    "button": "Cari Sekarang"
-  },
-  "action": {
-    "read_more": "Selengkapnya →"
-  },
-  "aria": {
-    "breadcrumb": "remah roti",
-    "tabs": "tab profil"
+  "types": {
+    "university": "Universitas",
+    "research_center": "Pusat riset",
+    "hospital": "Rumah sakit",
+    "corporate_lab": "Lab korporat",
+    "government": "Pemerintah",
+    "ngo": "Organisasi nirlaba",
+    "polytechnic": "Politeknik",
+    "institute": "Institut",
+    "college": "Sekolah tinggi"
   }
 }

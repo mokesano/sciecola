@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { doiPath } from '../../utils/doi';
+import RichText, { plainText } from '../shared/RichText';
 
 const SDG_COLORS = {
   1: '#E5243B', 2: '#DDA63A', 3: '#4C9F38', 4: '#C5192D', 5: '#FF3A21',
@@ -55,7 +56,7 @@ const LatestArticles = () => {
               <div className="hidden sm:block w-16 h-14 rounded-lg overflow-hidden shrink-0 shadow-sm border border-gray-100">
                 <img
                   src={article.thumbnail || '/assets/img/article-default.svg'}
-                  alt={article.title}
+                  alt={plainText(article.title)}
                   className="w-full h-full object-cover"
                   onError={(e) => { e.target.src = '/assets/img/article-default.svg'; }}
                 />
@@ -65,7 +66,7 @@ const LatestArticles = () => {
                   to={doiPath(article.doi || article.id)}
                   className="font-bold text-gray-800 hover:text-indigo-600 transition-colors line-clamp-2 leading-tight text-[15px]"
                 >
-                  {article.title}
+                  <RichText text={article.title} />
                 </Link>
                 <div className="text-sm text-gray-500 mt-1.5">
                   {article.journal} • {article.published_date?.substring(0, 4)}

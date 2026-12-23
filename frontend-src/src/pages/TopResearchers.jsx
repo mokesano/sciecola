@@ -6,6 +6,7 @@ import {
   PieChart, Pie, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 const SORT_OPTIONS = ['impact', 'citations', 'hindex', 'publications'];
 
@@ -303,7 +304,7 @@ const TopResearchers = () => {
                             to={pub.doi ? doiPath(pub.doi) : '#'}
                             className="font-medium text-gray-900 hover:text-indigo-600 line-clamp-2 leading-tight"
                           >
-                            {pub.title}
+                            <RichText text={pub.title} />
                           </Link>
                           <div className="text-sm text-gray-500 mt-1 flex justify-between">
                             <span className="truncate">{pub.journal} ({pub.year})</span>

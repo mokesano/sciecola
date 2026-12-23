@@ -1,329 +1,404 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Link } from 'react-router';
-import { Trans, useTranslation } from 'react-i18next';
-import { LoadingSpinner } from '../components/shared';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { ArrowUpRight, Building2, LayoutGrid, List, MapPin, Search, X } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import InstitutionTreemap from '../components/institutions/InstitutionTreemap';
+import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/Viz';
 import Pagination from '../components/shared/Pagination';
-import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
+import usePaginationParams from '../hooks/usePaginationParams';
+import useMediaQuery from '../hooks/useMediaQuery';
+
+/*
+ * Data Institusi (/institutions). Data dari api/wrapper/institutions.php:
+ *   ?facets=1                                   → ringkasan (hero treemap, negara, jenis)
+ *   ?page&limit&sort&search&country&type         → direktori berhalaman
+ *
+ * id institusi = kode publik 11 digit (mis. /institutions/48213097561), bukan id urut.
+ * Angka peneliti/publikasi/sitasi/SDG dihitung dari data Sciecola (peneliti berafiliasi).
+ */
+
+const SdgChip = ({ n }) => (
+  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white"
+    style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
+);
+
+/** Monogram bila institusi tidak punya logo. */
+const Mark = ({ inst, className = 'h-12 w-12 text-[13px]' }) => {
+  const [broken, setBroken] = useState(false);
+  if (inst.logo && !broken) {
+    return <img src={inst.logo} alt="" onError={() => setBroken(true)} className={`${className} shrink-0 rounded-xl bg-white object-contain p-1 ring-1 ring-slate-200`} />;
+  }
+  const txt = (inst.acronym || inst.name.split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).join('') || inst.name).slice(0, 5).toUpperCase();
+  return (
+    <span className={`${className} inline-flex shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-800 to-indigo-900 font-mono font-bold tracking-tight text-white`}>{txt}</span>
+  );
+};
+
+const place = (i) => [i.city, i.country].filter(Boolean).join(', ');
+
+const InstitutionCard = ({ inst, t, fmt, fmt2, i, maxPubs }) => {
+  const rel = maxPubs > 0 ? Math.round((inst.publications / maxPubs) * 100) : 0;
+  return (
+    <article className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+      style={at(Math.min(i, 12) * 45, 450)}>
+      <div className="flex items-start gap-3">
+        <Mark inst={inst} />
+        <div className="min-w-0 flex-1">
+          <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-slate-900">
+            <Link to={`/institutions/${inst.id}`} className="hover:text-indigo-700">{inst.name}</Link>
+          </h3>
+          <p className="mt-1 flex items-center gap-1 truncate text-[13px] text-slate-500">
+            {place(inst) ? <><MapPin className="h-3.5 w-3.5 shrink-0" />{place(inst)}</> : t('card.no_place')}
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 flex min-h-[24px] flex-wrap gap-1">
+        {inst.sdgs.length > 0 ? inst.sdgs.map((s) => <SdgChip key={s.sdg} n={s.sdg} />) : <span className="text-[12px] text-slate-400">{t('card.no_sdg')}</span>}
+        {inst.sdgCount > inst.sdgs.length && <span className="self-center font-mono text-[11px] text-slate-400">+{inst.sdgCount - inst.sdgs.length}</span>}
+      </div>
+      <div className="mt-3 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/70">
+          {[{ k: 'researchers', v: fmt(inst.researchers) }, { k: 'publications', v: fmt(inst.publications) }, { k: 'citations', v: fmt(inst.citations) }].map((m) => (
+            <div key={m.k} className="px-2 py-2.5 text-center">
+              <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{m.v}</p>
+              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="h-1 bg-slate-200/60" title={t('card.rel_title', { pct: rel })}>
+          <div className="viz-grow-x h-full bg-gradient-to-r from-indigo-500 to-cyan-400" style={{ width: `${rel}%`, ...at(250 + Math.min(i, 12) * 45, 800) }} />
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-slate-400">
+        <span>{inst.cpp != null ? t('card.cpp', { v: fmt2(inst.cpp) }) : '—'}</span>
+        <span>{inst.lastYear ? t('card.last_year', { y: inst.lastYear }) : ''}</span>
+      </div>
+      <Link to={`/institutions/${inst.id}`}
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-indigo-700">
+        {t('card.open')} <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </article>
+  );
+};
+
+/** Baris daftar; `wide` dari useMediaQuery menentukan susunan yang dirender (satu versi di DOM). */
+const InstitutionRow = ({ inst, t, fmt, i, wide }) => (
+  <li className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[2.4fr_1fr_80px_80px_80px_auto]' : 'grid-cols-[1fr_auto]'}`}
+    style={at(Math.min(i, 12) * 35, 400)}>
+    <div className="flex min-w-0 items-center gap-3">
+      <Mark inst={inst} className="h-10 w-10 text-[11px]" />
+      <div className="min-w-0">
+        <Link to={`/institutions/${inst.id}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{inst.name}</Link>
+        <p className="truncate text-[13px] text-slate-500">{place(inst) || t('card.no_place')}</p>
+      </div>
+    </div>
+    {wide ? (
+      <>
+        <div className="flex min-w-0 flex-wrap gap-1">{inst.sdgs.map((s) => <SdgChip key={s.sdg} n={s.sdg} />)}</div>
+        {[{ k: 'researchers', v: inst.researchers }, { k: 'publications', v: inst.publications }, { k: 'citations', v: inst.citations }].map((m) => (
+          <div key={m.k} className="text-right">
+            <p className="font-mono text-[14px] font-semibold text-slate-900">{fmt(m.v)}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+          </div>
+        ))}
+      </>
+    ) : (
+      <p className="col-span-2 pl-[52px] font-mono text-[12px] text-slate-500">
+        {fmt(inst.researchers)} {t('card.researchers').toLowerCase()} · {fmt(inst.publications)} {t('card.publications').toLowerCase()} · {fmt(inst.citations)} {t('card.citations').toLowerCase()}
+      </p>
+    )}
+    <div className={wide ? 'justify-self-end' : 'col-start-2 row-start-1 justify-self-end'}>
+      <Link to={`/institutions/${inst.id}`} aria-label={t('card.open')}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-indigo-700">
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </div>
+  </li>
+);
+
+const toInst = (r) => ({
+  id: r.id, name: r.name || '', acronym: r.acronym || null, country: r.country || null, city: r.city || null,
+  type: r.type || null, logo: r.logo || null, researchers: Number(r.researchers ?? 0), publications: Number(r.publications ?? 0),
+  citations: Number(r.citations ?? 0), cpp: r.cpp ?? null, lastYear: r.lastYear ?? null, sdgCount: r.sdgCount ?? 0,
+  sdgs: Array.isArray(r.sdgs) ? r.sdgs : [],
+});
+
+/* ─── halaman ────────────────────────────────────────────────────────────── */
 
 const InstitutionsList = () => {
-  const { t } = useTranslation('institutions');
+  const { t, i18n } = useTranslation('institutions');
+  const navigate = useNavigate();
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const dirRef = useRef(null);
 
-  const [searchQueryLocal, setSearchQueryLocal] = useState('');
-  const [searchQuery, setSearchQuery]           = useState('');
-  const [selectedCountry, setSelectedCountry]   = useState('all');
-  const [sortBy, setSortBy]                     = useState('publications');
-  const [viewMode, setViewMode]                 = useState('card');
-  const [institutions, setInstitutions]         = useState([]);
-  const [loading, setLoading]                   = useState(true);
-  const [totalPages, setTotalPages]             = useState(1);
-  const [totalResults, setTotalResults]         = useState(0);
-  const searchTimeoutRef = useRef(null);
+  const [facets, setFacets] = useState(null);
+  const [facetsFailed, setFacetsFailed] = useState(false);
+  const [metric, setMetric] = useState('publications');
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [country, setCountry] = useState('');
+  const [type, setType] = useState('');
+  const [sortBy, setSortBy] = useState('publications');
+  const [view, setView] = useState('grid');
   const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalResults, setTotalResults] = useState(0);
 
-  // Filter, urutan, atau pencarian berubah → kembali ke halaman 1.
-  useOnChange([selectedCountry, searchQuery, sortBy], resetPage);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/institutions.php?facets=1')
+      .then((r) => r.json())
+      .then((d) => {
+        if (!alive) return;
+        if (d.status !== 'success') { setFacetsFailed(true); return; }
+        setFacets(d);
+        if (!d.top?.some((x) => x.publications > 0)) setMetric('researchers');
+      })
+      .catch(() => alive && setFacetsFailed(true));
+    return () => { alive = false; };
+  }, []);
 
-  const handleSearchChange = (e) => {
-    const value = e.target.value;
-    setSearchQueryLocal(value);
-    clearTimeout(searchTimeoutRef.current);
-    searchTimeoutRef.current = setTimeout(() => setSearchQuery(value), 300);
-  };
+  useEffect(() => { const id = setTimeout(() => setDebounced(searchQuery.trim()), 300); return () => clearTimeout(id); }, [searchQuery]);
 
   useEffect(() => {
     let cancelled = false;
-    const fetchInstitutions = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams();
-        if (selectedCountry !== 'all') params.append('country', selectedCountry);
-        if (searchQuery) params.append('search', searchQuery);
-        params.append('sort', sortBy);
-        params.append('page', String(page));
-        params.append('limit', String(pageSize));
-
-        const response = await fetch(`/api/institutions.php?${params}`);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-
-        const data = await response.json();
-        if (data.status !== 'success') throw new Error(data.message || 'Unexpected response');
-
+    setLoading(true);
+    const params = new URLSearchParams({ page, limit: pageSize, sort: sortBy, search: debounced, country, type });
+    fetch(`/api/institutions.php?${params}`)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((d) => {
         if (cancelled) return;
-        const list = Array.isArray(data.institutions) ? data.institutions : [];
-        setInstitutions(list);
-        setTotalResults(Number.isFinite(data.total) ? data.total : list.length);
-        setTotalPages(data.total_pages || 1);
-        clampPage(data.total_pages || 1);
-      } catch (err) {
+        if (d.status !== 'success') throw new Error(d.message || 'Unexpected response');
+        setItems((Array.isArray(d.institutions) ? d.institutions : []).map(toInst));
+        setTotalPages(d.total_pages || 1);
+        setTotalResults(d.total || 0);
+        setFailed(false);
+        clampPage(d.total_pages || 1);
+      })
+      .catch((err) => {
         if (cancelled) return;
         console.error('[InstitutionsList] fetch failed:', err);
-        setInstitutions([]);
-        setTotalResults(0);
-        setTotalPages(1);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-    fetchInstitutions();
+        setItems([]); setTotalPages(1); setTotalResults(0); setFailed(true);
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [selectedCountry, searchQuery, sortBy, page, pageSize, clampPage]);
+  }, [page, pageSize, clampPage, sortBy, debounced, country, type]);
 
-  // Country options derived from the live API response — no static list.
-  const countries = useMemo(() => {
-    const uniq = new Set(institutions.map((i) => i.country).filter(Boolean));
-    return ['all', ...Array.from(uniq).sort()];
-  }, [institutions]);
+  const countries = facets?.countries ?? [];
+  const maxPubs = Math.max(0, ...(facets?.top ?? []).map((x) => x.publications));
+  const readout = facets ? [
+    { k: 'institutions', v: facets.institutions },
+    { k: 'active', v: facets.active, sub: facets.institutions ? `${Math.round((facets.active / facets.institutions) * 100)}%` : null },
+    { k: 'researchers', v: facets.researchers },
+    { k: 'publications', v: facets.publications },
+    { k: 'countries', v: countries.length },
+  ] : ['institutions', 'active', 'researchers', 'publications', 'countries'].map((k) => ({ k, v: null }));
 
-  const hasActiveFilters = selectedCountry !== 'all' || searchQuery.trim() !== '';
-  const resetAll = () => {
-    setSelectedCountry('all');
-    setSearchQuery('');
-    setSearchQueryLocal('');
-  };
+  const hasActiveFilters = debounced !== '' || country !== '' || type !== '';
+  const resetAll = () => { setSearchQuery(''); setDebounced(''); setCountry(''); setType(''); resetPage(); };
+  const pickCountry = (c) => { setCountry(c); resetPage(); dirRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-12">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-        </svg>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: peta petak negara → institusi ── */}
+      <section className="relative overflow-hidden bg-[#061016] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 75% 30%, rgba(16,185,129,0.13), transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(99,102,241,0.14), transparent 55%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-30"
+          style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(148,163,184,0.07) 0 1px, transparent 1px 64px), repeating-linear-gradient(0deg, rgba(148,163,184,0.07) 0 1px, transparent 1px 64px)', maskImage: 'linear-gradient(180deg, black, transparent 85%)', WebkitMaskImage: 'linear-gradient(180deg, black, transparent 85%)' }} />
 
-      {/* Header */}
-      <div className="mb-10">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">{t('header.title')}</h1>
-        <p className="text-lg font-semibold text-gray-600 mt-1 max-w-2xl">{t('header.subtitle')}</p>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm mb-8">
-        <div className="flex flex-col lg:flex-row gap-4">
-          <div className="flex-grow relative">
-            <input
-              type="text"
-              placeholder={t('filters.search_placeholder')}
-              value={searchQueryLocal}
-              onChange={handleSearchChange}
-              aria-label={t('filters.search_placeholder')}
-              className="w-full pl-11 pr-4 py-3 bg-gray-50 border-none rounded-xl text-m focus:ring-2 focus:ring-indigo-500 transition-all"
-            />
-            <svg className="w-5 h-5 text-gray-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-
-          <div className="flex gap-3">
-            <select
-              value={selectedCountry}
-              onChange={(e) => setSelectedCountry(e.target.value)}
-              className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-            >
-              {countries.map((c) => (
-                <option key={c} value={c}>{c === 'all' ? t('filters.all_countries') : c}</option>
-              ))}
-            </select>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-            >
-              <option value="relevance">{t('filters.sort.relevance')}</option>
-              <option value="publications">{t('filters.sort.publications')}</option>
-              <option value="citations">{t('filters.sort.citations')}</option>
-              <option value="hIndex">{t('filters.sort.hIndex')}</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Loading */}
-      {loading && (
-        <div className="flex justify-center py-20">
-          <LoadingSpinner />
-        </div>
-      )}
-
-      {/* Results */}
-      {!loading && institutions.length > 0 && (
-        <>
-          <div className="mb-6 flex justify-between items-center">
-            <p className="text-gray-600 text-[15px]">
-              <Trans
-                i18nKey="results.count"
-                ns="institutions"
-                values={{ shown: institutions.length }}
-                components={{ strong: <span className="font-bold text-gray-900" /> }}
-              />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8 lg:py-14">
+          <div>
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-emerald-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[13px] font-medium text-emerald-200">
+              <Building2 className="h-4 w-4" /> {t('hero.kicker')}
             </p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setViewMode('list')}
-                aria-label={t('filters.view.list_aria')}
-                className={`p-2 border rounded-lg transition-colors ${viewMode === 'list' ? 'bg-indigo-50 text-indigo-600 border-indigo-200' : 'border-gray-200 text-gray-400 hover:text-gray-600'}`}
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
-              </button>
-              <button
-                onClick={() => setViewMode('card')}
-                aria-label={t('filters.view.card_aria')}
-                className={`p-2 border rounded-lg transition-colors ${viewMode === 'card' ? 'bg-indigo-50 text-indigo-600 border-indigo-200' : 'border-gray-200 text-gray-400 hover:text-gray-600'}`}
-              >
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
-              </button>
-            </div>
-          </div>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
 
-          <div className={viewMode === 'card' ? 'grid grid-cols-1 lg:grid-cols-2 gap-6' : 'grid grid-cols-1 gap-4'}>
-            {institutions.map((inst) => (
-              <Link
-                key={inst.id}
-                to={`/institutions/${inst.id}`}
-                className="group bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl hover:border-indigo-300 transition-all"
-              >
-                <div className="flex gap-6">
-                  <div className="shrink-0">
-                    <img
-                      src={inst.logo || '/assets/img/institution-default.svg'}
-                      alt={`${inst.name} logo`}
-                      onError={(e) => { e.target.src = '/assets/img/institution-default.svg'; }}
-                      className="w-24 h-24 object-contain rounded-xl bg-gray-50 p-2 group-hover:scale-105 transition-transform"
-                    />
-                  </div>
-
-                  <div className="flex-grow min-w-0">
-                    <div className="flex items-start justify-between mb-2">
-                      <div className="min-w-0">
-                        <h3 className="font-bold text-gray-900 text-lg group-hover:text-indigo-600 transition-colors truncate">{inst.name}</h3>
-                        <div className="flex gap-2 mt-1 flex-wrap">
-                          {inst.type && (
-                            <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-sm font-medium">{inst.type}</span>
-                          )}
-                          {inst.country && (
-                            <span className="px-2 py-0.5 bg-gray-100 text-gray-600 rounded text-sm font-medium">{inst.country}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {(inst.established_year || inst.website) && (
-                      <p className="text-[15px] text-gray-500 mb-4">
-                        {inst.established_year && (
-                          <span>{t('results.established', { year: inst.established_year })}</span>
-                        )}
-                        {inst.established_year && inst.website ? ' • ' : ''}
-                        {inst.website && (
-                          <span>{(inst.website || '').replace(/^https?:\/\//, '').replace(/^www\./, '')}</span>
-                        )}
-                      </p>
-                    )}
-
-                    <div className="grid grid-cols-3 gap-3">
-                      <div className="text-center p-2 bg-gray-50 rounded-lg">
-                        <p className="text-lg font-bold text-gray-900">{(inst.publications || 0).toLocaleString()}</p>
-                        <p className="text-xs text-gray-500 uppercase">{t('results.metrics.publications')}</p>
-                      </div>
-                      <div className="text-center p-2 bg-gray-50 rounded-lg">
-                        <p className="text-lg font-bold text-gray-900">{(inst.researchers || 0).toLocaleString()}</p>
-                        <p className="text-xs text-gray-500 uppercase">{t('results.metrics.researchers')}</p>
-                      </div>
-                      <div className="text-center p-2 bg-gray-50 rounded-lg">
-                        <p className="text-lg font-bold text-gray-900">{inst.hIndex || 0}</p>
-                        <p className="text-xs text-gray-500 uppercase">{t('results.metrics.hindex')}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100 text-sm text-gray-500 flex-wrap">
-                      <span className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                        </svg>
-                        {t('results.footer.journals', { count: inst.journals || 0 })}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        {t('results.footer.collaborations', { count: inst.collaborations || 0 })}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {t('results.footer.sdgs', { count: (inst.sdgs && inst.sdgs.length) || 0 })}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center">
-                    <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-indigo-600 group-hover:text-white transition-all">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
-                  </div>
+            {countries.length > 0 && (
+              <div className="mt-8">
+                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t('hero.countries')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {countries.slice(0, 8).map((c) => (
+                    <button key={c.country} type="button" onClick={() => pickCountry(c.country)}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[13px] text-slate-200 transition-colors hover:border-emerald-300/40 hover:text-white">
+                      {c.country} <span className="font-mono text-[11px] text-slate-400">{fmt(c.institutions)}</span>
+                    </button>
+                  ))}
                 </div>
-              </Link>
-            ))}
+              </div>
+            )}
           </div>
-        </>
-      )}
 
-      {/* Empty: no match */}
-      {!loading && institutions.length === 0 && hasActiveFilters && (
-        <div className="text-center py-20">
-          <div className="w-24 h-24 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-6 relative">
-            <svg className="w-12 h-12 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-            </svg>
-            <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-100">
-              <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('treemap.title')}</p>
+              <div className="[&_button]:text-[13px]">
+                <Segmented label={t('treemap.metric_label')} value={metric} onChange={setMetric}
+                  options={[{ value: 'publications', label: t('treemap.publications') }, { value: 'researchers', label: t('treemap.researchers') }]} />
+              </div>
+            </div>
+            {facets ? (
+              <InstitutionTreemap items={facets.top ?? []} metric={metric} fmt={fmt} height={wide ? 400 : 300}
+                onSelect={(c) => navigate(`/institutions/${c.id}`)}
+                labels={{
+                  aria: t('treemap.aria'), hint: t('treemap.hint'), empty: t('treemap.empty'), unknown_country: t('treemap.unknown_country'),
+                  readout: (c) => t('treemap.readout', { p: fmt(c.publications), r: fmt(c.researchers) }),
+                }} />
+            ) : (
+              <p className="py-24 text-center text-slate-500">{facetsFailed ? t('empty.failed') : t('treemap.loading')}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-5 lg:px-8">
+            {readout.map((s, i) => (
+              <div key={s.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {s.v === null ? '—' : <CountUp value={s.v} format={fmt} />}
+                  {s.sub && <span className="ml-2 text-[13px] text-emerald-300">{s.sub}</span>}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${s.k}`)}</p>
+              </div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {/* N-01 Direktori institusi */}
+        <Panel className="p-6 sm:p-8">
+          <div ref={dirRef} className="scroll-mt-24" />
+          <div className="mb-6">
+            <Eyebrow code="N-01">{t('eyebrow.directory')}</Eyebrow>
+            <h2 className="text-2xl font-semibold text-slate-900">{t('directory.title')}</h2>
+            <p className="mt-1 text-[15px] text-slate-500">{t('directory.lead')}</p>
+          </div>
+
+          <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input type="search" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); resetPage(); }}
+                placeholder={t('filters.search_placeholder')}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-[15px] outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <select value={country} onChange={(e) => { setCountry(e.target.value); resetPage(); }} aria-label={t('filters.country_label')}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400">
+              <option value="">{t('filters.country_all')}</option>
+              {countries.map((c) => <option key={c.country} value={c.country}>{`${c.country} · ${fmt(c.institutions)}`}</option>)}
+            </select>
+            {(facets?.types ?? []).length > 0 && (
+              <select value={type} onChange={(e) => { setType(e.target.value); resetPage(); }} aria-label={t('filters.type_label')}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400">
+                <option value="">{t('filters.type_all')}</option>
+                {facets.types.map((x) => <option key={x.type} value={x.type}>{`${t(`types.${x.type}`, { defaultValue: x.type })} · ${fmt(x.institutions)}`}</option>)}
+              </select>
+            )}
+            <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); resetPage(); }} aria-label={t('filters.sort_label')}
+              className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400">
+              {['publications', 'citations', 'researchers', 'name'].map((s) => <option key={s} value={s}>{t(`filters.sort.${s}`)}</option>)}
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {country && (
+                <button type="button" onClick={() => { setCountry(''); resetPage(); }} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-200">
+                  <MapPin className="h-3.5 w-3.5" /> {country} <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {type && (
+                <button type="button" onClick={() => { setType(''); resetPage(); }} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-200">
+                  {t(`types.${type}`, { defaultValue: type })} <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+              {debounced && (
+                <button type="button" onClick={() => { setSearchQuery(''); setDebounced(''); resetPage(); }} className="inline-flex max-w-[260px] items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-200">
+                  <span className="truncate">“{debounced}”</span> <X className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              )}
+              <button type="button" onClick={resetAll} className="text-[13px] font-medium text-indigo-600 hover:underline">{t('filters.reset_all')}</button>
+            </div>
+          )}
+
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('directory.showing', { n: fmt(items.length), total: fmt(totalResults) })}</p>
+            {/* Pilihan tampilan: kartu (grid) atau daftar */}
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('directory.view_label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" /> {t(`directory.view_${v}`)}
+                </button>
+              ))}
             </div>
           </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.no_match.title')}</h3>
-          <p className="text-gray-500 text-[15px] mb-6 max-w-md mx-auto">{t('empty.no_match.subtitle')}</p>
-          <button
-            onClick={resetAll}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-medium hover:bg-indigo-700 transition-colors"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            {t('empty.no_match.reset')}
-          </button>
-        </div>
-      )}
 
-      {/* Empty: no data */}
-      {!loading && institutions.length === 0 && !hasActiveFilters && (
-        <div className="text-center py-20">
-          <div className="w-24 h-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.no_data.title')}</h3>
-          <p className="text-gray-500 text-[15px] max-w-md mx-auto">{t('empty.no_data.subtitle')}</p>
-        </div>
-      )}
-      {/* Pagination */}
-      {!loading && institutions.length > 0 && (
-        <Pagination
-          className="mt-10"
-          page={page}
-          totalPages={totalPages}
-          total={totalResults}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
-      )}
+          {loading ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('directory.loading')}
+            </div>
+          ) : failed ? (
+            <p className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 py-10 text-center text-rose-700">{t('empty.failed')}</p>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center">
+              <h3 className="text-lg font-semibold text-slate-900">{t(hasActiveFilters ? 'empty.no_match.title' : 'empty.no_data.title')}</h3>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">{t(hasActiveFilters ? 'empty.no_match.subtitle' : 'empty.no_data.subtitle')}</p>
+              {hasActiveFilters && (
+                <button type="button" onClick={resetAll} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-indigo-700">{t('empty.no_match.reset')}</button>
+              )}
+            </div>
+          ) : view === 'grid' ? (
+            <Reveal key={`grid-${page}`} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((x, i) => <InstitutionCard key={x.id} inst={x} t={t} fmt={fmt} fmt2={fmt2} i={i} maxPubs={maxPubs} />)}
+            </Reveal>
+          ) : (
+            <Reveal key={`list-${page}`} as="ul" className="divide-y divide-slate-100">
+              {items.map((x, i) => <InstitutionRow key={x.id} inst={x} t={t} fmt={fmt} i={i} wide={wide} />)}
+            </Reveal>
+          )}
+
+          {!loading && items.length > 0 && (
+            <Pagination className="mt-8" page={page} totalPages={totalPages} total={totalResults} pageSize={pageSize}
+              onPageChange={setPage} onPageSizeChange={setPageSize} />
+          )}
+        </Panel>
+
+        {/* N-02 Negara */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="N-02">{t('eyebrow.countries')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('countries.title')}</h2>
+          <p className="mb-6 text-[14px] text-slate-500">{t('countries.lead')}</p>
+          {countries.length === 0
+            ? <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{facets ? t('countries.empty') : t('treemap.loading')}</p>
+            : (
+              <Lollipop color="#10b981"
+                rows={[...countries].sort((a, b) => b.publications - a.publications || b.institutions - a.institutions).slice(0, 10).map((c) => ({
+                  key: c.country, value: c.publications, display: fmt(c.publications),
+                  label: (
+                    <button type="button" onClick={() => pickCountry(c.country)} className="max-w-full truncate text-left hover:text-indigo-700">
+                      {c.country} <span className="font-normal text-slate-500">· {t('countries.meta', { i: fmt(c.institutions), r: fmt(c.researchers) })}</span>
+                    </button>
+                  ),
+                }))} />
+            )}
+        </Panel>
+      </div>
     </main>
   );
 };

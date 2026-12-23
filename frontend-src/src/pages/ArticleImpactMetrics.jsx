@@ -8,6 +8,7 @@ import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell,
 } from 'recharts';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 const PERIOD_OPTIONS = [
   { value: 0,  key: 'all'      },
@@ -268,7 +269,7 @@ const ArticleImpactMetrics = () => {
               <div className="flex justify-between items-start gap-4 mb-4">
                 <div>
                   <p className="text-sm font-semibold text-indigo-600 mb-1 uppercase tracking-wide">{t('detail.title')}</p>
-                  <h3 className="font-bold text-gray-900 text-lg leading-snug">{selectedArticle.title}</h3>
+                  <h3 className="font-bold text-gray-900 text-lg leading-snug"><RichText text={selectedArticle.title} /></h3>
                 </div>
                 <button
                   className="p-1.5 rounded-lg hover:bg-white text-gray-500 hover:text-gray-700 shrink-0"
@@ -366,7 +367,7 @@ const ArticleImpactMetrics = () => {
                         onClick={() => setSelectedArticle(article)}
                       >
                         <td className="px-4 py-3 max-w-md">
-                          <div className="text-[15px] font-medium text-gray-900 line-clamp-2">{article.title}</div>
+                          <div className="text-[15px] font-medium text-gray-900 line-clamp-2"><RichText text={article.title} /></div>
                           <div className="text-sm text-gray-500 truncate">{(article.authors ?? []).join(', ')}</div>
                         </td>
                         <td className="px-4 py-3">

@@ -12,6 +12,7 @@ import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { LookupLoader } from '../components/shared/GitLoader';
 import { doiFromPath, doiPath } from '../utils/doi';
+import RichText, { plainText } from '../components/shared/RichText';
 
 /*
  * Profil artikel (/doi/10.xxxx/…). Data dari api/wrapper/article_profile.php?doi=…
@@ -58,7 +59,7 @@ const ArticleProfile = () => {
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('list');
   const [copied, setCopied] = useState(false);
-  useTrackView('article', article?.doi || doi, article?.title);
+  useTrackView('article', article?.doi || doi, article?.title ? plainText(article.title) : undefined);
 
   // Alamat lama (/doi/10.1016%2Fj.x) → alamat bersih (/doi/10.1016/j.x), tanpa menambah riwayat.
   useEffect(() => {
@@ -162,7 +163,7 @@ const ArticleProfile = () => {
               {j.quartile && <span className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>{j.quartile}</span>}
             </div>
 
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{a.title}</h1>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"><RichText text={a.title} /></h1>
 
             {authors.length > 0 && (
               <p className="mt-5 text-[15px] leading-relaxed text-slate-300">
@@ -456,7 +457,7 @@ const ArticleProfile = () => {
                     <span>{r.year ?? '—'}{r.sameJournal ? ` · ${t('related.same_journal')}` : ''}</span>
                     <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>
                   </div>
-                  <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900"><Link to={doiPath(r.doi)} className="hover:text-indigo-700">{r.title}</Link></h3>
+                  <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900"><Link to={doiPath(r.doi)} className="hover:text-indigo-700"><RichText text={r.title} /></Link></h3>
                   {r.journal && <p className="mt-1 truncate text-[13px] text-slate-500">{r.journal}</p>}
                   <div className="mt-auto flex flex-wrap gap-1 pt-4">{r.sdgs.map((n) => <SdgChip key={n} n={n} />)}</div>
                 </article>
@@ -468,7 +469,7 @@ const ArticleProfile = () => {
                 <li key={r.doi} className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[56px_1fr_auto_70px]' : 'grid-cols-[1fr_auto]'}`} style={at(i * 35, 400)}>
                   {wide && <span className="font-mono text-[13px] text-slate-400">{r.year ?? '—'}</span>}
                   <div className="min-w-0">
-                    <Link to={doiPath(r.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700">{r.title}</Link>
+                    <Link to={doiPath(r.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700"><RichText text={r.title} /></Link>
                     <p className="mt-1 truncate text-[13px] text-slate-500">{[!wide && r.year, r.journal, r.sameJournal && t('related.same_journal')].filter(Boolean).join(' · ')}</p>
                   </div>
                   {wide && <div className="flex flex-wrap justify-end gap-1">{r.sdgs.map((n) => <SdgChip key={n} n={n} />)}</div>}

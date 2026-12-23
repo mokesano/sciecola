@@ -26,12 +26,13 @@ $urls = getStaticSitemapUrls($today);
 if (defined('DB_HOST') && DB_HOST) {
     try {
         $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
+        \Sciecola\Institution\PublicCode::ensure($pdo);
 
         $urls = array_merge($urls,
             fetchDynamicSitemapUrls($pdo, 'publications', 'doi', '/doi/', 'created_at', 5000, 'weekly', '0.7'),
             fetchDynamicSitemapUrls($pdo, 'researchers', 'orcid', '/orcid/', 'created_at', 5000, 'weekly', '0.7'),
-            fetchDynamicSitemapUrls($pdo, 'journals', 'id', '/journals/', 'created_at', 3000, 'weekly', '0.6'),
-            fetchDynamicSitemapUrls($pdo, 'institutions', 'id', '/institutions/', 'created_at', 3000, 'weekly', '0.6')
+            fetchDynamicSitemapUrls($pdo, 'journals', 'COALESCE(issn, e_issn)', '/journals/', 'created_at', 3000, 'weekly', '0.6'),
+            fetchDynamicSitemapUrls($pdo, 'institutions', 'public_code', '/institutions/', 'created_at', 3000, 'weekly', '0.6')
         );
     } catch (Throwable $e) {
         // Keep static URLs only.

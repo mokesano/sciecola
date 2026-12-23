@@ -1,126 +1,156 @@
 {
-  "loading": "Loading institution…",
+  "loading": "Loading institution profile…",
   "breadcrumb": {
     "home": "Home",
-    "institutions": "Institutions",
-    "current": "Institution Profile"
+    "institutions": "Institutions"
   },
-  "not_found": {
-    "title": "Institution Not Found",
-    "subtitle": "The institution with that ID is not available in the database.",
-    "back": "Back to institution list"
-  },
-  "header": {
-    "no_description": "Institution description not available.",
-    "fields": {
-      "website": "Website",
-      "location": "Location",
-      "established": "Established: {{value}}",
-      "type": "Institution type: {{value}}",
-      "rector": "Rector: {{value}}",
-      "faculties": "Faculties: {{value}}",
-      "students": "Students: {{value}}",
-      "lecturers": "Lecturers: {{value}}"
+  "error": {
+    "invalid": {
+      "title": "Invalid institution code",
+      "message": "\"{{code}}\" is not an institution code. Institution profile addresses use an 11-digit code, e.g. /institutions/48213097561."
     },
-    "social": {
-      "globe": "Visit website",
-      "linkedin": "Visit LinkedIn",
-      "youtube": "Visit YouTube",
-      "instagram": "Visit Instagram"
-    }
+    "not_found": {
+      "title": "Institution not found",
+      "message": "There is no institution with code {{code}}."
+    },
+    "failed": {
+      "title": "Institution profile failed to load",
+      "message": "Something went wrong while fetching institution {{code}}. Please try again shortly."
+    },
+    "retry": "Try again",
+    "back": "Back to Institutions"
+  },
+  "hero": {
+    "established": "Founded {{y}}",
+    "summary": "{{r}} affiliated researchers with {{p}} publications in Sciecola ({{years}}), covering {{sdgs}} SDGs.",
+    "summary_empty": "{{r}} affiliated researchers; none of their publications are stored in Sciecola yet.",
+    "cta_pubs": "Top publications",
+    "cta_export": "Download report"
+  },
+  "skyline": {
+    "title": "Research skyline · publications per year",
+    "aria": "Towers of publications per year with a citation line",
+    "hint": "Hover a tower to read that year's figures",
+    "pubs": "{{n}} publications",
+    "sdg": "{{n}} with SDGs",
+    "cites": "{{n}} citations",
+    "legend_sdg": "Mapped to SDGs",
+    "legend_other": "Not mapped yet",
+    "legend_cites": "Citations",
+    "empty": "No publications with a year yet."
   },
   "stats": {
-    "publications": "Total Publications",
     "researchers": "Researchers",
-    "journals": "Affiliated Journals",
-    "collaborations": "Institutional Collaborations",
+    "publications": "Publications",
     "citations": "Citations",
-    "sdgs": "SDGs Involved",
+    "cpp": "Citations / publication",
     "hindex": "h-index",
-    "i10": "i10-index"
+    "sdgs": "SDGs covered"
   },
-  "tabs": {
-    "ringkasan": "Overview",
-    "publikasi": "Publications",
-    "peneliti": "Researchers",
-    "sdgs": "SDGs",
-    "kolaborasi": "Collaboration",
-    "jurnal": "Journals",
-    "berita": "News",
-    "informasi": "Information"
+  "note": "Figures are computed from publications by researchers affiliated with this institution that are stored in Sciecola; a publication counts once even when several of the institution's researchers co-wrote it.",
+  "eyebrow": {
+    "trend": "Publication trend",
+    "sdg": "SDG spread",
+    "researchers": "Researchers",
+    "publications": "Publications",
+    "journals": "Journals",
+    "collab": "Collaboration",
+    "identity": "Identity"
   },
-  "ringkasan": {
-    "publication_trend": "Publication Trend by Year",
-    "sdg_distribution": "Publication Distribution by SDGs",
-    "research_topics": "Top Research Topics",
-    "citation_trend": "Citation Trend",
-    "collaboration_map": "Institution Collaboration Map",
-    "map_legend_high": "High Contribution",
-    "map_legend_low": "Low Contribution",
-    "map_placeholder": "World collaboration map",
-    "top_collaborators": "Top Collaborators",
-    "publications_unit": "publications",
-    "view_all_collab": "View all collaborators",
-    "journals_title": "Published Journals",
-    "articles_unit": "articles",
-    "view_all_journals": "View all journals",
-    "news_title": "Latest News & Activities",
-    "view_all_news": "View all news",
-    "all_years": "All Years",
-    "last_5_years": "Last 5 Years",
-    "empty": {
-      "trend": "No publication trend data yet",
-      "sdg": "No SDG distribution yet",
-      "citation": "No citation trend data yet",
-      "topics": "Research topics not yet extracted",
-      "collaborators": "No collaborator data yet",
-      "journals": "No affiliated journal data yet",
-      "news": "No recent news yet"
-    }
+  "trend": {
+    "title": "Publications per year",
+    "lead": "Last 12 years; coloured part = publications mapped to SDGs.",
+    "mode_label": "Unit",
+    "total": "Total",
+    "pct": "Percentage",
+    "partial": "Current year, data incomplete",
+    "tip_pubs": "publications",
+    "tip_sdg": "mapped to SDGs",
+    "tip_cites": "citations",
+    "empty": "No data yet."
   },
-  "publikasi": {
-    "title": "Top Publications",
-    "empty": "No publications indexed for this institution yet",
-    "year": "Year",
-    "citations": "Citations"
+  "sdg": {
+    "title": "Publications per SDG",
+    "lead": "Count and percentage of {{n}} publications; one publication can carry more than one SDG.",
+    "empty": "No publications have been mapped to SDGs yet."
   },
-  "peneliti": {
-    "title": "Top Researchers",
-    "empty": "No researchers indexed for this institution yet",
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  },
+  "researchers": {
+    "title": "Most productive researchers",
+    "lead": "Publications and citations in Sciecola; h-index from the researcher's ORCID profile.",
+    "showing": "Showing {{n}} of {{total}} researchers",
+    "pubs": "Publications",
+    "cites": "Citations",
     "hindex": "h-index",
-    "citations": "Citations"
+    "empty": "No affiliated researchers yet."
   },
-  "sdgs_tab": {
-    "title": "SDG Distribution",
-    "empty": "No SDG distribution yet"
+  "publications": {
+    "title": "Most cited publications",
+    "lead": "Top 10 publications by citation count.",
+    "showing": "Showing {{n}} of {{total}} publications",
+    "citations": "Citations",
+    "empty": "No publications yet."
   },
-  "kolaborasi_tab": {
-    "title": "Collaborator List",
-    "empty": "No collaborators indexed yet"
+  "journals": {
+    "title": "Main publishing journals",
+    "lead": "Journals where the institution publishes most often ({{n}} journals).",
+    "empty": "No journal data yet."
   },
-  "jurnal_tab": {
-    "title": "Affiliated Journals",
-    "empty": "No affiliated journals indexed yet"
+  "collab": {
+    "title": "Partner institutions",
+    "lead": "Other institutions whose researchers co-authored ({{n}} institutions); figure = joint publications.",
+    "shared": "{{n}} joint publications",
+    "empty": "No inter-institution collaboration recorded yet."
   },
-  "berita": {
-    "title": "News & Activities",
-    "empty": "No news published yet"
+  "identity": {
+    "title": "Institution identity",
+    "acronym": "Acronym",
+    "type": "Type",
+    "location": "Location",
+    "established": "Founded",
+    "rector": "Head",
+    "faculties": "Faculties",
+    "students": "Students",
+    "lecturers": "Lecturers",
+    "ror": "ROR ID",
+    "scopus": "Scopus Affiliation ID",
+    "code": "Sciecola code",
+    "news": "News",
+    "updated": "Fetched {{time}}",
+    "website": "Official website"
   },
-  "informasi_tab": {
-    "title": "Full Institution Information",
-    "no_data": "Additional details not yet available."
+  "view": {
+    "label": "View options",
+    "grid": "Cards",
+    "list": "List"
   },
-  "cta": {
-    "title": "Explore {{name}} research and collaborations on Sciecola",
-    "subtitle": "Discover publications, researchers, and research impact for a sustainable future.",
-    "placeholder": "Search publications or researchers from this institution…",
-    "button": "Search Now"
-  },
-  "action": {
-    "read_more": "Read more →"
-  },
-  "aria": {
-    "breadcrumb": "breadcrumb",
-    "tabs": "profile tabs"
+  "types": {
+    "university": "University",
+    "research_center": "Research centre",
+    "hospital": "Hospital",
+    "corporate_lab": "Corporate lab",
+    "government": "Government",
+    "ngo": "Non-profit",
+    "polytechnic": "Polytechnic",
+    "institute": "Institute",
+    "college": "College"
   }
 }

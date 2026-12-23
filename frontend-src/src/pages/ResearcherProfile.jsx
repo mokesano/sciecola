@@ -10,6 +10,7 @@ import { usePremiumTier } from '../hooks/usePremium';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import { LookupLoader } from '../components/shared/GitLoader';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 // UN official SDG colour palette
 const SDG_COLORS = {
@@ -435,10 +436,10 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
                     {pub.doi ? (
                       <Link to={doiPath(pub.doi)}
                         className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2 hover:text-indigo-600 block">
-                        {pub.title}
+                        <RichText text={pub.title} />
                       </Link>
                     ) : (
-                      <p className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2">{pub.title}</p>
+                      <p className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2"><RichText text={pub.title} /></p>
                     )}
                     <p className="text-sm text-gray-500 mb-2">{pub.journal}{pub.year ? ` • ${pub.year}` : ''}</p>
                     <div className="flex gap-1 flex-wrap">
@@ -504,10 +505,10 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
                 {pub.doi ? (
                   <Link to={doiPath(pub.doi)}
                     className="font-bold text-gray-900 text-base leading-snug hover:text-indigo-700 transition-colors block mb-2">
-                    {pub.title}
+                    <RichText text={pub.title} />
                   </Link>
                 ) : (
-                  <p className="font-bold text-gray-900 text-base leading-snug mb-2">{pub.title}</p>
+                  <p className="font-bold text-gray-900 text-base leading-snug mb-2"><RichText text={pub.title} /></p>
                 )}
                 <p className="text-[15px] text-gray-600 mb-2">{pub.journal}{pub.year ? ` • ${pub.year}` : ''}</p>
                 {pub.authors?.length > 0 && (

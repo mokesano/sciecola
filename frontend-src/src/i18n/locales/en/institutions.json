@@ -1,49 +1,103 @@
 {
   "breadcrumb": {
-    "home":    "Home",
+    "home": "Home",
     "current": "Institutions"
   },
-  "header": {
-    "title":    "Institutions",
-    "subtitle": "Explore research institution profiles and their contributions to the SDGs."
+  "hero": {
+    "kicker": "Research institution map",
+    "title": "Institution Data",
+    "subtitle": "Institutions that Sciecola researchers are affiliated with, mapped by country: tile area shows publications or researchers. Click a tile to open the institution profile.",
+    "countries": "Countries with the most institutions"
+  },
+  "treemap": {
+    "title": "Country → institution",
+    "metric_label": "Tile size",
+    "publications": "Publications",
+    "researchers": "Researchers",
+    "aria": "Treemap of institutions by country",
+    "hint": "Hover a tile to read · click to open the profile",
+    "readout": "{{p}} publications · {{r}} researchers",
+    "empty": "No institutions with researchers or publications yet.",
+    "loading": "Loading summary…",
+    "unknown_country": "Unknown country"
+  },
+  "stats": {
+    "institutions": "Institutions",
+    "active": "Publishing",
+    "researchers": "Affiliated researchers",
+    "publications": "Publications",
+    "countries": "Countries"
+  },
+  "eyebrow": {
+    "directory": "Institution directory",
+    "countries": "Country spread"
+  },
+  "directory": {
+    "title": "Institution directory",
+    "lead": "Search names, acronyms or cities; filter by country.",
+    "showing": "Showing {{n}} of {{total}} institutions",
+    "view_label": "View options",
+    "view_grid": "Cards",
+    "view_list": "List",
+    "loading": "Loading institutions…"
   },
   "filters": {
-    "search_placeholder": "Search by institution name…",
-    "all_countries":      "All Countries",
+    "search_placeholder": "Search institution name, acronym or city…",
+    "country_label": "Filter by country",
+    "country_all": "All countries",
+    "type_label": "Filter by type",
+    "type_all": "All types",
+    "sort_label": "Sort by",
     "sort": {
-      "relevance":    "Relevance",
-      "publications": "Most Published",
-      "citations":    "Most Cited",
-      "hIndex":       "Highest H-Index"
+      "publications": "Most publications",
+      "citations": "Most citations",
+      "researchers": "Most researchers",
+      "name": "Name (A–Z)"
     },
-    "view": {
-      "list_aria": "List view",
-      "card_aria": "Card view"
-    }
+    "reset_all": "Clear all filters"
   },
-  "results": {
-    "count":       "Showing <strong>{{shown}}</strong> institutions",
-    "established": "Established {{year}}",
-    "metrics": {
-      "publications": "Publications",
-      "researchers":  "Researchers",
-      "hindex":       "H-Index"
-    },
-    "footer": {
-      "journals":       "{{count}} Journals",
-      "collaborations": "{{count}} Collaborations",
-      "sdgs":           "{{count}} SDGs"
-    }
+  "card": {
+    "researchers": "Researchers",
+    "publications": "Publications",
+    "citations": "Citations",
+    "open": "View profile",
+    "no_place": "Location unknown",
+    "no_sdg": "No SDG-mapped publications yet",
+    "cpp": "{{v}} citations/publication",
+    "last_year": "last published {{y}}",
+    "rel_title": "{{pct}}% of the institution with the most publications"
+  },
+  "countries": {
+    "title": "Publications per country",
+    "lead": "Unique publications by researchers affiliated with institutions in each country. Click to filter.",
+    "meta": "{{i}} institutions · {{r}} researchers",
+    "empty": "No country data yet."
+  },
+  "types": {
+    "university": "University",
+    "research_center": "Research centre",
+    "hospital": "Hospital",
+    "corporate_lab": "Corporate lab",
+    "government": "Government",
+    "ngo": "Non-profit",
+    "polytechnic": "Polytechnic",
+    "institute": "Institute",
+    "college": "College"
   },
   "empty": {
+    "failed": "Institution data failed to load.",
     "no_match": {
-      "title":    "No matching institutions",
-      "subtitle": "Your filters or keywords returned no results. Try loosening the filters or different keywords.",
-      "reset":    "Reset Filters"
+      "title": "No matching institutions",
+      "subtitle": "Your keywords or filters found no institutions.",
+      "reset": "Reset filters"
     },
     "no_data": {
-      "title":    "No institution data yet",
-      "subtitle": "No institutions have been indexed in the database. Data will appear once the administrator populates the institution directory."
+      "title": "No institution data yet",
+      "subtitle": "Institutions appear once researcher profiles and their affiliations have been migrated."
     }
+  },
+  "pagination": {
+    "prev": "Previous",
+    "next": "Next"
   }
 }
