@@ -1,118 +1,145 @@
 {
-  "loading": "Memuat jurnal…",
-  "not_found": {
-    "title":   "Jurnal Tidak Ditemukan",
-    "message": "Jurnal dengan ID {{id}} tidak tersedia di basis data.",
-    "retry":   "Coba Lagi",
-    "home":    "Ke Beranda"
+  "loading": "Memuat profil jurnal…",
+  "breadcrumb": {
+    "home": "Beranda",
+    "journals": "Data Jurnal"
   },
-  "invalid_issn": "Format ISSN tidak valid",
-  "header": {
-    "issn":              "ISSN: {{value}}",
-    "publisher":         "Penerbit:",
-    "website":           "Website: {{value}}",
-    "subject":           "Subject:",
-    "country":           "Negara:",
-    "language":          "Bahasa:",
-    "established":       "Terbit Sejak:",
-    "frequency":         "Frekuensi Terbit:",
-    "visit_website":     "Kunjungi Website",
-    "stats": {
-      "articles":   "Artikel",
-      "authors":    "Penulis",
-      "citations":  "Sitasi",
-      "views":      "Views",
-      "citescore":  "CiteScore",
-      "sdgs":       "SDGs Tercakup"
-    }
-  },
-  "tabs": {
-    "ringkasan": "Ringkasan",
-    "artikel":   "Artikel",
-    "statistik": "Statistik",
-    "sdgs":      "SDGs",
-    "informasi": "Informasi"
-  },
-  "ringkasan": {
-    "stats": {
-      "total_articles":  "Total Artikel",
-      "total_authors":   "Total Penulis",
-      "total_citations": "Total Sitasi",
-      "total_views":     "Total Views",
-      "impact_score":    "Impact Score",
-      "sdgs_covered":    "SDGs Tercakup"
+  "error": {
+    "invalid": {
+      "title": "Alamat jurnal tidak valid",
+      "message": "\"{{id}}\" bukan ISSN. Alamat profil jurnal berbentuk /journals/XXXX-XXXX."
     },
-    "publication_trend": "Tren Publikasi",
-    "citation_trend":    "Tren Sitasi",
-    "all_years":         "Semua Tahun",
-    "last_5_years":      "5 Tahun Terakhir",
-    "performance":       "Performa Jurnal",
-    "top_articles":      "Top Artikel Berdasarkan Sitasi",
-    "view_all":          "Lihat semua",
-    "citations_unit":    "{{count}} Sitasi",
-    "no_publication_trend": "Data tren publikasi belum tersedia",
-    "no_citation_trend":    "Data tren sitasi belum tersedia",
-    "no_top_articles":      "Belum ada artikel teratas"
-  },
-  "performance_metrics": {
-    "acceptance_rate": "Acceptance Rate",
-    "review_time":     "Waktu Review Rata-rata",
-    "publish_time":    "Waktu Terbit Rata-rata",
-    "cites_per_article": "Tingkat Sitasi per Artikel",
-    "hindex":          "H-Index"
-  },
-  "artikel": {
-    "title":           "Artikel Teratas ({{count}} ditampilkan)",
-    "all_years":       "Semua Tahun",
-    "sort_citations":  "Urutkan: Sitasi Terbanyak",
-    "sort_newest":     "Urutkan: Terbaru",
-    "sort_views":      "Urutkan: Views Terbanyak",
-    "citations_unit":  "{{count}} Sitasi",
-    "doi_label":       "DOI: {{doi}}",
-    "view_all":        "Lihat semua artikel di basis data",
-    "empty":           "Belum ada artikel pada jurnal ini"
-  },
-  "statistik": {
-    "publication_trend": "Tren Publikasi per Tahun",
-    "citation_trend":    "Tren Sitasi per Tahun",
-    "all_years":         "Semua Tahun",
-    "last_5_years":      "5 Tahun Terakhir",
-    "last_10_years":     "10 Tahun Terakhir",
-    "monthly_access":    "Statistik Akses Bulanan",
-    "year_2024":         "Tahun 2024",
-    "year_2023":         "Tahun 2023",
-    "performance":       "Performa Jurnal",
-    "metric_review":     "Waktu Review",
-    "metric_publish":    "Waktu Terbit",
-    "metric_cites":      "Sitasi/Artikel"
-  },
-  "sdgs_tab": {
-    "distribution": "Distribusi Artikel per SDGs",
-    "percentage":   "Persentase SDGs dalam Artikel",
-    "total_covered":"Total {{count}} SDGs tercakup dalam publikasi jurnal ini",
-    "empty":        "Belum ada klasifikasi SDG pada jurnal ini"
-  },
-  "informasi": {
-    "indexing":       "Indeksasi & Database",
-    "journal_info":   "Informasi Jurnal",
-    "scope":          "Ruang Lingkup",
-    "fields": {
-      "eissn":     "EISSN",
-      "pissn":     "PISSN",
-      "publisher": "Penerbit",
-      "country":   "Negara",
-      "language":  "Bahasa",
-      "established":"Terbit Sejak",
-      "frequency": "Frekuensi",
-      "indexing_count":"Jumlah Indeksasi"
+    "not_found": {
+      "title": "Jurnal tidak ditemukan",
+      "message": "Jurnal dengan ISSN {{id}} belum ada di database Sciecola dan tidak ditemukan di Scopus."
     },
-    "database_unit":  "{{count}} database",
-    "no_indexing":    "Belum ada data indeksasi"
+    "failed": {
+      "title": "Profil jurnal gagal dimuat",
+      "message": "Terjadi gangguan saat mengambil data jurnal {{id}}. Coba lagi beberapa saat lagi."
+    },
+    "retry": "Coba lagi",
+    "back": "Kembali ke Data Jurnal"
   },
-  "cta": {
-    "title":       "Ingin menganalisis artikel dari jurnal ini?",
-    "subtitle":    "Masukkan DOI atau ORCID untuk mendapatkan analisis dan klasifikasi SDGs secara instan.",
-    "placeholder": "Masukkan DOI atau ORCID",
-    "button":      "Analisis Sekarang"
+  "hero": {
+    "indexed": "Terindeks {{name}}",
+    "open_access": "Akses terbuka",
+    "summary": "{{n}} artikel jurnal ini tersimpan di Sciecola ({{years}}), terpetakan ke {{sdgs}} SDG.",
+    "summary_empty": "Belum ada artikel jurnal ini yang tersimpan di Sciecola.",
+    "cta_articles": "Artikel teratas",
+    "cta_issn": "Portal ISSN"
+  },
+  "ring": {
+    "aria": "Cincin sebaran SDG artikel jurnal",
+    "articles": "artikel",
+    "center_kicker": "Artikel di Sciecola",
+    "mapped": "{{pct}}% terpetakan SDG",
+    "share": "{{pct}}% dari artikel jurnal",
+    "empty": "Belum ada artikel yang dipetakan ke SDG."
+  },
+  "stats": {
+    "articles": "Artikel",
+    "citations": "Sitasi",
+    "cpa": "Sitasi / artikel",
+    "hindex": "h-index",
+    "authors": "Penulis unik",
+    "years": "Rentang terbit"
+  },
+  "note": {
+    "local": "Angka artikel, sitasi, h-index, penulis, dan SDG dihitung dari artikel jurnal ini yang tersimpan di Sciecola, bukan dari seluruh terbitan jurnal. Metrik Scopus diambil langsung dari Scopus."
+  },
+  "eyebrow": {
+    "scopus": "Metrik Scopus",
+    "trend": "Tren publikasi",
+    "sdg": "Sebaran SDG",
+    "authors": "Penulis",
+    "articles": "Artikel",
+    "info": "Informasi jurnal"
+  },
+  "scopus": {
+    "title": "Metrik jurnal menurut Scopus",
+    "unavailable_badge": "Scopus tidak tersedia",
+    "unavailable": "Metrik Scopus untuk jurnal ini tidak bisa diambil (jurnal tidak terindeks Scopus, atau kunci API Scopus/sangia-apis belum diatur). Nilai yang tampil berasal dari database Sciecola bila ada.",
+    "citescore": "CiteScore",
+    "quartile": "Kuartil",
+    "sjr": "SJR",
+    "snip": "SNIP",
+    "coverage": "Cakupan",
+    "open_access": "Akses terbuka",
+    "subjects": "Bidang",
+    "now": "kini",
+    "yes": "Ya",
+    "no": "Tidak"
+  },
+  "trend": {
+    "title": "Artikel per tahun terbit",
+    "lead": "Bagian berwarna = artikel yang sudah dipetakan ke minimal satu SDG.",
+    "range_label": "Rentang tahun",
+    "recent": "12 tahun",
+    "all": "Semua",
+    "mode_label": "Satuan",
+    "total": "Total",
+    "pct": "Persentase",
+    "legend_sdg": "Terpetakan SDG",
+    "legend_other": "Belum terpetakan",
+    "partial": "Tahun berjalan, data belum lengkap",
+    "tip_articles": "artikel",
+    "tip_sdg": "terpetakan SDG",
+    "tip_citations": "sitasi",
+    "empty": "Belum ada artikel bertahun terbit."
+  },
+  "sdg": {
+    "title": "Artikel per SDG",
+    "lead": "Jumlah dan persentase dari {{n}} artikel; satu artikel bisa membawa lebih dari satu SDG. Klik SDG untuk menyaring artikel.",
+    "empty": "Belum ada artikel yang dipetakan ke SDG."
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "authors": {
+    "title": "Penulis paling produktif",
+    "lead": "Jumlah artikel per penulis di jurnal ini ({{n}} penulis unik).",
+    "empty": "Belum ada data penulis.",
+    "no_orcid": "Tanpa ORCID"
+  },
+  "articles": {
+    "title": "Artikel paling banyak disitasi",
+    "lead": "10 artikel teratas menurut jumlah sitasi terbaik dari berbagai sumber.",
+    "showing": "Menampilkan {{n}} artikel teratas dari {{total}}",
+    "view_label": "Pilihan tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "citations": "Sitasi",
+    "clear_filter": "Hapus saringan",
+    "empty": "Belum ada artikel jurnal ini di Sciecola.",
+    "empty_sdg": "Tidak ada artikel teratas dengan SDG ini."
+  },
+  "info": {
+    "title": "Identitas dan sumber data",
+    "pissn": "ISSN cetak",
+    "eissn": "ISSN elektronik",
+    "publisher": "Penerbit",
+    "country": "Negara",
+    "type": "Jenis terbitan",
+    "scopus_id": "Scopus Source ID",
+    "sinta": "Peringkat SINTA",
+    "sources": "Sumber data",
+    "back": "Kembali ke Data Jurnal",
+    "updated": "Diambil {{time}}"
   }
 }

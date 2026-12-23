@@ -225,7 +225,12 @@
     },
     "confirm_archive_title": "Arsipkan file yang sudah termigrasi?",
     "confirm_archive_msg": "File berstatus termigrasi/dilewati dipindahkan ke cache/archive/. File yang menunggu atau gagal tidak disentuh. Tidak ada file yang dihapus.",
-    "confirm_archive_ok": "Ya, Arsipkan"
+    "confirm_archive_ok": "Ya, Arsipkan",
+    "issn_title": "ISSN jurnal",
+    "issn_desc": "Halaman /journals memakai ISSN sebagai alamat profil (/journals/ISSN). ISSN diambil dari Crossref lewat DOI artikel jurnal; setiap migrasi juga melengkapi beberapa jurnal secara otomatis.",
+    "issn_pending": "{{n}} jurnal belum ber-ISSN.",
+    "issn_run": "Lengkapi ISSN Jurnal",
+    "issn_running": "Melengkapi ISSN…"
   },
   "nav": {
     "home": "Beranda",

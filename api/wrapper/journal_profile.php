@@ -34,11 +34,11 @@ try {
         throw new Exception('Parameter ISSN tidak boleh kosong', 400);
     }
 
-    $issn = trim($_GET['issn']);
+    $issn = strtoupper(trim($_GET['issn']));
 
-    // Clean ISSN format (remove dashes, accept with or without)
+    // Clean ISSN format (remove dashes, accept with or without). Digit terakhir boleh "X".
     $cleanIssn = str_replace('-', '', $issn);
-    if (!preg_match('/^\d{4}\d{4}$/', $cleanIssn)) {
+    if (!preg_match('/^\d{7}[\dX]$/', $cleanIssn)) {
         throw new Exception('Format ISSN tidak valid. ISSN harus berformat XXXX-XXXX', 400);
     }
 
@@ -57,12 +57,13 @@ try {
     if ($scopusData === null && $localData === null) {
         throw $scopusError ?? new Exception('Jurnal tidak ditemukan', 404);
     }
+    $fromScopus = $scopusData !== null;
     if ($scopusData === null) {
         $scopusData = emptyScopusData($issn, $localData);
     }
 
     // Step 3: Build unified response
-    $response = buildJournalProfileResponse($scopusData, $localData ?? []);
+    $response = buildJournalProfileResponse($scopusData, $localData ?? [], $fromScopus);
 
     http_response_code(200);
     echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -362,79 +363,79 @@ function extractPublicationType($entry) {
 }
 
 /**
- * Build unified journal profile response
+ * Gabungkan metrik Scopus (bila ada) dengan data nyata Sciecola menjadi respons profil jurnal.
+ *
+ * Hanya data yang benar-benar diketahui yang diisi; sisanya null (dulu ada nilai karangan seperti
+ * language "English", frequency "Regular", established = tahun ini, eissn = issn).
+ *  - sources.scopus : metrik dari Scopus/sangia-apis berhasil diambil
+ *  - sources.local  : jurnal ada di database Sciecola (artikel, SDG, sitasi, penulis)
  */
-function buildJournalProfileResponse($scopusData, $sdgData = []) {
+function buildJournalProfileResponse($scopusData, $sdgData = [], bool $fromScopus = true) {
     if (empty($scopusData['success'])) {
         throw new Exception($scopusData['error'] ?? 'Failed to fetch journal data', 500);
     }
+    $local = $sdgData['journal'] ?? [];
+    $real  = fn ($v) => ($v === null || $v === '' || $v === 'N/A') ? null : $v;
 
-    // Data nyata dari database Sciecola (kosong bila jurnal belum punya artikel tersimpan)
-    $sdgDistribution  = $sdgData['sdg_distribution'] ?? [];
-    $publicationTrend = $sdgData['publication_trend'] ?? [];
-    $citationTrend    = []; // belum ada data sitasi per tahun
+    $pIssn = \Sciecola\Journal\IssnResolver::normalize($local['issn'] ?? null)
+        ?? \Sciecola\Journal\IssnResolver::normalize($scopusData['issn'] ?? null);
+    $eIssn = \Sciecola\Journal\IssnResolver::normalize($local['e_issn'] ?? null);
+    if ($eIssn === $pIssn) {
+        $eIssn = null;
+    }
+
+    $articles  = (int) ($sdgData['total_articles'] ?? 0);
+    $citations = (int) ($sdgData['total_citations'] ?? 0);
+    $sdgDistribution = $sdgData['sdg_distribution'] ?? [];
+    $subjects  = array_values(array_filter((array) ($scopusData['subject_areas'] ?? [])));
 
     return [
         'status'             => 'success',
-        'id'                 => sanitizeId($scopusData['title']),
-        'name'               => $scopusData['title'] ?? 'Unknown Journal',
-        'issn'               => $scopusData['issn'] ?? null,
-        'eissn'              => $scopusData['issn'] ?? null, // Scopus doesn't distinguish
-        'publisher'          => $scopusData['publisher'] ?? 'Unknown Publisher',
-        'website'            => null, // Not available from Scopus API
-        'subject'            => !empty($scopusData['subject_areas']) ? $scopusData['subject_areas'][0] : 'Multidisciplinary',
-        'country'            => $scopusData['country'] ?? null,
-        'language'           => 'English',
-        'established'        => (string)($scopusData['coverage_start'] ?? date('Y')),
-        'frequency'          => 'Regular',
-        'coverImage'         => null, // No image from Scopus
-        'scope'              => null,
-        'editorialBoard'     => [],
+        'id'                 => $pIssn ?? $eIssn,
+        'name'               => $real($scopusData['title'] ?? null) ?? $real($local['title'] ?? null) ?? 'Unknown Journal',
+        'issn'               => $pIssn ?? $eIssn,
+        'pissn'              => $pIssn,
+        'eissn'              => $eIssn,
+        'publisher'          => $real($scopusData['publisher'] ?? null) ?? $real($local['publisher'] ?? null),
+        'website'            => null,
+        'subject'            => $subjects[0] ?? null,
+        'country'            => $real($scopusData['country'] ?? null) ?? $real($local['country'] ?? null),
 
-        // Stats from Scopus
-        'totalArticles'      => (int) ($sdgData['total_articles'] ?? 0),
+        // Data Sciecola (artikel yang dipetakan ke SDG)
+        'totalArticles'      => $articles,
+        'articlesWithSdg'    => (int) ($sdgData['articles_with_sdg'] ?? 0),
         'totalAuthors'       => (int) ($sdgData['total_authors'] ?? 0),
-        'totalCitations'     => (int) ($sdgData['total_citations'] ?? 0),
-        'totalViews'         => 0, // belum ada pelacakan kunjungan
-        'impactScore'        => $scopusData['citescore'] ?? 0,
+        'totalCitations'     => $citations,
+        'citationsPerArticle' => $articles > 0 ? round($citations / $articles, 2) : null,
+        'hIndex'             => $sdgData['h_index'] ?? null,
         'sdgsCovered'        => count($sdgDistribution),
+        'firstYear'          => $sdgData['first_year'] ?? null,
+        'lastYear'           => $sdgData['last_year'] ?? null,
 
-        // Performance metrics
-        'acceptanceRate'     => 'N/A',
-        'avgReviewTime'      => 'N/A',
-        'avgPublishTime'     => 'N/A',
-        'citationsPerArticle' => 'N/A',
-        'hIndex'             => 'N/A',
+        // Metrik Scopus (null bila tidak tersedia)
+        'citescore'          => $scopusData['citescore'] ?? null,
+        'citeScoreYear'      => $scopusData['citescore_year'] ?? null,
+        'quartile'           => $real($scopusData['quartile'] ?? null),
+        'quartileYear'       => $scopusData['quartile_year'] ?? null,
+        'sjr'                => $scopusData['sjr'] ?? null,
+        'snip'               => $scopusData['snip'] ?? null,
+        'coverageStart'      => $scopusData['coverage_start'] ?? null,
+        'coverageEnd'        => $scopusData['coverage_end'] ?? null,
+        'openAccess'         => $fromScopus ? ($scopusData['open_access'] ?? null) : null,
+        'publicationType'    => $fromScopus ? $real($scopusData['publication_type'] ?? null) : null,
+        'scopusId'           => $scopusData['scopus_id'] ?? ($local['scopus_source_id'] ?? null),
+        'sintaGrade'         => $real($local['sinta_grade'] ?? null),
+        'subjectAreas'       => $subjects,
 
-        // Scopus metrics
-        'citescore'          => $scopusData['citescore'],
-        'citeScoreYear'      => $scopusData['citescore_year'],
-        'quartile'           => $scopusData['quartile'],
-        'quartileYear'       => $scopusData['quartile_year'],
-        'sjr'                => $scopusData['sjr'],
-        'snip'               => $scopusData['snip'],
-        'coverageStart'      => $scopusData['coverage_start'],
-        'coverageEnd'        => $scopusData['coverage_end'],
-        'openAccess'         => $scopusData['open_access'],
-        'publicationType'    => $scopusData['publication_type'],
-        'scopusId'           => $scopusData['scopus_id'],
-
-        // Subject areas
-        'subjectAreas'       => $scopusData['subject_areas'],
-
-        // SDG Distribution
         'sdgDistribution'    => $sdgDistribution,
-
-        // Trends
-        'publicationTrend'   => $publicationTrend,
-        'citationTrend'      => $citationTrend,
-
+        'publicationTrend'   => $sdgData['publication_trend'] ?? [],
         'topArticles'        => $sdgData['top_articles'] ?? [],
-        'accessStats'        => [], // belum ada pelacakan kunjungan/unduhan
-        'indexing'           => !empty($scopusData['scopus_id']) ? ['Scopus'] : [],
+        'topAuthors'         => $sdgData['top_authors'] ?? [],
+        'indexing'           => !empty($scopusData['scopus_id']) || ($fromScopus && $scopusData['citescore'] !== null) ? ['Scopus'] : [],
 
+        'sources'            => ['scopus' => $fromScopus, 'local' => !empty($local)],
         'timestamp'          => date('c'),
-        'api_version'        => 'v1.0.0',
+        'api_version'        => 'v1.1.0',
     ];
 }
 
@@ -499,13 +500,15 @@ function sanitizeId($name) {
 }
 
 /**
- * Data jurnal dari database Sciecola berdasarkan ISSN (print atau elektronik).
+ * Data jurnal dari database Sciecola berdasarkan ISSN (cetak atau elektronik).
+ * Semua angka dihitung dari artikel jurnal yang tersimpan di Sciecola (tabel publications,
+ * work_sdgs, publication_authors), bukan dari Scopus.
  * @return array|null null bila jurnal tidak ada di database
  */
 function fetchLocalJournalData($issn) {
     $pdo = \Sciecola\Database\Db::pdo();
     if ($pdo === null) return null;
-    $clean = str_replace('-', '', $issn);
+    $clean = strtoupper(str_replace('-', '', $issn));
     $dash  = substr($clean, 0, 4) . '-' . substr($clean, 4);
     try {
         $st = $pdo->prepare('SELECT * FROM journals WHERE issn IN (?, ?) OR e_issn IN (?, ?) LIMIT 1');
@@ -514,46 +517,100 @@ function fetchLocalJournalData($issn) {
         if (!$j) return null;
         $jid = (int) $j['id'];
 
-        $tot = $pdo->prepare('SELECT COUNT(*) AS n, COALESCE(SUM(citation_count),0) AS c FROM publications WHERE journal_id = ?');
-        $tot->execute([$jid]);
-        $t = $tot->fetch(PDO::FETCH_ASSOC);
+        // Sitasi per artikel → total, h-index (h artikel dengan ≥ h sitasi)
+        $cs = $pdo->prepare('SELECT citation_count FROM publications WHERE journal_id = ? ORDER BY citation_count DESC');
+        $cs->execute([$jid]);
+        $cites = array_map('intval', $cs->fetchAll(PDO::FETCH_COLUMN));
+        $h = 0;
+        foreach ($cites as $i => $c) {
+            if ($c >= $i + 1) $h = $i + 1; else break;
+        }
 
         $au = $pdo->prepare('SELECT COUNT(DISTINCT pa.name) FROM publication_authors pa JOIN publications p ON p.doi = pa.doi WHERE p.journal_id = ?');
         $au->execute([$jid]);
 
-        $tr = $pdo->prepare('SELECT publication_year AS y, COUNT(*) AS n FROM publications WHERE journal_id = ? AND publication_year IS NOT NULL GROUP BY publication_year ORDER BY publication_year');
-        $tr->execute([$jid]);
-        $trend = array_map(fn ($r) => ['year' => (string) $r['y'], 'articles' => (int) $r['n']], $tr->fetchAll(PDO::FETCH_ASSOC));
+        $withSdg = $pdo->prepare('SELECT COUNT(DISTINCT ws.doi) FROM work_sdgs ws JOIN publications p ON p.doi = ws.doi WHERE p.journal_id = ?');
+        $withSdg->execute([$jid]);
+        $articlesWithSdg = (int) $withSdg->fetchColumn();
 
-        $sd = $pdo->prepare('SELECT ws.sdg_number AS sdg, COUNT(DISTINCT ws.doi) AS n FROM work_sdgs ws JOIN publications p ON p.doi = ws.doi WHERE p.journal_id = ? GROUP BY ws.sdg_number ORDER BY n DESC');
+        // Per tahun terbit: jumlah artikel, artikel ber-SDG, sitasi
+        $tr = $pdo->prepare(
+            'SELECT p.publication_year AS y, COUNT(*) AS n, COALESCE(SUM(p.citation_count), 0) AS c,
+                    SUM(CASE WHEN EXISTS (SELECT 1 FROM work_sdgs ws WHERE ws.doi = p.doi) THEN 1 ELSE 0 END) AS s
+             FROM publications p
+             WHERE p.journal_id = ? AND p.publication_year IS NOT NULL
+             GROUP BY p.publication_year ORDER BY p.publication_year'
+        );
+        $tr->execute([$jid]);
+        $trend = array_map(fn ($r) => [
+            'year'      => (string) $r['y'],
+            'articles'  => (int) $r['n'],
+            'withSdg'   => (int) $r['s'],
+            'citations' => (int) $r['c'],
+        ], $tr->fetchAll(PDO::FETCH_ASSOC));
+
+        // SDG: jumlah artikel per SDG; share = bagian dari artikel jurnal (satu artikel bisa >1 SDG)
+        $sd = $pdo->prepare('SELECT ws.sdg_number AS sdg, COUNT(DISTINCT ws.doi) AS n FROM work_sdgs ws JOIN publications p ON p.doi = ws.doi WHERE p.journal_id = ? GROUP BY ws.sdg_number ORDER BY n DESC, ws.sdg_number');
         $sd->execute([$jid]);
         $rows = $sd->fetchAll(PDO::FETCH_ASSOC);
-        $sum  = max(1, array_sum(array_column($rows, 'n')));
+        $labelSum = max(1, array_sum(array_column($rows, 'n')));
+        $total = max(1, count($cites));
         $dist = array_map(fn ($r) => [
             'sdg'   => (int) $r['sdg'],
             'name'  => 'SDG ' . (int) $r['sdg'],
-            'value' => (int) round($r['n'] / $sum * 100),
+            'value' => (int) round($r['n'] / $labelSum * 100),   // % dari seluruh label SDG
+            'share' => round($r['n'] / $total * 100, 1),          // % dari artikel jurnal
             'count' => (int) $r['n'],
         ], $rows);
 
-        $ta = $pdo->prepare('SELECT doi, title, publication_year, citation_count FROM publications WHERE journal_id = ? ORDER BY citation_count DESC, publication_year DESC LIMIT 5');
+        // Artikel paling banyak disitasi + penulis + SDG-nya
+        $ta = $pdo->prepare('SELECT doi, title, publication_year, citation_count FROM publications WHERE journal_id = ? ORDER BY citation_count DESC, publication_year DESC, doi LIMIT 10');
         $ta->execute([$jid]);
-        $top = array_map(fn ($r) => [
-            'doi' => $r['doi'], 'title' => $r['title'],
-            'year' => $r['publication_year'] !== null ? (int) $r['publication_year'] : null,
-            'citations' => (int) $r['citation_count'],
-        ], $ta->fetchAll(PDO::FETCH_ASSOC));
+        $topRows = $ta->fetchAll(PDO::FETCH_ASSOC);
+        $authSt = $pdo->prepare('SELECT name, orcid FROM publication_authors WHERE doi = ? ORDER BY sequence, id LIMIT 4');
+        $sdgSt  = $pdo->prepare('SELECT DISTINCT sdg_number FROM work_sdgs WHERE doi = ? ORDER BY sdg_number');
+        $top = [];
+        foreach ($topRows as $r) {
+            $authSt->execute([$r['doi']]);
+            $sdgSt->execute([$r['doi']]);
+            $top[] = [
+                'doi'       => $r['doi'],
+                'title'     => $r['title'],
+                'year'      => $r['publication_year'] !== null ? (int) $r['publication_year'] : null,
+                'citations' => (int) $r['citation_count'],
+                'authors'   => array_map(fn ($a) => ['name' => $a['name'], 'orcid' => $a['orcid'] ?: null], $authSt->fetchAll(PDO::FETCH_ASSOC)),
+                'sdgs'      => array_map('intval', $sdgSt->fetchAll(PDO::FETCH_COLUMN)),
+            ];
+        }
+
+        // Penulis dengan artikel terbanyak di jurnal ini
+        $tp = $pdo->prepare(
+            'SELECT pa.name, MAX(pa.orcid) AS orcid, COUNT(DISTINCT pa.doi) AS n
+             FROM publication_authors pa JOIN publications p ON p.doi = pa.doi
+             WHERE p.journal_id = ?
+             GROUP BY pa.name ORDER BY n DESC, pa.name LIMIT 8'
+        );
+        $tp->execute([$jid]);
+        $authors = array_map(fn ($r) => ['name' => $r['name'], 'orcid' => $r['orcid'] ?: null, 'articles' => (int) $r['n']], $tp->fetchAll(PDO::FETCH_ASSOC));
+
+        $years = array_map(fn ($t) => (int) $t['year'], $trend);
 
         return [
             'journal'           => $j,
-            'total_articles'    => (int) $t['n'],
-            'total_citations'   => (int) $t['c'],
+            'total_articles'    => count($cites),
+            'articles_with_sdg' => $articlesWithSdg,
+            'total_citations'   => array_sum($cites),
             'total_authors'     => (int) $au->fetchColumn(),
+            'h_index'           => $h,
+            'first_year'        => $years ? min($years) : null,
+            'last_year'         => $years ? max($years) : null,
             'publication_trend' => $trend,
             'sdg_distribution'  => $dist,
             'top_articles'      => $top,
+            'top_authors'       => $authors,
         ];
     } catch (Throwable $e) {
+        error_log('[journal_profile] data lokal: ' . $e->getMessage());
         return null;
     }
 }

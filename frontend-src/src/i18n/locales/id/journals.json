@@ -1,41 +1,94 @@
 {
   "breadcrumb": {
-    "home":    "Beranda",
+    "home": "Beranda",
     "current": "Data Jurnal"
   },
-  "header": {
-    "title":    "Data Jurnal",
-    "subtitle": "Temukan jurnal bereputasi berdasarkan kesesuaian target SDGs."
+  "hero": {
+    "kicker": "Observatorium jurnal",
+    "title": "Data Jurnal",
+    "subtitle": "Peta orbit jurnal tempat riset SDGs diterbitkan: posisi menurut kuartil, ukuran menurut jumlah artikel, warna menurut SDG dominan.",
+    "legend_ring": "Lingkar = kuartil Scopus · Q1 paling dalam",
+    "legend_ring_articles": "Kuartil Scopus belum tersedia · lingkar menurut jumlah artikel",
+    "legend_click": "Arahkan kursor untuk membaca, klik titik untuk membuka profil, klik ruang kosong untuk memindai.",
+    "cta_browse": "Jelajahi direktori",
+    "cta_leaderboard": "Peringkat jurnal",
+    "loading": "Memuat orbit…",
+    "orbit_label": "{{n}} jurnal di orbit",
+    "canvas_label": "Peta orbit jurnal menurut kuartil dan jumlah artikel",
+    "meta_articles": "{{n}} artikel",
+    "empty": "Belum ada jurnal di database."
+  },
+  "rings": {
+    "none": "Tanpa kuartil",
+    "a1": "25% teratas",
+    "a2": "25–50%",
+    "a3": "50–75%",
+    "a4": "75–100%"
+  },
+  "stats": {
+    "journals": "Jurnal terpetakan",
+    "articles": "Artikel",
+    "with_issn": "ISSN terverifikasi",
+    "ranked": "Berkuartil Scopus",
+    "top_sdg": "SDG dominan"
+  },
+  "eyebrow": {
+    "directory": "Direktori jurnal",
+    "composition": "Komposisi SDG",
+    "top": "Volume artikel"
+  },
+  "directory": {
+    "title": "Direktori jurnal",
+    "lead": "Cari menurut nama, penerbit, atau ISSN; saring menurut SDG.",
+    "showing": "Menampilkan {{n}} dari {{total}} jurnal",
+    "view_label": "Pilihan tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "loading": "Memuat jurnal…"
   },
   "filters": {
-    "search_placeholder": "Cari nama jurnal atau ISSN…",
+    "search_placeholder": "Cari nama jurnal, penerbit, atau ISSN…",
+    "sdg_label": "Saring menurut SDG",
+    "sdg_all": "Semua SDG",
+    "sort_label": "Urutkan",
     "sort": {
-      "citescore": "CiteScore (Tinggi)",
-      "quartile":  "Quartile (Q1→Q4)",
-      "name":      "Nama (A-Z)"
-    },
-    "view": {
-      "list_aria": "Tampilan daftar",
-      "card_aria": "Tampilan kartu"
+      "citescore": "CiteScore (tertinggi)",
+      "quartile": "Kuartil (Q1→Q4)",
+      "articles": "Artikel terbanyak",
+      "name": "Nama (A–Z)"
     }
   },
-  "results": {
-    "count":         "Menampilkan <strong>{{shown}}</strong> dari <strong>{{total}}</strong> jurnal",
-    "issn_publisher":"ISSN: {{issn}} • {{publisher}}",
-    "metrics": {
-      "quartile": "Quartile",
-      "sjr":      "SJR",
-      "hindex":   "H-Index"
-    }
+  "card": {
+    "articles": "Artikel",
+    "citescore": "CiteScore",
+    "sjr": "SJR",
+    "open": "Lihat profil",
+    "no_issn": "ISSN sedang dilengkapi",
+    "no_issn_title": "ISSN jurnal ini belum ada di database. Profil dapat dibuka setelah ISSN dilengkapi dari Crossref (Admin → Cache & DB).",
+    "no_sdg": "Belum ada SDG terpetakan",
+    "publisher_unknown": "Penerbit belum diketahui",
+    "rel_title": "{{pct}}% dari jurnal dengan artikel terbanyak"
+  },
+  "composition": {
+    "title": "Sebaran SDG dominan",
+    "lead": "SDG yang paling sering muncul di artikel tiap jurnal ({{n}} jurnal).",
+    "tip": "{{n}} jurnal",
+    "other": "Lainnya",
+    "empty": "Belum ada data."
+  },
+  "top": {
+    "title": "Jurnal dengan artikel terbanyak",
+    "lead": "Jumlah artikel terpetakan SDG per jurnal."
   },
   "empty": {
+    "failed": "Data jurnal gagal dimuat.",
     "no_match": {
-      "title":    "Tidak ada jurnal yang cocok",
-      "subtitle": "Filter atau kata kunci Anda tidak menemukan jurnal. Coba longgarkan filter atau ubah kata kunci.",
-      "reset":    "Reset Filter"
+      "title": "Tidak ada jurnal yang cocok",
+      "subtitle": "Kata kunci atau saringan SDG tidak menemukan jurnal. Coba longgarkan saringan atau ubah kata kunci.",
+      "reset": "Atur ulang saringan"
     },
     "no_data": {
-      "title":    "Data jurnal belum tersedia",
+      "title": "Data jurnal belum tersedia",
       "subtitle": "Belum ada jurnal yang terindeks di database. Data akan muncul setelah administrator mengisi katalog jurnal."
     }
   },

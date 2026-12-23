@@ -225,7 +225,12 @@
     },
     "confirm_archive_title": "Archive migrated files?",
     "confirm_archive_msg": "Files marked migrated/skipped are moved to cache/archive/. Pending or failed files are left alone. No files are deleted.",
-    "confirm_archive_ok": "Yes, archive"
+    "confirm_archive_ok": "Yes, archive",
+    "issn_title": "Journal ISSNs",
+    "issn_desc": "The /journals page uses the ISSN as the profile address (/journals/ISSN). ISSNs are fetched from Crossref via the DOI of a journal's articles; every migration also completes a few journals automatically.",
+    "issn_pending": "{{n}} journals without an ISSN.",
+    "issn_run": "Complete Journal ISSNs",
+    "issn_running": "Completing ISSNs…"
   },
   "nav": {
     "home": "Home",

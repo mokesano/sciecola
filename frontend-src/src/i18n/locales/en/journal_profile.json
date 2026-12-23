@@ -1,118 +1,145 @@
 {
-  "loading": "Loading journal…",
-  "not_found": {
-    "title":   "Journal Not Found",
-    "message": "The journal with ID {{id}} is not available in the database.",
-    "retry":   "Try Again",
-    "home":    "Back to Home"
+  "loading": "Loading journal profile…",
+  "breadcrumb": {
+    "home": "Home",
+    "journals": "Journals"
   },
-  "invalid_issn": "Invalid ISSN format",
-  "header": {
-    "issn":              "ISSN: {{value}}",
-    "publisher":         "Publisher:",
-    "website":           "Website: {{value}}",
-    "subject":           "Subject:",
-    "country":           "Country:",
-    "language":          "Language:",
-    "established":       "Established:",
-    "frequency":         "Frequency:",
-    "visit_website":     "Visit Website",
-    "stats": {
-      "articles":   "Articles",
-      "authors":    "Authors",
-      "citations":  "Citations",
-      "views":      "Views",
-      "citescore":  "CiteScore",
-      "sdgs":       "SDGs Covered"
-    }
-  },
-  "tabs": {
-    "ringkasan": "Overview",
-    "artikel":   "Articles",
-    "statistik": "Statistics",
-    "sdgs":      "SDGs",
-    "informasi": "Information"
-  },
-  "ringkasan": {
-    "stats": {
-      "total_articles":  "Total Articles",
-      "total_authors":   "Total Authors",
-      "total_citations": "Total Citations",
-      "total_views":     "Total Views",
-      "impact_score":    "Impact Score",
-      "sdgs_covered":    "SDGs Covered"
+  "error": {
+    "invalid": {
+      "title": "Invalid journal address",
+      "message": "\"{{id}}\" is not an ISSN. Journal profile addresses look like /journals/XXXX-XXXX."
     },
-    "publication_trend": "Publication Trend",
-    "citation_trend":    "Citation Trend",
-    "all_years":         "All Years",
-    "last_5_years":      "Last 5 Years",
-    "performance":       "Journal Performance",
-    "top_articles":      "Top Articles by Citations",
-    "view_all":          "View all",
-    "citations_unit":    "{{count}} Citations",
-    "no_publication_trend": "No publication trend data yet",
-    "no_citation_trend":    "No citation trend data yet",
-    "no_top_articles":      "No top articles yet"
-  },
-  "performance_metrics": {
-    "acceptance_rate": "Acceptance Rate",
-    "review_time":     "Average Review Time",
-    "publish_time":    "Average Publication Time",
-    "cites_per_article": "Citations per Article",
-    "hindex":          "H-Index"
-  },
-  "artikel": {
-    "title":           "Top Articles ({{count}} shown)",
-    "all_years":       "All Years",
-    "sort_citations":  "Sort by: Most Cited",
-    "sort_newest":     "Sort by: Newest",
-    "sort_views":      "Sort by: Most Viewed",
-    "citations_unit":  "{{count}} Citations",
-    "doi_label":       "DOI: {{doi}}",
-    "view_all":        "View all articles in database",
-    "empty":           "No articles for this journal yet"
-  },
-  "statistik": {
-    "publication_trend": "Publication Trend by Year",
-    "citation_trend":    "Citation Trend by Year",
-    "all_years":         "All Years",
-    "last_5_years":      "Last 5 Years",
-    "last_10_years":     "Last 10 Years",
-    "monthly_access":    "Monthly Access Statistics",
-    "year_2024":         "Year 2024",
-    "year_2023":         "Year 2023",
-    "performance":       "Journal Performance",
-    "metric_review":     "Review Time",
-    "metric_publish":    "Publication Time",
-    "metric_cites":      "Citations/Article"
-  },
-  "sdgs_tab": {
-    "distribution": "Article Distribution by SDGs",
-    "percentage":   "SDG Percentages in Articles",
-    "total_covered":"Total {{count}} SDGs covered by this journal's publications",
-    "empty":        "No SDG classification for this journal yet"
-  },
-  "informasi": {
-    "indexing":       "Indexing & Databases",
-    "journal_info":   "Journal Information",
-    "scope":          "Scope",
-    "fields": {
-      "eissn":     "EISSN",
-      "pissn":     "PISSN",
-      "publisher": "Publisher",
-      "country":   "Country",
-      "language":  "Language",
-      "established":"Established",
-      "frequency": "Frequency",
-      "indexing_count":"Indexing Count"
+    "not_found": {
+      "title": "Journal not found",
+      "message": "No journal with ISSN {{id}} exists in the Sciecola database, and Scopus does not list it either."
     },
-    "database_unit":  "{{count}} databases",
-    "no_indexing":    "No indexing data yet"
+    "failed": {
+      "title": "Journal profile failed to load",
+      "message": "Something went wrong while fetching journal {{id}}. Please try again shortly."
+    },
+    "retry": "Try again",
+    "back": "Back to Journals"
   },
-  "cta": {
-    "title":       "Want to analyse articles from this journal?",
-    "subtitle":    "Enter a DOI or ORCID for instant SDG analysis and classification.",
-    "placeholder": "Enter DOI or ORCID",
-    "button":      "Analyse Now"
+  "hero": {
+    "indexed": "Indexed in {{name}}",
+    "open_access": "Open access",
+    "summary": "{{n}} articles from this journal are stored in Sciecola ({{years}}), mapped to {{sdgs}} SDGs.",
+    "summary_empty": "No articles from this journal are stored in Sciecola yet.",
+    "cta_articles": "Top articles",
+    "cta_issn": "ISSN Portal"
+  },
+  "ring": {
+    "aria": "Ring showing the SDG spread of the journal's articles",
+    "articles": "articles",
+    "center_kicker": "Articles in Sciecola",
+    "mapped": "{{pct}}% mapped to SDGs",
+    "share": "{{pct}}% of the journal's articles",
+    "empty": "No articles have been mapped to SDGs yet."
+  },
+  "stats": {
+    "articles": "Articles",
+    "citations": "Citations",
+    "cpa": "Citations / article",
+    "hindex": "h-index",
+    "authors": "Unique authors",
+    "years": "Years published"
+  },
+  "note": {
+    "local": "Article, citation, h-index, author and SDG figures are computed from this journal's articles stored in Sciecola, not from everything the journal has published. Scopus metrics come straight from Scopus."
+  },
+  "eyebrow": {
+    "scopus": "Scopus metrics",
+    "trend": "Publication trend",
+    "sdg": "SDG spread",
+    "authors": "Authors",
+    "articles": "Articles",
+    "info": "Journal information"
+  },
+  "scopus": {
+    "title": "Journal metrics according to Scopus",
+    "unavailable_badge": "Scopus unavailable",
+    "unavailable": "Scopus metrics for this journal could not be fetched (the journal is not indexed in Scopus, or the Scopus/sangia-apis API key is not configured). Values shown come from the Sciecola database where available.",
+    "citescore": "CiteScore",
+    "quartile": "Quartile",
+    "sjr": "SJR",
+    "snip": "SNIP",
+    "coverage": "Coverage",
+    "open_access": "Open access",
+    "subjects": "Subjects",
+    "now": "now",
+    "yes": "Yes",
+    "no": "No"
+  },
+  "trend": {
+    "title": "Articles per publication year",
+    "lead": "The coloured part = articles mapped to at least one SDG.",
+    "range_label": "Year range",
+    "recent": "12 years",
+    "all": "All",
+    "mode_label": "Unit",
+    "total": "Total",
+    "pct": "Percentage",
+    "legend_sdg": "Mapped to SDGs",
+    "legend_other": "Not mapped yet",
+    "partial": "Current year, data incomplete",
+    "tip_articles": "articles",
+    "tip_sdg": "mapped to SDGs",
+    "tip_citations": "citations",
+    "empty": "No articles with a publication year yet."
+  },
+  "sdg": {
+    "title": "Articles per SDG",
+    "lead": "Count and percentage of {{n}} articles; one article can carry more than one SDG. Click an SDG to filter articles.",
+    "empty": "No articles have been mapped to SDGs yet."
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  },
+  "authors": {
+    "title": "Most productive authors",
+    "lead": "Articles per author in this journal ({{n}} unique authors).",
+    "empty": "No author data yet.",
+    "no_orcid": "No ORCID"
+  },
+  "articles": {
+    "title": "Most cited articles",
+    "lead": "Top 10 articles by best citation count across sources.",
+    "showing": "Showing the top {{n}} of {{total}} articles",
+    "view_label": "View options",
+    "view_grid": "Cards",
+    "view_list": "List",
+    "citations": "Citations",
+    "clear_filter": "Clear filter",
+    "empty": "No articles from this journal in Sciecola yet.",
+    "empty_sdg": "No top articles carry this SDG."
+  },
+  "info": {
+    "title": "Identity and data sources",
+    "pissn": "Print ISSN",
+    "eissn": "Electronic ISSN",
+    "publisher": "Publisher",
+    "country": "Country",
+    "type": "Publication type",
+    "scopus_id": "Scopus Source ID",
+    "sinta": "SINTA rank",
+    "sources": "Data sources",
+    "back": "Back to Journals",
+    "updated": "Fetched {{time}}"
   }
 }

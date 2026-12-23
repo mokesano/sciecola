@@ -1,42 +1,95 @@
 {
   "breadcrumb": {
-    "home":    "Home",
+    "home": "Home",
     "current": "Journals"
   },
-  "header": {
-    "title":    "Journals",
-    "subtitle": "Discover reputable journals aligned with SDG targets."
+  "hero": {
+    "kicker": "Journal observatory",
+    "title": "Journal Data",
+    "subtitle": "An orbit map of the journals where SDG research is published: position by quartile, size by article count, colour by dominant SDG.",
+    "legend_ring": "Ring = Scopus quartile · Q1 innermost",
+    "legend_ring_articles": "Scopus quartiles not available yet · rings by article count",
+    "legend_click": "Hover to read, click a dot to open its profile, click empty space to scan.",
+    "cta_browse": "Browse the directory",
+    "cta_leaderboard": "Journal rankings",
+    "loading": "Loading orbit…",
+    "orbit_label": "{{n}} journals in orbit",
+    "canvas_label": "Orbit map of journals by quartile and article count",
+    "meta_articles": "{{n}} articles",
+    "empty": "No journals in the database yet."
+  },
+  "rings": {
+    "none": "No quartile",
+    "a1": "Top 25%",
+    "a2": "25–50%",
+    "a3": "50–75%",
+    "a4": "75–100%"
+  },
+  "stats": {
+    "journals": "Journals mapped",
+    "articles": "Articles",
+    "with_issn": "Verified ISSN",
+    "ranked": "With Scopus quartile",
+    "top_sdg": "Dominant SDG"
+  },
+  "eyebrow": {
+    "directory": "Journal directory",
+    "composition": "SDG composition",
+    "top": "Article volume"
+  },
+  "directory": {
+    "title": "Journal directory",
+    "lead": "Search by name, publisher or ISSN; filter by SDG.",
+    "showing": "Showing {{n}} of {{total}} journals",
+    "view_label": "View options",
+    "view_grid": "Cards",
+    "view_list": "List",
+    "loading": "Loading journals…"
   },
   "filters": {
-    "search_placeholder": "Search by journal name or ISSN…",
+    "search_placeholder": "Search journal name, publisher or ISSN…",
+    "sdg_label": "Filter by SDG",
+    "sdg_all": "All SDGs",
+    "sort_label": "Sort by",
     "sort": {
-      "citescore": "CiteScore (High)",
-      "quartile":  "Quartile (Q1→Q4)",
-      "name":      "Name (A-Z)"
-    },
-    "view": {
-      "list_aria": "List view",
-      "card_aria": "Card view"
+      "citescore": "CiteScore (highest)",
+      "quartile": "Quartile (Q1→Q4)",
+      "articles": "Most articles",
+      "name": "Name (A–Z)"
     }
   },
-  "results": {
-    "count":         "Showing <strong>{{shown}}</strong> of <strong>{{total}}</strong> journals",
-    "issn_publisher":"ISSN: {{issn}} • {{publisher}}",
-    "metrics": {
-      "quartile": "Quartile",
-      "sjr":      "SJR",
-      "hindex":   "H-Index"
-    }
+  "card": {
+    "articles": "Articles",
+    "citescore": "CiteScore",
+    "sjr": "SJR",
+    "open": "View profile",
+    "no_issn": "ISSN being completed",
+    "no_issn_title": "This journal's ISSN is not in the database yet. Its profile opens once the ISSN is completed from Crossref (Admin → Cache & DB).",
+    "no_sdg": "No SDGs mapped yet",
+    "publisher_unknown": "Publisher unknown",
+    "rel_title": "{{pct}}% of the journal with the most articles"
+  },
+  "composition": {
+    "title": "Dominant SDG spread",
+    "lead": "The SDG that appears most often in each journal's articles ({{n}} journals).",
+    "tip": "{{n}} journals",
+    "other": "Other",
+    "empty": "No data yet."
+  },
+  "top": {
+    "title": "Journals with the most articles",
+    "lead": "SDG-mapped articles per journal."
   },
   "empty": {
+    "failed": "Journal data failed to load.",
     "no_match": {
-      "title":    "No matching journals",
-      "subtitle": "Your filters or keywords returned no results. Try loosening the filters or different keywords.",
-      "reset":    "Reset Filters"
+      "title": "No matching journals",
+      "subtitle": "Your keywords or SDG filter found no journals. Try loosening the filter or changing the keywords.",
+      "reset": "Reset filters"
     },
     "no_data": {
-      "title":    "No journal data yet",
-      "subtitle": "No journals have been indexed in the database. Data will appear once the administrator populates the journal catalog."
+      "title": "No journal data yet",
+      "subtitle": "No journals have been indexed in the database yet. Data will appear once an administrator fills the journal catalogue."
     }
   },
   "pagination": {

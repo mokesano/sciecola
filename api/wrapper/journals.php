@@ -82,8 +82,13 @@ function fetchJournalsList($offset, $limit, $sort, $search, $sdg_filter) {
     if ($search) {
         $sampleJournals = array_filter($sampleJournals, function($journal) use ($search) {
             $searchLower = strtolower($search);
-            return stripos($journal['name'], $searchLower) !== false ||
-                   stripos((string) $journal['subject'], $searchLower) !== false;
+            // ISSN dicocokkan dengan atau tanpa tanda hubung (mis. 0959-6526 / 09596526).
+            $issnNeedle = strtoupper(preg_replace('/[^0-9Xx]/', '', $search) ?? '');
+            $issnHay    = strtoupper(str_replace('-', '', (string) $journal['issn'] . ' ' . (string) $journal['e_issn']));
+            return stripos((string) $journal['name'], $searchLower) !== false ||
+                   stripos((string) $journal['subject'], $searchLower) !== false ||
+                   stripos((string) $journal['publisher'], $searchLower) !== false ||
+                   (strlen($issnNeedle) >= 4 && str_contains($issnHay, $issnNeedle));
         });
     }
 
@@ -166,10 +171,15 @@ function loadJournalsFromDb(): array {
             foreach (array_slice($jd, 0, 6, true) as $n => $cnt) {
                 $sdgDist[] = ['sdg' => $n, 'name' => $sdgNames[$n] ?? "SDG $n", 'value' => (int) round($cnt / $sum * 100)];
             }
+            // URL detail jurnal = /journals/{ISSN}. Jurnal yang ISSN-nya belum ada di database
+            // (masih dicari IssnResolver) mendapat id null: tidak ada tautan /journals/j{id} lagi.
+            $pIssn = \Sciecola\Journal\IssnResolver::normalize($r['issn']) ?? ($r['issn'] ?: null);
+            $eIssn = \Sciecola\Journal\IssnResolver::normalize($r['e_issn']) ?? ($r['e_issn'] ?: null);
             $items[] = [
-                'id'                 => $r['issn'] ?: ($r['e_issn'] ?: 'j' . $r['id']),
+                'id'                 => $pIssn ?? $eIssn,
                 'name'               => $r['title'],
-                'issn'               => $r['issn'] ?: $r['e_issn'],
+                'issn'               => $pIssn ?? $eIssn,
+                'e_issn'             => $eIssn,
                 'publisher'          => $r['publisher'],
                 'subject'            => '',
                 'country'            => $r['country'],

@@ -143,6 +143,7 @@ const Admin = () => {
   const [cacheLog, setCacheLog] = useState([]);
   const [cacheRunning, setCacheRunning] = useState(false);
   const [cacheProgress, setCacheProgress] = useState(null); // { done, total }
+  const [issnRunning, setIssnRunning] = useState(false);
   const cacheStopRef = useRef(false);
   const [adminToken, setAdminToken] = useState(() => {
     try { return sessionStorage.getItem('sciecola_admin_token') || ''; } catch { return ''; }
@@ -265,6 +266,27 @@ const Admin = () => {
     }
     await refreshCacheStatus(true);
     setCacheRunning(false);
+  };
+
+  // Lengkapi ISSN jurnal dari Crossref (src/Journal/IssnResolver.php), 10 jurnal per permintaan.
+  const runIssnFill = async () => {
+    setIssnRunning(true);
+    cacheStopRef.current = false;
+    pushCacheLog('Melengkapi ISSN jurnal dari Crossref…', 'info');
+    try {
+      while (!cacheStopRef.current) {
+        const d = await cacheApi('issn', { limit: 10 });
+        pushCacheLog(d.message, d.errors > 0 ? 'error' : 'success');
+        // Berhenti bila habis, atau bila putaran ini tidak menghasilkan kemajuan (mis. Crossref tidak bisa dihubungi).
+        if (d.remaining === 0 || d.checked === 0 || d.found + d.merged + d.not_found === 0) break;
+      }
+      showToast('Pelengkapan ISSN selesai');
+    } catch (e) {
+      pushCacheLog(`Pelengkapan ISSN berhenti: ${e.message}`, 'error');
+      showToast(e.message, 'error');
+    }
+    await refreshCacheStatus(true);
+    setIssnRunning(false);
   };
 
   // Toast Handler
@@ -839,7 +861,7 @@ const Admin = () => {
         const pct = cacheProgress && cacheProgress.total > 0
           ? Math.min(100, Math.round((cacheProgress.done / cacheProgress.total) * 100))
           : 0;
-        const busy = cacheLoading || cacheRunning;
+        const busy = cacheLoading || cacheRunning || issnRunning;
         const typeLabels = { orcid_init: 'ORCID init', orcid_profile: 'Profil ORCID', orcid_batch: 'Batch ORCID', article: 'Artikel', unknown: 'Lainnya' };
         return (
           <div className="space-y-6">
@@ -919,7 +941,7 @@ const Admin = () => {
               )}
 
               <div className="flex flex-wrap gap-3">
-                {!cacheRunning ? (
+                {!cacheRunning && !issnRunning ? (
                   <button
                     onClick={() => runCacheMigration(false)}
                     disabled={busy || !adminToken || (cacheStatus && !cacheStatus.db_available)}
@@ -950,6 +972,26 @@ const Admin = () => {
                 >
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" /></svg>
                   {t('cache.archive')}
+                </button>
+              </div>
+
+              {/* ISSN jurnal: dasar URL /journals/{ISSN} */}
+              <div className="pt-4 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-semibold text-gray-900">{t('cache.issn_title')}</p>
+                  <p className="text-[15px] text-gray-600">
+                    {t('cache.issn_desc')}{' '}
+                    {typeof cacheStatus?.issn_pending === 'number' && (
+                      <span className="font-mono text-sm text-gray-800">{t('cache.issn_pending', { n: cacheStatus.issn_pending })}</span>
+                    )}
+                  </p>
+                </div>
+                <button
+                  onClick={runIssnFill}
+                  disabled={busy || !adminToken || (cacheStatus && !cacheStatus.db_available)}
+                  className="px-5 py-2.5 border border-indigo-300 text-indigo-700 rounded-lg text-[15px] font-medium hover:bg-indigo-50 disabled:opacity-50 transition-colors"
+                >
+                  {issnRunning ? t('cache.issn_running') : t('cache.issn_run')}
                 </button>
               </div>
             </div>

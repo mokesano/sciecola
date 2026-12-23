@@ -22,6 +22,7 @@ declare(strict_types=1);
  *   php tools/cache-migrator.php status
  *   php tools/cache-migrator.php migrate [--retry-failed] [--limit=50]
  *   php tools/cache-migrator.php archive
+ *   php tools/cache-migrator.php issn          (lengkapi ISSN jurnal dari Crossref)
  *
  * Contoh Cron Job cPanel (tiap 10 menit):
  *   /usr/local/bin/php /home/USER/sdgs-mapper/tools/cache-migrator.php migrate
@@ -41,6 +42,7 @@ require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/includes/autoload.php';
 
 use Sciecola\Cache\CacheMigrator;
+use Sciecola\Journal\IssnResolver;
 
 $args   = $argv ?? [];
 $action = $args[1] ?? 'status';
@@ -79,14 +81,22 @@ try {
                 $failedTotal += $r['totals']['failed'];
                 $retry = false; // file gagal hanya dicoba ulang sekali per perintah
             } while (!$r['done'] && $r['processed'] > 0);
+            $i = (new IssnResolver($pdo))->fill(50, 120.0);
+            printf("ISSN jurnal: %d dicek, %d ditemukan, %d digabung, %d tidak ada, %d gagal — sisa %d\n",
+                $i['checked'], $i['found'], $i['merged'], $i['not_found'], $i['errors'], $i['remaining']);
             exit($failedTotal > 0 ? 2 : 0);
+
+        case 'issn':
+            $i = (new IssnResolver($pdo))->fill($limit, 240.0);
+            echo json_encode($i, JSON_PRETTY_PRINT), PHP_EOL;
+            break;
 
         case 'archive':
             echo json_encode($migrator->archiveMigrated(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), PHP_EOL;
             break;
 
         default:
-            fwrite(STDERR, "Aksi tidak dikenal: {$action}. Gunakan: status | migrate [--retry-failed] [--limit=N] | archive\n");
+            fwrite(STDERR, "Aksi tidak dikenal: {$action}. Gunakan: status | migrate [--retry-failed] [--limit=N] | archive | issn [--limit=N]\n");
             exit(1);
     }
 } catch (Throwable $e) {
