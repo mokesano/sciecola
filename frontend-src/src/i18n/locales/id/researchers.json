@@ -82,7 +82,7 @@
     "cpp": "{{v}} sitasi/publikasi",
     "years": "Aktif {{y}}",
     "open": "Buka profil",
-    "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola"
+    "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID"
   },
   "hdist": {
     "title": "Sebaran h-index",

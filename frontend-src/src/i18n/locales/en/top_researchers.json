@@ -99,9 +99,9 @@
     "normalized": "All components are normalised against every Sciecola researcher, not the selected group; a researcher's score is the same in the global and group rankings, and \"Global #\" shows their position across Sciecola.",
     "groups": "A researcher's country comes from their profile, or from their institution's country when empty. Country codes and names are normalised to ISO 3166 so they land in the right group.",
     "unplaced": "{{n}} researchers have no country data yet, so they only appear in the Global ranking.",
-    "verified": "Blue badge = the researcher's ORCID is linked to a Sciecola account (verified). Profiles their owners made private are not ranked."
+    "verified": "Blue badge = the researcher's ORCID is linked to a Sciecola account and confirmed via ORCID sign-in (signing in with ORCID, or \"Connect ORCID\" in Settings); manually typed ORCIDs get no badge. Profiles their owners made private are not ranked."
   },
-  "verified": "Verified: ORCID linked to a Sciecola account",
+  "verified": "Verified: ORCID confirmed via ORCID sign-in",
   "loading": "Loading ranking…",
   "error": "Ranking failed to load. Try reloading the page.",
   "empty": {

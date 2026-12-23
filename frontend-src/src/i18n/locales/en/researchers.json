@@ -82,7 +82,7 @@
     "cpp": "{{v}} citations/publication",
     "years": "Active {{y}}",
     "open": "Open profile",
-    "verified": "Verified: ORCID linked to a Sciecola account"
+    "verified": "Verified: ORCID confirmed via ORCID sign-in"
   },
   "hdist": {
     "title": "h-index distribution",

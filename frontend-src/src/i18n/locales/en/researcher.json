@@ -10,10 +10,10 @@
     "cta_works": "View works",
     "cta_share": "Copy profile link",
     "copied": "Link copied",
-    "verified": "Verified: ORCID linked to a Sciecola account",
+    "verified": "Verified: ORCID confirmed via ORCID sign-in",
     "verified_chip": "Verified",
     "unverified_chip": "Not verified",
-    "unverified_title": "This ORCID is not linked to a Sciecola account yet"
+    "unverified_title": "This ORCID has not been confirmed via ORCID sign-in by its owner"
   },
   "curve": {
     "title": "Hirsch curve · citations per work",

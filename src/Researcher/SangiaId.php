@@ -159,8 +159,11 @@ final class SangiaId
     private static ?array $linked = null;
 
     /**
-     * ORCID yang tertaut ke akun Sciecola aktif = peneliti terverifikasi (lencana verifikasi).
-     * Peneliti ber-ORCID tanpa akun, dan akun tanpa ORCID, tidak terverifikasi.
+     * Peneliti terverifikasi (lencana verifikasi): ORCID tertaut ke akun Sciecola aktif DAN
+     * kepemilikannya dikonfirmasi lewat login ORCID (OAuth) — saat masuk/daftar dengan ORCID atau
+     * lewat tombol "Hubungkan ORCID" di Pengaturan akun (user_security.orcid_verified = 1,
+     * diisi api/wrapper/auth.php). ORCID yang diketik manual (hanya tersedia bila login ORCID
+     * belum dikonfigurasi), peneliti ber-ORCID tanpa akun, dan akun tanpa ORCID tidak terverifikasi.
      *
      * @return array<string,true> ORCID huruf besar
      */
@@ -171,7 +174,11 @@ final class SangiaId
         }
         $out = [];
         try {
-            foreach ($pdo->query("SELECT orcid FROM user_accounts WHERE orcid IS NOT NULL AND orcid <> '' AND is_active = 1")->fetchAll(PDO::FETCH_COLUMN) as $o) {
+            foreach ($pdo->query(
+                "SELECT ua.orcid FROM user_accounts ua
+                 JOIN user_security us ON us.user_id = ua.id AND us.orcid_verified = 1
+                 WHERE ua.orcid IS NOT NULL AND ua.orcid <> '' AND ua.is_active = 1"
+            )->fetchAll(PDO::FETCH_COLUMN) as $o) {
                 $out[strtoupper((string) $o)] = true;
             }
         } catch (Throwable) {

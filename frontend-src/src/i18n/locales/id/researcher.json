@@ -10,10 +10,10 @@
     "cta_works": "Lihat karya",
     "cta_share": "Salin tautan profil",
     "copied": "Tautan disalin",
-    "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+    "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID",
     "verified_chip": "Terverifikasi",
     "unverified_chip": "Belum terverifikasi",
-    "unverified_title": "ORCID ini belum tertaut ke akun Sciecola"
+    "unverified_title": "ORCID ini belum dikonfirmasi lewat login ORCID oleh pemiliknya"
   },
   "curve": {
     "title": "Kurva Hirsch · sitasi per karya",

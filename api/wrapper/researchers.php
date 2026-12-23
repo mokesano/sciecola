@@ -23,8 +23,8 @@ declare(strict_types=1);
  * researchers.h_index/citation_count tidak dipakai. Tidak ada lagi data contoh bila query gagal.
  * Profil yang dibuat privat oleh pemiliknya tidak ditampilkan (ber-ORCID: user_preferences,
  * tanpa ORCID: account_preferences — pengaturannya sama). Email tidak pernah dikirim.
- * `verified` = ORCID tertaut ke akun Sciecola aktif (lencana verifikasi); peneliti ber-ORCID
- * tanpa akun dan akun tanpa ORCID tidak terverifikasi.
+ * `verified` = ORCID tertaut ke akun Sciecola aktif dan dikonfirmasi lewat login ORCID
+ * (SangiaId::linkedOrcids); tautan manual, peneliti tanpa akun, dan akun tanpa ORCID tidak.
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);

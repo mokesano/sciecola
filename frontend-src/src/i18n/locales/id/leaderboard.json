@@ -101,7 +101,7 @@
   "global_rank": "Global #{{n}}",
   "global_short": "glb #{{n}}",
   "cpp_note": "Sitasi/publikasi hanya dihitung untuk entitas dengan minimal {{n}} publikasi.",
-  "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+  "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID",
   "loading": "Memuat papan peringkat…",
   "error": "Papan peringkat gagal dimuat. Coba muat ulang halaman.",
   "empty": "Belum ada data untuk cakupan ini.",

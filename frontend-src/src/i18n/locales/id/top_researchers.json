@@ -99,9 +99,9 @@
     "normalized": "Semua komponen dinormalkan terhadap seluruh peneliti Sciecola, bukan terhadap kelompok yang dipilih; skor seorang peneliti sama di peringkat global maupun kelompok, dan \"Global #\" menunjukkan posisinya di seluruh Sciecola.",
     "groups": "Negara peneliti diambil dari profilnya, atau dari negara institusinya bila kosong. Kode dan nama negara dinormalkan ke ISO 3166 agar masuk ke kelompok yang tepat.",
     "unplaced": "{{n}} peneliti belum memiliki data negara, sehingga hanya muncul di peringkat Global.",
-    "verified": "Lencana biru = ORCID peneliti tertaut ke akun Sciecola (terverifikasi). Profil yang dibuat privat oleh pemiliknya tidak diperingkat."
+    "verified": "Lencana biru = ORCID peneliti tertaut ke akun Sciecola dan dikonfirmasi lewat login ORCID (masuk dengan ORCID, atau \"Hubungkan ORCID\" di Pengaturan); ORCID yang diketik manual tidak diberi lencana. Profil yang dibuat privat oleh pemiliknya tidak diperingkat."
   },
-  "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+  "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID",
   "loading": "Memuat peringkat…",
   "error": "Peringkat gagal dimuat. Coba muat ulang halaman.",
   "empty": {

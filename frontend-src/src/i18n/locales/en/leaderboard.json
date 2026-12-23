@@ -101,7 +101,7 @@
   "global_rank": "Global #{{n}}",
   "global_short": "glb #{{n}}",
   "cpp_note": "Citations/publication is only computed for entities with at least {{n}} publications.",
-  "verified": "Verified: ORCID linked to a Sciecola account",
+  "verified": "Verified: ORCID confirmed via ORCID sign-in",
   "loading": "Loading leaderboard…",
   "error": "Leaderboard failed to load. Try reloading the page.",
   "empty": "No data for this scope yet.",
