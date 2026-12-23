@@ -1,93 +1,149 @@
 {
   "breadcrumb": {
     "home": "Home",
-    "current": "SDGs"
+    "current": "SDG Explorer"
   },
-  "header": {
-    "title": "SDGs",
-    "subtitle": "Explore research and publication contributions to the 17 Sustainable Development Goals."
+  "hero": {
+    "kicker": "SDG Explorer",
+    "title": "17 goals, one research map",
+    "subtitle": "See how research recorded in Sciecola maps to the 17 Sustainable Development Goals: how much, how fast it grows, how often it is cited, and which SDGs tend to appear together."
+  },
+  "period": {
+    "label": "Publication period",
+    "all": "All years",
+    "10": "Since {{from}}",
+    "5": "Since {{from}}"
+  },
+  "wheel": {
+    "title": "SDG wheel · articles per goal",
+    "center": "classified articles",
+    "articles": "articles",
+    "aria": "SDG wheel: bar length shows the number of articles per SDG",
+    "hint": "Bar length = number of articles (square-root scale). Hover to read, click to open the SDG detail.",
+    "readout": "{{a}} articles · {{s}}% of classified articles · {{c}} citations · {{r}} researchers"
   },
   "stats": {
-    "publications": "Classified Articles",
+    "classified": "Classified articles",
+    "coverage": "Corpus coverage",
+    "represented": "SDGs represented",
+    "per_article": "SDGs per article",
+    "researchers": "Contributing researchers",
+    "countries": "Countries"
+  },
+  "eyebrow": {
+    "index": "SDG index",
+    "detail": "SDG detail",
+    "links": "Interlinkages",
+    "pillars": "Five pillars",
+    "method": "Method"
+  },
+  "index": {
+    "title": "Index of the 17 SDGs",
+    "lead": "Articles, growth, citation impact, and classification confidence for every goal. Click an SDG to see its detail.",
+    "showing": "Showing {{n}} SDGs · sorted by {{sort}}",
+    "row_meta": "{{j}} journals · {{c}} countries · since {{y}}"
+  },
+  "sort": {
+    "label": "Sort",
+    "articles": "Articles",
+    "growth": "Growth",
+    "cpp": "Citations/article",
+    "confidence": "Confidence"
+  },
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "cols": {
+    "articles": "Articles",
+    "share": "Share",
+    "citations": "Citations",
+    "cpp": "Citations/article",
+    "confidence": "Confidence",
     "researchers": "Researchers",
     "journals": "Journals",
-    "sdgs": "SDGs Covered",
-    "citations": "Total Citations"
+    "first_year": "First year",
+    "peak_year": "Peak year"
   },
-  "tabs": {
-    "semua": "All SDGs",
-    "perbandingan": "Comparison",
-    "peta": "Distribution Map",
-    "tren": "Trends"
+  "growth": {
+    "none": "Not enough data to compute growth",
+    "note": "Growth = articles published {{a}}–{{b}} compared with {{c}}–{{d}} (the current year is excluded)."
   },
-  "year_label": "Year {{year}}",
-  "charts": {
-    "bar_title": "Publication Contributions per SDG",
-    "pie_title": "Publication Distribution by SDG Category",
-    "publications_label": "Publications",
-    "no_data": "No publication data yet. Data will appear once the administrator runs SDG classification."
+  "detail": {
+    "lead": "{{a}} articles · {{s}}% of classified articles · ranked #{{r}} by articles",
+    "all_articles": "All articles",
+    "close": "Close detail",
+    "empty": "No articles map to this SDG in this period yet.",
+    "trend": "Articles per publication year",
+    "partial": "Faded column = current year {{y}} (incomplete).",
+    "works": "Most cited articles (all years)",
+    "works_empty": "No articles recorded for this SDG yet.",
+    "countries": "Top researcher countries",
+    "countries_empty": "No researcher country data for this SDG yet.",
+    "countries_note": "Counted from the countries of ORCID researchers on the articles; {{n}} countries contribute.",
+    "cooccur": "Often appears with",
+    "cooccur_empty": "Articles of this SDG are not yet mapped together with another SDG."
   },
-  "categories": {
-    "People": "People",
-    "Planet": "Planet",
-    "Prosperity": "Prosperity",
-    "Peace": "Peace",
-    "Partnership": "Partnership"
+  "links": {
+    "title": "Interlinkages between SDGs",
+    "lead": "Number of articles mapped to two SDGs at once. On average an article maps to {{k}} SDGs.",
+    "hint": "Darker = more shared articles. Diagonal = the SDG's own articles. Click a number to open that SDG.",
+    "diag": "{{n}} articles",
+    "pair": "{{n}} shared articles ({{p}}% of the row SDG's articles)",
+    "empty": "No article maps to more than one SDG yet."
   },
-  "sdg_cards": {
-    "title": "All SDGs",
-    "publications": "Publications",
-    "click_hint": "Click to view articles",
-    "empty": {
-      "title": "No data yet",
-      "subtitle": "No publications classified under this SDG yet."
-    }
+  "pillars": {
+    "people": "People",
+    "planet": "Planet",
+    "prosperity": "Prosperity",
+    "peace": "Peace",
+    "partnership": "Partnership"
   },
-  "ranking": {
-    "title": "SDG Ranking by Publications",
-    "impact_label": "Impact Score"
+  "pillars_desc": {
+    "people": "People — SDGs 1–5",
+    "planet": "Planet — SDGs 6, 12–15",
+    "prosperity": "Prosperity — SDGs 7–11",
+    "peace": "Peace — SDG 16",
+    "partnership": "Partnership — SDG 17"
   },
-  "articles": {
-    "title": "Articles for {{sdg}}",
-    "view_all": "View All Articles",
-    "citations": "citations",
-    "no_articles": {
-      "title": "No articles yet",
-      "subtitle": "No articles classified under this SDG in the database yet."
-    }
+  "pillars_panel": {
+    "title": "The UN's five pillars",
+    "lead": "Share of classified articles per 2030 Agenda pillar and its composition each year.",
+    "hint": "Hover a column to read the count per pillar. The current year is shown in amber.",
+    "partial": "incomplete",
+    "total": "{{n}} articles",
+    "empty": "No articles with a publication year in this period."
   },
-  "map": {
-    "title": "SDG Contribution Distribution Map",
-    "legend_high": "High Contribution",
-    "legend_low": "Low Contribution",
-    "publications": "publications"
+  "method": {
+    "title": "How the numbers are calculated",
+    "unit": "The unit is the article (one DOI). SDG classifications come from Sciecola's classification engine; when an article has several classification versions for the same SDG, the highest confidence is used.",
+    "share": "An article can map to several SDGs, so the shares of all SDGs can add up to more than 100%. Corpus coverage = classified articles divided by all recorded publications in the same period.",
+    "confidence": "Confidence = the average classification confidence (0–100%) of the SDG's articles.",
+    "growth": "Growth compares articles published {{a}}–{{b}} with {{c}}–{{d}}; the current year is excluded because it is incomplete.",
+    "cpp": "Citations/article is shown only for SDGs with at least {{n}} articles, so figures from very few articles do not mislead.",
+    "pillars": "Pillars follow the UN's 5P grouping: People (SDGs 1–5), Planet (6, 12–15), Prosperity (7–11), Peace (16), Partnership (17). Countries come from ORCID researcher profiles or their institution's country."
   },
-  "comparison": {
-    "title": "SDG Comparison",
-    "publications_col": "Publications",
-    "percentage_col": "Percentage",
-    "no_data": {
-      "title": "No comparison data",
-      "subtitle": "Comparison data will be available once articles have been classified."
-    }
-  },
-  "trends": {
-    "title": "SDG Publication Trends",
-    "subtitle": "Publication count development per year for the top 5 SDGs",
-    "no_data": {
-      "title": "No trend data yet",
-      "subtitle": "Trend data will be available once articles have been classified over multiple years."
-    }
-  },
-  "cta": {
-    "title": "Together, build a sustainable future",
-    "subtitle": "Discover, collaborate, and enhance your research impact for SDGs.",
-    "button": "Explore Articles"
-  },
-  "loading": "Loading data...",
+  "loading": "Loading SDG data…",
+  "error": "SDG data failed to load.",
   "retry": "Try again",
-  "error": "Failed to load data. Please try again.",
-  "aria": {
-    "close": "Close"
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   }
 }

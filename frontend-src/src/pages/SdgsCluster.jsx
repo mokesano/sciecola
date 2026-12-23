@@ -1,764 +1,673 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, AreaChart, Area, Legend,
-} from 'recharts';
-import { MapContainer, Marker, Tooltip as MapTooltip, TileLayer, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
-import { SDG_META } from '../components/shared/icons';
-import { doiPath } from '../utils/doi';
+import { ArrowUpRight, LayoutGrid, List, Orbit, X } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
+import { countryFlag } from '../components/rankings/countryFlag';
+import { countryName } from '../utils/countryName';
+import { doiPath } from '../utils/doi';
+import useMediaQuery from '../hooks/useMediaQuery';
 
-// UN official SDG hex palette
+/*
+ * Jelajah SDG (/sdgs) — api/wrapper/sdg_explorer.php.
+ *   Hero  : Roda SDG — 17 batang radial, panjang = jumlah artikel (skala akar); klik untuk memilih.
+ *   S-01  : Indeks 17 SDG (Kartu/Daftar), urut menurut artikel, pertumbuhan, sitasi/artikel, keyakinan.
+ *   S-02  : Detail SDG terpilih — deret tahunan, negara, SDG pendamping, artikel paling disitasi.
+ *   S-03  : Keterkaitan SDG — matriks 17×17 artikel yang memuat dua SDG sekaligus.
+ *   S-04  : Lima pilar PBB (People, Planet, Prosperity, Peace, Partnership) per tahun.
+ *   S-05  : Metode.
+ * Satu artikel = satu DOI; artikel bisa terpetakan ke beberapa SDG.
+ */
+
 const SDG_COLORS = {
-  1:'#e5243b', 2:'#dda63a', 3:'#4c9f38', 4:'#c5192d', 5:'#ff3a21',
-  6:'#26bde2', 7:'#fcc30b', 8:'#a21942', 9:'#fd6925', 10:'#dd1367',
-  11:'#fd9d24', 12:'#bf8b2e', 13:'#3f7e44', 14:'#0a97d9', 15:'#56c02b',
-  16:'#00689d', 17:'#19486a',
+  1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d', 5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942', 9: '#fd6925',
+  10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e', 13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d', 17: '#19486a',
 };
-
-// SDG category groupings
-const SDG_CATEGORIES = {
-  People:      [1,2,3,4,5],
-  Planet:      [6,12,13,14,15],
-  Prosperity:  [7,8,9,10,11],
-  Peace:       [16],
-  Partnership: [17],
-};
-const CATEGORY_COLORS = {
-  People:'#6366f1', Planet:'#10b981', Prosperity:'#fbbf24', Peace:'#3b82f6', Partnership:'#8b5cf6',
-};
-
-const STAT_COLOR = {
-  indigo: { bg:'bg-indigo-50', text:'text-indigo-600' },
-  blue:   { bg:'bg-blue-50',   text:'text-blue-600'   },
-  purple: { bg:'bg-purple-50', text:'text-purple-600' },
-  yellow: { bg:'bg-yellow-50', text:'text-yellow-600' },
-  green:  { bg:'bg-green-50',  text:'text-green-600'  },
-};
-
-const MAP_GEO_FALLBACK = [
-  { id:1,  lat:-6.21,  lng:106.85, city:'Jakarta',       pubs: 247 },
-  { id:2,  lat:-6.89,  lng:107.61, city:'Bandung',       pubs: 156 },
-  { id:3,  lat:-7.26,  lng:112.75, city:'Surabaya',      pubs:1856 },
-  { id:4,  lat:-7.80,  lng:110.36, city:'Yogyakarta',    pubs:1634 },
-  { id:5,  lat:-6.97,  lng:110.42, city:'Semarang',      pubs: 745 },
-  { id:6,  lat:3.59,   lng:98.68,  city:'Medan',         pubs: 987 },
-  { id:7,  lat:-5.13,  lng:119.42, city:'Makassar',      pubs:4876 },
-  { id:8,  lat:-8.65,  lng:115.22, city:'Denpasar',      pubs: 743 },
-  { id:9,  lat:1.35,   lng:103.82, city:'Singapore',     pubs: 698 },
-  { id:10, lat:3.14,   lng:101.69, city:'Kuala Lumpur',  pubs:1534 },
-  { id:11, lat:35.68,  lng:139.69, city:'Tokyo',         pubs:3423 },
-  { id:12, lat:51.51,  lng:-0.13,  city:'London',        pubs: 312 },
-  { id:13, lat:40.71,  lng:-74.01, city:'New York',      pubs:4289 },
-  { id:14, lat:39.91,  lng:116.39, city:'Beijing',       pubs:3267 },
-  { id:15, lat:-33.87, lng:151.21, city:'Sydney',        pubs:2198 },
+const PILLARS = [
+  { id: 'people', color: '#8b5cf6' },
+  { id: 'planet', color: '#10b981' },
+  { id: 'prosperity', color: '#f59e0b' },
+  { id: 'peace', color: '#3b82f6' },
+  { id: 'partnership', color: '#ec4899' },
 ];
+const SORTS = ['articles', 'growth', 'cpp', 'confidence'];
 
-// ─── Sub-components ─────────────────────────────────────────────────────────
+/* ─── Roda SDG (hero) ─────────────────────────────────────────────────────── */
 
-const MapSizeFixer = () => {
-  const map = useMap();
-  useEffect(() => {
-    const t = setTimeout(() => map.invalidateSize(), 250);
-    return () => clearTimeout(t);
-  }, [map]);
-  return null;
+const polar = (cx, cy, r, deg) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+};
+const sector = (cx, cy, r1, r2, a0, a1) => {
+  const [x1, y1] = polar(cx, cy, r2, a0);
+  const [x2, y2] = polar(cx, cy, r2, a1);
+  const [x3, y3] = polar(cx, cy, r1, a1);
+  const [x4, y4] = polar(cx, cy, r1, a0);
+  const large = a1 - a0 > 180 ? 1 : 0;
+  return `M${x1},${y1} A${r2},${r2} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 ${large} 0 ${x4},${y4} Z`;
 };
 
-const StatCard = ({ label, value, color }) => {
-  const c = STAT_COLOR[color] || STAT_COLOR.indigo;
+const SdgWheel = ({ sdgs, selected, onSelect, labels, fmt, fmt1 }) => {
+  const [hover, setHover] = useState(null);
+  const S = 520;
+  const C = S / 2;
+  const R0 = 96;
+  const L = 128;
+  const max = Math.max(1, ...sdgs.map((s) => s.articles));
+  const step = 360 / 17;
+  const focus = sdgs.find((s) => s.sdg === (hover ?? selected)) ?? null;
+  const total = labels.total;
+
   return (
-    <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${c.bg}`}>
-        <svg className={`w-5 h-5 ${c.text}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2"
-            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
+    <div className="relative mx-auto w-full max-w-[520px] select-none" onMouseLeave={() => setHover(null)}>
+      <svg viewBox={`0 0 ${S} ${S}`} className="block h-auto w-full overflow-visible" role="img" aria-label={labels.aria}>
+        <defs>
+          <radialGradient id="sw-core" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(34,211,238,0.18)" /><stop offset="100%" stopColor="rgba(34,211,238,0)" />
+          </radialGradient>
+        </defs>
+        {/* cincin panduan: 25%, 50%, 75%, 100% artikel SDG terbanyak (skala akar) */}
+        {[0.25, 0.5, 0.75, 1].map((f) => (
+          <circle key={f} cx={C} cy={C} r={R0 + 6 + L * Math.sqrt(f)} fill="none" stroke="rgba(148,163,184,0.12)" strokeDasharray={f === 1 ? '0' : '2 5'} />
+        ))}
+        <circle cx={C} cy={C} r={R0 - 6} fill="url(#sw-core)" stroke="rgba(148,163,184,0.18)" />
+        {sdgs.map((s, i) => {
+          const a0 = i * step + 1.1;
+          const a1 = (i + 1) * step - 1.1;
+          const len = s.articles > 0 ? Math.max(4, L * Math.sqrt(s.articles / max)) : 0;
+          const on = (hover ?? selected) === s.sdg;
+          const dim = (hover ?? selected) != null && !on;
+          const [lx, ly] = polar(C, C, R0 + L + 34, (a0 + a1) / 2);
+          return (
+            <g key={s.sdg} className="cursor-pointer" onMouseEnter={() => setHover(s.sdg)} onClick={() => onSelect(s.sdg)}>
+              {/* lintasan penuh (sasaran sorot) */}
+              <path d={sector(C, C, R0 + 6, R0 + 6 + L, a0, a1)} fill={on ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)'} />
+              {len > 0 && (
+                <path d={sector(C, C, R0 + 6, R0 + 6 + len, a0, a1)} fill={SDG_COLORS[s.sdg]} className="sw-bar"
+                  opacity={dim ? 0.35 : 1} style={{ '--sw-d': `${i * 45}ms` }} />
+              )}
+              {on && len > 0 && <path d={sector(C, C, R0 + 6 + len, R0 + 9 + len, a0, a1)} fill="#ffffff" opacity="0.85" />}
+              <text x={lx} y={ly + 4} textAnchor="middle" className="font-mono text-[13px] font-semibold"
+                fill={on ? '#ffffff' : s.articles > 0 ? 'rgba(203,213,225,0.85)' : 'rgba(100,116,139,0.6)'}>{s.sdg}</text>
+            </g>
+          );
+        })}
+        {/* pusat */}
+        <foreignObject x={C - (R0 - 14)} y={C - (R0 - 14)} width={(R0 - 14) * 2} height={(R0 - 14) * 2}>
+          <div className="flex h-full w-full flex-col items-center justify-center text-center">
+            {focus ? (
+              <>
+                <p className="font-mono text-[11px] uppercase tracking-[0.16em]" style={{ color: SDG_COLORS[focus.sdg] }}>SDG {focus.sdg}</p>
+                <p className="mt-1 font-mono text-[26px] font-semibold leading-none text-white">{fmt(focus.articles)}</p>
+                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.articles}</p>
+                <p className="mt-1.5 font-mono text-[11px] text-slate-300">{fmt1(focus.share)}%</p>
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-[28px] font-semibold leading-none text-white">{fmt(total)}</p>
+                <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.center}</p>
+              </>
+            )}
+          </div>
+        </foreignObject>
+      </svg>
+      <div className="mt-2 min-h-[44px] rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-[12px] text-slate-300">
+        {focus ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-0.5">
+            <span className="font-sans text-[13px] font-semibold text-white">SDG {focus.sdg} · {labels.name(focus.sdg)}</span>
+            <span>{labels.readout(focus)}</span>
+          </p>
+        ) : <p className="text-[11px] text-slate-400">{labels.hint}</p>}
       </div>
-      <p className="text-[15px] text-gray-600 mb-1">{label}</p>
-      <p className="text-2xl font-bold text-gray-900">{value}</p>
+      <style>{`
+        @keyframes sw-in { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
+        .sw-bar { transform-origin: ${C}px ${C}px; animation: sw-in 800ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--sw-d); transition: opacity 200ms; }
+        @media (prefers-reduced-motion: reduce) { .sw-bar { animation: none; } }
+      `}</style>
     </div>
   );
 };
 
-const EmptyChartState = ({ label }) => (
-  <div className="flex flex-col items-center justify-center h-[300px] text-gray-400">
-    <svg className="w-12 h-12 mb-3 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+/* ─── Komponen kecil ──────────────────────────────────────────────────────── */
+
+const SdgIcon = ({ n, className = 'h-10 w-10' }) => (
+  <span className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-lg font-mono text-[13px] font-bold text-white ${className}`} style={{ backgroundColor: SDG_COLORS[n] }}>
+    {n}
+    <img src={`/assets/sdgs/icons/sdg-${n}.svg`} alt="" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+  </span>
+);
+
+const Spark = ({ values, color, className = 'h-8 w-full' }) => {
+  const max = Math.max(1, ...values);
+  const w = 100;
+  const h = 28;
+  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 2) - 1}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={className} aria-hidden="true">
+      <polyline points={`0,${h} ${pts} ${w},${h}`} fill={`${color}22`} stroke="none" />
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
     </svg>
-    <p className="text-[15px] text-center max-w-xs">{label}</p>
+  );
+};
+
+const Growth = ({ v, t, fmt1 }) => {
+  if (v == null) return <span className="font-mono text-[12px] text-slate-400" title={t('growth.none')}>—</span>;
+  const up = v >= 0;
+  return (
+    <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-[12px] font-semibold ${up ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}`}>
+      {up ? '▲' : '▼'} {up ? '+' : ''}{fmt1(v)}%
+    </span>
+  );
+};
+
+const ViewToggle = ({ view, setView, t }) => (
+  <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('view.label')}>
+    {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+        <Icon className="h-4 w-4" /> {t(`view.${v}`)}
+      </button>
+    ))}
   </div>
 );
 
-// ─── Main component ──────────────────────────────────────────────────────────
+const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-[14px] text-slate-500">{children}</p>;
+
+/* ─── Matriks keterkaitan SDG ─────────────────────────────────────────────── */
+
+const CoMatrix = ({ matrix, sdgs, onSelect, selected, labels, fmt, fmt1 }) => {
+  const [hover, setHover] = useState(null); // [i, j]
+  let maxOff = 0;
+  matrix.forEach((row, i) => row.forEach((v, j) => { if (i !== j && v > maxOff) maxOff = v; }));
+  const hv = hover ? { a: hover[0] + 1, b: hover[1] + 1, n: matrix[hover[0]][hover[1]] } : null;
+  return (
+    <div className="select-none" onMouseLeave={() => setHover(null)}>
+      <div className="overflow-x-auto">
+        <div className="inline-grid min-w-full gap-[3px]" style={{ gridTemplateColumns: '28px repeat(17, minmax(18px, 1fr))' }}>
+          <span />
+          {sdgs.map((s) => (
+            <button key={`c${s.sdg}`} type="button" onClick={() => onSelect(s.sdg)}
+              className={`pb-1 text-center font-mono text-[10px] font-semibold ${selected === s.sdg ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>{s.sdg}</button>
+          ))}
+          {matrix.map((row, i) => (
+            <React.Fragment key={`r${i}`}>
+              <button type="button" onClick={() => onSelect(i + 1)}
+                className={`pr-1 text-right font-mono text-[10px] font-semibold ${selected === i + 1 ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>{i + 1}</button>
+              {row.map((v, j) => {
+                const diag = i === j;
+                const on = hover && (hover[0] === i || hover[1] === j);
+                const k = !diag && maxOff > 0 ? Math.sqrt(v / maxOff) : 0;
+                return (
+                  <span key={j} onMouseEnter={() => setHover([i, j])}
+                    className="aspect-square rounded-[3px] transition-[outline] duration-100"
+                    style={{
+                      backgroundColor: diag ? (v > 0 ? SDG_COLORS[i + 1] : '#f1f5f9') : v > 0 ? `rgba(79,70,229,${0.12 + 0.88 * k})` : '#f8fafc',
+                      outline: hover && hover[0] === i && hover[1] === j ? '2px solid #0f172a' : on ? '1px solid rgba(15,23,42,0.12)' : 'none',
+                      opacity: diag && v === 0 ? 0.5 : 1,
+                    }} />
+                );
+              })}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+      <div className="mt-4 min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 font-mono text-[12px] text-slate-300">
+        {hv ? (
+          hv.a === hv.b
+            ? <p><span className="font-sans font-semibold text-white">SDG {hv.a} · {labels.name(hv.a)}</span> — {labels.diag(fmt(hv.n))}</p>
+            : <p><span className="font-sans font-semibold text-white">SDG {hv.a} × SDG {hv.b}</span> — {labels.pair(fmt(hv.n), sdgs[hv.a - 1].articles ? fmt1((hv.n / sdgs[hv.a - 1].articles) * 100) : '0')}</p>
+        ) : <p className="text-[11px] text-slate-400">{labels.hint}</p>}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Lima pilar per tahun ────────────────────────────────────────────────── */
+
+const PillarColumns = ({ years, labels, fmt, height = 240 }) => {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...years.map((y) => y.total));
+  const hv = hover != null ? years[hover] : null;
+  return (
+    <div className="select-none" onMouseLeave={() => setHover(null)}>
+      <div className="flex items-end gap-1.5 sm:gap-2" style={{ height }}>
+        {years.map((y, i) => {
+          const sum = PILLARS.reduce((a, p) => a + y[p.id], 0) || 1;
+          const h = (y.total / max) * (height - 22);
+          return (
+            <div key={y.year} className="flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)}>
+              <div className="viz-grow-y flex w-full flex-col-reverse overflow-hidden rounded-t-md" style={{ height: h, opacity: hover != null && hover !== i ? 0.45 : 1, ...at(i * 50, 700) }}>
+                {PILLARS.map((p) => <span key={p.id} style={{ height: `${(y[p.id] / sum) * 100}%`, backgroundColor: p.color }} />)}
+              </div>
+              <span className={`mt-1.5 text-center font-mono text-[10px] ${y.partial ? 'text-amber-600' : 'text-slate-400'}`}>{years.length > 9 ? `'${String(y.year).slice(2)}` : y.year}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-3 min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 font-mono text-[12px] text-slate-300">
+        {hv ? (
+          <p className="flex flex-wrap gap-x-4 gap-y-0.5">
+            <span className="font-sans font-semibold text-white">{hv.year}{hv.partial ? ` · ${labels.partial}` : ''}</span>
+            <span>{labels.total(fmt(hv.total))}</span>
+            {PILLARS.map((p) => <span key={p.id} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm" style={{ backgroundColor: p.color }} />{labels.pillar(p.id)} {fmt(hv[p.id])}</span>)}
+          </p>
+        ) : <p className="text-[11px] text-slate-400">{labels.hint}</p>}
+      </div>
+    </div>
+  );
+};
+
+/* ─── Halaman ─────────────────────────────────────────────────────────────── */
 
 const SdgsCluster = () => {
-  const { t } = useTranslation('sdgs_cluster');
+  const { t, i18n } = useTranslation('sdgs_cluster');
+  const lang = i18n.language === 'id' ? 'id' : 'en';
+  const locale = lang === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt1 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: 1 }));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: 2 }));
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const now = new Date().getFullYear();
+  const detailRef = useRef(null);
 
-  const [activeTab,      setActiveTab]      = useState('semua');
-  const [selectedYear,   setSelectedYear]   = useState(String(new Date().getFullYear()));
-  const [selectedSdg,    setSelectedSdg]    = useState(null);
-  const [sdgData,        setSdgData]        = useState([]);
-  const [platformStats,  setPlatformStats]  = useState(null);
-  const [trendsData,     setTrendsData]     = useState(null);
-  const [sdgArticlesMap, setSdgArticlesMap] = useState({});
-  const [loading,        setLoading]        = useState(true);
-  const [error,          setError]          = useState(null);
+  const [period, setPeriod] = useState('all');
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [sort, setSort] = useState('articles');
+  const [view, setView] = useState('grid');
+  const [selected, setSelected] = useState(null);
+  const [works, setWorks] = useState({}); // sdg → { loading, items, total }
 
-  const articlesPanelRef = useRef(null);
-  const requestedSdgs    = useRef(new Set());
-
-  // Inject Leaflet pulse CSS
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes sdg-pulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.5);opacity:0}}
-      .sdg-pw{position:relative;width:100%;height:100%}
-      .sdg-pc{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%}
-      .sdg-pr{position:absolute;top:0;left:0;right:0;bottom:0;border-radius:50%;animation:sdg-pulse 2.5s ease-out infinite}
-      .leaflet-div-icon-sdg{background:transparent!important;border:none!important}
-      .sdg-tip{background:rgba(255,255,255,.92)!important;border:1px solid rgba(0,0,0,.08)!important;
-        border-radius:.75rem;box-shadow:0 4px 6px -1px rgba(0,0,0,.1);padding:.5rem .75rem}
-      .sdg-tip::before{display:none}
-    `;
-    document.head.appendChild(style);
-    return () => style.remove();
-  }, []);
-
-  const fetchAll = useCallback(async () => {
+  const since = period === '10' ? now - 9 : period === '5' ? now - 4 : 0;
+  const load = useCallback(() => {
+    let cancelled = false;
     setLoading(true);
-    setError(null);
-    try {
-      const [sdgRes, statsRes, trendsRes] = await Promise.all([
-        fetch('/api/sdg_distribution.php?limit=17&sort=id').then(r => r.json()),
-        fetch('/api/platform_stats.php').then(r => r.json()),
-        fetch('/api/sdgs_cluster.php?years=5').then(r => r.json()),
-      ]);
-      if (sdgRes.status === 'success')    setSdgData(sdgRes.data || []);
-      if (statsRes.status === 'success')  setPlatformStats(statsRes.data || []);
-      if (trendsRes.status === 'success') setTrendsData(trendsRes.data || null);
-    } catch {
-      setError(t('error'));
-    } finally {
-      setLoading(false);
-    }
-  }, [t]);
+    fetch(`/api/sdg_explorer.php${since ? `?since=${since}` : ''}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (d.status !== 'success') throw new Error(d.message);
+        setData(d); setFailed(false);
+        setSelected((cur) => cur ?? ([...d.sdgs].sort((a, b) => b.articles - a.articles)[0]?.articles ? [...d.sdgs].sort((a, b) => b.articles - a.articles)[0].sdg : null));
+      })
+      .catch((e) => { if (!cancelled) { console.error('[SdgsCluster]', e); setFailed(true); } })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [since]);
+  useEffect(() => load(), [load]);
 
-  useEffect(() => { fetchAll(); }, [fetchAll]);
+  // Artikel paling disitasi untuk SDG terpilih (semua tahun).
+  useEffect(() => {
+    if (!selected || works[selected]) return;
+    setWorks((w) => ({ ...w, [selected]: { loading: true, items: [], total: 0 } }));
+    fetch(`/api/articles.php?sdg=${selected}&limit=6&sort=citations`)
+      .then((r) => r.json())
+      .then((d) => setWorks((w) => ({ ...w, [selected]: { loading: false, items: d.status === 'success' ? d.data ?? [] : [], total: d.total ?? 0 } })))
+      .catch(() => setWorks((w) => ({ ...w, [selected]: { loading: false, items: [], total: 0, failed: true } })));
+  }, [selected]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchSdgArticles = useCallback(async (sdgNum) => {
-    if (requestedSdgs.current.has(sdgNum)) return;
-    requestedSdgs.current.add(sdgNum);
-    setSdgArticlesMap(prev => ({ ...prev, [sdgNum]: { loading: true, error: null, items: [] } }));
-    try {
-      const r   = await fetch(`/api/articles.php?sdg=${sdgNum}&limit=8&sort=citations`);
-      const res = await r.json();
-      setSdgArticlesMap(prev => ({
-        ...prev,
-        [sdgNum]: { loading: false, error: null, items: res.status === 'success' ? (res.data ?? []) : [] },
-      }));
-    } catch {
-      requestedSdgs.current.delete(sdgNum);
-      setSdgArticlesMap(prev => ({ ...prev, [sdgNum]: { loading: false, error: 'error', items: [] } }));
-    }
-  }, []);
-
-  const handleSdgSelect = (sdgNum) => {
-    const next = selectedSdg === sdgNum ? null : sdgNum;
-    setSelectedSdg(next);
-    if (next) {
-      fetchSdgArticles(next);
-      setTimeout(() => articlesPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150);
-    }
+  const sdgName = (n) => t(`sdg_names.${n}`);
+  const sdgs = data?.sdgs ?? [];
+  const s = data?.summary;
+  const sel = sdgs.find((x) => x.sdg === selected) ?? null;
+  const choose = (n) => {
+    setSelected(n);
+    setTimeout(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
 
-  // Build all 17 SDG entries (always visible regardless of DB data)
-  const allSdgs = useMemo(() => {
-    const dataMap = {};
-    sdgData.forEach(s => { dataMap[s.sdg] = s; });
-    return Array.from({ length: 17 }, (_, i) => {
-      const n = i + 1;
-      const d = dataMap[n] || {};
-      return {
-        sdg:        n,
-        name:       d.name       || SDG_META[n]?.label || `SDG ${n}`,
-        color:      d.color      || SDG_COLORS[n]      || '#6b7280',
-        count:      d.count      ?? 0,
-        percentage: d.percentage ?? 0,
-      };
+  const sorted = useMemo(() => {
+    const val = (x) => (sort === 'growth' ? x.growth : sort === 'cpp' ? x.cpp : sort === 'confidence' ? x.confidence : x.articles);
+    return [...sdgs].sort((a, b) => {
+      const va = val(a);
+      const vb = val(b);
+      if (va == null || vb == null) return va === vb ? b.articles - a.articles : va == null ? 1 : -1;
+      return vb - va || b.articles - a.articles;
     });
-  }, [sdgData]);
+  }, [sdgs, sort]);
+  const rankOf = useMemo(() => Object.fromEntries([...sdgs].sort((a, b) => b.articles - a.articles).map((x, i) => [x.sdg, x.articles ? i + 1 : null])), [sdgs]);
+  const maxArticles = Math.max(1, ...sdgs.map((x) => x.articles));
 
-  // Bar chart data
-  const pubPerSdg = useMemo(() =>
-    allSdgs.map(s => ({ id: s.sdg, name: s.name, value: s.count, color: s.color }))
-  , [allSdgs]);
-
-  // Pie chart: category breakdown
-  const categoryPie = useMemo(() => {
-    const countMap = {};
-    sdgData.forEach(s => { countMap[s.sdg] = s.count; });
-    return Object.entries(SDG_CATEGORIES).map(([cat, nums]) => ({
-      name:  cat,
-      value: nums.reduce((acc, n) => acc + (countMap[n] || 0), 0),
-      color: CATEGORY_COLORS[cat],
-    })).filter(c => c.value > 0);
-  }, [sdgData]);
-
-  // Top 5 SDGs by publication count
-  const topSdgs = useMemo(() =>
-    [...allSdgs].sort((a, b) => b.count - a.count).slice(0, 5).map((s, i) => ({ ...s, rank: i + 1 }))
-  , [allSdgs]);
-
-  // Platform stats row
-  const statsRow = useMemo(() => {
-    if (!platformStats) return null;
-    const v = (i) => platformStats[i]?.value ?? '—';
-    return [
-      { key:'publications', value:v(0), color:'indigo' },
-      { key:'researchers',  value:v(1), color:'blue'   },
-      { key:'journals',     value:v(2), color:'purple' },
-      { key:'sdgs',         value:v(3), color:'yellow' },
-      { key:'citations',    value:v(4), color:'green'  },
-    ];
-  }, [platformStats]);
-
-  const totalPubs = useMemo(() => allSdgs.reduce((a, s) => a + s.count, 0), [allSdgs]);
-  const hasData   = sdgData.length > 0 && totalPubs > 0;
-
-  const years = useMemo(() => {
-    const y = new Date().getFullYear();
-    return [y, y-1, y-2, y-3].map(String);
-  }, []);
-
-  const TABS = ['semua', 'perbandingan', 'peta', 'tren'];
-
-  // Recharts custom tick: SDG icon
-  const CustomXAxisTick = ({ x, y, payload }) => (
-    <g transform={`translate(${x},${y})`}>
-      <image href={`/assets/sdgs/icons/sdg-${payload.value}.svg`} x={-12} y={4} width={24} height={24} />
-    </g>
-  );
-
-  const CustomBarTooltip = ({ active, payload }) => {
-    if (!active || !payload?.length) return null;
-    return (
-      <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg text-[15px]">
-        <p className="font-semibold text-gray-900">SDG {payload[0].payload.id}: {payload[0].payload.name}</p>
-        <p className="text-indigo-600">{payload[0].value?.toLocaleString()} {t('charts.publications_label')}</p>
-      </div>
-    );
-  };
-
-  // Leaflet pulse marker
-  const PulseMarker = ({ position, city, pubs }) => {
-    const radius = Math.max(6, Math.min(16, Math.floor(pubs / 200)));
-    const size   = radius * 2;
-    const icon   = L.divIcon({
-      className:   'leaflet-div-icon-sdg',
-      html:        `<div className="sdg-pw"><div className="sdg-pr" style="background:#3f7e44"></div><div className="sdg-pc" style="background:#3f7e44"></div></div>`,
-      iconSize:    [size, size],
-      iconAnchor:  [size / 2, size / 2],
-      tooltipAnchor: [0, -size / 2],
-    });
-    return (
-      <Marker position={position} icon={icon}>
-        <MapTooltip direction="auto" opacity={1} className="sdg-tip">
-          <div className="min-w-[120px]">
-            <p className="font-bold text-gray-900 text-[15px] mb-0.5">{city}</p>
-            <p className="text-sm text-gray-600">{pubs.toLocaleString()} {t('map.publications')}</p>
-          </div>
-        </MapTooltip>
-      </Marker>
-    );
-  };
+  const readout = [
+    { k: 'classified', v: s?.classified },
+    { k: 'coverage', v: s?.coverage, pct: true },
+    { k: 'represented', v: s?.represented, suffix: '/17' },
+    { k: 'per_article', v: s?.perArticle, dec: true },
+    { k: 'researchers', v: s?.researchers },
+    { k: 'countries', v: s?.countries },
+  ];
+  const sortLabel = t(`sort.${sort}`);
+  const gw = s?.growthWindow;
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-[15px] text-gray-600 mb-12">
-        <Link to="/" className="hover:text-indigo-600">{t('breadcrumb.home')}</Link>
-        <span>›</span>
-        <span className="text-gray-900">{t('breadcrumb.current')}</span>
-      </div>
-
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">{t('header.title')}</h1>
-        <p className="text-lg font-semibold text-gray-600 mt-1 max-w-2xl">{t('header.subtitle')}</p>
-      </div>
-
-      {/* Loading skeleton */}
-      {loading && (
-        <div className="flex items-center justify-center gap-3 py-16 text-gray-500">
-          <div className="animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent" />
-          <span>{t('loading')}</span>
-        </div>
-      )}
-
-      {/* Error banner */}
-      {error && !loading && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-center gap-3">
-          <svg className="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span className="text-red-700 text-[15px] flex-grow">{error}</span>
-          <button onClick={fetchAll} className="text-[15px] text-red-600 underline shrink-0">{t('retry')}</button>
-        </div>
-      )}
-
-      {!loading && (
-        <>
-          {/* Platform Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 mb-8">
-            {statsRow
-              ? statsRow.map(s => <StatCard key={s.key} label={t(`stats.${s.key}`)} value={s.value} color={s.color} />)
-              : Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className="bg-white rounded-xl border border-gray-200 h-28 animate-pulse" />
-                ))
-            }
-          </div>
-
-          {/* Tabs + Year filter */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-            <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-              {TABS.map(tab => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`px-4 py-2 rounded-lg font-medium text-[15px] whitespace-nowrap transition-colors ${
-                    activeTab === tab
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-50 border border-gray-200'
-                  }`}
-                >
-                  {t(`tabs.${tab}`)}
-                </button>
-              ))}
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: Roda SDG ── */}
+      <section className="relative overflow-hidden bg-[#050b16] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 72% 50%, rgba(16,185,129,0.16), transparent 52%), radial-gradient(ellipse at 8% 10%, rgba(59,130,246,0.14), transparent 45%), radial-gradient(ellipse at 95% 100%, rgba(236,72,153,0.10), transparent 40%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-40"
+          style={{ backgroundImage: 'radial-gradient(rgba(148,163,184,0.18) 1px, transparent 1px)', backgroundSize: '22px 22px', maskImage: 'radial-gradient(ellipse at 70% 50%, black, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at 70% 50%, black, transparent 70%)' }} />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8 lg:py-14">
+          <div className="min-w-0">
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-emerald-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[13px] font-medium text-emerald-200">
+              <Orbit className="h-4 w-4" /> {t('hero.kicker')}
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
+            <div className="mt-8 [&_button]:text-[13px]">
+              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('period.label')}</p>
+              <div className="inline-flex rounded-xl border border-white/10 bg-white/[0.04] p-1" role="radiogroup" aria-label={t('period.label')}>
+                {['all', '10', '5'].map((p) => (
+                  <button key={p} type="button" role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}
+                    className={`rounded-lg px-4 py-2 font-semibold transition-colors ${period === p ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}>
+                    {t(`period.${p}`, { from: p === '10' ? now - 9 : now - 4 })}
+                  </button>
+                ))}
+              </div>
             </div>
-            <select
-              value={selectedYear}
-              onChange={e => setSelectedYear(e.target.value)}
-              className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-[15px] font-medium text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            >
-              {years.map(y => (
-                <option key={y} value={y}>{t('year_label', { year: y })}</option>
-              ))}
-            </select>
+            {data && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {data.pillars.map((p) => {
+                  const c = PILLARS.find((x) => x.id === p.id)?.color;
+                  return (
+                    <span key={p.id} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[13px] text-slate-200" title={t(`pillars_desc.${p.id}`)}>
+                      <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: c }} />
+                      {t(`pillars.${p.id}`)} <span className="font-mono text-[11px] text-slate-400">{fmt1(p.share)}%</span>
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-6">
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('wheel.title')}</p>
+              <p className="font-mono text-[11px] text-slate-500">{t(`period.${period}`, { from: since })}</p>
+            </div>
+            {data ? (
+              <SdgWheel sdgs={sdgs} selected={selected} onSelect={choose} fmt={fmt} fmt1={fmt1}
+                labels={{
+                  total: s.classified, center: t('wheel.center'), articles: t('wheel.articles'), aria: t('wheel.aria'), hint: t('wheel.hint'), name: sdgName,
+                  readout: (x) => t('wheel.readout', { a: fmt(x.articles), s: fmt1(x.share), c: fmt(x.citations), r: fmt(x.researchers) }),
+                }} />
+            ) : <p className="py-32 text-center text-slate-500">{failed ? t('error') : t('loading')}</p>}
+          </div>
+        </div>
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-6 lg:px-8">
+            {readout.map((r, i) => (
+              <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {r.v === null || r.v === undefined ? '—' : r.pct ? `${fmt1(r.v)}%` : r.dec ? fmt2(r.v) : <><CountUp value={r.v} format={fmt} />{r.suffix && <span className="text-[15px] text-slate-500">{r.suffix}</span>}</>}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
+              </div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
 
-          {/* ═══ Tab: Semua ═══ */}
-          {activeTab === 'semua' && (
-            <>
-              {/* Charts row */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-8">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {failed && !data && (
+          <Panel className="p-6 text-center">
+            <p className="text-rose-700">{t('error')}</p>
+            <button type="button" onClick={load} className="mt-3 rounded-xl bg-slate-900 px-5 py-2.5 text-[14px] font-semibold text-white">{t('retry')}</button>
+          </Panel>
+        )}
 
-                {/* Bar chart */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-gray-900 mb-6">{t('charts.bar_title')}</h3>
-                  {hasData ? (
-                    <ResponsiveContainer width="100%" height={300}>
-                      <BarChart data={pubPerSdg} margin={{ top:20, right:20, left:0, bottom:20 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                        <XAxis dataKey="id" tick={<CustomXAxisTick />} height={36} stroke="#e5e7eb" />
-                        <YAxis stroke="#6b7280" fontSize={12} />
-                        <Tooltip content={<CustomBarTooltip />} />
-                        <Bar dataKey="value" radius={[4,4,0,0]}>
-                          {pubPerSdg.map((e, i) => <Cell key={i} fill={e.color} />)}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <EmptyChartState label={t('charts.no_data')} />
-                  )}
-                </div>
-
-                {/* Pie chart */}
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-gray-900 mb-4">{t('charts.pie_title')}</h3>
-                  {categoryPie.length > 0 ? (
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="relative w-full" style={{ height: 260 }}>
-                        <ResponsiveContainer width="100%" height="100%">
-                          <PieChart>
-                            <Pie
-                              data={categoryPie}
-                              cx="50%" cy="50%"
-                              innerRadius={75} outerRadius={105}
-                              paddingAngle={4}
-                              dataKey="value"
-                            >
-                              {categoryPie.map((e, i) => <Cell key={i} fill={e.color} />)}
-                            </Pie>
-                            <Tooltip formatter={v => [v.toLocaleString(), t('charts.publications_label')]} />
-                          </PieChart>
-                        </ResponsiveContainer>
-                        <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                          <p className="text-2xl font-bold text-gray-900">{totalPubs.toLocaleString()}</p>
-                          <p className="text-sm text-gray-500 mt-0.5">{t('charts.publications_label')}</p>
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-                        {categoryPie.map(e => (
-                          <div key={e.name} className="flex items-center gap-1.5 text-sm text-gray-600">
-                            <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: e.color }} />
-                            {t(`categories.${e.name}`)} ({e.value.toLocaleString()})
-                          </div>
-                        ))}
+        {/* S-01 Indeks 17 SDG */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="S-01">{t('eyebrow.index')}</Eyebrow>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">{t('index.title')}</h2>
+              <p className="mt-1 text-[14px] text-slate-500">{t('index.lead')}</p>
+            </div>
+            <div className="max-w-full overflow-x-auto">
+              <Segmented label={t('sort.label')} value={sort} onChange={setSort} options={SORTS.map((k) => ({ value: k, label: t(`sort.${k}`) }))} />
+            </div>
+          </div>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('index.showing', { n: sdgs.length || 17, sort: sortLabel.toLowerCase() })}</p>
+            <ViewToggle view={view} setView={setView} t={t} />
+          </div>
+          {loading && !data ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500"><div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('loading')}</div>
+          ) : view === 'grid' ? (
+            <Reveal key={`g-${sort}-${period}`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {sorted.map((x, i) => {
+                const on = selected === x.sdg;
+                return (
+                  <button key={x.sdg} type="button" onClick={() => choose(x.sdg)} aria-pressed={on}
+                    className={`viz-fade group relative flex flex-col overflow-hidden rounded-2xl border bg-white p-4 text-left transition-all hover:shadow-lg ${on ? 'border-slate-900 shadow-md' : 'border-slate-200 hover:border-slate-300'}`}
+                    style={at(Math.min(i, 12) * 35, 420)}>
+                    <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: SDG_COLORS[x.sdg] }} />
+                    <div className="flex items-start gap-3">
+                      <SdgIcon n={x.sdg} className="h-11 w-11" />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">SDG {x.sdg}{rankOf[x.sdg] ? ` · #${rankOf[x.sdg]}` : ''}</p>
+                        <p className="line-clamp-2 min-h-[2.5rem] text-[14px] font-semibold leading-snug text-slate-900">{sdgName(x.sdg)}</p>
                       </div>
                     </div>
-                  ) : (
-                    <EmptyChartState label={t('charts.no_data')} />
-                  )}
-                </div>
-              </div>
-
-              {/* Top SDGs Ranking */}
-              {hasData && (
-                <div className="mb-8">
-                  <h3 className="text-lg font-bold text-gray-900 mb-6">{t('ranking.title')}</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-2">
-                    {topSdgs.map(sdg => (
-                      <div
-                        key={sdg.sdg}
-                        className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                        onClick={() => handleSdgSelect(sdg.sdg)}
-                      >
-                        <div className="flex items-start justify-between mb-4">
-                          <div className="flex items-center gap-2">
-                            <span className="w-7 h-7 rounded-full bg-gray-100 flex items-center justify-center text-[15px] font-bold text-gray-700">
-                              {sdg.rank}
-                            </span>
-                            <img src={`/assets/sdgs/logos/Arthboard_SDG${sdg.sdg}.svg`} alt={`SDG ${sdg.sdg}`} className="w-8 h-8 rounded" />
-                          </div>
-                          <span className="text-sm font-bold text-gray-400">SDG {sdg.sdg}</span>
-                        </div>
-                        <h4 className="font-bold text-gray-900 text-[15px] mb-3 line-clamp-2">{sdg.name}</h4>
-                        <p className="text-2xl font-bold text-gray-900">{sdg.count.toLocaleString()}</p>
-                        <p className="text-sm text-gray-500">{t('sdg_cards.publications')}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* All 17 SDG Cards */}
-              <div className="mb-8">
-                <h3 className="text-lg font-bold text-gray-900 mb-6">{t('sdg_cards.title')}</h3>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-9 gap-3">
-                  {allSdgs.map(sdg => (
-                    <button
-                      key={sdg.sdg}
-                      onClick={() => handleSdgSelect(sdg.sdg)}
-                      title={`${t('sdg_cards.click_hint')} — SDG ${sdg.sdg}: ${sdg.name}`}
-                      className={`group relative rounded-xl overflow-hidden border-2 transition-all text-left focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-indigo-400 ${
-                        selectedSdg === sdg.sdg
-                          ? 'shadow-lg scale-[1.03]'
-                          : 'border-transparent hover:shadow-md hover:scale-[1.02]'
-                      }`}
-                      style={{ borderColor: selectedSdg === sdg.sdg ? sdg.color : 'transparent' }}
-                    >
-                      {/* SDG icon fills the card */}
-                      <div className="aspect-square relative">
-                        <img
-                          src={`/assets/sdgs/logos/Artboard_SDG${sdg.sdg}.svg`}
-                          alt={`SDG ${sdg.sdg}`}
-                          className="w-full h-full object-cover"
-                        />
-                        {/* Count overlay */}
-                        <div
-                          className="absolute bottom-0 inset-x-0 p-1.5 text-center"
-                          style={{ background: 'linear-gradient(to top, rgba(0,0,0,0.65), transparent)' }}
-                        >
-                          {sdg.count > 0 ? (
-                            <>
-                              <p className="text-white text-sm font-bold leading-none">{sdg.count.toLocaleString()}</p>
-                              <p className="text-white/75 text-xs">{t('sdg_cards.publications')}</p>
-                            </>
-                          ) : (
-                            <p className="text-white/75 text-xs">{t('sdg_cards.empty.title')}</p>
-                          )}
-                        </div>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-                <p className="text-sm text-gray-400 mt-3 text-center">{t('sdg_cards.click_hint')}</p>
-              </div>
-
-              {/* Selected SDG Articles Panel */}
-              {selectedSdg !== null && (
-                <div
-                  ref={articlesPanelRef}
-                  className="mb-8 bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden"
-                >
-                  {/* Panel header */}
-                  <div
-                    className="flex items-center justify-between p-5 border-b border-gray-100"
-                    style={{ borderTop: `4px solid ${SDG_COLORS[selectedSdg]}` }}
-                  >
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={`/assets/sdgs/icons/sdg-${selectedSdg}.svg`}
-                        alt={`SDG ${selectedSdg}`}
-                        className="w-10 h-10 rounded"
-                      />
+                    <div className="mt-4 flex items-end justify-between gap-2">
                       <div>
-                        <h3 className="font-bold text-gray-900">
-                          {t('articles.title', { sdg: `SDG ${selectedSdg}` })}
-                        </h3>
-                        <p className="text-sm text-gray-500">
-                          {allSdgs.find(s => s.sdg === selectedSdg)?.name}
-                        </p>
+                        <p className="font-mono text-[24px] font-semibold leading-none text-slate-900">{fmt(x.articles)}</p>
+                        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('cols.articles')} · {fmt1(x.share)}%</p>
                       </div>
+                      <Growth v={x.growth} t={t} fmt1={fmt1} />
                     </div>
-                    <div className="flex items-center gap-3">
-                      <Link
-                        to={`/articles?sdg=${selectedSdg}`}
-                        className="text-[15px] text-indigo-600 font-medium hover:text-indigo-700"
-                      >
-                        {t('articles.view_all')}
-                      </Link>
-                      <button
-                        onClick={() => setSelectedSdg(null)}
-                        className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                        aria-label={t('aria.close')}
-                      >
-                        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
-                        </svg>
-                      </button>
+                    <div className="mt-3"><Spark values={x.yearly.map((y) => y.articles)} color={SDG_COLORS[x.sdg]} /></div>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                      {[['cpp', fmt2(x.cpp)], ['confidence', x.confidence != null ? `${Math.round(x.confidence * 100)}%` : '—'], ['researchers', fmt(x.researchers)]].map(([k, v]) => (
+                        <div key={k}><dt className="truncate font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt><dd className="font-mono text-[13px] font-semibold text-slate-800">{v}</dd></div>
+                      ))}
+                    </dl>
+                  </button>
+                );
+              })}
+            </Reveal>
+          ) : (
+            <Reveal key={`l-${sort}-${period}`} as="ol" className="divide-y divide-slate-100">
+              {sorted.map((x, i) => {
+                const on = selected === x.sdg;
+                return (
+                  <li key={x.sdg} className="viz-fade" style={at(Math.min(i, 12) * 25, 380)}>
+                    <button type="button" onClick={() => choose(x.sdg)} aria-pressed={on}
+                      className={`grid w-full items-center gap-x-4 gap-y-1 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50 ${on ? 'bg-slate-50 ring-1 ring-inset ring-slate-300' : ''} ${wide ? 'grid-cols-[28px_40px_1.6fr_1.4fr_84px_72px_72px_72px]' : 'grid-cols-[40px_1fr_auto]'}`}>
+                      {wide && <span className="font-mono text-[13px] text-slate-400">{i + 1}</span>}
+                      <SdgIcon n={x.sdg} className="h-9 w-9" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-slate-900">SDG {x.sdg} · {sdgName(x.sdg)}</span>
+                        <span className="block truncate font-mono text-[11px] text-slate-400">{t('index.row_meta', { j: fmt(x.journals), c: fmt(x.countries), y: x.firstYear ?? '—' })}</span>
+                      </span>
+                      {wide ? (
+                        <>
+                          <span className="flex items-center gap-2">
+                            <span className="h-1.5 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full" style={{ width: `${x.articles ? Math.max(2, (x.articles / maxArticles) * 100) : 0}%`, backgroundColor: SDG_COLORS[x.sdg] }} /></span>
+                            <span className="w-14 text-right font-mono text-[14px] font-semibold text-slate-900">{fmt(x.articles)}</span>
+                          </span>
+                          <span className="text-right"><Growth v={x.growth} t={t} fmt1={fmt1} /></span>
+                          {[['share', `${fmt1(x.share)}%`], ['cpp', fmt2(x.cpp)], ['confidence', x.confidence != null ? `${Math.round(x.confidence * 100)}%` : '—']].map(([k, v]) => (
+                            <span key={k} className="text-right"><span className="block font-mono text-[13px] text-slate-800">{v}</span><span className="block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</span></span>
+                          ))}
+                        </>
+                      ) : (
+                        <span className="text-right"><span className="block font-mono text-[15px] font-semibold text-slate-900">{fmt(x.articles)}</span><Growth v={x.growth} t={t} fmt1={fmt1} /></span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </Reveal>
+          )}
+          {gw && <p className="mt-4 text-[13px] text-slate-500">{t('growth.note', { a: gw.recent[0], b: gw.recent[1], c: gw.previous[0], d: gw.previous[1] })}</p>}
+        </Panel>
+
+        {/* S-02 Detail SDG terpilih */}
+        <div ref={detailRef} className="scroll-mt-24" />
+        {sel && (
+          <Panel className="p-6 sm:p-8">
+            <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: SDG_COLORS[sel.sdg] }} />
+            <Eyebrow code="S-02">{t('eyebrow.detail')}</Eyebrow>
+            <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <SdgIcon n={sel.sdg} className="h-14 w-14" />
+                <div className="min-w-0">
+                  <h2 className="text-2xl font-semibold text-slate-900">SDG {sel.sdg} · {sdgName(sel.sdg)}</h2>
+                  <p className="mt-1 text-[14px] text-slate-500">{t('detail.lead', { a: fmt(sel.articles), s: fmt1(sel.share), r: rankOf[sel.sdg] ?? '—' })}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <Link to={`/articles?sdg=${sel.sdg}`} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-slate-800">
+                  {t('detail.all_articles')} <ArrowUpRight className="h-4 w-4" />
+                </Link>
+                <button type="button" onClick={() => setSelected(null)} className="rounded-xl border border-slate-200 p-2.5 text-slate-500 hover:text-slate-900" aria-label={t('detail.close')}><X className="h-4 w-4" /></button>
+              </div>
+            </div>
+            {sel.articles === 0 ? <Empty>{t('detail.empty')}</Empty> : (
+              <>
+                <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+                  {[
+                    ['articles', fmt(sel.articles)], ['citations', fmt(sel.citations)], ['cpp', fmt2(sel.cpp)],
+                    ['confidence', sel.confidence != null ? `${Math.round(sel.confidence * 100)}%` : '—'], ['researchers', fmt(sel.researchers)],
+                    ['journals', fmt(sel.journals)], ['first_year', sel.firstYear ?? '—'], ['peak_year', sel.peakYear ?? '—'],
+                  ].map(([k, v]) => (
+                    <div key={k} className="rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
+                      <dd className="font-mono text-[18px] font-semibold text-slate-900">{v}</dd>
+                      <dt className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-8 grid gap-8 lg:grid-cols-[1.3fr_1fr]">
+                  <div>
+                    <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.trend')}</p>
+                    <div className="flex h-44 items-end gap-1.5">
+                      {sel.yearly.map((y, i) => {
+                        const mx = Math.max(1, ...sel.yearly.map((z) => z.articles));
+                        return (
+                          <div key={y.year} className="group flex h-full min-w-0 flex-1 flex-col justify-end" title={`${y.year}: ${fmt(y.articles)}`}>
+                            <span className="mb-1 text-center font-mono text-[10px] text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{fmt(y.articles)}</span>
+                            <div className="viz-grow-y rounded-t-md" style={{ height: `${(y.articles / mx) * 100}%`, minHeight: y.articles ? 2 : 0, backgroundColor: SDG_COLORS[sel.sdg], opacity: y.year === now ? 0.55 : 1, ...at(i * 40, 600) }} />
+                            <span className={`mt-1.5 text-center font-mono text-[10px] ${y.year === now ? 'text-amber-600' : 'text-slate-400'}`}>{`'${String(y.year).slice(2)}`}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-2 text-[12px] text-slate-400">{t('detail.partial', { y: now })}</p>
+
+                    <p className="mb-3 mt-8 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.works')}</p>
+                    {(() => {
+                      const w = works[sel.sdg];
+                      if (!w || w.loading) return <p className="py-6 text-[14px] text-slate-500">{t('loading')}</p>;
+                      if (!w.items.length) return <Empty>{t('detail.works_empty')}</Empty>;
+                      return (
+                        <ol className="divide-y divide-slate-100">
+                          {w.items.map((a, k) => (
+                            <li key={a.doi} className="grid grid-cols-[24px_1fr_auto] gap-3 py-3">
+                              <span className="font-mono text-[12px] text-slate-400">{k + 1}</span>
+                              <span className="min-w-0">
+                                <Link to={doiPath(a.doi)} className="line-clamp-2 text-[14px] font-medium leading-snug text-slate-900 hover:text-indigo-700"><RichText text={a.title} /></Link>
+                                <span className="block truncate font-mono text-[11px] text-slate-400">{[a.year, a.journal].filter(Boolean).join(' · ')}</span>
+                              </span>
+                              <span className="text-right"><span className="block font-mono text-[14px] font-semibold text-slate-900">{fmt(a.citations)}</span><span className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t('cols.citations')}</span></span>
+                            </li>
+                          ))}
+                        </ol>
+                      );
+                    })()}
+                  </div>
+                  <div className="space-y-8">
+                    <div>
+                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.countries')}</p>
+                      {sel.topCountries.length === 0 ? <Empty>{t('detail.countries_empty')}</Empty> : (
+                        <Lollipop color={SDG_COLORS[sel.sdg]} max={sel.articles}
+                          rows={sel.topCountries.map((c) => ({ key: c.iso, value: c.articles, display: fmt(c.articles), label: <span className="block truncate">{countryFlag(c.iso)} {countryName(c.iso, lang)}</span> }))} />
+                      )}
+                      <p className="mt-2 text-[12px] text-slate-400">{t('detail.countries_note', { n: fmt(sel.countries) })}</p>
+                    </div>
+                    <div>
+                      <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.cooccur')}</p>
+                      {sel.cooccur.length === 0 ? <Empty>{t('detail.cooccur_empty')}</Empty> : (
+                        <Lollipop max={sel.articles}
+                          rows={sel.cooccur.map((c) => ({
+                            key: c.sdg, value: c.articles, color: SDG_COLORS[c.sdg], display: `${fmt(c.articles)} · ${fmt1((c.articles / sel.articles) * 100)}%`,
+                            label: <button type="button" onClick={() => setSelected(c.sdg)} className="block truncate text-left hover:text-indigo-700">SDG {c.sdg} · <span className="font-normal text-slate-500">{sdgName(c.sdg)}</span></button>,
+                          }))} />
+                      )}
                     </div>
                   </div>
+                </div>
+              </>
+            )}
+          </Panel>
+        )}
 
-                  {/* Articles body */}
-                  {(() => {
-                    const st = sdgArticlesMap[selectedSdg];
-                    if (!st || st.loading) {
-                      return (
-                        <div className="flex items-center justify-center gap-3 py-12 text-gray-500">
-                          <div className="animate-spin rounded-full h-5 w-5 border-2 border-indigo-600 border-t-transparent" />
-                          <span className="text-[15px]">{t('loading')}</span>
-                        </div>
-                      );
-                    }
-                    if (!st.items || st.items.length === 0) {
-                      return (
-                        <div className="flex flex-col items-center justify-center py-14 px-6 text-center">
-                          <img
-                            src="/assets/img/article-default.svg"
-                            alt=""
-                            className="w-20 h-20 mb-4 opacity-40"
-                            onError={e => { e.target.style.display = 'none'; }}
-                          />
-                          <p className="font-semibold text-gray-700">{t('articles.no_articles.title')}</p>
-                          <p className="text-[15px] text-gray-500 mt-1 max-w-md">{t('articles.no_articles.subtitle')}</p>
-                        </div>
-                      );
-                    }
+        <div className="grid items-start gap-8 lg:grid-cols-[1.15fr_1fr]">
+          {/* S-03 Keterkaitan SDG */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="S-03">{t('eyebrow.links')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('links.title')}</h2>
+            <p className="mb-5 text-[14px] text-slate-500">{t('links.lead', { k: fmt2(s?.perArticle) })}</p>
+            {data && (data.matrix.some((row, i) => row.some((v, j) => i !== j && v > 0)) ? (
+              <CoMatrix matrix={data.matrix} sdgs={sdgs} selected={selected} onSelect={choose} fmt={fmt} fmt1={fmt1}
+                labels={{ name: sdgName, hint: t('links.hint'), diag: (n) => t('links.diag', { n }), pair: (n, p) => t('links.pair', { n, p }) }} />
+            ) : <Empty>{t('links.empty')}</Empty>)}
+          </Panel>
+
+          {/* S-04 Lima pilar */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="S-04">{t('eyebrow.pillars')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('pillars_panel.title')}</h2>
+            <p className="mb-5 text-[14px] text-slate-500">{t('pillars_panel.lead')}</p>
+            {data && (
+              <>
+                <div className="mb-6 space-y-2.5">
+                  {data.pillars.map((p) => {
+                    const c = PILLARS.find((x) => x.id === p.id)?.color;
                     return (
-                      <div className="divide-y divide-gray-50">
-                        {st.items.map((article, i) => (
-                          <Link
-                            key={article.doi || i}
-                            to={doiPath(article.doi)}
-                            className="flex gap-4 p-5 hover:bg-gray-50 transition-colors group"
-                          >
-                            <div
-                              className="flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-[15px]"
-                              style={{ backgroundColor: SDG_COLORS[selectedSdg] }}
-                            >
-                              {i + 1}
-                            </div>
-                            <div className="flex-grow min-w-0">
-                              <h4 className="font-semibold text-gray-900 text-[15px] line-clamp-2 group-hover:text-indigo-600 transition-colors">
-                                <RichText text={article.title} />
-                              </h4>
-                              <p className="text-sm text-gray-500 mt-1 truncate">
-                                {Array.isArray(article.authors)
-                                  ? article.authors.slice(0, 3).join(', ')
-                                  : article.authors}
-                              </p>
-                              <p className="text-sm text-gray-400 mt-0.5">
-                                {[article.journal, article.year].filter(Boolean).join(' · ')}
-                              </p>
-                            </div>
-                            <div className="shrink-0 text-right ml-2">
-                              <p className="text-[15px] font-bold text-gray-900">{(article.citations || 0).toLocaleString()}</p>
-                              <p className="text-xs text-gray-400">{t('articles.citations')}</p>
-                            </div>
-                          </Link>
-                        ))}
+                      <div key={p.id} className="grid grid-cols-[7.5rem_1fr_7.5rem] items-center gap-3 text-[13px]">
+                        <span className="truncate font-medium text-slate-700" title={t(`pillars_desc.${p.id}`)}>{t(`pillars.${p.id}`)} <span className="font-mono text-[10px] text-slate-400">{p.sdgs.length > 1 ? `${p.sdgs[0]}…${p.sdgs[p.sdgs.length - 1]}` : p.sdgs[0]}</span></span>
+                        <span className="h-2 rounded-full bg-slate-100"><span className="viz-grow-x block h-full rounded-full" style={{ width: `${Math.min(100, p.share)}%`, backgroundColor: c }} /></span>
+                        <span className="whitespace-nowrap text-right font-mono text-slate-800">{fmt1(p.share)}% <span className="text-slate-400">· {fmt(p.articles)}</span></span>
                       </div>
                     );
-                  })()}
+                  })}
                 </div>
-              )}
-            </>
-          )}
+                {data.yearly.length === 0 ? <Empty>{t('pillars_panel.empty')}</Empty> : (
+                  <PillarColumns years={data.yearly} fmt={fmt}
+                    labels={{ hint: t('pillars_panel.hint'), partial: t('pillars_panel.partial'), total: (n) => t('pillars_panel.total', { n }), pillar: (id) => t(`pillars.${id}`) }} />
+                )}
+              </>
+            )}
+          </Panel>
+        </div>
 
-          {/* ═══ Tab: Perbandingan ═══ */}
-          {activeTab === 'perbandingan' && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('comparison.title')}</h3>
-              {hasData ? (
-                <div className="space-y-3">
-                  {[...allSdgs].sort((a, b) => b.count - a.count).map((sdg, i) => (
-                    <div key={sdg.sdg} className="flex items-center gap-3">
-                      <span className="w-5 text-sm font-bold text-gray-400 shrink-0 text-right">{i + 1}</span>
-                      <img
-                        src={`/assets/sdgs/icons/sdg-${sdg.sdg}.svg`}
-                        alt={`SDG ${sdg.sdg}`}
-                        className="w-7 h-7 rounded shrink-0"
-                      />
-                      <div className="flex-grow min-w-0">
-                        <div className="flex justify-between items-center mb-1">
-                          <span className="text-sm font-semibold text-gray-700 truncate">
-                            SDG {sdg.sdg}: {sdg.name}
-                          </span>
-                          <span className="text-sm text-gray-500 shrink-0 ml-2">
-                            {sdg.count.toLocaleString()} · {sdg.percentage}%
-                          </span>
-                        </div>
-                        <div className="w-full bg-gray-100 rounded-full h-2">
-                          <div
-                            className="h-2 rounded-full transition-all duration-700"
-                            style={{ width: `${sdg.percentage}%`, backgroundColor: sdg.color }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <svg className="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                      d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                  <p className="font-semibold text-gray-700">{t('comparison.no_data.title')}</p>
-                  <p className="text-[15px] text-gray-500 mt-1 max-w-sm">{t('comparison.no_data.subtitle')}</p>
-                </div>
-              )}
+        {/* S-05 Metode */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="S-05">{t('eyebrow.method')}</Eyebrow>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('method.title')}</h2>
+          <div className="grid gap-6 text-[15px] leading-relaxed text-slate-600 lg:grid-cols-2">
+            <div className="space-y-3">
+              <p>{t('method.unit')}</p>
+              <p>{t('method.share')}</p>
+              <p>{t('method.confidence')}</p>
             </div>
-          )}
-
-          {/* ═══ Tab: Peta ═══ */}
-          {activeTab === 'peta' && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden mb-8">
-              <div className="p-5 border-b border-gray-100">
-                <h3 className="text-lg font-bold text-gray-900">{t('map.title')}</h3>
-              </div>
-              <div className="h-[520px] w-full relative" style={{ zIndex: 0 }}>
-                <MapContainer
-                  center={[20, 0]}
-                  zoom={2}
-                  minZoom={2}
-                  maxZoom={6}
-                  style={{ height: '100%', width: '100%', zIndex: 0 }}
-                  scrollWheelZoom={false}
-                  dragging={true}
-                  zoomControl={true}
-                  attributionControl={false}
-                >
-                  <TileLayer
-                    url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    subdomains="abcd"
-                    maxZoom={19}
-                  />
-                  <MapSizeFixer />
-                  {MAP_GEO_FALLBACK.map(loc => (
-                    <PulseMarker key={loc.id} position={[loc.lat, loc.lng]} city={loc.city} pubs={loc.pubs} />
-                  ))}
-                </MapContainer>
-              </div>
-              <div className="p-4 flex items-center justify-center gap-6 text-sm border-t border-gray-100">
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-green-700 shrink-0" />
-                  <span className="text-gray-600">{t('map.legend_high')}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3 h-3 rounded-full bg-green-300 shrink-0" />
-                  <span className="text-gray-600">{t('map.legend_low')}</span>
-                </div>
-              </div>
+            <div className="space-y-3">
+              <p>{t('method.growth', { a: gw?.recent[0] ?? '', b: gw?.recent[1] ?? '', c: gw?.previous[0] ?? '', d: gw?.previous[1] ?? '' })}</p>
+              <p>{t('method.cpp', { n: s?.cppMin ?? 5 })}</p>
+              <p>{t('method.pillars')}</p>
             </div>
-          )}
-
-          {/* ═══ Tab: Tren ═══ */}
-          {activeTab === 'tren' && (
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
-              <h3 className="text-lg font-bold text-gray-900 mb-1">{t('trends.title')}</h3>
-              <p className="text-[15px] text-gray-500 mb-6">{t('trends.subtitle')}</p>
-              {trendsData?.timeline?.length > 0 ? (
-                <>
-                  <ResponsiveContainer width="100%" height={360}>
-                    <AreaChart data={trendsData.timeline} margin={{ top:20, right:20, left:0, bottom:0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                      <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                      <YAxis stroke="#6b7280" fontSize={12} />
-                      <Tooltip />
-                      <Legend />
-                      {(trendsData.top_sdgs || []).map(sdgNum => (
-                        <Area
-                          key={sdgNum}
-                          type="monotone"
-                          dataKey={`sdg${sdgNum}`}
-                          name={`SDG ${sdgNum}`}
-                          stroke={SDG_COLORS[sdgNum] || '#6b7280'}
-                          fill={`${SDG_COLORS[sdgNum] || '#6b7280'}33`}
-                          strokeWidth={2}
-                        />
-                      ))}
-                    </AreaChart>
-                  </ResponsiveContainer>
-                  <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                    {(trendsData.top_sdgs || []).map(n => (
-                      <div key={n} className="flex items-center gap-1.5 text-sm text-gray-600">
-                        <span className="w-3 h-3 rounded-sm shrink-0" style={{ backgroundColor: SDG_COLORS[n] }} />
-                        SDG {n}: {allSdgs.find(s => s.sdg === n)?.name}
-                      </div>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-col items-center justify-center py-16 text-center">
-                  <svg className="w-16 h-16 text-gray-300 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                      d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                  </svg>
-                  <p className="font-semibold text-gray-700">{t('trends.no_data.title')}</p>
-                  <p className="text-[15px] text-gray-500 mt-1 max-w-sm">{t('trends.no_data.subtitle')}</p>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* CTA */}
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-8 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div>
-              <h3 className="text-2xl font-bold mb-2">{t('cta.title')}</h3>
-              <p className="text-indigo-100">{t('cta.subtitle')}</p>
-            </div>
-            <Link
-              to="/articles"
-              className="px-8 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors whitespace-nowrap flex items-center gap-2"
-            >
-              {t('cta.button')}
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-              </svg>
-            </Link>
           </div>
-        </>
-      )}
+        </Panel>
+      </div>
     </main>
   );
 };

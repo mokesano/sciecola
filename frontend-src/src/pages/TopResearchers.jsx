@@ -38,7 +38,7 @@ const Works = ({ works, t, fmt }) => (works.length === 0 ? <p className="text-[1
   <ul className="space-y-2">
     {works.map((w) => (
       <li key={w.doi} className="text-[13px] leading-snug">
-        <Link to={`/doi/${doiPath(w.doi)}`} className="font-medium text-slate-800 hover:text-indigo-700"><RichText text={w.title} /></Link>
+        <Link to={doiPath(w.doi)} className="font-medium text-slate-800 hover:text-indigo-700"><RichText text={w.title} /></Link>
         <span className="block font-mono text-[11px] text-slate-400">{[w.year, w.journal].filter(Boolean).join(' · ')} · {t('works.cites', { n: fmt(w.citations) })}</span>
       </li>
     ))}
@@ -128,7 +128,7 @@ const TopResearchers = () => {
     ],
     note: x.topWorks?.[0] ? (
       <><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t('podium.top_work')}</span>
-        <Link to={`/doi/${doiPath(x.topWorks[0].doi)}`} className="mt-0.5 line-clamp-2 block hover:text-indigo-700"><RichText text={x.topWorks[0].title} /></Link></>
+        <Link to={doiPath(x.topWorks[0].doi)} className="mt-0.5 line-clamp-2 block hover:text-indigo-700"><RichText text={x.topWorks[0].title} /></Link></>
     ) : null,
   })), [data, sort, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 

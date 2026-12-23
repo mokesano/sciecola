@@ -26,7 +26,8 @@
     "legend_tail": "Other works",
     "legend_diag": "Citations = rank",
     "legend_i10": "10 citations",
-    "cites": "{{n}} citations"
+    "cites": "{{n}} citations",
+    "lead": "Citations of each work, ranked from most cited. The h-index of {{h}} is where a work's rank starts to exceed its citation count."
   },
   "stats": {
     "wizdam": "Wizdam Score",
@@ -50,7 +51,8 @@
     "recent": "Latest",
     "coauthors": "Network",
     "venues": "Venues",
-    "identity": "Identity"
+    "identity": "Identity",
+    "curve": "Citation impact"
   },
   "trend": {
     "title": "Works per year",

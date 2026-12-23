@@ -72,7 +72,7 @@ const Empty = ({ children }) => <p className="rounded-xl border border-dashed bo
 /** Daftar karya (paling disitasi / terbaru) dengan pilihan Kartu/Daftar. */
 const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) => {
   const [view, setView] = useState('list');
-  const href = (w) => (w.doi ? `/doi/${doiPath(w.doi)}` : null);
+  const href = (w) => (w.doi ? doiPath(w.doi) : null);
   const Title = ({ w, className }) => (href(w)
     ? <Link to={href(w)} className={`${className} hover:text-indigo-700`}><RichText text={w.title} /></Link>
     : <span className={className}><RichText text={w.title} /></span>);
@@ -337,21 +337,25 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
           {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
         </p>
 
-        {/* Kurva Hirsch · sitasi per karya */}
-        <section className="min-w-0 rounded-2xl border border-slate-800 bg-[#06091a] p-5 text-white shadow-sm sm:p-8">
-          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('curve.title')}</p>
-            {ins.curve?.length > 0 && <p className="font-mono text-[11px] text-slate-500">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
+        {/* P-00 Kurva Hirsch · sitasi per karya — Panel putih seperti bagian lain */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="P-00">{t('eyebrow.curve')}</Eyebrow>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">{t('curve.title')}</h2>
+              <p className="mt-1 text-[14px] text-slate-500">{t('curve.lead', { h: fmt(h) })}</p>
+            </div>
+            {ins.curve?.length > 0 && <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
           </div>
-          <HirschCurve curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
-            onOpen={(c) => navigate(`/doi/${doiPath(c.doi)}`)}
+          <HirschCurve tone="light" curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
+            onOpen={(c) => navigate(doiPath(c.doi))}
             labels={{
               aria: t('curve.aria', { h }), hint: t('curve.hint'), empty: t('curve.empty'),
               x_axis: t('curve.x_axis'), y_axis: t('curve.y_axis'), i10_line: t('curve.i10_line'),
               legend_core: t('curve.legend_core', { h }), legend_tail: t('curve.legend_tail'), legend_diag: t('curve.legend_diag'), legend_i10: t('curve.legend_i10'),
               cites: (n) => t('curve.cites', { n }),
             }} />
-        </section>
+        </Panel>
 
         <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
           {/* P-01 Produktivitas */}
