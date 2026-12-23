@@ -6,6 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, AreaChart, Area
 } from 'recharts';
+import RichText from '../components/shared/RichText';
 
 const Chevron = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -261,7 +262,7 @@ const Dashboard = () => {
               <div className="space-y-4">
                 {popularArticles.map((article, idx) => (
                   <div key={idx} className="pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-                    <h4 className="font-semibold text-gray-900 text-[15px] mb-1">{article.title}</h4>
+                    <h4 className="font-semibold text-gray-900 text-[15px] mb-1"><RichText text={article.title} /></h4>
                     <p className="text-sm text-gray-500 mb-2">{article.journal}</p>
                     <div className="flex gap-4 text-[15px]">
                       <span className="text-gray-600">{t('article_meta.citations')}: <span className="font-semibold text-gray-900">{article.citations}</span></span>

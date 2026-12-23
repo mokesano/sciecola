@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
+import RichText from '../components/shared/RichText';
 
 // Kelas Tailwind ditulis lengkap (bukan dirangkai) agar ikut ter-build.
 const SUMMARY_KEYS = [
@@ -165,7 +166,7 @@ const MyActivity = () => {
                 </svg>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm text-gray-500">{t(`kind.${act.type}`, { defaultValue: act.type })} · {t(`category.${act.category}`, { defaultValue: act.category })}</p>
-                  <p className="font-medium text-gray-900 text-[15px]">{act.title || act.target}</p>
+                  <p className="font-medium text-gray-900 text-[15px]"><RichText text={act.title || act.target} /></p>
                   {act.target && act.target !== act.title && (
                     <p className="text-[15px] text-gray-700 mt-0.5 truncate">{act.target}</p>
                   )}

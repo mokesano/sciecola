@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import RichText from '../components/shared/RichText';
 
 const CollectionDetail = () => {
   const { id } = useParams();
@@ -382,7 +383,7 @@ const CollectionDetail = () => {
                 </div>
                 
                 <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2 hover:text-indigo-600 cursor-pointer transition-colors">
-                  {item.title}
+                  <RichText text={item.title} />
                 </h3>
                 
                 <p className="text-[15px] text-gray-600 mb-2 line-clamp-1">{item.authors.join(', ')}</p>

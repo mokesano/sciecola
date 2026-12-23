@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
+import RichText from '../components/shared/RichText';
 
 /**
  * Notifikasi akun yang login — data dari /api/notifications.php (tabel user_notifications).
@@ -286,9 +287,9 @@ const Notification = () => {
                             <h3 className={`font-semibold text-[15px] ${!notif.read ? 'text-gray-900' : 'text-gray-700'}`}>
                               {notif.link ? (
                                 <button type="button" onClick={() => openNotif(notif)} className="text-left hover:text-indigo-600 hover:underline">
-                                  {notif.title}
+                                  <RichText text={notif.title} />
                                 </button>
-                              ) : notif.title}
+                              ) : <RichText text={notif.title} />}
                             </h3>
                             {!notif.read && <span className="w-2 h-2 bg-indigo-600 rounded-full animate-pulse"></span>}
                           </div>

@@ -165,7 +165,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
   const tabs = ['overview', 'members', 'milestones', ...(lead ? ['settings'] : [])];
 
   return (
-    <Modal title={p.title} onClose={onClose} wide>
+    <Modal title={<RichText text={p.title} />} onClose={onClose} wide>
       <div className="mb-4 flex flex-wrap gap-2 border-b border-slate-100 pb-3">
         {tabs.map((k) => (
           <button key={k} type="button" onClick={() => setTab(k)}
@@ -274,7 +274,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
                 <input type="checkbox" className="mt-1 h-4 w-4 accent-indigo-600" checked={m.status === 'completed'} disabled={busy || !(lead || member_)}
                   onChange={() => run({ action: 'milestone_status', id: m.id, status: m.status === 'completed' ? 'in-progress' : 'completed' })} />
                 <div className="flex-1">
-                  <p className={`font-medium ${m.status === 'completed' ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{m.title}</p>
+                  <p className={`font-medium ${m.status === 'completed' ? 'text-slate-400 line-through' : 'text-slate-900'}`}><RichText text={m.title} /></p>
                   <p className={`text-xs ${m.status === 'overdue' ? 'text-red-600' : 'text-slate-500'}`}>
                     {t('detail.target')}: {fmtDate(m.target_date, locale)} · {t(`milestone.${m.status}`)}
                   </p>
@@ -636,7 +636,7 @@ const ProjectManagement = () => {
                         )}
                         {project.can_edit && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-xs text-cyan-300">{t('card.yours')}</span>}
                       </div>
-                      <h3 className="text-xl font-semibold text-slate-900 transition-colors group-hover:text-indigo-700">{project.title}</h3>
+                      <h3 className="text-xl font-semibold text-slate-900 transition-colors group-hover:text-indigo-700"><RichText text={project.title} /></h3>
                       {project.description && <p className="mt-1 line-clamp-2 text-[15px] text-slate-600">{project.description}</p>}
 
                       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-[12px] text-slate-500">
@@ -754,7 +754,7 @@ const ProjectManagement = () => {
                 <li key={p.id}>
                   <button type="button" onClick={() => { setDetail({ id: p.id, tab: picker }); setPicker(null); }}
                     className="flex w-full items-center justify-between gap-3 py-3 text-left hover:text-indigo-600">
-                    <span className="font-medium">{p.title}</span>
+                    <span className="font-medium"><RichText text={p.title} /></span>
                     <span className="text-sm text-slate-500">{t(`status.${p.status}`)}</span>
                   </button>
                 </li>

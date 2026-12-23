@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import PartnerShowcase from '../components/premium/PartnerShowcase';
 import { startPayment, checkReturnedPayment, GATEWAY_LABEL } from '../utils/payments';
+import RichText, { plainText } from '../components/shared/RichText';
 
 /**
  * Pasar Inovasi — data dari /api/innovation_marketplace.php.
@@ -434,7 +435,7 @@ const InnovationMarketplace = () => {
                       )}
                       <div className="min-w-0">
                         <div className="text-[15px] opacity-90 truncate">{opp.organization || opp.posted_by_name || t('list.unknown_org')}</div>
-                        <div className="font-bold text-lg">{opp.title}</div>
+                        <div className="font-bold text-lg"><RichText text={opp.title} /></div>
                         <div className="mt-1 flex flex-wrap gap-1.5"><CurationBadge status={opp.curation_status} t={t} /><PremiumBadge tier={opp.premium_tier} /></div>
                       </div>
                     </div>
@@ -564,7 +565,7 @@ const InnovationMarketplace = () => {
 
       {/* Detail peluang */}
       {selected && (
-        <Modal wide title={selected.title} onClose={() => {
+        <Modal wide title={<RichText text={selected.title} />} onClose={() => {
           setSelected(null);
           if (new URLSearchParams(location.search).get('opp')) navigate('/innovation-marketplace', { replace: true });
         }}>
@@ -683,7 +684,7 @@ function ApplyForm({ opp, t, busy, user, onClose, onSubmit }) {
   const [text, setText] = useState('');
   const [attachment, setAttachment] = useState('');
   return (
-    <Modal title={t('apply.title', { title: opp.title })} onClose={onClose}>
+    <Modal title={t('apply.title', { title: plainText(opp.title) })} onClose={onClose}>
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSubmit({ application_text: text, attachment_url: attachment }); }}>
         {opp.curation_status === 'review' && (
           <p className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">

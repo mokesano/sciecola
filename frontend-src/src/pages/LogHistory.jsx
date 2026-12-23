@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
 import { doiPath } from '../utils/doi';
+import RichText from '../components/shared/RichText';
 
 /**
  * Log History — riwayat aktivitas akun yang login.
@@ -362,7 +363,7 @@ const LogHistory = () => {
                               {t(`content_types.${item.category}`, { defaultValue: item.category })}
                             </p>
                             <p className="text-[15px] font-semibold text-gray-900 mb-0.5 truncate">
-                              {item.title || item.target_id || '—'}
+                              <RichText text={item.title || item.target_id || '—'} />
                             </p>
                             {item.target_id && item.target_id !== item.title && (
                               <p className="text-sm text-gray-500 truncate">{item.target_id}</p>

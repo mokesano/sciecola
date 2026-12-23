@@ -269,7 +269,7 @@ const ArticleProfile = () => {
           <Eyebrow code="AP-01">{t('eyebrow.abstract')}</Eyebrow>
           <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('abstract.title')}</h2>
           {a.abstract
-            ? <p className="max-w-4xl whitespace-pre-line text-[16px] leading-relaxed text-slate-700">{a.abstract}</p>
+            ? <RichText block as="div" text={a.abstract} className="max-w-4xl text-[16px] leading-relaxed text-slate-700" />
             : <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('abstract.empty')}</p>}
           {(a.keywords ?? []).length > 0 && (
             <div className="mt-6 flex flex-wrap items-center gap-2">

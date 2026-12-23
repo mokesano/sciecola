@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
+import RichText from '../components/shared/RichText';
 
 const getSDGColor = (sdg) => {
   const colors = {
@@ -270,7 +271,7 @@ const MyArticles = () => {
               {paginated.length > 0 ? paginated.map((article) => (
                 <tr key={article.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
-                    <div className="font-medium text-gray-900 line-clamp-2 max-w-xs">{article.title}</div>
+                    <div className="font-medium text-gray-900 line-clamp-2 max-w-xs"><RichText text={article.title} /></div>
                     <div className="text-sm text-gray-500 mt-1">{article.journal}</div>
                   </td>
                   <td className="px-6 py-4 text-gray-600 hidden md:table-cell">

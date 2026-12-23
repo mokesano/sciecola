@@ -5,6 +5,7 @@ import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { useAuth } from '../context/AuthContext';
 import { downloadCsv } from '../hooks/usePremium';
 import PremiumAction from '../components/premium/PremiumAction';
+import RichText from '../components/shared/RichText';
 
 const Chevron = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -278,7 +279,7 @@ const MyStatistics = () => {
               <tbody className="divide-y divide-gray-100">
                 {(data?.topArticles || []).slice(0, 4).map((article, idx) => (
                   <tr key={idx} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-900 max-w-[200px] truncate">{article.title}</td>
+                    <td className="px-4 py-3 font-medium text-gray-900 max-w-[200px] truncate"><RichText text={article.title} /></td>
                     <td className="px-4 py-3 text-center text-gray-600">{(article.views || 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-center text-gray-600">{(article.citations || 0).toLocaleString()}</td>
                     <td className="px-4 py-3 text-center">

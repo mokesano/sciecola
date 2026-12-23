@@ -427,7 +427,7 @@ const InstitutionProfile = () => {
               <ul className="divide-y divide-slate-100">
                 {news.map((n, k) => (
                   <li key={k} className="py-3">
-                    <p className="font-semibold text-slate-900">{n.title}</p>
+                    <p className="font-semibold text-slate-900"><RichText text={n.title} /></p>
                     <p className="mt-0.5 text-[13px] text-slate-500">{[n.date, n.category].filter(Boolean).join(' · ')}</p>
                     {n.description && <p className="mt-1 text-[14px] text-slate-600">{n.description}</p>}
                   </li>

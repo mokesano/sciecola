@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
+import RichText from '../components/shared/RichText';
 
 /**
  * Feed komunitas (GET/POST /api/feeds.php): kiriman, suka, komentar.
@@ -74,7 +75,7 @@ function PostCard({ post, user, t, onChanged }) {
         </div>
         {post.can_delete && <button type="button" onClick={remove} className="text-sm text-gray-400 hover:text-red-600">{t('community.feeds.delete')}</button>}
       </header>
-      {post.title && <h3 className="mt-3 font-semibold text-gray-900">{post.title}</h3>}
+      {post.title && <h3 className="mt-3 font-semibold text-gray-900"><RichText text={post.title} /></h3>}
       <p className="mt-2 text-[15px] text-gray-800 whitespace-pre-wrap break-words">{post.content}</p>
       <footer className="mt-4 flex items-center gap-4 text-[15px] text-gray-600">
         <button type="button" onClick={like} className={`hover:text-indigo-600 ${liked ? 'text-indigo-600 font-semibold' : ''}`}>
