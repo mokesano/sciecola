@@ -6,7 +6,7 @@
   "hero": {
     "kicker": "Leaderboard",
     "title": "Rankings by metric, by continent",
-    "subtitle": "Compare researchers, institutions, and journals on one metric — Sangia Wizdam Score, citations, h-index, and more — across five continents. Filter by country bloc: G7, G20, OECD, EU, BRICS, ASEAN, APEC."
+    "subtitle": "Compare researchers, institutions, and journals on one metric — Sangia Wizdam Score, citations, h-index, and more — across five continents."
   },
   "type": {
     "label": "Category",
