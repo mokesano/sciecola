@@ -8,6 +8,8 @@ import enCommon from './locales/en.json';
 
 // Namespace per halaman / komponen
 import idNavbar   from './locales/id/navbar.json';
+import idPageTitle from './locales/id/page_title.json';
+import enPageTitle from './locales/en/page_title.json';
 import enNavbar   from './locales/en/navbar.json';
 import idFooter   from './locales/id/footer.json';
 import enFooter   from './locales/en/footer.json';
@@ -171,6 +173,7 @@ i18n
       id: {
         translation: idCommon,   // namespace default — kode lama tetap bekerja
         navbar:      idNavbar,
+        page_title:  idPageTitle,
         footer:      idFooter,
         homepage:    idHomepage,
         dashboard:   idDashboard,
@@ -244,6 +247,7 @@ i18n
       en: {
         translation: enCommon,
         navbar:      enNavbar,
+        page_title:  enPageTitle,
         footer:      enFooter,
         homepage:    enHomepage,
         dashboard:   enDashboard,
@@ -318,7 +322,7 @@ i18n
     lng:         detectLang(),
     fallbackLng: 'id',
     defaultNS:   'translation',
-    ns:          ['translation', 'navbar', 'footer', 'homepage', 'dashboard', 'researcher', 'researchers', 'articles', 'journals', 'institutions', 'article_profile', 'journal_profile', 'institution_profile', 'my_collections', 'sdgs_cluster', 'analytics', 'trends_analysis', 'article_impact', 'top_researchers', 'researcher_distribution', 'leaderboard', 'become_sponsor', 'sponsors', 'partners', 'about', 'history', 'teams', 'team_member', 'admin_teams', 'insights_page', 'change_password', 'settings', 'account', 'auth', 'my_activity', 'notifications', 'my_statistics', 'messages', 'my_articles', 'dashboard_page', 'my_profile', 'feeds', 'terms', 'privacy', 'faq', 'help', 'sitemap', 'system_status', 'tutorial_orcid', 'docs_page', 'log_history', 'tutorial_doi', 'tutorial_results', 'tutorial_export', 'platform_overview', 'collection_detail', 'contact', 'admin', 'monitoring', 'doc', 'api', 'research_matching', 'collaboration_hub', 'innovation_marketplace', 'premium', 'payments', 'project_management', 'common_ui', 'chatbot', 'admin_panel', 'admin_landing'],
+    ns:          ['translation', 'navbar', 'page_title', 'footer', 'homepage', 'dashboard', 'researcher', 'researchers', 'articles', 'journals', 'institutions', 'article_profile', 'journal_profile', 'institution_profile', 'my_collections', 'sdgs_cluster', 'analytics', 'trends_analysis', 'article_impact', 'top_researchers', 'researcher_distribution', 'leaderboard', 'become_sponsor', 'sponsors', 'partners', 'about', 'history', 'teams', 'team_member', 'admin_teams', 'insights_page', 'change_password', 'settings', 'account', 'auth', 'my_activity', 'notifications', 'my_statistics', 'messages', 'my_articles', 'dashboard_page', 'my_profile', 'feeds', 'terms', 'privacy', 'faq', 'help', 'sitemap', 'system_status', 'tutorial_orcid', 'docs_page', 'log_history', 'tutorial_doi', 'tutorial_results', 'tutorial_export', 'platform_overview', 'collection_detail', 'contact', 'admin', 'monitoring', 'doc', 'api', 'research_matching', 'collaboration_hub', 'innovation_marketplace', 'premium', 'payments', 'project_management', 'common_ui', 'chatbot', 'admin_panel', 'admin_landing'],
     interpolation: { escapeValue: false },
   });
 

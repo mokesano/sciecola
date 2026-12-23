@@ -12,6 +12,7 @@ import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { doiPath } from '../utils/doi';
 import RichText from '../components/shared/RichText';
+import { usePageTitleDetail } from '../components/shared/PageTitle';
 
 /*
  * Profil jurnal (/journals/:issn). Data dari api/wrapper/journal_profile.php?issn=…
@@ -66,6 +67,7 @@ const JournalProfile = () => {
   const [journal, setJournal] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // 'invalid' | 'not_found' | 'failed'
+  usePageTitleDetail(journal?.name);
   const [trendMode, setTrendMode] = useState('total');
   const [trendRange, setTrendRange] = useState('recent');
   const [view, setView] = useState('list');

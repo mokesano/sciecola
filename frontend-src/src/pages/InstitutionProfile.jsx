@@ -7,6 +7,7 @@ import ResearchSkyline from '../components/institutions/ResearchSkyline';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
+import { usePageTitleDetail } from '../components/shared/PageTitle';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { downloadCsv } from '../hooks/usePremium';
@@ -50,6 +51,7 @@ const InstitutionProfile = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // 'invalid' | 'not_found' | 'failed'
+  usePageTitleDetail(data?.institution?.name);
   const [trendMode, setTrendMode] = useState('total');
   const [pubView, setPubView] = useState('list');
   const [resView, setResView] = useState('grid');

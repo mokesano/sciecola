@@ -11,6 +11,7 @@ import { CountUp, Lollipop, Reveal, at } from '../components/shared/Viz';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { LookupLoader } from '../components/shared/GitLoader';
+import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { doiFromPath, doiPath } from '../utils/doi';
 import RichText, { plainText } from '../components/shared/RichText';
 
@@ -55,6 +56,7 @@ const ArticleProfile = () => {
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // { code, message }
+  usePageTitleDetail(article?.title);
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('list');

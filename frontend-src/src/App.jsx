@@ -6,6 +6,7 @@ import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
 import ScrollToTop from './components/shared/ScrollToTop';
+import { PageTitleProvider } from './components/shared/PageTitle';
 import { PageTracker } from './hooks/usePageTracking';
 
 // Komponen Layout Global
@@ -190,6 +191,8 @@ function App() {
           {/* Catat kunjungan halaman nyata untuk Admin → Monitoring */}
           <PageTracker />
 
+          {/* Judul tab browser mengikuti halaman yang dibuka */}
+          <PageTitleProvider>
           {/* Pengatur Lalu Lintas Halaman */}
           <Routes>
             {/* ============================================== */}
@@ -324,6 +327,7 @@ function App() {
             {/* Catch-all route untuk 404 (tanpa layout) */}
             <Route path="*" element={<NotFound404 />} />
           </Routes>
+          </PageTitleProvider>
         </ErrorBoundary>
       </Router>
       </AppSettingsProvider>

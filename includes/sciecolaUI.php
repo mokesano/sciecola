@@ -34,14 +34,27 @@ if ($sciecolaPath === '/index.php') {
     $sciecolaPath = '/';
 }
 $sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaPath, ENT_QUOTES, 'UTF-8');
+
+// Judul & deskripsi per halaman (beranda: judul situs; lainnya: "{halaman} - Sciecola",
+// detail: "{nama} - {halaman} - Sciecola"). Dibaca mesin pencari & pratinjau tautan;
+// setelah aplikasi dimuat, browser menyesuaikannya dengan bahasa pengguna (PageTitle.jsx).
+try {
+    $sciecolaMeta = \Sciecola\Support\PageMeta::for($sciecolaPath);
+} catch (Throwable $e) {
+    error_log('[sciecolaUI] ' . $e->getMessage());
+    $sciecolaMeta = ['title' => 'SCIECOLA - Research Classification & Analysis',
+                     'description' => 'Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research.'];
+}
+$sciecolaTitle = htmlspecialchars($sciecolaMeta['title'], ENT_QUOTES, 'UTF-8');
+$sciecolaDesc  = htmlspecialchars($sciecolaMeta['description'], ENT_QUOTES, 'UTF-8');
 ?><!DOCTYPE html>
 <html lang="id">
   <head>
-    <title>SCIECOLA - Research Classification & Analysis</title>
+    <title><?= $sciecolaTitle ?></title>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research.">
+    <meta name="description" content="<?= $sciecolaDesc ?>">
     <meta name="keywords" content="Research, SDGs, sustainable development, research analysis, ORCID, DOI, classification" />
     <meta name="robots" content="INDEX,FOLLOW,NOARCHIVE,NOCACHE" />
     <meta name="access" content="Yes" />
@@ -49,8 +62,8 @@ $sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaP
     <meta name="google-site-verification" content="9mVvrkXamiUxutovEQqEk2eiRcjLUWHLHcwssZo3GYs" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
 
-    <meta property="og:title" content="Sciecola - Research Classification & Analysis" />
-    <meta property="og:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
+    <meta property="og:title" content="<?= $sciecolaTitle ?>" />
+    <meta property="og:description" content="<?= $sciecolaDesc ?>" />
     <meta property="og:image" content="https://sciecola.sangia.org/assets/cover/sciecola-cover.jpg" />
     <meta property="og:image:alt" content="Sciecola - Research Classification &amp; Analysis" />
     <meta property="og:url" content="<?= $sciecolaCanonical ?>" />
@@ -62,8 +75,8 @@ $sciecolaCanonical = htmlspecialchars('https://sciecola.sangia.org' . $sciecolaP
     
     <meta name="twitter:site" content="@Sciecola" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Sciecola - Research Classification & Analysis" />
-    <meta name="twitter:description" content="Sciecola RCA uses a hybrid method combining keyword matching, semantic similarity, research depth, and causal analysis to assess research." />
+    <meta name="twitter:title" content="<?= $sciecolaTitle ?>" />
+    <meta name="twitter:description" content="<?= $sciecolaDesc ?>" />
     <meta name="twitter:image" content="https://sciecola.sangia.org/assets/cover/sciecola-cover.jpg" />
     <meta name="twitter:image:alt" content="Sciecola - Research Classification &amp; Analysis" />
 

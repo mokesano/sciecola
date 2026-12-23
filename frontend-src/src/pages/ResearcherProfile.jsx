@@ -12,6 +12,7 @@ import VerifiedBadge from '../components/researchers/VerifiedBadge';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
+import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { LookupLoader } from '../components/shared/GitLoader';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import { usePremiumTier } from '../hooks/usePremium';
@@ -698,6 +699,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null); // { kind, message }
+  usePageTitleDetail(data?.profile?.name);
   const [startedAt, setStartedAt] = useState(() => Date.now());
 
   const trackId = data?.kind === 'account' ? data.profile.sangiaId : (data?.profile?.orcid || (data ? idValue : ''));
