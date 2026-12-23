@@ -250,7 +250,7 @@ function route_api_wrapper(): void {
         'monitoring.php', 'my_statistics.php', 'notifications.php', 'partners.php', 'payments.php', 'payment_webhook.php', 'platform_stats.php', 'platform_timeline.php', 'premium.php',
         'profile_lookup.php', 'projects.php', 'proxy.php',
         'researcher_distribution.php', 'researcher_profile.php', 'researchers.php',
-        'research_matching.php', 'sdg_distribution.php', 'sdgs_cluster.php', 'sitemap.php',
+        'research_matching.php', 'sdg_distribution.php', 'sdg_explorer.php', 'sdgs_cluster.php', 'sitemap.php',
         'sponsors.php', 'team_member_profile.php', 'teams.php', 'top_researchers.php', 'track.php',
         'trends_analysis.php', 'user_preferences.php',
     ];
