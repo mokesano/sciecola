@@ -156,7 +156,7 @@ const fallbackInsight = (p) => {
 const pillarValue = (v) => (typeof v === 'number' ? v : typeof v?.score === 'number' ? v.score : null);
 const pct = (w) => (w == null ? null : Number(w) <= 1 ? Math.round(Number(w) * 100) : Math.round(Number(w)));
 
-const WizdamCard = ({ w, t, locale, fmt2, author = false }) => {
+const WizdamCard = ({ w, t, locale, fmt2, author = false, className = 'mt-6 max-w-xl rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5' }) => {
   const est = w.source === 'estimate';
   const parts = WIZDAM_PARTS.map((p) => {
     const value = pillarValue(w.pillars?.[p.k]);
@@ -165,7 +165,7 @@ const WizdamCard = ({ w, t, locale, fmt2, author = false }) => {
   });
   const when = w.calculatedAt ? new Date(String(w.calculatedAt).replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   return (
-    <div className="mt-6 max-w-xl rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+    <div className={className}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-cyan-200">{t('wizdam.title')}</p>
@@ -261,14 +261,14 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
 
   return (
     <main className="w-full bg-slate-50/50 pb-16">
-      {/* ── Hero: identitas + kurva Hirsch ── */}
+      {/* ── Hero: identitas + Sangia Wizdam Score (kurva Hirsch ada di bagian pertama di bawah hero) ── */}
       <section className="relative overflow-hidden bg-[#06091a] pt-[60px] text-white">
         <div className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(ellipse at 80% 70%, rgba(34,211,238,0.14), transparent 50%), radial-gradient(ellipse at 15% 10%, rgba(139,92,246,0.16), transparent 50%)' }} />
         <div className="pointer-events-none absolute inset-0 opacity-40"
           style={{ backgroundImage: 'linear-gradient(135deg, rgba(148,163,184,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px', maskImage: 'linear-gradient(90deg, transparent, black 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)' }} />
 
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:px-8 lg:py-14">
+        <div className={`relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:items-center lg:px-8 lg:py-14 ${wizdam ? 'lg:grid-cols-[1fr_1.05fr]' : ''}`}>
           <div className="min-w-0">
             <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
               <Link to="/" className="shrink-0 hover:text-cyan-300">{t('breadcrumb.home')}</Link>
@@ -312,7 +312,6 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                 ? t('hero.summary', { n: fmt(totalWorks), years: years ?? '—', c: fmt(citations), h: fmt(h), sdg: st.sdgShare != null ? Number(st.sdgShare).toLocaleString(locale, { maximumFractionDigits: 1 }) : '—' })
                 : t('hero.summary_empty')}
             </p>
-            {wizdam && <WizdamCard w={wizdam} t={t} locale={locale} fmt2={fmt2} author={author} />}
             <div className="mt-8 flex flex-wrap gap-3">
               <button type="button" onClick={() => worksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-cyan-500/10 hover:bg-cyan-50">
@@ -325,20 +324,9 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
             </div>
           </div>
 
-          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
-            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('curve.title')}</p>
-              {ins.curve?.length > 0 && <p className="font-mono text-[11px] text-slate-500">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
-            </div>
-            <HirschCurve curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
-              onOpen={(c) => navigate(`/doi/${doiPath(c.doi)}`)}
-              labels={{
-                aria: t('curve.aria', { h }), hint: t('curve.hint'), empty: t('curve.empty'),
-                x_axis: t('curve.x_axis'), y_axis: t('curve.y_axis'), i10_line: t('curve.i10_line'),
-                legend_core: t('curve.legend_core', { h }), legend_tail: t('curve.legend_tail'), legend_diag: t('curve.legend_diag'), legend_i10: t('curve.legend_i10'),
-                cites: (n) => t('curve.cites', { n }),
-              }} />
-          </div>
+          {/* Hero kanan: Sangia Wizdam Score */}
+          {wizdam && <WizdamCard w={wizdam} t={t} locale={locale} fmt2={fmt2} author={author}
+            className="min-w-0 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-6" />}
         </div>
         <Readout items={readout} cols="lg:grid-cols-8" t={t} fmt={fmt} fmt2={fmt2} />
       </section>
@@ -348,6 +336,22 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
           {author ? t('author.note', { v: (profile.nameVariants ?? [profile.name]).join(' · ') }) : ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
           {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
         </p>
+
+        {/* Kurva Hirsch · sitasi per karya */}
+        <section className="min-w-0 rounded-2xl border border-slate-800 bg-[#06091a] p-5 text-white shadow-sm sm:p-8">
+          <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('curve.title')}</p>
+            {ins.curve?.length > 0 && <p className="font-mono text-[11px] text-slate-500">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
+          </div>
+          <HirschCurve curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
+            onOpen={(c) => navigate(`/doi/${doiPath(c.doi)}`)}
+            labels={{
+              aria: t('curve.aria', { h }), hint: t('curve.hint'), empty: t('curve.empty'),
+              x_axis: t('curve.x_axis'), y_axis: t('curve.y_axis'), i10_line: t('curve.i10_line'),
+              legend_core: t('curve.legend_core', { h }), legend_tail: t('curve.legend_tail'), legend_diag: t('curve.legend_diag'), legend_i10: t('curve.legend_i10'),
+              cites: (n) => t('curve.cites', { n }),
+            }} />
+        </section>
 
         <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
           {/* P-01 Produktivitas */}
