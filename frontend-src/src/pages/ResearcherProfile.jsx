@@ -1,803 +1,729 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, Link } from 'react-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, AreaChart, Area,
-} from 'recharts';
-import { useTrackView } from '../hooks/useTrackActivity';
-import { usePremiumTier } from '../hooks/usePremium';
-import PremiumBadge from '../components/premium/PremiumBadge';
-import { LookupLoader } from '../components/shared/GitLoader';
-import { doiPath } from '../utils/doi';
+  ArrowLeft, ArrowUpRight, BookOpen, Building2, Check, ExternalLink, Heart, LayoutGrid, Link2, List, Lock,
+  MapPin, MessageSquare, Share2, UserRound, Users,
+} from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import HirschCurve from '../components/researchers/HirschCurve';
+import VerifiedBadge from '../components/researchers/VerifiedBadge';
+import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
+import { LookupLoader } from '../components/shared/GitLoader';
+import PremiumBadge from '../components/premium/PremiumBadge';
+import { usePremiumTier } from '../hooks/usePremium';
+import { useTrackView } from '../hooks/useTrackActivity';
+import useMediaQuery from '../hooks/useMediaQuery';
+import { doiPath } from '../utils/doi';
 
-// UN official SDG colour palette
-const SDG_COLORS = {
-  1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d',
-  5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942',
-  9: '#fd6925', 10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e',
-  13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d',
-  17: '#19486a',
+/*
+ * Profil peneliti. Satu halaman untuk semua jenis ID (api/wrapper/profile_lookup.php):
+ *   /orcid/{orcid}           → profil ORCID + `insight` (tren, kurva Hirsch, SDG, karya, rekan, venue)
+ *   /sangiaid/{sangiaid}     → sangiaid milik peneliti ber-ORCID diarahkan ke /orcid/{orcid};
+ *                              milik akun tanpa ORCID → profil akun (aktivitas komunitas)
+ *   /scopus, /sinta, /researcherid → lewat sangia-apis bila aktif (tanpa `insight`; dihitung dari profil)
+ * sangiaid = ID peneliti Sciecola, angka acak unik 8–11 digit.
+ */
+
+const isOrcid = (v) => /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(String(v ?? ''));
+const isSangiaId = (v) => /^[1-9]\d{7,10}$/.test(String(v ?? ''));
+const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'sangiaid' };
+
+const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
+  <span className={`inline-flex ${size} shrink-0 items-center justify-center rounded-md font-bold text-white`}
+    style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
+);
+
+const ViewToggle = ({ view, setView, t }) => (
+  <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('view.label')}>
+    {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+        <Icon className="h-4 w-4" /> {t(`view.${v}`)}
+      </button>
+    ))}
+  </div>
+);
+
+const Readout = ({ items, cols = 'lg:grid-cols-7', t, fmt, fmt2 }) => (
+  <div className="relative border-t border-white/10">
+    <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4 ${cols} lg:px-8`}>
+      {items.map((r, i) => (
+        <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+          <p className="font-mono text-[24px] font-semibold leading-none text-white">
+            {r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />}
+          </p>
+          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
+        </div>
+      ))}
+    </Reveal>
+  </div>
+);
+
+const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{children}</p>;
+
+/** Daftar karya (paling disitasi / terbaru) dengan pilihan Kartu/Daftar. */
+const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) => {
+  const [view, setView] = useState('list');
+  const href = (w) => (w.doi ? `/doi/${doiPath(w.doi)}` : null);
+  const Title = ({ w, className }) => (href(w)
+    ? <Link to={href(w)} className={`${className} hover:text-indigo-700`}><RichText text={w.title} /></Link>
+    : <span className={className}><RichText text={w.title} /></span>);
+  return (
+    <Panel className="p-6 sm:p-8">
+      <Eyebrow code={code}>{eyebrow}</Eyebrow>
+      <h2 className="mb-1 text-xl font-semibold text-slate-900">{title}</h2>
+      <p className="mb-5 text-[14px] text-slate-500">{lead}</p>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('works.showing', { n: fmt(works.length) })}</p>
+        <ViewToggle view={view} setView={setView} t={t} />
+      </div>
+      {works.length === 0 ? <Empty>{empty}</Empty> : view === 'grid' ? (
+        <Reveal key="g" className="grid gap-3 sm:grid-cols-2">
+          {works.map((w, i) => (
+            <article key={`${w.doi ?? i}`} className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-md" style={at(i * 40, 450)}>
+              <p className="font-mono text-[11px] text-slate-400">{[w.year, w.journal].filter(Boolean).join(' · ') || '—'}</p>
+              <Title w={w} className="mt-1.5 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900" />
+              <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+                <div className="flex flex-wrap gap-1">{w.sdgs.length ? w.sdgs.slice(0, 4).map((n) => <SdgChip key={n} n={n} />) : <span className="text-[12px] text-slate-400">{t('works.no_sdg')}</span>}</div>
+                <p className="shrink-0 text-right"><span className="font-mono text-[18px] font-semibold text-slate-900">{fmt(w.citations)}</span>
+                  <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('works.cites')}</span></p>
+              </div>
+            </article>
+          ))}
+        </Reveal>
+      ) : (
+        <Reveal key="l" as="ol" className="divide-y divide-slate-100">
+          {works.map((w, i) => (
+            <li key={`${w.doi ?? i}`} className="viz-fade grid grid-cols-[28px_1fr_auto] gap-3 py-3.5" style={at(i * 30, 400)}>
+              <span className="pt-0.5 font-mono text-[12px] text-slate-400">{i + 1}</span>
+              <div className="min-w-0">
+                <Title w={w} className="line-clamp-2 text-[15px] font-medium leading-snug text-slate-900" />
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
+                  {[w.year, w.journal].filter(Boolean).join(' · ')}
+                  {w.sdgs.slice(0, 4).map((n) => <SdgChip key={n} n={n} size="h-5 w-5 text-[9px]" />)}
+                </p>
+              </div>
+              <div className="w-20 text-right">
+                <p className="font-mono text-[15px] font-semibold text-slate-900">{fmt(w.citations)}</p>
+                <div className="mt-1 h-1 rounded-full bg-slate-100">
+                  <div className="h-full rounded-full bg-cyan-500" style={{ width: `${maxC > 0 ? Math.max(2, (w.citations / maxC) * 100) : 0}%` }} />
+                </div>
+              </div>
+            </li>
+          ))}
+        </Reveal>
+      )}
+    </Panel>
+  );
 };
 
-// ── Sub-components ───────────────────────────────────────────────────────────
+/* ─── turunan data bila `insight` tidak ada (Scopus/SINTA/ResearcherID) ───────── */
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
+const normName = (s) => String(s ?? '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+const fallbackInsight = (p) => {
+  const pubs = (p.recentPublications ?? []).map((w) => ({
+    doi: w.doi ?? null, title: w.title ?? '', year: w.year || null, journal: w.journal || null,
+    citations: Number(w.citations ?? 0), sdgs: Array.isArray(w.sdgs) ? w.sdgs.map(Number).filter((n) => n >= 1 && n <= 17) : [],
+  }));
+  const byCites = [...pubs].sort((a, b) => b.citations - a.citations);
+  const me = normName(p.name);
+  return {
+    sangiaId: null, institution: null, standing: null,
+    stats: { analyzed: pubs.length, citations: p.citations ?? null, hIndex: p.hIndex ?? null, i10: p.i10Index ?? null, cpp: null, coauthors: null, sdgShare: null, firstYear: p.firstPublication || null, lastYear: null },
+    yearly: (p.publicationTrend ?? []).map((r) => ({ year: Number(r.year), publications: Number(r.count ?? 0), withSdg: 0, citations: 0 })),
+    curve: byCites.map((w, i) => ({ rank: i + 1, citations: w.citations, year: w.year, title: w.title, doi: w.doi })),
+    sdgs: (p.sdgFocus ?? []).map((s) => ({ sdg: Number(s.sdg), works: Number(s.count ?? 0), share: Number(s.percentage ?? 0) })),
+    topCited: byCites.slice(0, 10),
+    recent: [...pubs].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 10),
+    coauthors: (p.collaborators ?? []).filter((c) => normName(c.name) !== me).map((c) => ({ name: c.name, orcid: c.orcid ?? null, works: Number(c.collaborations ?? 0), sangiaId: null })),
+    venues: [],
+    hidden: {},
+    derived: true,
+  };
+};
+
+/* ─── profil peneliti ber-ORCID / ID eksternal ─────────────────────────────── */
+
+const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2 }) => {
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const navigate = useNavigate();
+  const worksRef = useRef(null);
+  const [trendMode, setTrendMode] = useState('total');
+  const [coView, setCoView] = useState('grid');
+  const [copied, setCopied] = useState(false);
+  const premiumTier = usePremiumTier(profile.orcid || '');
+
+  const ins = useMemo(() => rawInsight ?? fallbackInsight(profile), [rawInsight, profile]);
+  const st = ins.stats ?? {};
+  const h = Number(st.hIndex ?? profile.hIndex ?? 0);
+  const yearly = ins.yearly ?? [];
+  const yearly12 = yearly.slice(-12);
+  const thisYear = new Date().getFullYear();
+  const years = st.firstYear && st.lastYear ? (st.firstYear === st.lastYear ? String(st.firstYear) : `${st.firstYear}–${st.lastYear}`) : (profile.yearsActive && profile.yearsActive !== 'N/A' ? profile.yearsActive : null);
+  const totalWorks = Number(profile.publications ?? st.analyzed ?? 0);
+  const citations = Number(profile.citations ?? st.citations ?? 0);
+  const maxC = Math.max(0, ...(ins.topCited ?? []).map((w) => w.citations));
+  const name = profile.name || idValue;
+  const role = profile.title && profile.title !== 'Researcher' ? profile.title : null;
+  const place = profile.location && profile.location !== 'Unknown' ? profile.location : null;
+  const wizdam = profile.sangiaWizdamScore && typeof profile.sangiaWizdamScore.composite === 'number' ? profile.sangiaWizdamScore : null;
+
+  const readout = [
+    { k: 'works', v: totalWorks },
+    { k: 'citations', v: citations },
+    { k: 'hindex', v: h },
+    { k: 'i10', v: st.i10 ?? profile.i10Index ?? null },
+    { k: 'cpp', v: st.cpp, dec: true },
+    { k: 'sdgs', v: (ins.sdgs ?? []).length },
+    { k: 'coauthors', v: st.coauthors ?? null },
+  ];
+
+  const ids = [
+    profile.orcid && { k: 'orcid', v: profile.orcid, href: `https://orcid.org/${profile.orcid}` },
+    ins.sangiaId && { k: 'sangiaid', v: ins.sangiaId },
+    profile.scopusId && { k: 'scopus', v: profile.scopusId, href: profile.socialLinks?.scopus || `https://www.scopus.com/authid/detail.uri?authorId=${profile.scopusId}` },
+    profile.sintaId && { k: 'sinta', v: profile.sintaId, href: `https://sinta.kemdikbud.go.id/authors/profile/${profile.sintaId}` },
+    profile.researcherId && { k: 'researcherid', v: profile.researcherId },
+    sourceType !== 'orcid' && !profile.orcid && { k: sourceType, v: idValue },
+  ].filter(Boolean);
+
+  const facts = [
+    { k: 'institution', v: ins.institution?.name ?? profile.univ ?? null, to: ins.institution?.code ? `/institutions/${ins.institution.code}` : null },
+    { k: 'department', v: profile.department || null },
+    { k: 'location', v: place },
+    { k: 'years', v: years },
+    { k: 'analyzed', v: st.analyzed != null && totalWorks ? t('facts.analyzed_v', { a: fmt(st.analyzed), n: fmt(totalWorks) }) : null },
+    { k: 'sdg_share', v: st.sdgShare != null ? `${Number(st.sdgShare).toLocaleString(locale, { maximumFractionDigits: 1 })}%` : null },
+    { k: 'first_author', v: st.firstAuthorShare != null ? `${Number(st.firstAuthorShare).toLocaleString(locale, { maximumFractionDigits: 1 })}%` : null },
+    { k: 'max_cited', v: st.maxCited ? fmt(st.maxCited) : null },
+    { k: 'uncited', v: st.uncited != null && st.analyzed ? t('facts.uncited_v', { n: fmt(st.uncited), pct: Math.round((st.uncited / st.analyzed) * 100) }) : null },
+    { k: 'standing', v: ins.standing?.of > 1 ? t('facts.standing_v', { r: fmt(ins.standing.rank), of: fmt(ins.standing.of) }) : null },
+  ].filter((f) => f.v);
+
+  const keywords = [...new Set([...(profile.researchInterests ?? []), ...(profile.topKeywords ?? []).map((k) => k.text)].map((k) => String(k).trim()).filter(Boolean))].slice(0, 18);
+  const affiliations = Array.isArray(profile.affiliations) ? profile.affiliations : [];
+
+  const share = async () => {
+    try { await navigator.clipboard.writeText(window.location.href); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* clipboard tidak tersedia */ }
+  };
+
   return (
-    <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-      <p className="text-[15px] font-semibold text-gray-900">{label}</p>
-      <p className="text-[15px] text-indigo-600">{payload[0].name}: {payload[0].value}</p>
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: identitas + kurva Hirsch ── */}
+      <section className="relative overflow-hidden bg-[#06091a] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 80% 70%, rgba(34,211,238,0.14), transparent 50%), radial-gradient(ellipse at 15% 10%, rgba(139,92,246,0.16), transparent 50%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-40"
+          style={{ backgroundImage: 'linear-gradient(135deg, rgba(148,163,184,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px', maskImage: 'linear-gradient(90deg, transparent, black 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)' }} />
+
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:px-8 lg:py-14">
+          <div className="min-w-0">
+            <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="shrink-0 hover:text-cyan-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <Link to="/researchers" className="shrink-0 hover:text-cyan-300">{t('breadcrumb.researchers')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="truncate text-slate-300">{profile.orcid || idValue}</span>
+            </nav>
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              {profile.orcid && (
+                <a href={`https://orcid.org/${profile.orcid}`} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-lime-400/30 bg-lime-400/10 py-1 pl-1 pr-3 font-mono text-[12px] text-lime-200 hover:bg-lime-400/20">
+                  <span className="rounded-full bg-lime-500 px-1.5 py-0.5 text-[10px] font-bold text-white">iD</span>{profile.orcid}
+                </a>
+              )}
+              {ins.sangiaId && <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-slate-300" title={t('ids.sangiaid_title')}>sangiaid {ins.sangiaId}</span>}
+              {!ins.derived && (ins.verified
+                ? <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[12px] text-sky-200">{t('hero.verified_chip')}</span>
+                : <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-slate-400" title={t('hero.unverified_title')}>{t('hero.unverified_chip')}</span>)}
+              {premiumTier && <PremiumBadge tier={premiumTier} size="md" />}
+              {profile.analysisComplete === false && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200">{t('hero.analysis_running')}</span>}
+            </div>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+              {name}{' '}<VerifiedBadge verified={!!ins.verified} title={t('hero.verified')} className="h-8 w-8 sm:h-9 sm:w-9" tone="text-sky-400" />
+            </h1>
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-slate-400">
+              {role && <li className="flex items-center gap-2"><UserRound className="h-4 w-4 text-slate-500" />{role}</li>}
+              {(ins.institution?.name || profile.univ) && (
+                <li className="flex min-w-0 items-center gap-2"><Building2 className="h-4 w-4 shrink-0 text-slate-500" />
+                  {ins.institution?.code ? <Link to={`/institutions/${ins.institution.code}`} className="truncate hover:text-white">{ins.institution.name}</Link> : <span className="truncate">{ins.institution?.name ?? profile.univ}</span>}
+                </li>
+              )}
+              {place && <li className="flex items-center gap-2"><MapPin className="h-4 w-4 text-slate-500" />{place}</li>}
+            </ul>
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">
+              {totalWorks > 0
+                ? t('hero.summary', { n: fmt(totalWorks), years: years ?? '—', c: fmt(citations), h: fmt(h), sdg: st.sdgShare != null ? Number(st.sdgShare).toLocaleString(locale, { maximumFractionDigits: 1 }) : '—' })
+                : t('hero.summary_empty')}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <button type="button" onClick={() => worksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-cyan-500/10 hover:bg-cyan-50">
+                <BookOpen className="h-4 w-4" /> {t('hero.cta_works')}
+              </button>
+              <button type="button" onClick={share}
+                className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">
+                {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />} {copied ? t('hero.copied') : t('hero.cta_share')}
+              </button>
+            </div>
+          </div>
+
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+            <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('curve.title')}</p>
+              {ins.curve?.length > 0 && <p className="font-mono text-[11px] text-slate-500">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
+            </div>
+            <HirschCurve curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
+              onOpen={(c) => navigate(`/doi/${doiPath(c.doi)}`)}
+              labels={{
+                aria: t('curve.aria', { h }), hint: t('curve.hint'), empty: t('curve.empty'),
+                x_axis: t('curve.x_axis'), y_axis: t('curve.y_axis'), i10_line: t('curve.i10_line'),
+                legend_core: t('curve.legend_core', { h }), legend_tail: t('curve.legend_tail'), legend_diag: t('curve.legend_diag'), legend_i10: t('curve.legend_i10'),
+                cites: (n) => t('curve.cites', { n }),
+              }} />
+          </div>
+        </div>
+        <Readout items={readout} t={t} fmt={fmt} fmt2={fmt2} />
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        <p className="text-[13px] text-slate-500">
+          {ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
+          {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
+        </p>
+
+        <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+          {/* P-01 Produktivitas */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="P-01">{t('eyebrow.trend')}</Eyebrow>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">{t('trend.title')}</h2>
+                <p className="mt-1 text-[14px] text-slate-500">{t('trend.lead')}</p>
+              </div>
+              <Segmented label={t('trend.mode_label')} value={trendMode} onChange={setTrendMode}
+                options={[{ value: 'total', label: t('trend.total') }, { value: 'pct', label: t('trend.pct') }]} />
+            </div>
+            {yearly12.length === 0 ? <Empty>{t('trend.empty')}</Empty> : (
+              <StackedColumns mode={trendMode} height={240} colors={{ a: '#8b5cf6', track: '#e2e8f0' }} hatchLabel={t('trend.partial')}
+                cols={yearly12.map((r) => ({ key: r.year, label: yearly12.length > 10 ? `'${String(r.year).slice(2)}` : String(r.year), a: r.withSdg, b: Math.max(0, r.publications - r.withSdg), partial: r.year === thisYear, row: r }))}
+                renderTip={(c) => (
+                  <>
+                    <p className="font-mono text-[12px] text-slate-400">{c.row.year}</p>
+                    <p className="mt-1"><span className="font-semibold text-white">{fmt(c.row.publications)}</span> {t('trend.tip_works')}</p>
+                    <p><span className="font-semibold text-violet-300">{fmt(c.row.withSdg)}</span> {t('trend.tip_sdg')}</p>
+                    {!ins.derived && <p><span className="font-semibold text-amber-300">{fmt(c.row.citations)}</span> {t('trend.tip_cites')}</p>}
+                  </>
+                )} />
+            )}
+          </Panel>
+
+          {/* P-02 SDG */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="P-02">{t('eyebrow.sdg')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('sdg.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('sdg.lead', { n: fmt(st.analyzed ?? 0) })}</p>
+            {(ins.sdgs ?? []).length === 0 ? <Empty>{t('sdg.empty')}</Empty> : (
+              <Lollipop max={ins.derived ? 100 : (st.analyzed || undefined)}
+                rows={ins.sdgs.slice(0, 10).map((x) => ({
+                  key: x.sdg, value: ins.derived ? x.share : x.works, color: SDG_COLORS[x.sdg],
+                  display: ins.derived ? `${x.share}%` : `${fmt(x.works)} · ${Number(x.share).toLocaleString(locale, { maximumFractionDigits: 1 })}%`,
+                  label: <span className="block truncate">SDG {x.sdg} <span className="font-normal text-slate-500">· {t(`sdg_names.${x.sdg}`)}</span></span>,
+                }))} />
+            )}
+          </Panel>
+        </div>
+
+        {/* P-03 / P-04 Karya */}
+        <div ref={worksRef} className="scroll-mt-24" />
+        {ins.hidden?.publications ? (
+          <Panel className="p-6 sm:p-8"><Empty><Lock className="mx-auto mb-2 h-5 w-5" />{t('works.hidden')}</Empty></Panel>
+        ) : (
+          <div className="grid items-start gap-8 xl:grid-cols-2">
+            <WorkPanel code="P-03" eyebrow={t('eyebrow.top')} title={t('works.top_title')} lead={t('works.top_lead')}
+              works={ins.topCited ?? []} t={t} fmt={fmt} empty={t('works.empty')} maxC={maxC} />
+            <WorkPanel code="P-04" eyebrow={t('eyebrow.recent')} title={t('works.recent_title')} lead={t('works.recent_lead')}
+              works={ins.recent ?? []} t={t} fmt={fmt} empty={t('works.empty')} maxC={maxC} />
+          </div>
+        )}
+
+        <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+          {/* P-05 Rekan penulis */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="P-05">{t('eyebrow.coauthors')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('coauthors.title')}</h2>
+            <p className="mb-5 text-[14px] text-slate-500">{t('coauthors.lead')}</p>
+            {ins.hidden?.collaborations ? <Empty><Lock className="mx-auto mb-2 h-5 w-5" />{t('coauthors.hidden')}</Empty> : (
+              <>
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+                    {t('coauthors.showing', { n: fmt((ins.coauthors ?? []).length), total: fmt(st.coauthors ?? (ins.coauthors ?? []).length) })}
+                  </p>
+                  <ViewToggle view={coView} setView={setCoView} t={t} />
+                </div>
+                {(ins.coauthors ?? []).length === 0 ? <Empty>{t('coauthors.empty')}</Empty> : coView === 'grid' ? (
+                  <Reveal key="cg" className="grid gap-3 sm:grid-cols-2">
+                    {ins.coauthors.map((c, i) => {
+                      const to = c.orcid ? `/orcid/${c.orcid}` : null;
+                      return (
+                        <article key={`${c.orcid ?? c.name}`} className="viz-fade flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5" style={at(i * 35, 420)}>
+                          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 font-mono text-[12px] font-bold text-white">
+                            {c.name.split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase()}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            {to ? <Link to={to} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
+                            <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? t('coauthors.no_orcid')}</p>
+                          </div>
+                          <p className="shrink-0 text-right"><span className="font-mono text-[16px] font-semibold text-slate-900">{fmt(c.works)}</span>
+                            <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('coauthors.joint')}</span></p>
+                        </article>
+                      );
+                    })}
+                  </Reveal>
+                ) : (
+                  <Reveal key="cl" as="ol" className="divide-y divide-slate-100">
+                    {ins.coauthors.map((c, i) => (
+                      <li key={`${c.orcid ?? c.name}`} className="viz-fade grid grid-cols-[28px_1fr_auto] items-center gap-3 py-3" style={at(i * 30, 400)}>
+                        <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
+                        <div className="min-w-0">
+                          {c.orcid ? <Link to={`/orcid/${c.orcid}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
+                          <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? t('coauthors.no_orcid')}</p>
+                        </div>
+                        <p className="font-mono text-[13px] text-slate-600"><span className="font-semibold text-slate-900">{fmt(c.works)}</span> {t('coauthors.joint').toLowerCase()}</p>
+                      </li>
+                    ))}
+                  </Reveal>
+                )}
+              </>
+            )}
+          </Panel>
+
+          {/* P-06 Venue */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="P-06">{t('eyebrow.venues')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('venues.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('venues.lead', { n: fmt(st.venues ?? (ins.venues ?? []).length) })}</p>
+            {(ins.venues ?? []).length === 0 ? <Empty>{ins.hidden?.publications ? t('works.hidden') : t('venues.empty')}</Empty> : (
+              <Lollipop color="#6366f1"
+                rows={ins.venues.map((v) => ({
+                  key: v.title, value: v.works, display: fmt(v.works),
+                  label: v.issn ? <Link to={`/journals/${v.issn}`} className="block truncate hover:text-indigo-700">{v.title}</Link> : <span className="block truncate">{v.title}</span>,
+                  sub: [v.issn ? `ISSN ${v.issn}` : null, t('venues.meta', { w: fmt(v.works), c: fmt(v.citations) })].filter(Boolean).join(' · '),
+                }))} />
+            )}
+          </Panel>
+        </div>
+
+        {/* P-07 Identitas */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="P-07">{t('eyebrow.identity')}</Eyebrow>
+          <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('identity.title')}</h2>
+          <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
+            <div>
+              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.ids')}</p>
+              <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                {ids.map((r) => (
+                  <div key={r.k} className="grid grid-cols-[130px_1fr] gap-3 px-4 py-2.5 text-[14px]">
+                    <dt className="text-slate-500">{t(`ids.${r.k}`, { defaultValue: ID_LABELS[r.k] ?? r.k })}</dt>
+                    <dd className="min-w-0 truncate font-mono text-slate-900">
+                      {r.href ? <a href={r.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-indigo-700">{r.v}<ExternalLink className="h-3 w-3" /></a>
+                        : r.to ? <Link to={r.to} className="hover:text-indigo-700">{r.v}</Link> : r.v}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {facts.length > 0 && (
+                <>
+                  <p className="mb-3 mt-8 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.facts')}</p>
+                  <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+                    {facts.map((f) => (
+                      <div key={f.k} className="grid grid-cols-[170px_1fr] gap-3 px-4 py-2.5 text-[14px]">
+                        <dt className="text-slate-500">{t(`facts.${f.k}`)}</dt>
+                        <dd className="min-w-0 text-slate-900">{f.to ? <Link to={f.to} className="hover:text-indigo-700">{f.v}</Link> : f.v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </>
+              )}
+            </div>
+            <div className="min-w-0 space-y-8">
+              {profile.bio && (
+                <div>
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.bio')}</p>
+                  <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{profile.bio}</p>
+                </div>
+              )}
+              {keywords.length > 0 && (
+                <div>
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.keywords')}</p>
+                  <div className="flex flex-wrap gap-2">{keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}</div>
+                </div>
+              )}
+              {affiliations.length > 0 && (
+                <div>
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.affiliations')}</p>
+                  <ul className="space-y-2">
+                    {affiliations.map((a, i) => (
+                      <li key={`${a.name}-${i}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
+                        <div className="min-w-0">
+                          <p className="font-medium text-slate-900">{a.name}</p>
+                          <p className="text-[13px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ') || '—'}</p>
+                        </div>
+                        {a.is_current && <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-medium text-emerald-700">{t('identity.current')}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {wizdam && (
+                <div>
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.wizdam')}</p>
+                  <div className="rounded-xl border border-slate-200 p-4">
+                    <p className="font-mono text-[28px] font-semibold text-slate-900">{fmt2(wizdam.composite)}</p>
+                    <p className="text-[13px] text-slate-500">{t('identity.wizdam_note')}</p>
+                    {wizdam.pillars && typeof wizdam.pillars === 'object' && (
+                      <dl className="mt-3 grid grid-cols-2 gap-2">
+                        {Object.entries(wizdam.pillars).filter(([, v]) => typeof v === 'number' || typeof v?.score === 'number').map(([k, v]) => (
+                          <div key={k} className="rounded-lg bg-slate-50 px-3 py-2">
+                            <dt className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{k.replace(/_/g, ' ')}</dt>
+                            <dd className="font-mono text-[15px] font-semibold text-slate-900">{fmt2(typeof v === 'number' ? v : v.score)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </Panel>
+      </div>
+    </main>
+  );
+};
+
+/* ─── profil akun tanpa ORCID (/sangiaid/…) ────────────────────────────────── */
+
+const ActivityStrip = ({ activity, t, locale }) => {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...activity.map((m) => m.posts + m.comments));
+  const label = (k) => new Date(`${k}-01T00:00:00`).toLocaleDateString(locale, { month: 'short' });
+  const hv = hover != null ? activity[hover] : null;
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <div className="grid h-[220px] grid-cols-12 items-end gap-1.5 sm:gap-2.5">
+        {activity.map((m, i) => {
+          const total = m.posts + m.comments;
+          const hp = (m.posts / max) * 100;
+          const hc = (m.comments / max) * 100;
+          return (
+            <div key={m.month} className="flex h-full cursor-default flex-col justify-end" onMouseEnter={() => setHover(i)}
+              style={{ opacity: hover != null && hover !== i ? 0.45 : 1, transition: 'opacity 180ms' }}>
+              {total === 0 && <div className="h-[3px] rounded-full bg-white/10" />}
+              <div className="as-bar rounded-t-[3px] bg-emerald-400/80" style={{ height: `${hc}%`, '--as-d': `${i * 40}ms` }} />
+              <div className="as-bar bg-violet-400" style={{ height: `${hp}%`, '--as-d': `${i * 40}ms` }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-2 grid grid-cols-12 gap-1.5 sm:gap-2.5">
+        {activity.map((m, i) => <span key={m.month} className={`text-center font-mono text-[10px] uppercase ${hover === i ? 'text-white' : 'text-slate-500'}`}>{label(m.month)}</span>)}
+      </div>
+      <div className="pointer-events-none absolute left-2 top-1 rounded-xl border border-white/10 bg-slate-950/85 px-3 py-2 backdrop-blur">
+        {hv ? (
+          <p className="font-mono text-[12px] text-slate-200">{new Date(`${hv.month}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })} · {t('account.strip_readout', { p: hv.posts, c: hv.comments })}</p>
+        ) : <p className="font-mono text-[11px] text-slate-400">{t('account.strip_hint')}</p>}
+      </div>
+      <div className="mt-3 flex gap-4 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-400" />{t('account.legend_posts')}</span>
+        <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-400" />{t('account.legend_comments')}</span>
+      </div>
+      <style>{`
+        @keyframes as-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+        .as-bar { transform-origin: bottom; animation: as-in 650ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--as-d); }
+        @media (prefers-reduced-motion: reduce) { .as-bar { animation: none; } }
+      `}</style>
     </div>
   );
 };
 
-const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID' };
-
-const ErrorState = ({ orcid, idLabel = 'ORCID', message, onRetry }) => {
-  const { t } = useTranslation('researcher');
+const AccountView = ({ profile: p, t, locale, fmt }) => {
+  const c = p.community ?? {};
+  const joined = p.memberSince ? new Date(`${p.memberSince}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }) : null;
+  const active = (p.activity ?? []).filter((m) => m.posts + m.comments > 0).length;
+  const readout = [
+    { k: 'posts', v: c.posts }, { k: 'comments', v: c.comments }, { k: 'likes', v: c.likesReceived },
+    { k: 'replies', v: c.commentsReceived }, { k: 'votes', v: c.curationVotes }, { k: 'active_months', v: active },
+  ];
   return (
-    <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      <div className="text-center py-20">
-        <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
+    <main className="w-full bg-slate-50/50 pb-16">
+      <section className="relative overflow-hidden bg-[#070b12] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 78% 60%, rgba(16,185,129,0.12), transparent 50%), radial-gradient(ellipse at 15% 0%, rgba(139,92,246,0.14), transparent 50%)' }} />
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-8 lg:py-14">
+          <div className="min-w-0">
+            <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="shrink-0 hover:text-emerald-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <Link to="/researchers" className="shrink-0 hover:text-emerald-300">{t('breadcrumb.researchers')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="truncate text-slate-300">{p.sangiaId}</span>
+            </nav>
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[13px] font-medium text-emerald-200">{t('account.kicker')}</span>
+              <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-slate-300" title={t('ids.sangiaid_title')}>sangiaid {p.sangiaId}</span>
+            </div>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{p.name}</h1>
+            {joined && <p className="mt-4 text-[14px] text-slate-400">{t('account.joined', { d: joined })}</p>}
+            <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">{t('account.summary')}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              {p.isOwner ? (
+                <Link to="/settings" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-emerald-50">
+                  <Link2 className="h-4 w-4" /> {t('account.cta_link')}
+                </Link>
+              ) : (
+                <Link to="/feeds" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-emerald-50">
+                  <MessageSquare className="h-4 w-4" /> {t('account.cta_feeds')}
+                </Link>
+              )}
+              <Link to="/researchers" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">
+                <Users className="h-4 w-4" /> {t('account.cta_directory')}
+              </Link>
+            </div>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+            <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('account.strip_title')}</p>
+            <ActivityStrip activity={p.activity ?? []} t={t} locale={locale} />
+          </div>
         </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('error.title')}</h2>
-        <p className="text-gray-600 mb-2">{t('error.message', { orcid, idLabel })}</p>
-        {message && <p className="text-[15px] text-red-500 mb-6">{message}</p>}
-        <div className="flex gap-3 justify-center">
-          <button onClick={onRetry} className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
-            {t('error.retry')}
-          </button>
-          <Link to="/researchers" className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50">
-            {t('error.back')}
-          </Link>
+        <Readout items={readout} cols="lg:grid-cols-6" t={(k) => t(k.replace(/^stats\./, 'account.'))} fmt={fmt} fmt2={fmt} />
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="A-01">{t('account.eyebrow_posts')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('account.posts_title')}</h2>
+            <p className="mb-5 text-[14px] text-slate-500">{t('account.posts_lead')}</p>
+            {(p.recentPosts ?? []).length === 0 ? <Empty>{p.postsHidden ? <><Lock className="mx-auto mb-2 h-5 w-5" />{t('account.posts_hidden')}</> : t('account.posts_empty')}</Empty> : (
+              <Reveal as="ul" className="divide-y divide-slate-100">
+                {p.recentPosts.map((x, i) => (
+                  <li key={x.id} className="viz-fade py-4" style={at(i * 40, 420)}>
+                    <p className="font-mono text-[11px] text-slate-400">{new Date(x.date.replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                    {x.title && <p className="mt-1 font-semibold text-slate-900"><RichText text={x.title} /></p>}
+                    {x.excerpt && <p className="mt-1 line-clamp-2 text-[14px] text-slate-600">{x.excerpt}</p>}
+                    <p className="mt-2 flex gap-4 font-mono text-[12px] text-slate-500">
+                      <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" />{fmt(x.likes)}</span>
+                      <span className="inline-flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5" />{fmt(x.comments)}</span>
+                    </p>
+                  </li>
+                ))}
+              </Reveal>
+            )}
+          </Panel>
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="A-02">{t('account.eyebrow_about')}</Eyebrow>
+            <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('account.about_title')}</h2>
+            <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+              {[
+                { k: 'sangiaid', v: p.sangiaId, mono: true },
+                { k: 'orcid', v: t('account.no_orcid') },
+                { k: 'joined', v: joined ?? '—' },
+              ].map((r) => (
+                <div key={r.k} className="grid grid-cols-[120px_1fr] gap-3 px-4 py-2.5 text-[14px]">
+                  <dt className="text-slate-500">{t(`ids.${r.k}`, { defaultValue: r.k })}</dt>
+                  <dd className={`min-w-0 text-slate-900 ${r.mono ? 'font-mono' : ''}`}>{r.v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-5 text-[14px] leading-relaxed text-slate-600">{t('account.about_text')}</p>
+          </Panel>
         </div>
       </div>
     </main>
   );
 };
 
-// ── Main component ───────────────────────────────────────────────────────────
+/* ─── halaman ────────────────────────────────────────────────────────────── */
 
 const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   const params = useParams();
-  // Route may expose the id under different names: orcidCode (legacy /orcid/:orcidCode)
-  // or a generic `id` for /scopus/:id, /sinta/:id, /researcherid/:id.
-  const idValue = params.orcidCode ?? params.id ?? '';
-  const { t } = useTranslation('researcher');
-  const [activeTab, setActiveTab]   = useState('ringkasan');
-  const [researcher, setResearcher] = useState(null);
-  useTrackView('researcher', researcher?.orcid || (researcher ? idValue : ''), researcher?.name);
-  const premiumTier = usePremiumTier(researcher?.orcid || (sourceType === 'orcid' ? idValue : ''));
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState(null);
-  const [unsupported, setUnsupported] = useState(null);
-  const [startedAt, setStartedAt]   = useState(() => Date.now());
+  const navigate = useNavigate();
+  // ref: identitas fungsi navigate bisa berubah; jangan sampai memicu muat ulang profil
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
+  const idValue = params.orcidCode ?? params.sangiaId ?? params.id ?? '';
+  const { t, i18n } = useTranslation('researcher');
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null); // { kind, message }
+  const [startedAt, setStartedAt] = useState(() => Date.now());
+
+  const trackId = data?.kind === 'account' ? data.profile.sangiaId : (data?.profile?.orcid || (data ? idValue : ''));
+  useTrackView('researcher', trackId, data?.profile?.name);
 
   const fetchProfile = useCallback(async () => {
-    setStartedAt(Date.now());
-    setLoading(true);
-    setError(null);
-    setUnsupported(null);
+    setStartedAt(Date.now()); setLoading(true); setError(null); setData(null);
+    if ((sourceType === 'orcid' && !isOrcid(idValue)) || (sourceType === 'sangiaid' && !isSangiaId(idValue))) {
+      setError({ kind: 'invalid' }); setLoading(false); return;
+    }
     try {
-      const url = `/api/profile_lookup.php?type=${encodeURIComponent(sourceType)}&id=${encodeURIComponent(idValue)}`;
-      const res  = await fetch(url);
-      // Baca sebagai teks dulu: bila server membalas halaman HTML (mis. halaman error), tampilkan
-      // kode HTTP-nya alih-alih pesan "JSON.parse: unexpected character".
+      const res = await fetch(`/api/profile_lookup.php?type=${encodeURIComponent(sourceType)}&id=${encodeURIComponent(idValue)}`);
+      // Baca sebagai teks dulu: halaman HTML (mis. error server) tidak boleh memunculkan pesan JSON.parse.
       const text = await res.text();
       let json;
-      try { json = JSON.parse(text); } catch {
-        throw new Error(`HTTP ${res.status} — respons server bukan JSON`);
-      }
-      if (json.status === 'success' && json.profile) {
-        setResearcher(json.profile);
-      } else if (json.status === 'unsupported') {
-        setUnsupported(json);
-      } else {
-        setError(json.message || 'Profil tidak ditemukan');
-      }
+      try { json = JSON.parse(text); } catch { throw new Error(`HTTP ${res.status}`); }
+      if (json.status === 'redirect' && json.orcid) { navRef.current(`/orcid/${json.orcid}`, { replace: true }); return; }
+      if (json.status === 'success' && json.profile) setData(json);
+      else if (json.status === 'unsupported') setError({ kind: 'unsupported', message: json.message });
+      else if (json.status === 'not_found' || res.status === 404) setError({ kind: 'not_found', message: json.message });
+      else if (json.code === 'PROFILE_PRIVATE') setError({ kind: 'private' });
+      else if (json.code === 'PROFILE_LOGIN_REQUIRED') setError({ kind: 'login' });
+      else if (res.status === 400) setError({ kind: 'invalid', message: json.message });
+      else setError({ kind: 'failed', message: json.message });
     } catch (err) {
-      setError('Gagal menghubungi server: ' + err.message);
+      setError({ kind: 'failed', message: err.message });
     } finally {
       setLoading(false);
     }
   }, [sourceType, idValue]);
-
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
 
-  // Efek loading ala GitHub Actions (ikon git-running milik aplikasi, berputar).
   if (loading) return <LookupLoader kind={sourceType} id={idValue} startedAt={startedAt} />;
 
-  if (unsupported) {
+  if (error || !data) {
+    const kind = error?.kind ?? 'failed';
     return (
-      <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-3xl mx-auto w-full text-center">
-        <div className="w-16 h-16 bg-amber-100 rounded-full flex items-center justify-center mx-auto mb-4">
-          <svg className="w-8 h-8 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01M4.93 19h14.14a2 2 0 001.73-3L13.73 4.5a2 2 0 00-3.46 0L3.2 16a2 2 0 001.73 3z" />
-          </svg>
-        </div>
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Lookup {sourceType.toUpperCase()} belum aktif
-        </h2>
-        <p className="text-gray-600 mb-6">{unsupported.message}</p>
-        <p className="text-[15px] text-gray-500 font-mono mb-6">{sourceType}: {idValue}</p>
-        <div className="flex gap-3 justify-center">
-          <Link to="/researchers" className="px-6 py-3 bg-white border border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50">
-            {t('error.back')}
-          </Link>
-          <Link to="/" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
-            {t('action.try_orcid')}
-          </Link>
-        </div>
+      <main className="w-full bg-slate-50/50 pb-16">
+        <section className="bg-[#06091a] pt-[60px] text-white">
+          <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+            {kind === 'private' || kind === 'login' ? <Lock className="mx-auto mb-6 h-12 w-12 text-slate-600" /> : <UserRound className="mx-auto mb-6 h-12 w-12 text-slate-600" />}
+            <h1 className="text-3xl font-semibold">{t(`error.${kind}.title`)}</h1>
+            <p className="mx-auto mt-4 max-w-xl text-[17px] text-slate-400">{t(`error.${kind}.message`, { id: idValue, type: ID_LABELS[sourceType] ?? 'ID' })}</p>
+            {error?.message && kind !== 'not_found' && <p className="mx-auto mt-3 max-w-xl font-mono text-[13px] text-slate-500">{error.message}</p>}
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              {kind === 'failed' && <button type="button" onClick={fetchProfile} className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('error.retry')}</button>}
+              {kind === 'login' && <Link to="/login" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('error.login')}</Link>}
+              <Link to="/researchers" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">
+                <ArrowLeft className="h-4 w-4" /> {t('error.back')}
+              </Link>
+            </div>
+          </div>
+        </section>
       </main>
     );
   }
 
-  if (error || !researcher) return <ErrorState orcid={idValue} idLabel={ID_LABELS[sourceType] ?? 'ID'} message={error} onRetry={fetchProfile} />;
-
-  // Safe defaults
-  const r = {
-    ...researcher,
-    avatar:             researcher.avatar            ?? null,
-    verified:           researcher.verified          ?? false,
-    email:              researcher.email             ?? null,
-    bio:                researcher.bio               ?? t('bio_fallback'),
-    scopusId:           researcher.scopusId          ?? null,
-    researcherId:       researcher.researcherId      ?? null,
-    sintaId:            researcher.sintaId           ?? null,
-    views:              researcher.views             ?? 0,
-    downloads:          researcher.downloads         ?? 0,
-    citations:          researcher.citations         ?? 0,
-    hIndex:             researcher.hIndex            ?? 0,
-    i10Index:           researcher.i10Index          ?? 0,
-    sdgsInvolved:       researcher.sdgsInvolved      ?? 0,
-    firstPublication:   researcher.firstPublication  ?? new Date().getFullYear(),
-    researchInterests:  researcher.researchInterests ?? [],
-    sdgFocus:           researcher.sdgFocus          ?? [],
-    topKeywords:        researcher.topKeywords       ?? [],
-    publicationTrend:   researcher.publicationTrend  ?? [],
-    citationTrend:      researcher.citationTrend     ?? [],
-    recentPublications: researcher.recentPublications ?? [],
-    collaborators:      researcher.collaborators     ?? [],
-    affiliations:       researcher.affiliations      ?? [],
-    socialLinks:        researcher.socialLinks       ?? {},
-  };
-
-  const TABS = [
-    { id: 'ringkasan',  icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
-    { id: 'publikasi',  icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z' },
-    { id: 'kolaborasi', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-    { id: 'dampak',     icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    { id: 'tentang',    icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-  ];
-
-  const HEADER_STATS = [
-    { key: 'total_articles',  value: r.publications },
-    { key: 'total_citations', value: r.citations.toLocaleString() },
-    { key: 'h_index',         value: r.hIndex },
-    { key: 'i10_index',       value: r.i10Index },
-    { key: 'sdgs_involved',   value: r.sdgsInvolved },
-    { key: 'years_active',    value: r.yearsActive, small: true },
-    { key: 'collaborators',   value: r.collaboratorsCount },
-    { key: 'country',         value: r.country, small: true },
-    { key: 'total_views',     value: r.views.toLocaleString() },
-  ];
-
-  return (
-    <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-
-      {/* ── Header ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-
-        {/* Profile card */}
-        <div className="lg:col-span-1">
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <div className="flex flex-col items-center text-center">
-              <div className="relative mb-4">
-                <img
-                  src={r.avatar ?? '/assets/img/researcher-default.svg'}
-                  alt={r.name}
-                  className="w-32 h-32 rounded-full object-cover border-4 border-white shadow-lg"
-                  onError={(e) => { e.target.src = '/assets/img/researcher-default.svg'; }}
-                />
-                {r.verified && (
-                  <div className="absolute bottom-1 right-1 bg-blue-500 text-white rounded-full p-1.5">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                )}
-              </div>
-
-              <h1 className="text-2xl font-bold text-gray-900 mb-1">{r.name}</h1>
-              {premiumTier && <PremiumBadge tier={premiumTier} size="md" className="mb-2" />}
-              {r.title && <p className="text-indigo-600 font-medium mb-4">{r.title}</p>}
-
-              <div className="w-full space-y-2 text-[15px]">
-                {r.univ && (
-                  <div className="flex items-center gap-2 text-gray-600 justify-center">
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                    </svg>
-                    <span className="truncate">{r.univ}</span>
-                  </div>
-                )}
-                {r.department && (
-                  <div className="flex items-center gap-2 text-gray-600 justify-center">
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <span className="truncate">{r.department}</span>
-                  </div>
-                )}
-                {r.location && (
-                  <div className="flex items-center gap-2 text-gray-600 justify-center">
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span>{r.location}</span>
-                  </div>
-                )}
-                {r.email && (
-                  <div className="flex items-center gap-2 text-gray-600 justify-center">
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                    </svg>
-                    <a href={`mailto:${r.email}`} className="text-indigo-600 hover:underline truncate">{r.email}</a>
-                  </div>
-                )}
-                <div className="flex items-center gap-2 text-gray-600 justify-center">
-                  <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
-                  </svg>
-                  <span className="font-mono text-sm">{r.orcid || '—'}</span>
-                </div>
-                {r.scopusId    && <div className="text-sm text-gray-500">Scopus ID: {r.scopusId}</div>}
-                {r.researcherId && <div className="text-sm text-gray-500">Researcher ID: {r.researcherId}</div>}
-                {r.sintaId     && <div className="text-sm text-gray-500">SINTA ID: {r.sintaId}</div>}
-              </div>
-
-              {/* Social links */}
-              <div className="flex gap-3 mt-4 flex-wrap justify-center">
-                {r.socialLinks.orcid && (
-                  <a href={r.socialLinks.orcid} target="_blank" rel="noopener noreferrer" title="ORCID"
-                    className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-green-600 hover:text-white transition-colors">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
-                  </a>
-                )}
-                {r.socialLinks.scopus && (
-                  <a href={r.socialLinks.scopus} target="_blank" rel="noopener noreferrer" title="Scopus"
-                    className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-orange-500 hover:text-white transition-colors">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-                  </a>
-                )}
-                {r.socialLinks.sinta && (
-                  <a href={r.socialLinks.sinta} target="_blank" rel="noopener noreferrer" title="SINTA"
-                    className="h-8 px-2 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-bold text-gray-600 hover:bg-red-600 hover:text-white transition-colors">
-                    SINTA
-                  </a>
-                )}
-                {r.socialLinks.googleScholar && (
-                  <a href={r.socialLinks.googleScholar} target="_blank" rel="noopener noreferrer" title="Google Scholar"
-                    className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-indigo-600 hover:text-white transition-colors">
-                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>
-                  </a>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Stats + actions */}
-        <div className="lg:col-span-2">
-          <div className="grid grid-cols-3 gap-4 mb-4">
-            {HEADER_STATS.map((stat) => (
-              <div key={stat.key} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-                <p className="text-[15px] text-gray-600 mb-1">{t(`stats.${stat.key}`)}</p>
-                <p className={`font-bold text-gray-900 ${stat.small ? 'text-[15px]' : 'text-2xl'}`}>{stat.value}</p>
-              </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <a href={`https://orcid.org/${r.orcid}`} target="_blank" rel="noopener noreferrer"
-              className="py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-              </svg>
-              {t('profile.view_orcid')}
-            </a>
-            <button
-              onClick={() => navigator.clipboard?.writeText(window.location.href)}
-              className="py-3 bg-white border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              {t('profile.share')}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Tabs ── */}
-      <div className="border-b border-gray-200 mb-8">
-        <nav className="flex gap-6 overflow-x-auto">
-          {TABS.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-[15px] whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={tab.icon} />
-              </svg>
-              {t(`tabs.${tab.id}`)}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      {/* ── Tab: Ringkasan ── */}
-      {activeTab === 'ringkasan' && (
-        <div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-            {[
-              { key: 'total_articles', value: r.publications,       icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
-              { key: 'total_citations',value: r.citations,          icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
-              { key: 'h_index',        value: r.hIndex,             icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-              { key: 'i10_index',      value: r.i10Index,           icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6' },
-              { key: 'sdgs_involved',  value: r.sdgsInvolved,       icon: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-              { key: 'collaborators',  value: r.collaboratorsCount, icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z' },
-            ].map((stat) => (
-              <div key={stat.key} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex items-center gap-3">
-                <div className="w-10 h-10 bg-indigo-50 rounded-lg flex items-center justify-center shrink-0">
-                  <svg className="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={stat.icon} />
-                  </svg>
-                </div>
-                <div>
-                  <p className="text-lg font-bold text-gray-900">
-                    {typeof stat.value === 'number' ? stat.value.toLocaleString() : (stat.value ?? '—')}
-                  </p>
-                  <p className="text-sm text-gray-600">{t(`stats.${stat.key}`)}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            {/* Publication Trend */}
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('ringkasan.publication_trend')}</h3>
-              {r.publicationTrend.length > 0 ? (
-                <ResponsiveContainer width="100%" height={250}>
-                  <BarChart data={r.publicationTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                    <YAxis stroke="#6b7280" fontSize={12} allowDecimals={false} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} name={t('tabs.publikasi')} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-48 flex items-center justify-center text-gray-400 text-[15px]">
-                  {t('ringkasan.no_trend')}
-                </div>
-              )}
-            </div>
-
-            {/* SDG Distribution */}
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('ringkasan.sdg_distribution')}</h3>
-              {r.sdgFocus.length > 0 ? (
-                <div className="flex flex-col sm:flex-row items-center gap-6">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <PieChart>
-                      <Pie data={r.sdgFocus} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="percentage">
-                        {r.sdgFocus.map((entry, i) => <Cell key={i} fill={entry.color} />)}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="flex-grow space-y-2">
-                    {r.sdgFocus.slice(0, 6).map((sdg, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-[15px]">
-                        <div className="w-6 h-6 rounded flex items-center justify-center text-white text-sm font-bold shrink-0"
-                          style={{ backgroundColor: sdg.color }}>{sdg.sdg}</div>
-                        <span className="text-gray-600 truncate">{sdg.name}</span>
-                        <span className="font-semibold text-gray-900 ml-auto">{sdg.percentage}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="h-48 flex items-center justify-center text-gray-400 text-[15px]">
-                  <div className="text-center">
-                    <p>{t('ringkasan.sdg_unclassified')}</p>
-                    <p className="text-sm mt-1">{t('ringkasan.sdg_run_analysis')}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Recent Publications */}
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('ringkasan.recent_publications')}</h3>
-              <div className="space-y-4">
-                {r.recentPublications.slice(0, 3).map((pub) => (
-                  <div key={pub.id} className="p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                    {pub.doi ? (
-                      <Link to={doiPath(pub.doi)}
-                        className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2 hover:text-indigo-600 block">
-                        <RichText text={pub.title} />
-                      </Link>
-                    ) : (
-                      <p className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2"><RichText text={pub.title} /></p>
-                    )}
-                    <p className="text-sm text-gray-500 mb-2">{pub.journal}{pub.year ? ` • ${pub.year}` : ''}</p>
-                    <div className="flex gap-1 flex-wrap">
-                      {pub.sdgs.slice(0, 4).map(sdg => (
-                        <span key={sdg} className="px-1.5 py-0.5 rounded text-xs font-bold text-white"
-                          style={{ backgroundColor: SDG_COLORS[sdg] || '#6b7280' }}>SDG {sdg}</span>
-                      ))}
-                      {pub.sdgs.length === 0 && (
-                        <span className="text-sm text-gray-400">{t('ringkasan.sdg_not_analyzed')}</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {r.recentPublications.length === 0 && (
-                  <p className="text-[15px] text-gray-400 text-center py-8">{t('ringkasan.no_publications')}</p>
-                )}
-              </div>
-              <button onClick={() => setActiveTab('publikasi')}
-                className="text-[15px] text-indigo-600 font-medium mt-4 inline-flex items-center gap-1 hover:text-indigo-700">
-                {t('ringkasan.view_all')}
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-            </div>
-
-            {/* Collaborators preview */}
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('ringkasan.collaborators')}</h3>
-              <div className="space-y-4">
-                {r.collaborators.slice(0, 4).map((collab) => (
-                  <div key={collab.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                    <img src={collab.avatar ?? '/assets/img/researcher-default.svg'} alt={collab.name}
-                      className="w-10 h-10 rounded-full object-cover shrink-0"
-                      onError={(e) => { e.target.src = '/assets/img/researcher-default.svg'; }} />
-                    <div className="flex-grow min-w-0">
-                      <h4 className="font-semibold text-gray-900 text-[15px] mb-0.5">{collab.name}</h4>
-                      {collab.univ && <p className="text-sm text-gray-500 truncate">{collab.univ}</p>}
-                    </div>
-                    <span className="px-2 py-1 bg-indigo-50 text-indigo-700 rounded text-sm font-semibold shrink-0">
-                      {collab.collaborations} {t('ringkasan.collaborations_unit')}
-                    </span>
-                  </div>
-                ))}
-                {r.collaborators.length === 0 && (
-                  <p className="text-[15px] text-gray-400 text-center py-8">{t('ringkasan.no_collaborators')}</p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Tab: Publikasi ── */}
-      {activeTab === 'publikasi' && (
-        <div>
-          <h2 className="text-xl font-bold text-gray-900 mb-6">
-            {t('publikasi.title')} ({r.publications})
-          </h2>
-          <div className="space-y-4">
-            {r.recentPublications.map((pub) => (
-              <div key={pub.id} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all">
-                {pub.doi ? (
-                  <Link to={doiPath(pub.doi)}
-                    className="font-bold text-gray-900 text-base leading-snug hover:text-indigo-700 transition-colors block mb-2">
-                    <RichText text={pub.title} />
-                  </Link>
-                ) : (
-                  <p className="font-bold text-gray-900 text-base leading-snug mb-2"><RichText text={pub.title} /></p>
-                )}
-                <p className="text-[15px] text-gray-600 mb-2">{pub.journal}{pub.year ? ` • ${pub.year}` : ''}</p>
-                {pub.authors?.length > 0 && (
-                  <p className="text-sm text-gray-500 mb-3">{pub.authors.join(', ')}</p>
-                )}
-                <div className="flex items-center gap-3 flex-wrap">
-                  <div className="flex gap-1 flex-wrap">
-                    {pub.sdgs.slice(0, 5).map(sdg => (
-                      <span key={sdg} className="px-2 py-0.5 rounded text-sm font-bold text-white"
-                        style={{ backgroundColor: SDG_COLORS[sdg] || '#6b7280' }}>SDG {sdg}</span>
-                    ))}
-                    {pub.sdgs.length === 0 && (
-                      <span className="text-sm text-gray-400 italic">{t('publikasi.sdg_not_analyzed')}</span>
-                    )}
-                  </div>
-                  {pub.doi && <span className="text-sm text-gray-400 font-mono ml-auto">{pub.doi}</span>}
-                </div>
-              </div>
-            ))}
-            {r.recentPublications.length === 0 && (
-              <div className="text-center py-16 text-gray-400">{t('publikasi.empty')}</div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── Tab: Kolaborasi ── */}
-      {activeTab === 'kolaborasi' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">
-              {t('kolaborasi.title')} ({r.collaborators.length})
-            </h3>
-            <div className="space-y-4">
-              {r.collaborators.map((collab) => (
-                <div key={collab.id} className="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                  <img src={collab.avatar ?? '/assets/img/researcher-default.svg'} alt={collab.name}
-                    className="w-12 h-12 rounded-full object-cover shrink-0"
-                    onError={(e) => { e.target.src = '/assets/img/researcher-default.svg'; }} />
-                  <div className="flex-grow min-w-0">
-                    {collab.orcid ? (
-                      <Link to={`/orcid/${collab.orcid}`}
-                        className="font-semibold text-gray-900 text-[15px] hover:text-indigo-600 block">{collab.name}</Link>
-                    ) : (
-                      <h4 className="font-semibold text-gray-900 text-[15px]">{collab.name}</h4>
-                    )}
-                    {collab.univ && <p className="text-sm text-gray-500 truncate">{collab.univ}</p>}
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-lg font-bold text-indigo-600">{collab.collaborations}</p>
-                    <p className="text-sm text-gray-400">{t('kolaborasi.collaborations_unit')}</p>
-                  </div>
-                </div>
-              ))}
-              {r.collaborators.length === 0 && (
-                <p className="text-[15px] text-gray-400 text-center py-8">{t('kolaborasi.empty')}</p>
-              )}
-            </div>
-          </div>
-
-          <div>
-            {r.affiliations.length > 0 && (
-              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-6">
-                <h3 className="text-lg font-bold text-gray-900 mb-6">{t('kolaborasi.affiliations')}</h3>
-                <div className="space-y-4">
-                  {r.affiliations.map((aff, idx) => (
-                    <div key={idx} className="flex items-start gap-4">
-                      <img src={aff.logo ?? '/assets/img/institution-default.svg'} alt={aff.name}
-                        className="w-10 h-10 rounded-lg object-cover shrink-0"
-                        onError={(e) => { e.target.src = '/assets/img/institution-default.svg'; }} />
-                      <div className="flex-grow">
-                        <h4 className="font-semibold text-gray-900 text-[15px] mb-0.5">{aff.name}</h4>
-                        {aff.department && <p className="text-sm text-gray-500">{aff.department}</p>}
-                        {aff.role       && <p className="text-sm text-indigo-600">{aff.role}</p>}
-                        {aff.is_current && (
-                          <span className="text-sm bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-                            {t('kolaborasi.active')}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('kolaborasi.map_title')}</h3>
-              <div className="bg-gray-50 rounded-xl p-8 text-center h-48 flex items-center justify-center">
-                <div className="text-gray-400">
-                  <svg className="w-12 h-12 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <p className="text-[15px]">{t('kolaborasi.map_placeholder')}</p>
-                  <p className="text-sm mt-1">{t('kolaborasi.active_collaborators', { count: r.collaborators.length })}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Tab: Dampak ── */}
-      {activeTab === 'dampak' && (
-        <div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm text-center">
-              <p className="text-4xl font-bold text-indigo-600 mb-2">{r.hIndex}</p>
-              <p className="text-lg font-semibold text-gray-900 mb-1">{t('dampak.h_index_label')}</p>
-              <p className="text-[15px] text-gray-500">{t('dampak.h_index_desc')}</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm text-center">
-              <p className="text-4xl font-bold text-purple-600 mb-2">{r.i10Index}</p>
-              <p className="text-lg font-semibold text-gray-900 mb-1">{t('dampak.i10_label')}</p>
-              <p className="text-[15px] text-gray-500">{t('dampak.i10_desc')}</p>
-            </div>
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm text-center">
-              <p className="text-4xl font-bold text-green-600 mb-2">{r.citations.toLocaleString()}</p>
-              <p className="text-lg font-semibold text-gray-900 mb-1">{t('dampak.citations_label')}</p>
-              <p className="text-[15px] text-gray-500">{t('dampak.citations_desc')}</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('dampak.citation_trend')}</h3>
-              {r.citationTrend.length > 0 ? (
-                <ResponsiveContainer width="100%" height={280}>
-                  <AreaChart data={r.citationTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                    <YAxis stroke="#6b7280" fontSize={12} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Area type="monotone" dataKey="citations" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} name={t('dampak.citations_label')} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-64 flex items-center justify-center text-gray-400 text-[15px]">
-                  <div className="text-center">
-                    <p>{t('dampak.no_citation_trend')}</p>
-                    <p className="text-sm mt-1">{t('dampak.citation_trend_note')}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-6">{t('dampak.publication_trend')}</h3>
-              {r.publicationTrend.length > 0 ? (
-                <ResponsiveContainer width="100%" height={280}>
-                  <BarChart data={r.publicationTrend}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                    <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                    <YAxis stroke="#6b7280" fontSize={12} allowDecimals={false} />
-                    <Tooltip content={<CustomTooltip />} />
-                    <Bar dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} name={t('tabs.publikasi')} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-64 flex items-center justify-center text-gray-400 text-[15px]">
-                  {t('dampak.no_data')}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">{t('dampak.impact_summary')}</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[
-                { key: 'total_articles',     value: r.publications },
-                { key: 'sdgs_involved',      value: r.sdgsInvolved },
-                { key: 'total_collaborators',value: r.collaboratorsCount },
-                { key: 'years_active',       value: r.firstPublication ? (new Date().getFullYear() - r.firstPublication) : 'N/A' },
-              ].map((item) => (
-                <div key={item.key} className="bg-gray-50 rounded-xl p-4 text-center">
-                  <p className="text-2xl font-bold text-gray-900 mb-1">{item.value}</p>
-                  <p className="text-[15px] text-gray-600">{t(`dampak.${item.key}`)}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Tab: Tentang ── */}
-      {activeTab === 'tentang' && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('tentang.biography')}</h3>
-              <p className="text-gray-600 text-[15px] leading-relaxed">{r.bio}</p>
-            </div>
-
-            {r.researchInterests.length > 0 && (
-              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">{t('tentang.research_interests')}</h3>
-                <div className="flex flex-wrap gap-3">
-                  {r.researchInterests.map((interest, idx) => (
-                    <span key={idx} className="px-4 py-2 bg-indigo-50 text-indigo-700 rounded-xl text-[15px] font-medium border border-indigo-100">
-                      {interest}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {r.topKeywords.length > 0 && (
-              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">{t('tentang.keywords')}</h3>
-                <div className="flex flex-wrap justify-center items-center gap-3 py-4">
-                  {r.topKeywords.map((kw, idx) => (
-                    <span key={idx} className="text-indigo-600 hover:text-indigo-800 cursor-pointer transition-colors font-medium"
-                      style={{ fontSize: `${(kw.size / 40) * 1.5}rem` }}>
-                      {kw.text}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-6">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('tentang.academic_info')}</h3>
-              <div className="space-y-3 text-[15px]">
-                {[
-                  { label: 'ORCID',                       value: r.orcid,         mono: true },
-                  r.scopusId     && { label: 'Scopus ID', value: r.scopusId },
-                  r.researcherId && { label: 'Researcher ID', value: r.researcherId },
-                  r.department   && { label: t('tentang.department'),  value: r.department },
-                  { label: t('tentang.institution'), value: r.univ },
-                  { label: t('tentang.years_active'),value: r.yearsActive },
-                  { label: t('stats.country'),       value: r.country },
-                ].filter(Boolean).map((item, idx) => (
-                  <div key={idx}>
-                    <p className="text-sm text-gray-500 mb-1">{item.label}</p>
-                    <p className={`font-semibold text-gray-900 ${item.mono ? 'font-mono text-sm' : ''}`}>{item.value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {r.sdgFocus.length > 0 && (
-              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                <h3 className="text-lg font-bold text-gray-900 mb-4">{t('tentang.sdg_focus')}</h3>
-                <div className="space-y-3">
-                  {r.sdgFocus.slice(0, 7).map((sdg, idx) => (
-                    <div key={idx} className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0"
-                        style={{ backgroundColor: sdg.color }}>{sdg.sdg}</div>
-                      <div className="flex-grow min-w-0">
-                        <div className="flex justify-between text-sm mb-1">
-                          <span className="text-gray-700 truncate">{sdg.name}</span>
-                          <span className="font-semibold ml-2">{sdg.percentage}%</span>
-                        </div>
-                        <div className="w-full h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: `${sdg.percentage}%`, backgroundColor: sdg.color }} />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ── CTA ── */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-8 text-white shadow-lg mt-8">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div>
-            <h3 className="text-2xl font-bold mb-2">{t('cta.title')}</h3>
-            <p className="text-indigo-100">{t('cta.subtitle')}</p>
-          </div>
-          <div className="flex gap-3 w-full lg:w-auto">
-            <input type="text" placeholder={t('cta.placeholder')}
-              className="flex-grow lg:w-80 px-4 py-3 rounded-xl text-gray-900 focus:ring-2 focus:ring-white focus:outline-none" />
-            <button className="px-6 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors whitespace-nowrap flex items-center gap-2">
-              {t('cta.button')}
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    </main>
-  );
+  if (data.kind === 'account') return <AccountView profile={data.profile} t={t} locale={locale} fmt={fmt} />;
+  return <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} />;
 };
 
 export default ResearcherProfile;

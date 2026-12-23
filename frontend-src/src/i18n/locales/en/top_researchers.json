@@ -1,110 +1,161 @@
 {
   "breadcrumb": {
-    "home":      "Home",
-    "analytics": "Analytics",
-    "current":   "Top Researchers"
+    "home": "Home",
+    "current": "Top Researchers"
   },
-  "header": {
-    "title":    "Top Researchers",
-    "subtitle": "Researcher ranking based on a combination of academic metrics, publication impact, and collaboration reach."
+  "hero": {
+    "kicker": "Top Researchers",
+    "title": "Who has the most impact",
+    "subtitle": "Researchers ranked by a 0–100 composite impact score built from h-index, citations, publications, and co-author network. Scores are normalised against all Sciecola researchers, so they compare across country groups."
   },
-  "filter": {
-    "search_placeholder": "Search researcher name or institution…",
-    "sdg_all":   "All SDGs",
-    "sdg_label": "SDG {{number}}",
-    "country_all": "All Countries",
-    "sort": {
-      "label":        "Sort by",
-      "impact":       "Impact Score",
-      "citations":    "Most Cited",
-      "hindex":       "H-Index",
-      "publications": "Publication Count"
-    },
-    "reset": "Reset Filters"
+  "decomp": {
+    "title": "Score composition · top 12",
+    "legend": "{{part}} ({{w}})"
   },
-  "detail": {
-    "title":           "Researcher Detail",
-    "affiliation":     "Affiliation",
-    "country":         "Country",
-    "impact_score":    "Impact Score",
-    "metrics":         "Academic Metrics",
-    "hindex":          "H-Index",
-    "citations":       "Citations",
-    "publications":    "Publications",
-    "top_pubs":        "Top Publications",
-    "collab_network":  "Collaboration Network",
-    "collab_total":    "Total",
-    "collab_domestic": "Domestic",
-    "collab_intl":     "International",
-    "profile_radar":   "Impact Profile (Multi-dimensional)",
-    "open_profile":    "Open Researcher Profile",
-    "close":           "Close",
-    "no_top_pubs":     "No top publications yet",
-    "no_collab":       "No collaboration data yet"
+  "parts": {
+    "h": "h-index",
+    "c": "Citations",
+    "p": "Publications",
+    "k": "Network"
+  },
+  "stats": {
+    "ranked": "Ranked researchers",
+    "verified": "Verified",
+    "countries": "Countries",
+    "median_score": "Median score",
+    "median_h": "Median h-index",
+    "intl": "Median international co-authors"
+  },
+  "eyebrow": {
+    "scope": "Scope",
+    "podium": "Top of the table",
+    "table": "Ranking",
+    "method": "Method"
+  },
+  "scope": {
+    "title": "Choose a country group",
+    "lead": "View the global ranking, by economic-political bloc, or by continent. Each count = researchers with recorded publications.",
+    "blocs": "Blocs",
+    "continents": "Continents"
+  },
+  "filters": {
+    "country": "Country",
+    "country_all": "All countries",
+    "country_all_in": "All {{g}} countries",
+    "sdg": "SDG",
+    "sdg_all": "All SDGs",
+    "sort": "Sort",
+    "search": "Search name, institution, ORCID…"
+  },
+  "sort": {
+    "impact": "Impact score",
+    "hindex": "h-index",
+    "citations": "Citations",
+    "publications": "Publications"
+  },
+  "podium": {
+    "title": "Top three · {{scope}}",
+    "lead": "Ranks 1–3 by {{sort}}.",
+    "global": "Global #{{n}}",
+    "global_short": "glb #{{n}}",
+    "top_work": "Most-cited work"
   },
   "table": {
-    "title": "Researcher List",
-    "columns": {
-      "researcher":    "Researcher",
-      "affiliation":   "Affiliation",
-      "hindex":        "H-Index",
-      "publications":  "Publications",
-      "citations":     "Citations",
-      "collab":        "Collaboration",
-      "impact_score":  "Impact Score"
-    },
-    "collab_domestic": "{{n}} domestic",
-    "collab_intl":     "{{n}} int'l",
-    "no_match": {
-      "title":    "No matching researchers",
-      "subtitle": "Try changing the SDG, country, or search keyword."
-    },
-    "no_data": {
-      "title":    "No researcher data yet",
-      "subtitle": "No researchers indexed yet. Data will appear once researcher profiles are synced from ORCID."
-    }
+    "title": "Rank 4 onwards",
+    "lead": "Click a row to see the score breakdown and top works.",
+    "showing": "Ranks {{from}}–{{to}} of {{total}} researchers",
+    "only_podium": "Every researcher in this scope is already on the podium."
   },
-  "pagination": {
-    "prev":     "Previous",
-    "next":     "Next",
-    "showing":  "Showing {{from}}-{{to}} of {{total}} researchers"
+  "cols": {
+    "researcher": "Researcher",
+    "score": "Score",
+    "hindex": "h-index",
+    "citations": "Citations",
+    "publications": "Publications",
+    "intl": "International"
   },
-  "explanation": {
-    "title":    "About Researcher Impact Score",
-    "subtitle": "Impact score is a weighted combination of multiple metrics (0-100).",
-    "components": {
-      "academic": {
-        "title":  "Academic Metric",
-        "weight": "40%",
-        "desc":   "H-Index normalized against the researcher with the highest H-Index in the database."
-      },
-      "citation": {
-        "title":  "Citation Impact",
-        "weight": "30%",
-        "desc":   "Citation count (log scale) to give proportional weight to researchers with very high citation counts."
-      },
-      "productivity": {
-        "title":  "Productivity",
-        "weight": "20%",
-        "desc":   "Publication count (log scale) as an indicator of research productivity."
-      },
-      "collab": {
-        "title":  "Collaboration Reach",
-        "weight": "10%",
-        "desc":   "Number of distinct co-authors (domestic + international) as an indicator of research network."
-      }
-    }
+  "detail": {
+    "breakdown": "Score breakdown",
+    "network": "{{co}} ORCID co-authors · {{intl}} from other countries",
+    "top_works": "Most-cited works",
+    "open": "Open profile"
   },
-  "distribution": {
-    "title":    "Researcher Distribution by SDG",
-    "subtitle": "Number of researchers contributing to each SDG (top 8)",
-    "researchers": "Researchers",
-    "no_data": {
-      "title":    "No distribution data yet",
-      "subtitle": "Data will appear once researchers have publications classified per SDG."
-    }
+  "works": {
+    "empty": "No works recorded yet.",
+    "cites": "{{n}} citations"
   },
-  "loading": "Loading researcher data...",
-  "retry":   "Try again",
-  "error":   "Failed to load data. Please try again."
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "method": {
+    "title": "How the score is computed",
+    "formula": "The impact score is the sum of four components (maximum 100), computed from publications recorded in Sciecola; each DOI counts once per researcher.",
+    "h": "h-index — weight {{w}}, relative to the highest h-index in Sciecola.",
+    "c": "Citations — weight {{w}}, log scale so one viral paper does not dominate.",
+    "p": "Publications — weight {{w}}, log scale.",
+    "k": "Network — weight {{w}}, number of distinct ORCID co-authors (log scale).",
+    "normalized": "All components are normalised against every Sciecola researcher, not the selected group; a researcher's score is the same in the global and group rankings, and \"Global #\" shows their position across Sciecola.",
+    "groups": "A researcher's country comes from their profile, or from their institution's country when empty. Country codes and names are normalised to ISO 3166 so they land in the right group.",
+    "unplaced": "{{n}} researchers have no country data yet, so they only appear in the Global ranking.",
+    "verified": "Blue badge = the researcher's ORCID is linked to a Sciecola account (verified). Profiles their owners made private are not ranked."
+  },
+  "verified": "Verified: ORCID linked to a Sciecola account",
+  "loading": "Loading ranking…",
+  "error": "Ranking failed to load. Try reloading the page.",
+  "empty": {
+    "title": "No researchers yet",
+    "subtitle": "No researchers with recorded publications in this scope yet."
+  },
+  "groups": {
+    "global": "Global",
+    "g7": "G7",
+    "g20": "G20",
+    "oecd": "OECD",
+    "eu": "European Union",
+    "brics": "BRICS",
+    "asean": "ASEAN",
+    "apec": "APEC",
+    "asia": "Asia",
+    "europe": "Europe",
+    "africa": "Africa",
+    "north-america": "North America",
+    "south-america": "South America",
+    "oceania": "Oceania"
+  },
+  "groups_desc": {
+    "g7": "7 advanced economies",
+    "g20": "19 member countries (excluding the EU & AU bloc members)",
+    "oecd": "38 member countries",
+    "eu": "27 member countries",
+    "brics": "11 member countries, including Indonesia",
+    "asean": "11 member countries, including Timor-Leste",
+    "apec": "21 economies, including Hong Kong & Taiwan",
+    "asia": "Asia (UN M49), including Türkiye & Cyprus",
+    "europe": "Europe, including Russia",
+    "africa": "Africa",
+    "north-america": "North & Central America and the Caribbean",
+    "south-america": "South America",
+    "oceania": "Australia, New Zealand & the Pacific"
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  }
 }

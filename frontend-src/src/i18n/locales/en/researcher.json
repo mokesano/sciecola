@@ -1,101 +1,214 @@
 {
-  "loading": {
-    "title": "Loading researcher profile…",
-    "subtitle": "Fetching ORCID data and computing impact metrics"
+  "breadcrumb": {
+    "home": "Home",
+    "researchers": "Researchers"
   },
-  "error": {
-    "title": "Profile Not Found",
-    "message": "{{idLabel}} {{orcid}} was not found or cannot be accessed.",
-    "retry": "Try Again",
-    "back": "Back to List"
+  "hero": {
+    "analysis_running": "Work analysis still running",
+    "summary": "{{n}} works ({{years}}) with {{c}} citations and an h-index of {{h}}; {{sdg}}% of analysed works map to SDGs.",
+    "summary_empty": "No works recorded for this researcher yet.",
+    "cta_works": "View works",
+    "cta_share": "Copy profile link",
+    "copied": "Link copied",
+    "verified": "Verified: ORCID linked to a Sciecola account",
+    "verified_chip": "Verified",
+    "unverified_chip": "Not verified",
+    "unverified_title": "This ORCID is not linked to a Sciecola account yet"
   },
-  "profile": {
-    "view_orcid": "View on ORCID",
-    "share": "Share Profile"
-  },
-  "tabs": {
-    "ringkasan": "Overview",
-    "publikasi": "Publications",
-    "kolaborasi": "Collaborations",
-    "dampak": "Impact",
-    "tentang": "About"
+  "curve": {
+    "title": "Hirsch curve · citations per work",
+    "count": "Top {{n}} of {{total}} analysed works",
+    "aria": "Hirsch curve: citations of each work in descending order; h-index {{h}}",
+    "hint": "Hover a bar to read its title and citations",
+    "empty": "No works with citation data yet.",
+    "x_axis": "Work rank",
+    "y_axis": "Citations (square-root scale)",
+    "i10_line": "i10 threshold",
+    "legend_core": "h core ({{h}} works)",
+    "legend_tail": "Other works",
+    "legend_diag": "Citations = rank",
+    "legend_i10": "10 citations",
+    "cites": "{{n}} citations"
   },
   "stats": {
-    "total_articles": "Total Articles",
-    "total_citations": "Total Citations",
-    "h_index": "h-index",
-    "i10_index": "i10-index",
-    "sdgs_involved": "SDGs Involved",
-    "years_active": "Years Active",
-    "collaborators": "Collaborators",
-    "country": "Country",
-    "total_views": "Total Views"
+    "works": "Works",
+    "citations": "Citations",
+    "hindex": "h-index",
+    "i10": "i10-index",
+    "cpp": "Citations/work",
+    "sdgs": "SDGs",
+    "coauthors": "Co-authors"
   },
-  "ringkasan": {
-    "publication_trend": "Publication Trend by Year",
-    "sdg_distribution": "Article Distribution by SDGs",
-    "recent_publications": "Recent Articles",
-    "collaborators": "Author Collaborations",
-    "view_all": "View all publications",
-    "no_trend": "Trend data not available",
-    "sdg_unclassified": "SDG not yet classified",
-    "sdg_run_analysis": "Run SDG analysis to view distribution",
-    "no_publications": "No publications found",
-    "no_collaborators": "No collaborator data",
-    "sdg_not_analyzed": "SDG not yet analyzed",
-    "collaborations_unit": "collaborations"
+  "note": {
+    "main": "Metrics are computed from {{a}} works analysed by Sciecola (of {{n}} works on the profile). Citations use the best recorded source per DOI.",
+    "derived": "This profile comes from an external source; some analytics are computed from the recent works list it provides.",
+    "privacy": "Some sections are hidden by the profile owner."
   },
-  "publikasi": {
-    "title": "All Publications",
-    "empty": "No publications found",
-    "sdg_not_analyzed": "SDG not yet analyzed"
+  "eyebrow": {
+    "trend": "Productivity",
+    "sdg": "SDG focus",
+    "top": "Most cited",
+    "recent": "Latest",
+    "coauthors": "Network",
+    "venues": "Venues",
+    "identity": "Identity"
   },
-  "kolaborasi": {
-    "title": "Collaborators",
-    "affiliations": "Institutional Affiliations",
-    "map_title": "Collaboration Map",
-    "map_placeholder": "World Collaboration Map",
-    "active_collaborators": "{{count}} active collaborators",
-    "empty": "No collaborator data",
-    "collaborations_unit": "collaborations",
-    "active": "Active"
+  "trend": {
+    "title": "Works per year",
+    "lead": "Violet = works mapped to SDGs; the rest are other works.",
+    "mode_label": "Trend view",
+    "total": "Count",
+    "pct": "Share",
+    "empty": "Publication years are not recorded yet.",
+    "partial": "current year",
+    "tip_works": "works",
+    "tip_sdg": "mapped to SDGs",
+    "tip_cites": "citations to this year's works"
   },
-  "dampak": {
-    "h_index_label": "h-Index",
-    "h_index_desc": "Productivity and citation impact",
-    "i10_label": "i10-Index",
-    "i10_desc": "Publications with 10+ citations",
-    "citations_label": "Total Citations",
-    "citations_desc": "Cumulative career citations",
-    "citation_trend": "Citation Trend by Year",
-    "publication_trend": "Publication Trend by Year",
-    "no_citation_trend": "Citation trend data not available",
-    "citation_trend_note": "Requires Sangia API integration",
-    "no_data": "Data not available",
-    "impact_summary": "Research Impact Summary",
-    "total_articles": "Total Articles",
-    "sdgs_involved": "SDGs Involved",
-    "total_collaborators": "Total Collaborators",
-    "years_active": "Years Active"
+  "sdg": {
+    "title": "SDGs in the works",
+    "lead": "Works per SDG out of {{n}} analysed works (one work can carry several SDGs).",
+    "empty": "No works mapped to SDGs yet."
   },
-  "tentang": {
-    "biography": "Biography",
-    "research_interests": "Research Interests",
-    "keywords": "Research Keywords",
-    "academic_info": "Academic Information",
-    "department": "Department",
+  "works": {
+    "showing": "{{n}} works",
+    "cites": "Citations",
+    "no_sdg": "Not mapped",
+    "top_title": "Most cited works",
+    "top_lead": "Ordered by citation count.",
+    "recent_title": "Latest works",
+    "recent_lead": "Ordered by publication year.",
+    "empty": "No works to show yet.",
+    "hidden": "The profile owner has hidden their publication list."
+  },
+  "coauthors": {
+    "title": "Co-authors",
+    "lead": "Authors who most often appear with this researcher (the researcher is not counted).",
+    "showing": "Showing {{n}} of {{total}} co-authors",
+    "no_orcid": "ORCID not recorded",
+    "joint": "Joint works",
+    "empty": "No co-authors recorded yet.",
+    "hidden": "The profile owner has hidden their collaborations."
+  },
+  "venues": {
+    "title": "Publication venues",
+    "lead": "Journals/venues where the works appeared ({{n}} venues).",
+    "empty": "Venues not recorded yet.",
+    "meta": "{{w}} works · {{c}} citations"
+  },
+  "identity": {
+    "title": "Identity & profile",
+    "ids": "Identifiers",
+    "facts": "Summary",
+    "bio": "Biography",
+    "keywords": "Interests & keywords",
+    "affiliations": "Affiliations (ORCID)",
+    "current": "Current",
+    "wizdam": "Sangia Wizdam Score",
+    "wizdam_note": "Composite score from sangia-apis."
+  },
+  "ids": {
+    "orcid": "ORCID",
+    "sangiaid": "sangiaid",
+    "sangiaid_title": "sangiaid — Sciecola researcher ID (8–11 digits)",
+    "scopus": "Scopus ID",
+    "sinta": "SINTA ID",
+    "researcherid": "ResearcherID",
+    "joined": "Joined"
+  },
+  "facts": {
     "institution": "Institution",
-    "years_active": "Years Active",
-    "sdg_focus": "SDG Focus"
+    "department": "Department",
+    "location": "Location",
+    "years": "Active span",
+    "analyzed": "Works analysed",
+    "analyzed_v": "{{a}} of {{n}}",
+    "sdg_share": "Mapped to SDGs",
+    "first_author": "First author",
+    "max_cited": "Highest citations for one work",
+    "uncited": "Not yet cited",
+    "uncited_v": "{{n}} works ({{pct}}%)",
+    "standing": "Citation rank",
+    "standing_v": "#{{r}} of {{of}} Sciecola researchers"
   },
-  "cta": {
-    "title": "Analyze your article on Sciecola",
-    "subtitle": "Enter a DOI or ORCID to see instant SDG analysis and classification.",
-    "placeholder": "Enter a DOI or ORCID",
-    "button": "Analyze"
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
   },
-  "bio_fallback": "Biography not available on ORCID for this researcher.",
-  "action": {
-    "try_orcid": "Try with an ORCID"
+  "account": {
+    "kicker": "Sciecola account · no ORCID",
+    "joined": "Joined {{d}}",
+    "summary": "This researcher has not linked ORCID yet, so their publications and citation metrics are not connected to the profile. Shown here is their activity in the Sciecola community.",
+    "cta_link": "Link ORCID",
+    "cta_feeds": "Open community",
+    "cta_directory": "Researcher directory",
+    "strip_title": "Activity trail · last 12 months",
+    "strip_hint": "Hover a month to read its activity",
+    "strip_readout": "{{p}} posts · {{c}} comments",
+    "legend_posts": "Posts",
+    "legend_comments": "Comments",
+    "posts": "Posts",
+    "comments": "Comments",
+    "likes": "Likes received",
+    "replies": "Replies received",
+    "votes": "Curation votes",
+    "active_months": "Active months",
+    "eyebrow_posts": "Community",
+    "posts_title": "Latest posts",
+    "posts_lead": "Feed posts by this account.",
+    "posts_empty": "No posts yet.",
+    "eyebrow_about": "About",
+    "about_title": "About this profile",
+    "no_orcid": "Not linked",
+    "about_text": "sangiaid is the Sciecola researcher ID. Once ORCID is linked, this profile moves to its ORCID address with publication, citation, and SDG metrics — the sangiaid stays the same.",
+    "posts_hidden": "The profile owner has hidden their posts."
+  },
+  "error": {
+    "retry": "Try again",
+    "back": "Back to list",
+    "login": {
+      "title": "Sign-in required",
+      "message": "This profile is only visible to signed-in users."
+    },
+    "invalid": {
+      "title": "Invalid ID",
+      "message": "{{type}} \"{{id}}\" is not in a valid format."
+    },
+    "not_found": {
+      "title": "Profile not found",
+      "message": "No researcher with {{type}} {{id}} in Sciecola."
+    },
+    "private": {
+      "title": "Private profile",
+      "message": "The owner of this profile has chosen not to show it publicly."
+    },
+    "unsupported": {
+      "title": "Lookup not active",
+      "message": "Lookup by {{type}} is not active in Sciecola yet. Use ORCID for now."
+    },
+    "failed": {
+      "title": "Profile failed to load",
+      "message": "Something went wrong while fetching the profile for {{type}} {{id}}."
+    }
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   }
 }

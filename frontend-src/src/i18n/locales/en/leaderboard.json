@@ -1,85 +1,158 @@
 {
   "breadcrumb": {
-    "home":    "Home",
+    "home": "Home",
     "current": "Leaderboard"
   },
-  "header": {
-    "title":    "Leaderboard",
-    "subtitle": "Recognising researchers, institutions, and journals making the greatest contributions to SDG achievement through impactful research."
+  "hero": {
+    "kicker": "Leaderboard",
+    "title": "Ranked by metric, by group",
+    "subtitle": "Compare researchers, institutions, and journals on one metric at a time — citations, h-index, publications, and more — globally or within the G7, G20, OECD, EU, BRICS, ASEAN, APEC, or by continent."
   },
-  "stats": {
-    "researchers":  "Total Researchers",
-    "publications": "Total Publications",
-    "citations":    "Total Citations",
-    "growth":       "from last year"
+  "type": {
+    "label": "Category",
+    "researchers": "Researchers",
+    "institutions": "Institutions",
+    "journals": "Journals"
   },
-  "filter": {
-    "category": {
-      "researchers":  "Researchers",
-      "institutions": "Institutions",
-      "journals":     "Journals"
+  "metrics": {
+    "researchers": {
+      "citations": "Citations",
+      "hindex": "h-index",
+      "publications": "Publications",
+      "i10": "i10-index",
+      "cpp": "Citations/publication"
     },
-    "rank_global":   "Global Ranking",
-    "rank_national": "National Ranking",
-    "sdg_all":       "All SDGs",
-    "sdg_label":     "SDG {{number}}",
-    "country_all":   "All Countries",
-    "reset":         "Reset Filters"
-  },
-  "table": {
-    "rank":         "Rank",
-    "researcher":   "Researcher",
-    "institution":  "Institution",
-    "journal":      "Journal",
-    "country":      "Country",
-    "publications": "Publications",
-    "citations":    "Citations",
-    "h_index":      "h-index",
-    "impact":       "Impact Score",
-    "citescore":    "CiteScore",
-    "sinta":        "SINTA",
-    "sjr":          "SJR",
-    "articles":     "Articles",
-    "researchers":  "Researchers",
-    "load_more":    "Load More"
-  },
-  "empty": {
-    "no_match": {
-      "title":    "No matching results",
-      "subtitle": "Try adjusting the SDG or country filter."
+    "institutions": {
+      "citations": "Citations",
+      "hindex": "h-index",
+      "publications": "Publications",
+      "researchers": "Researchers",
+      "cpp": "Citations/publication"
     },
-    "no_data": {
-      "title":    "No leaderboard data yet",
-      "subtitle": "Data will appear once researchers and publications are loaded into the database."
+    "journals": {
+      "citations": "Citations",
+      "hindex": "h-index",
+      "publications": "Articles",
+      "citescore": "CiteScore",
+      "sjr": "SJR"
     }
   },
-  "method": {
-    "title":       "How the Impact Score is Calculated",
-    "description": "The Impact Score combines several key research contribution indicators.",
-    "factors": {
-      "publications": "Publication Quantity",
-      "citations":    "Citation Quality",
-      "h_index":      "h-Index",
-      "sdg_impact":   "SDG Impact"
-    },
-    "learn_more": "Learn more about the calculation method →"
+  "arena": {
+    "title": "Group arena · {{metric}}",
+    "empty": "No group data yet.",
+    "median": "Median",
+    "leader": "Leader",
+    "hint": "Each dot is one entity, white line = median. Click a lane to filter.",
+    "n": "{{n}} entities"
   },
-  "sdg_dist": {
-    "title":    "Top SDGs by Publication Count",
-    "subtitle": "Most-researched SDGs in the platform",
-    "publications": "publications"
+  "stats": {
+    "entities": "Entities in scope",
+    "ranked": "Ranked",
+    "median": "Median {{metric}}",
+    "top": "Highest",
+    "countries": "Countries",
+    "citations": "Total citations"
   },
-  "achievements": {
-    "title":       "Top Achievers",
-    "description": "Special recognition for researchers with the highest impact scores.",
-    "score_label": "Impact Score"
+  "eyebrow": {
+    "scope": "Scope",
+    "podium": "Top of the table",
+    "table": "Ranking",
+    "compare": "Comparison"
   },
-  "cta": {
-    "title":    "Boost Your Ranking",
-    "subtitle": "Keep producing high-quality research and contributing to global SDG achievement.",
-    "button":   "Start Contributing"
+  "scope": {
+    "title": "Choose a country group",
+    "lead": "Each count = entities with recorded publications in this category.",
+    "blocs": "Blocs",
+    "continents": "Continents"
   },
-  "loading": "Loading leaderboard data...",
-  "retry":   "Try again",
-  "error":   "Failed to load data. Please try again."
+  "filters": {
+    "country": "Country",
+    "country_all": "All countries",
+    "country_all_in": "All {{g}} countries",
+    "sdg": "SDG",
+    "sdg_all": "All SDGs"
+  },
+  "podium": {
+    "title": "Top three {{type}} · {{scope}}",
+    "lead": "Ranks 1–3 by {{metric}}."
+  },
+  "table": {
+    "title": "Ranks 4–50",
+    "lead": "Ordered by {{metric}}; ties broken by citations, then publications.",
+    "showing": "Ranks {{from}}–{{to}} of {{total}}",
+    "only_podium": "Every entity in this scope is already on the podium."
+  },
+  "compare": {
+    "title": "Group comparison",
+    "lead": "Spread of {{metric}} within each group (follows the category and SDG filter).",
+    "group": "Group",
+    "n": "Entities",
+    "median": "Median",
+    "max": "Highest",
+    "leader": "Leader",
+    "note": "A country can belong to several groups (e.g. Indonesia: G20, BRICS, ASEAN, APEC, Asia).",
+    "unplaced": "{{n}} entities have no country data and only appear in the Global ranking."
+  },
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "global_rank": "Global #{{n}}",
+  "global_short": "glb #{{n}}",
+  "cpp_note": "Citations/publication is only computed for entities with at least {{n}} publications.",
+  "verified": "Verified: ORCID linked to a Sciecola account",
+  "loading": "Loading leaderboard…",
+  "error": "Leaderboard failed to load. Try reloading the page.",
+  "empty": "No data for this scope yet.",
+  "groups": {
+    "global": "Global",
+    "g7": "G7",
+    "g20": "G20",
+    "oecd": "OECD",
+    "eu": "European Union",
+    "brics": "BRICS",
+    "asean": "ASEAN",
+    "apec": "APEC",
+    "asia": "Asia",
+    "europe": "Europe",
+    "africa": "Africa",
+    "north-america": "North America",
+    "south-america": "South America",
+    "oceania": "Oceania"
+  },
+  "groups_desc": {
+    "g7": "7 advanced economies",
+    "g20": "19 member countries (excluding the EU & AU bloc members)",
+    "oecd": "38 member countries",
+    "eu": "27 member countries",
+    "brics": "11 member countries, including Indonesia",
+    "asean": "11 member countries, including Timor-Leste",
+    "apec": "21 economies, including Hong Kong & Taiwan",
+    "asia": "Asia (UN M49), including Türkiye & Cyprus",
+    "europe": "Europe, including Russia",
+    "africa": "Africa",
+    "north-america": "North & Central America and the Caribbean",
+    "south-america": "South America",
+    "oceania": "Australia, New Zealand & the Pacific"
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  }
 }

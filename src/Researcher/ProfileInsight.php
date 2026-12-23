@@ -1,0 +1,230 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Sciecola\Researcher;
+
+use PDO;
+use Throwable;
+
+/**
+ * @file src/Researcher/ProfileInsight.php
+ *
+ * Copyright (c) 2017-2026 Sangia Publishing House
+ * Copyright (c) 2017-2026 Rochmady
+ * Distributed under the MIT License.
+ *
+ * @ingroup src
+ * @brief Analitik halaman profil peneliti (/orcid/{orcid}), dihitung dari daftar karya lengkap
+ *        hasil ResearcherProfileService::build() sebelum daftar itu dibuang dari respons.
+ *
+ * Melengkapi `profile` (yang bentuknya dipakai juga oleh Dashboard/MyProfile) tanpa mengubahnya:
+ *  - tren per tahun (publikasi, terpetakan SDG, sitasi), kurva Hirsch, SDG per karya
+ *  - karya paling disitasi & terbaru, venue (dengan ISSN bila tercatat)
+ *  - rekan penulis TANPA peneliti itu sendiri (daftar collaborators lama ikut memuat dirinya)
+ *  - sangiaid, institusi Sciecola (kode publik), posisi sitasi di antara peneliti Sciecola
+ * Pengaturan privasi pemilik (ProfilePrivacy) tetap berlaku untuk daftar karya, rekan, dan afiliasi.
+ */
+final class ProfileInsight
+{
+    /**
+     * @param list<array<string,mixed>> $works
+     * @param array<string,mixed>       $profile profil yang sudah disaring ProfilePrivacy
+     * @return array<string,mixed>
+     */
+    public static function build(?PDO $pdo, string $orcid, array $works, array $profile, bool $hidePubs, bool $hideCollab, bool $hideAff): array
+    {
+        $orcid = strtoupper($orcid);
+        $selfNames = array_filter(array_map([self::class, 'norm'], [$profile['name'] ?? '']));
+        if ($pdo) {
+            try {
+                $st = $pdo->prepare('SELECT name, given_names, family_name FROM researchers WHERE orcid = ?');
+                $st->execute([$orcid]);
+                if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                    $selfNames[] = self::norm((string) $r['name']);
+                    $selfNames[] = self::norm(trim(($r['given_names'] ?? '') . ' ' . ($r['family_name'] ?? '')));
+                }
+            } catch (Throwable) {
+            }
+        }
+        $selfNames = array_values(array_unique(array_filter($selfNames)));
+
+        $years = [];
+        $sdgWorks = [];
+        $withSdg = 0;
+        $cites = [];
+        $list = [];
+        $co = [];
+        $venues = [];
+        $firstAuthor = 0;
+        $authorKnown = 0;
+        foreach ($works as $w) {
+            $c = (int) ($w['cited_by_count'] ?? $w['citations'] ?? 0);
+            $y = (int) ($w['year'] ?? 0);
+            $y = $y >= 1900 && $y <= 2100 ? $y : null;
+            $sdgs = array_values(array_unique(array_filter(
+                array_map(static fn ($s) => (int) preg_replace('/\D/', '', (string) $s), $w['sdgs'] ?? []),
+                static fn ($n) => $n >= 1 && $n <= 17
+            )));
+            sort($sdgs);
+            $cites[] = $c;
+            if ($y !== null) {
+                $years[$y] ??= ['year' => $y, 'publications' => 0, 'withSdg' => 0, 'citations' => 0];
+                $years[$y]['publications']++;
+                $years[$y]['citations'] += $c;
+                if ($sdgs) $years[$y]['withSdg']++;
+            }
+            if ($sdgs) {
+                $withSdg++;
+                foreach ($sdgs as $n) $sdgWorks[$n] = ($sdgWorks[$n] ?? 0) + 1;
+            }
+            $journal = trim((string) ($w['journal'] ?? ''));
+            if ($journal !== '') {
+                $k = mb_strtolower($journal);
+                $venues[$k] ??= ['title' => $journal, 'works' => 0, 'citations' => 0, 'dois' => []];
+                $venues[$k]['works']++;
+                $venues[$k]['citations'] += $c;
+                if (!empty($w['doi'])) $venues[$k]['dois'][] = strtolower((string) $w['doi']);
+            }
+
+            // Rekan penulis (tanpa dirinya sendiri) dan posisi penulis pertama.
+            $contrib = is_array($w['contributors'] ?? null) ? $w['contributors'] : [];
+            $selfIdx = null;
+            foreach ($contrib as $i => $p) {
+                $po = strtoupper(trim((string) ($p['orcid'] ?? '')));
+                $pn = self::norm((string) ($p['name'] ?? ''));
+                if (($po !== '' && $po === $orcid) || ($pn !== '' && in_array($pn, $selfNames, true))) {
+                    $selfIdx ??= $i;
+                    continue;
+                }
+                if ($pn === '') continue;
+                $key = $po !== '' ? $po : $pn;
+                $co[$key] ??= ['name' => trim((string) $p['name']), 'orcid' => $po !== '' ? $po : null, 'works' => 0];
+                $co[$key]['works']++;
+            }
+            if ($contrib && $selfIdx !== null) {
+                $authorKnown++;
+                if ($selfIdx === 0) $firstAuthor++;
+            }
+
+            $list[] = [
+                'doi' => $w['doi'] ?? null, 'title' => (string) ($w['title'] ?? ''), 'year' => $y,
+                'journal' => $journal !== '' ? $journal : null, 'citations' => $c, 'sdgs' => $sdgs,
+                'authors' => count($contrib),
+            ];
+        }
+        ksort($years);
+        arsort($sdgWorks);
+        $n = count($works);
+        $total = array_sum($cites);
+        $h = Metrics::hIndex($cites);
+
+        $topCited = $list;
+        usort($topCited, static fn ($a, $b) => $b['citations'] <=> $a['citations'] ?: (int) $b['year'] <=> (int) $a['year']);
+        $recent = $list;
+        usort($recent, static fn ($a, $b) => (int) $b['year'] <=> (int) $a['year'] ?: $b['citations'] <=> $a['citations']);
+
+        // Kurva Hirsch: sitasi per karya, terurut menurun (judul dikosongkan bila publikasi disembunyikan).
+        $curve = array_map(static fn ($x, $i) => [
+            'rank' => $i + 1, 'citations' => $x['citations'], 'year' => $x['year'],
+            'title' => $hidePubs ? null : $x['title'], 'doi' => $hidePubs ? null : $x['doi'],
+        ], array_slice($topCited, 0, 80), array_keys(array_slice($topCited, 0, 80)));
+
+        uasort($co, static fn ($a, $b) => $b['works'] <=> $a['works'] ?: strcasecmp($a['name'], $b['name']));
+        $coauthors = array_slice(array_values($co), 0, 16);
+
+        uasort($venues, static fn ($a, $b) => $b['works'] <=> $a['works'] ?: $b['citations'] <=> $a['citations']);
+        $venueList = array_slice(array_values($venues), 0, 8);
+
+        $sangiaId = null;
+        $institution = null;
+        $standing = null;
+        if ($pdo) {
+            try {
+                $sangiaId = SangiaId::forOrcid($pdo, $orcid);
+                $ids = SangiaId::forOrcids($pdo, array_filter(array_column($coauthors, 'orcid')));
+                foreach ($coauthors as &$c) {
+                    $c['sangiaId'] = $c['orcid'] ? ($ids[$c['orcid']] ?? null) : null;
+                }
+                unset($c);
+            } catch (Throwable) {
+            }
+            // ISSN venue dari tabel journals (lewat DOI karya)
+            try {
+                foreach ($venueList as &$v) {
+                    $v['issn'] = null;
+                    $dois = array_slice(array_unique($v['dois']), 0, 50);
+                    if ($dois) {
+                        $st = $pdo->prepare('SELECT COALESCE(j.issn, j.e_issn) FROM publications p JOIN journals j ON j.id = p.journal_id
+                                             WHERE LOWER(p.doi) IN (' . implode(',', array_fill(0, count($dois), '?')) . ') AND COALESCE(j.issn, j.e_issn) IS NOT NULL LIMIT 1');
+                        $st->execute($dois);
+                        $issn = $st->fetchColumn();
+                        $v['issn'] = $issn ? (string) $issn : null;
+                    }
+                }
+                unset($v);
+            } catch (Throwable) {
+            }
+            if (!$hideAff) {
+                try {
+                    \Sciecola\Institution\PublicCode::ensure($pdo);
+                    $st = $pdo->prepare('SELECT i.name, i.public_code FROM researchers r JOIN institutions i ON i.id = r.institution_id WHERE r.orcid = ?');
+                    $st->execute([$orcid]);
+                    if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                        $institution = ['name' => (string) $r['name'], 'code' => $r['public_code'] ? (string) $r['public_code'] : null];
+                    }
+                } catch (Throwable) {
+                }
+            }
+            try {
+                $standing = Metrics::citationPercentile($pdo, $orcid);
+            } catch (Throwable) {
+            }
+        }
+        foreach ($venueList as &$v) {
+            unset($v['dois']);
+            $v['issn'] ??= null;
+        }
+        unset($v);
+
+        $yearKeys = array_keys($years);
+        return [
+            'sangiaId'    => $sangiaId,
+            // lencana verifikasi: ORCID ini tertaut ke akun Sciecola aktif
+            'verified'    => $pdo ? SangiaId::isVerified($pdo, $orcid) : false,
+            'institution' => $institution,
+            'standing'    => $standing,
+            'stats'       => [
+                'analyzed'         => $n,
+                'citations'        => $total,
+                'hIndex'           => $h,
+                'i10'              => count(array_filter($cites, static fn ($c) => $c >= 10)),
+                'cpp'              => $n > 0 ? round($total / $n, 2) : null,
+                'maxCited'         => $cites ? max($cites) : 0,
+                'uncited'          => count(array_filter($cites, static fn ($c) => $c === 0)),
+                'withSdg'          => $withSdg,
+                'sdgShare'         => $n > 0 ? round($withSdg / $n * 100, 1) : null,
+                'firstYear'        => $yearKeys ? min($yearKeys) : null,
+                'lastYear'         => $yearKeys ? max($yearKeys) : null,
+                'firstAuthorShare' => $authorKnown > 0 ? round($firstAuthor / $authorKnown * 100, 1) : null,
+                'coauthors'        => $hideCollab ? null : count($co),
+                'venues'           => count($venues),
+            ],
+            'yearly'    => array_values($years),
+            'curve'     => $curve,
+            'sdgs'      => array_map(static fn ($s, $c) => ['sdg' => (int) $s, 'works' => $c, 'share' => $n ? round($c / $n * 100, 1) : 0], array_keys($sdgWorks), array_values($sdgWorks)),
+            'topCited'  => $hidePubs ? [] : array_slice($topCited, 0, 10),
+            'recent'    => $hidePubs ? [] : array_slice($recent, 0, 10),
+            'coauthors' => $hideCollab ? [] : $coauthors,
+            'venues'    => $hidePubs ? [] : $venueList,
+            'hidden'    => ['publications' => $hidePubs, 'collaborations' => $hideCollab, 'affiliations' => $hideAff],
+        ];
+    }
+
+    private static function norm(string $s): string
+    {
+        $s = mb_strtolower(trim($s));
+        $s = preg_replace('/[^\p{L}\p{N} ]+/u', ' ', $s) ?? $s;
+        return trim(preg_replace('/\s+/', ' ', $s) ?? $s);
+    }
+}

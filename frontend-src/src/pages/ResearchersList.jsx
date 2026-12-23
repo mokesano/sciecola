@@ -1,389 +1,448 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router';
-import { Trans, useTranslation } from 'react-i18next';
-import InitialsAvatar from '../components/shared/InitialsAvatar';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { useTranslation } from 'react-i18next';
+import { ArrowUpRight, Building2, LayoutGrid, List, Search, UserRound, X } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import ResearcherConstellation from '../components/researchers/ResearcherConstellation';
+import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import VerifiedBadge from '../components/researchers/VerifiedBadge';
+import { CountUp, Lollipop, Reveal, at } from '../components/shared/Viz';
 import Pagination from '../components/shared/Pagination';
-import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
+import usePaginationParams from '../hooks/usePaginationParams';
+import useMediaQuery from '../hooks/useMediaQuery';
 
-// UN official SDG colour palette (1..17)
-const SDG_COLORS = {
-  1: '#e5243b',  2: '#dda63a',  3: '#4c9f38',  4: '#c5192d',
-  5: '#ff3a21',  6: '#26bde2',  7: '#fcc30b',  8: '#a21942',
-  9: '#fd6925', 10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e',
-  13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d',
-  17: '#19486a',
+/*
+ * Direktori peneliti (/researchers). Data dari api/wrapper/researchers.php:
+ *   ?facets=1                                                → hero (konstelasi), negara, SDG, sebaran h-index
+ *   ?page&limit&sort&search&country&sdg&kind&active          → direktori berhalaman
+ *
+ * Setiap peneliti punya sangiaid (angka acak unik 8–11 digit). Peneliti ber-ORCID dibuka di
+ * /orcid/{orcid}; akun terdaftar yang belum menautkan ORCID dibuka di /sangiaid/{sangiaid}.
+ * Metrik dihitung dari publikasi tercatat di Sciecola (satu DOI dihitung sekali per peneliti).
+ */
+
+export const researcherUrl = (r) => (r.orcid ? `/orcid/${r.orcid}` : `/sangiaid/${r.id}`);
+
+const SdgChip = ({ n }) => (
+  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white"
+    style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
+);
+
+const initials = (name) => (name || '?').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+const Avatar = ({ r, className = 'h-12 w-12 text-[14px]' }) => (
+  <span className={`${className} inline-flex shrink-0 items-center justify-center rounded-full font-mono font-bold text-white ${
+    r.kind === 'account' ? 'bg-gradient-to-br from-slate-500 to-slate-700' : 'bg-gradient-to-br from-violet-500 to-indigo-700'}`}>
+    {r.name ? initials(r.name) : <UserRound className="h-1/2 w-1/2" />}
+  </span>
+);
+
+/** Baris ID: ORCID (atau keterangan tanpa ORCID) + sangiaid. */
+const Ids = ({ r, t }) => (
+  <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-slate-400">
+    {r.orcid
+      ? <span className="inline-flex items-center gap-1"><span className="rounded bg-lime-600 px-1 text-[9px] font-bold text-white">iD</span>{r.orcid}</span>
+      : <span className="rounded bg-slate-100 px-1.5 text-slate-500">{t('card.no_orcid')}</span>}
+    <span title={t('card.sangiaid_title')}>SID {r.id}</span>
+  </p>
+);
+
+const Affil = ({ r, t, className = '' }) => (
+  <p className={`flex min-w-0 items-center gap-1 text-[13px] text-slate-500 ${className}`}>
+    <Building2 className="h-3.5 w-3.5 shrink-0" />
+    {r.institution
+      ? (r.institution.code
+        ? <Link to={`/institutions/${r.institution.code}`} className="truncate hover:text-indigo-700">{r.institution.name}</Link>
+        : <span className="truncate">{r.institution.name}</span>)
+      : <span className="truncate">{r.kind === 'account' ? t('card.account_member', { d: r.memberSince ?? '—' }) : t('card.no_affil')}</span>}
+  </p>
+);
+
+const ResearcherCard = ({ r, t, fmt, fmt2, i, maxH }) => {
+  const rel = maxH > 0 ? Math.round((r.hIndex / maxH) * 100) : 0;
+  const years = r.firstYear && r.lastYear ? (r.firstYear === r.lastYear ? `${r.firstYear}` : `${r.firstYear}–${r.lastYear}`) : null;
+  return (
+    <article className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
+      style={at(Math.min(i, 12) * 45, 450)}>
+      <div className="flex items-start gap-3">
+        <Avatar r={r} />
+        <div className="min-w-0 flex-1">
+          <h3 className="flex min-w-0 items-center gap-1.5 text-[16px] font-semibold leading-snug text-slate-900">
+            <Link to={researcherUrl(r)} className="truncate hover:text-indigo-700">{r.name ?? t('card.unnamed')}</Link>
+            <VerifiedBadge verified={r.verified} title={t('card.verified')} />
+          </h3>
+          <Ids r={r} t={t} />
+        </div>
+      </div>
+      <Affil r={r} t={t} className="mt-3" />
+      <div className="mt-3 flex min-h-[24px] flex-wrap gap-1">
+        {r.sdgs.length > 0 ? r.sdgs.map((s) => <SdgChip key={s.sdg} n={s.sdg} />)
+          : <span className="text-[12px] text-slate-400">{r.kind === 'account' ? t('card.no_orcid_pubs') : t('card.no_sdg')}</span>}
+        {r.sdgCount > r.sdgs.length && <span className="self-center font-mono text-[11px] text-slate-400">+{r.sdgCount - r.sdgs.length}</span>}
+      </div>
+      <div className="mt-3 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100">
+        <div className="grid grid-cols-3 divide-x divide-slate-200/70">
+          {[{ k: 'hindex', v: fmt(r.hIndex) }, { k: 'publications', v: fmt(r.publications) }, { k: 'citations', v: fmt(r.citations) }].map((m) => (
+            <div key={m.k} className="px-2 py-2.5 text-center">
+              <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{m.v}</p>
+              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+            </div>
+          ))}
+        </div>
+        <div className="h-1 bg-slate-200/60" title={t('card.rel_title', { pct: rel })}>
+          <div className="viz-grow-x h-full bg-gradient-to-r from-violet-500 to-cyan-400" style={{ width: `${rel}%`, ...at(250 + Math.min(i, 12) * 45, 800) }} />
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between font-mono text-[11px] text-slate-400">
+        <span>{r.cpp != null ? t('card.cpp', { v: fmt2(r.cpp) }) : '—'}</span>
+        <span>{years ? t('card.years', { y: years }) : ''}</span>
+      </div>
+      <Link to={researcherUrl(r)}
+        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-indigo-700">
+        {t('card.open')} <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </article>
+  );
 };
 
-const SDG_NUMBERS = Array.from({ length: 17 }, (_, i) => i + 1);
+/** Baris daftar; `wide` dari useMediaQuery menentukan susunan yang dirender. */
+const ResearcherRow = ({ r, t, fmt, i, rank, wide }) => (
+  <li className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[32px_2.2fr_1.4fr_1fr_64px_64px_80px_auto]' : 'grid-cols-[1fr_auto]'}`}
+    style={at(Math.min(i, 12) * 35, 400)}>
+    {wide && <span className="font-mono text-[12px] text-slate-400">{rank}</span>}
+    <div className="flex min-w-0 items-center gap-3">
+      <Avatar r={r} className="h-10 w-10 text-[12px]" />
+      <div className="min-w-0">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Link to={researcherUrl(r)} className="truncate font-semibold text-slate-900 hover:text-indigo-700">{r.name ?? t('card.unnamed')}</Link>
+          <VerifiedBadge verified={r.verified} title={t('card.verified')} />
+        </span>
+        <Ids r={r} t={t} />
+      </div>
+    </div>
+    {wide ? (
+      <>
+        <Affil r={r} t={t} />
+        <div className="flex min-w-0 flex-wrap gap-1">{r.sdgs.slice(0, 3).map((s) => <SdgChip key={s.sdg} n={s.sdg} />)}</div>
+        {[{ k: 'hindex', v: r.hIndex }, { k: 'publications', v: r.publications }, { k: 'citations', v: r.citations }].map((m) => (
+          <div key={m.k} className="text-right">
+            <p className="font-mono text-[14px] font-semibold text-slate-900">{fmt(m.v)}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
+          </div>
+        ))}
+      </>
+    ) : (
+      <p className="col-span-2 pl-[52px] font-mono text-[12px] text-slate-500">
+        h {fmt(r.hIndex)} · {fmt(r.publications)} {t('card.publications').toLowerCase()} · {fmt(r.citations)} {t('card.citations').toLowerCase()}
+      </p>
+    )}
+    <div className={wide ? 'justify-self-end' : 'col-start-2 row-start-1 justify-self-end'}>
+      <Link to={researcherUrl(r)} aria-label={t('card.open')}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white transition-colors hover:bg-indigo-700">
+        <ArrowUpRight className="h-4 w-4" />
+      </Link>
+    </div>
+  </li>
+);
+
+const toResearcher = (r) => ({
+  id: String(r.id), orcid: r.orcid || null, kind: r.kind === 'account' ? 'account' : 'orcid', name: r.name || null, verified: !!r.verified,
+  institution: r.institution?.name ? r.institution : null, country: r.country || null, memberSince: r.memberSince || null,
+  publications: Number(r.publications ?? 0), citations: Number(r.citations ?? 0), hIndex: Number(r.hIndex ?? 0), i10: Number(r.i10 ?? 0),
+  cpp: r.cpp ?? null, firstYear: r.firstYear ?? null, lastYear: r.lastYear ?? null, sdgCount: r.sdgCount ?? 0,
+  sdgs: Array.isArray(r.sdgs) ? r.sdgs : [],
+});
+
+/* ─── halaman ────────────────────────────────────────────────────────────── */
 
 const ResearchersList = () => {
-  const { t } = useTranslation('researchers');
+  const { t, i18n } = useTranslation('researchers');
+  const navigate = useNavigate();
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const dirRef = useRef(null);
 
-  const [searchQuery, setSearchQuery]       = useState('');
-  const [selectedCountry, setSelectedCountry] = useState('all');
-  const [selectedSdg, setSelectedSdg]       = useState('all');
-  const [sortBy, setSortBy]                 = useState('citations');
+  const [facets, setFacets] = useState(null);
+  const [facetsFailed, setFacetsFailed] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [country, setCountry] = useState('');
+  const [sdg, setSdg] = useState('');
+  const [kind, setKind] = useState('');
+  const [active, setActive] = useState(false);
+  const [sortBy, setSortBy] = useState('hindex');
+  const [view, setView] = useState('grid');
   const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalResults, setTotalResults] = useState(0);
 
-  const [researchers, setResearchers]     = useState([]);
-  const [loading, setLoading]             = useState(true);
-  const [totalPages, setTotalPages]       = useState(1);
-  const [totalResults, setTotalResults]   = useState(0);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/researchers.php?facets=1')
+      .then((r) => r.json())
+      .then((d) => { if (alive) (d.status === 'success' ? setFacets(d) : setFacetsFailed(true)); })
+      .catch(() => alive && setFacetsFailed(true));
+    return () => { alive = false; };
+  }, []);
 
-  // Filter, urutan, atau pencarian berubah → kembali ke halaman 1.
-  useOnChange([sortBy, searchQuery, selectedSdg], resetPage);
+  useEffect(() => { const id = setTimeout(() => setDebounced(searchQuery.trim()), 300); return () => clearTimeout(id); }, [searchQuery]);
 
   useEffect(() => {
     let cancelled = false;
-    const fetchResearchers = async () => {
-      setLoading(true);
-      try {
-        const params = new URLSearchParams({
-          page:   page,
-          limit:  pageSize,
-          sort:   sortBy === 'relevance' ? 'citations' : sortBy,
-          search: searchQuery,
-          sdg:    selectedSdg === 'all' ? 0 : selectedSdg,
-        });
-
-        const response = await fetch(`/api/researchers.php?${params}`);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-
-        const data = await response.json();
-        if (data.status !== 'success') {
-          throw new Error(data.message || 'Unexpected response');
-        }
+    setLoading(true);
+    const params = new URLSearchParams({ page, limit: pageSize, sort: sortBy, search: debounced, country, sdg, kind, ...(active ? { active: '1' } : {}) });
+    fetch(`/api/researchers.php?${params}`)
+      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then((d) => {
         if (cancelled) return;
-
-        const sourceList = Array.isArray(data.data) ? data.data : [];
-        const transformed = sourceList.map((row) => ({
-          orcid:        row.orcid,
-          name:         row.name,
-          avatar:       row.avatar || null,
-          univ:         row.affiliation || '',
-          country:      row.country || '',
-          citations:    row.citations    || 0,
-          hIndex:       row.h_index      || 0,
-          publications: row.publications || 0,
-          sdgFocus:     Array.isArray(row.focus_sdgs) ? row.focus_sdgs : [],
-          researchInterests: Array.isArray(row.research_interests) ? row.research_interests : [],
-        }));
-
-        setResearchers(transformed);
-        setTotalPages(data.total_pages || 1);
-        setTotalResults(data.total || 0);
-        clampPage(data.total_pages || 1);
-      } catch (err) {
+        if (d.status !== 'success') throw new Error(d.message || 'Unexpected response');
+        setItems((Array.isArray(d.researchers) ? d.researchers : []).map(toResearcher));
+        setTotalPages(d.total_pages || 1);
+        setTotalResults(d.total || 0);
+        setFailed(false);
+        clampPage(d.total_pages || 1);
+      })
+      .catch((err) => {
         if (cancelled) return;
-        // Fetch failure is treated as "no data" empty state, not an error UI.
-        // Log for diagnostics; user sees the informative empty state below.
         console.error('[ResearchersList] fetch failed:', err);
-        setResearchers([]);
-        setTotalPages(1);
-        setTotalResults(0);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    fetchResearchers();
+        setItems([]); setTotalPages(1); setTotalResults(0); setFailed(true);
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [page, pageSize, sortBy, searchQuery, selectedSdg, clampPage]);
+  }, [page, pageSize, clampPage, sortBy, debounced, country, sdg, kind, active]);
 
-  // Country options derived from the current result set (no mock data).
-  const countries = useMemo(() => {
-    const uniq = new Set(
-      researchers.map((r) => r.country).filter(Boolean)
-    );
-    return ['all', ...Array.from(uniq).sort()];
-  }, [researchers]);
+  const countries = facets?.countries ?? [];
+  const sdgFacet = facets?.sdgs ?? [];
+  const maxH = Math.max(0, ...(facets?.top ?? []).map((x) => x.hIndex));
+  const readout = facets ? [
+    { k: 'researchers', v: facets.researchers },
+    { k: 'with_orcid', v: facets.withOrcid, sub: facets.researchers ? `${Math.round((facets.withOrcid / facets.researchers) * 100)}%` : null },
+    { k: 'accounts', v: facets.accounts },
+    { k: 'active', v: facets.active },
+    { k: 'publications', v: facets.publications },
+    { k: 'median_h', v: facets.medianH, dec: true },
+  ] : ['researchers', 'with_orcid', 'accounts', 'active', 'publications', 'median_h'].map((k) => ({ k, v: null }));
 
-  const formatNumber = (num) => {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
-    if (num >= 1000)    return (num / 1000).toFixed(1) + 'K';
-    return num.toString();
-  };
-
-const resetAll = () => {
-    setSelectedCountry('all');
-    setSelectedSdg('all');
-    setSearchQuery('');
-  };
-
-  const hasActiveFilters = selectedCountry !== 'all' || selectedSdg !== 'all' || searchQuery.trim() !== '';
+  const hasActiveFilters = debounced !== '' || country !== '' || sdg !== '' || kind !== '' || active;
+  const resetAll = () => { setSearchQuery(''); setDebounced(''); setCountry(''); setSdg(''); setKind(''); setActive(false); resetPage(); };
+  const jump = () => dirRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const pickSdg = (n) => { setSdg(String(n)); resetPage(); jump(); };
+  const pickCountry = (c) => { setCountry(c); resetPage(); jump(); };
+  const fmtMedian = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: 1 }));
+  const chip = 'inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-200';
+  const sel = 'w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400';
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-[15px] text-gray-600 mb-12">
-        <Link to="/" className="hover:text-indigo-600">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </span>
-        <span className="text-gray-900">{t('breadcrumb.current')}</span>
-      </div>
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: konstelasi peneliti ── */}
+      <section className="relative overflow-hidden bg-[#0a0716] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 72% 40%, rgba(139,92,246,0.18), transparent 55%), radial-gradient(ellipse at 8% 100%, rgba(34,211,238,0.10), transparent 50%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-60"
+          style={{ backgroundImage: 'radial-gradient(rgba(226,232,240,0.35) 0.6px, transparent 0.6px)', backgroundSize: '22px 22px', maskImage: 'radial-gradient(ellipse at 70% 40%, black, transparent 70%)', WebkitMaskImage: 'radial-gradient(ellipse at 70% 40%, black, transparent 70%)' }} />
 
-      {/* Header */}
-      <div className="mb-10">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4">{t('header.title')}</h1>
-        <p className="text-lg font-semibold text-gray-600 mt-1 max-w-2xl">{t('header.subtitle')}</p>
-      </div>
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8 lg:py-14">
+          <div>
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-violet-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-[13px] font-medium text-violet-200">
+              <UserRound className="h-4 w-4" /> {t('hero.kicker')}
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
 
-      {/* Filter & Search */}
-      <div className="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm mb-8">
-        <div className="flex flex-col lg:flex-row gap-4">
-          <div className="flex-grow relative">
-            <input
-              type="text"
-              placeholder={t('filters.search_placeholder')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-gray-50 border-none rounded-xl text-m focus:ring-2 focus:ring-indigo-500 transition-all"
-            />
-            <svg className="w-5 h-5 text-gray-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
-            </svg>
-          </div>
-
-          <div className="flex flex-wrap gap-3">
-            <select
-              value={selectedCountry}
-              onChange={(e) => setSelectedCountry(e.target.value)}
-              className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer min-w-[140px]"
-            >
-              {countries.map((c) => (
-                <option key={c} value={c}>{c === 'all' ? t('filters.all_countries') : c}</option>
-              ))}
-            </select>
-
-            <select
-              value={selectedSdg}
-              onChange={(e) => setSelectedSdg(e.target.value)}
-              className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer min-w-[140px]"
-            >
-              <option value="all">{t('filters.all_sdgs')}</option>
-              {SDG_NUMBERS.map((n) => (
-                <option key={n} value={n}>{t('filters.sdg_label', { number: n })}</option>
-              ))}
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="bg-gray-50 border-none rounded-xl py-3 px-4 text-[15px] font-medium text-gray-600 outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer min-w-[140px]"
-            >
-              <option value="relevance">{t('filters.sort.relevance')}</option>
-              <option value="citations">{t('filters.sort.citations')}</option>
-              <option value="hIndex">{t('filters.sort.hIndex')}</option>
-              <option value="publications">{t('filters.sort.publications')}</option>
-              <option value="name">{t('filters.sort.name')}</option>
-            </select>
-          </div>
-        </div>
-
-        {(selectedCountry !== 'all' || selectedSdg !== 'all' || searchQuery) && (
-          <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-100 flex-wrap">
-            <span className="text-[15px] text-gray-500">{t('filters.active_label')}</span>
-            {selectedCountry !== 'all' && (
-              <span className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-semibold flex items-center gap-1">
-                {selectedCountry}
-                <button onClick={() => setSelectedCountry('all')} className="hover:text-indigo-900">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </span>
-            )}
-            {selectedSdg !== 'all' && (
-              <span className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-semibold flex items-center gap-1">
-                {t('filters.sdg_label', { number: selectedSdg })}
-                <button onClick={() => setSelectedSdg('all')} className="hover:text-indigo-900">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </span>
-            )}
-            {searchQuery && (
-              <span className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-semibold flex items-center gap-1">
-                &quot;{searchQuery}&quot;
-                <button onClick={() => setSearchQuery('')} className="hover:text-indigo-900">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
-                </button>
-              </span>
-            )}
-            <button onClick={resetAll} className="text-sm text-gray-500 hover:text-gray-700 font-medium ml-2">
-              {t('filters.reset_all')}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Loading */}
-      {loading && (
-        <div className="flex justify-center items-center py-20">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-600"></div>
-        </div>
-      )}
-
-      {/* Results */}
-      {!loading && (
-        <>
-          {researchers.length > 0 && (
-            <div className="mb-6 flex justify-between items-center">
-              <p className="text-gray-600 text-[15px]">
-                <Trans
-                  i18nKey="results.count"
-                  ns="researchers"
-                  values={{ shown: researchers.length, total: totalResults }}
-                  components={{ strong: <span className="font-bold text-gray-900" /> }}
-                />
-              </p>
-            </div>
-          )}
-
-          {researchers.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {researchers.map((pro) => (
-                <Link
-                  key={pro.orcid}
-                  to={`/orcid/${pro.orcid}`}
-                  className="group bg-white p-6 rounded-2xl border border-gray-100 shadow-sm hover:shadow-xl hover:border-indigo-300 transition-all flex flex-col"
-                >
-                  <div className="flex items-start gap-4 mb-4">
-                    <InitialsAvatar src={pro.avatar} name={pro.name} seed={pro.orcid || pro.name} className="w-16 h-16 rounded-full border-2 border-white shadow-md group-hover:scale-105 transition-transform shrink-0" textClassName="text-lg" />
-                    <div className="flex-grow min-w-0">
-                      <h3 className="font-bold text-gray-900 group-hover:text-indigo-600 text-lg leading-tight mb-0.5 truncate">
-                        {pro.name}
-                      </h3>
-                      <p className="text-[15px] text-indigo-600 font-medium">{t('results.title_role')}</p>
-                      <p className="text-sm text-gray-500 truncate">{pro.univ}</p>
-                    </div>
-                  </div>
-
-                  {pro.sdgFocus.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-4">
-                      {pro.sdgFocus.map((sdg) => (
-                        <span
-                          key={sdg}
-                          className="px-2 py-0.5 text-white rounded text-xs font-bold"
-                          style={{ backgroundColor: SDG_COLORS[sdg] || '#6b7280' }}
-                          title={t('filters.sdg_label', { number: sdg })}
-                        >
-                          {sdg}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {pro.researchInterests.length > 0 && (
-                    <div className="mb-4">
-                      <p className="text-sm text-gray-500 mb-1">{t('results.interests')}</p>
-                      <div className="flex flex-wrap gap-1">
-                        {pro.researchInterests.slice(0, 3).map((interest, idx) => (
-                          <span key={idx} className="px-2 py-0.5 bg-gray-50 text-gray-600 rounded text-xs">
-                            {interest}
-                          </span>
-                        ))}
-                        {pro.researchInterests.length > 3 && (
-                          <span className="px-2 py-0.5 text-gray-400 text-xs">
-                            +{pro.researchInterests.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-3 gap-2 py-3 border-t border-b border-gray-100 mb-4">
-                    <div className="text-center">
-                      <p className="text-lg font-bold text-gray-900">{formatNumber(pro.citations)}</p>
-                      <p className="text-xs text-gray-500 uppercase">{t('results.metrics.citations')}</p>
-                    </div>
-                    <div className="text-center border-l border-gray-100">
-                      <p className="text-lg font-bold text-gray-900">{pro.hIndex}</p>
-                      <p className="text-xs text-gray-500 uppercase">{t('results.metrics.h_index')}</p>
-                    </div>
-                    <div className="text-center border-l border-gray-100">
-                      <p className="text-lg font-bold text-gray-900">{pro.publications}</p>
-                      <p className="text-xs text-gray-500 uppercase">{t('results.metrics.publications')}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between mt-auto pt-2">
-                    {pro.country && (
-                      <div className="flex items-center gap-1.5 text-sm text-gray-500">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                        </svg>
-                        <span>{pro.country}</span>
-                      </div>
-                    )}
-                    <div className="w-8 h-8 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 group-hover:bg-indigo-600 group-hover:text-white transition-all ml-auto">
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-                      </svg>
-                    </div>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          ) : hasActiveFilters ? (
-            <div className="text-center py-20">
-              <div className="w-24 h-24 bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-2xl flex items-center justify-center mx-auto mb-6 relative">
-                <svg className="w-12 h-12 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                    d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-                <div className="absolute -bottom-1 -right-1 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md border border-gray-100">
-                  <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+            {sdgFacet.length > 0 && (
+              <div className="mt-8">
+                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{t('hero.sdgs')}</p>
+                <div className="flex flex-wrap gap-2">
+                  {sdgFacet.slice(0, 8).map((s) => (
+                    <button key={s.sdg} type="button" onClick={() => pickSdg(s.sdg)} title={t(`sdg_names.${s.sdg}`)}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3 text-[13px] text-slate-200 transition-colors hover:border-violet-300/40 hover:text-white">
+                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[s.sdg] }}>{s.sdg}</span>
+                      <span className="font-mono text-[11px] text-slate-400">{fmt(s.researchers)}</span>
+                    </button>
+                  ))}
                 </div>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.no_match.title')}</h3>
-              <p className="text-gray-500 text-[15px] mb-6 max-w-md mx-auto">{t('empty.no_match.subtitle')}</p>
-              <button
-                onClick={resetAll}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-medium hover:bg-indigo-700 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                </svg>
-                {t('empty.no_match.reset')}
-              </button>
+            )}
+          </div>
+
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('constellation.title')}</p>
+              {facets && <p className="font-mono text-[11px] text-slate-500">{t('constellation.count', { n: fmt(facets.top?.length ?? 0), total: fmt(facets.withPubs) })}</p>}
             </div>
-          ) : (
-            <div className="text-center py-20">
-              <div className="w-24 h-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                </svg>
+            {facets ? (
+              <ResearcherConstellation items={facets.top ?? []} fmt={fmt} height={wide ? 380 : 300}
+                onSelect={(p) => navigate(researcherUrl(p))}
+                labels={{
+                  aria: t('constellation.aria'), hint: t('constellation.hint'), empty: t('constellation.empty'),
+                  x_axis: t('constellation.x_axis'), y_axis: t('constellation.y_axis'), quadrant_top: t('constellation.quadrant_top'),
+                  legend_size: t('constellation.legend_size'), legend_median: t('constellation.legend_median'), legend_color: t('constellation.legend_color'),
+                  readout: (p) => t('constellation.readout', { p: fmt(p.publications), c: fmt(p.citations), h: fmt(p.hIndex) }),
+                }} />
+            ) : (
+              <p className="py-24 text-center text-slate-500">{facetsFailed ? t('empty.failed') : t('constellation.loading')}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-6 lg:px-8">
+            {readout.map((s, i) => (
+              <div key={s.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {s.v === null || s.v === undefined ? '—' : s.dec ? fmtMedian(s.v) : <CountUp value={s.v} format={fmt} />}
+                  {s.sub && <span className="ml-2 text-[13px] text-violet-300">{s.sub}</span>}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${s.k}`, { y: facets?.activeFrom ?? '' })}</p>
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">{t('empty.no_data.title')}</h3>
-              <p className="text-gray-500 text-[15px] max-w-md mx-auto">{t('empty.no_data.subtitle')}</p>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {/* R-01 Direktori */}
+        <Panel className="p-6 sm:p-8">
+          <div ref={dirRef} className="scroll-mt-24" />
+          <div className="mb-6">
+            <Eyebrow code="R-01">{t('eyebrow.directory')}</Eyebrow>
+            <h2 className="text-2xl font-semibold text-slate-900">{t('directory.title')}</h2>
+            <p className="mt-1 text-[15px] text-slate-500">{t('directory.lead')}</p>
+          </div>
+
+          <div className="mb-3 flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input type="search" value={searchQuery} onChange={(e) => { setSearchQuery(e.target.value); resetPage(); }}
+                placeholder={t('filters.search_placeholder')}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-11 pr-4 text-[15px] outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+            </div>
+            <select value={sortBy} onChange={(e) => { setSortBy(e.target.value); resetPage(); }} aria-label={t('filters.sort_label')} className={`${sel} lg:w-auto`}>
+              {['hindex', 'citations', 'publications', 'recent', 'name'].map((s) => <option key={s} value={s}>{t(`filters.sort.${s}`)}</option>)}
+            </select>
+          </div>
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select value={country} onChange={(e) => { setCountry(e.target.value); resetPage(); }} aria-label={t('filters.country_label')} className={sel}>
+              <option value="">{t('filters.country_all')}</option>
+              {countries.map((c) => <option key={c.country} value={c.country}>{`${c.country} · ${fmt(c.researchers)}`}</option>)}
+            </select>
+            <select value={sdg} onChange={(e) => { setSdg(e.target.value); resetPage(); }} aria-label={t('filters.sdg_label')} className={sel}>
+              <option value="">{t('filters.sdg_all')}</option>
+              {[...sdgFacet].sort((a, b) => a.sdg - b.sdg).map((s) => <option key={s.sdg} value={s.sdg}>{`SDG ${s.sdg} · ${t(`sdg_names.${s.sdg}`)} · ${fmt(s.researchers)}`}</option>)}
+            </select>
+            <select value={kind} onChange={(e) => { setKind(e.target.value); resetPage(); }} aria-label={t('filters.kind_label')} className={sel}>
+              <option value="">{t('filters.kind_all')}</option>
+              <option value="orcid">{t('filters.kind_orcid')}</option>
+              <option value="account">{t('filters.kind_account')}</option>
+            </select>
+            <label className="inline-flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700">
+              <input type="checkbox" checked={active} onChange={(e) => { setActive(e.target.checked); resetPage(); }} className="h-4 w-4 accent-indigo-600" />
+              {t('filters.active', { y: facets?.activeFrom ?? '' })}
+            </label>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              {country && <button type="button" onClick={() => { setCountry(''); resetPage(); }} className={chip}>{country} <X className="h-3.5 w-3.5" /></button>}
+              {sdg && <button type="button" onClick={() => { setSdg(''); resetPage(); }} className={chip}>SDG {sdg} <X className="h-3.5 w-3.5" /></button>}
+              {kind && <button type="button" onClick={() => { setKind(''); resetPage(); }} className={chip}>{t(`filters.kind_${kind}`)} <X className="h-3.5 w-3.5" /></button>}
+              {active && <button type="button" onClick={() => { setActive(false); resetPage(); }} className={chip}>{t('filters.active', { y: facets?.activeFrom ?? '' })} <X className="h-3.5 w-3.5" /></button>}
+              {debounced && (
+                <button type="button" onClick={() => { setSearchQuery(''); setDebounced(''); resetPage(); }} className={`${chip} max-w-[260px]`}>
+                  <span className="truncate">“{debounced}”</span> <X className="h-3.5 w-3.5 shrink-0" />
+                </button>
+              )}
+              <button type="button" onClick={resetAll} className="text-[13px] font-medium text-indigo-600 hover:underline">{t('filters.reset_all')}</button>
             </div>
           )}
-        </>
-      )}
 
-      {/* Pagination */}
-      {!loading && researchers.length > 0 && (
-        <Pagination
-          className="mt-10"
-          page={page}
-          totalPages={totalPages}
-          total={totalResults}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
-      )}
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('directory.showing', { n: fmt(items.length), total: fmt(totalResults) })}</p>
+            {/* Pilihan tampilan: kartu (grid) atau daftar */}
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('directory.view_label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" /> {t(`directory.view_${v}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('directory.loading')}
+            </div>
+          ) : failed ? (
+            <p className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 py-10 text-center text-rose-700">{t('empty.failed')}</p>
+          ) : items.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center">
+              <h3 className="text-lg font-semibold text-slate-900">{t(hasActiveFilters ? 'empty.no_match.title' : 'empty.no_data.title')}</h3>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-slate-500">{t(hasActiveFilters ? 'empty.no_match.subtitle' : 'empty.no_data.subtitle')}</p>
+              {hasActiveFilters && (
+                <button type="button" onClick={resetAll} className="mt-6 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-indigo-700">{t('empty.no_match.reset')}</button>
+              )}
+            </div>
+          ) : view === 'grid' ? (
+            <Reveal key={`grid-${page}`} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {items.map((x, i) => <ResearcherCard key={x.id} r={x} t={t} fmt={fmt} fmt2={fmt2} i={i} maxH={maxH} />)}
+            </Reveal>
+          ) : (
+            <Reveal key={`list-${page}`} as="ol" className="divide-y divide-slate-100">
+              {items.map((x, i) => <ResearcherRow key={x.id} r={x} t={t} fmt={fmt} i={i} rank={(page - 1) * pageSize + i + 1} wide={wide} />)}
+            </Reveal>
+          )}
+
+          {!loading && items.length > 0 && (
+            <Pagination className="mt-8" page={page} totalPages={totalPages} total={totalResults} pageSize={pageSize}
+              onPageChange={setPage} onPageSizeChange={setPageSize} />
+          )}
+        </Panel>
+
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          {/* R-02 Sebaran h-index */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="R-02">{t('eyebrow.hdist')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('hdist.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('hdist.lead', { m: fmtMedian(facets?.medianH), c: fmtMedian(facets?.medianCites) })} {t('hdist.zero_note')}</p>
+            {!facets ? <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{facetsFailed ? t('empty.failed') : t('constellation.loading')}</p> : (
+              <Lollipop color="#8b5cf6" max={facets.researchers || undefined}
+                rows={facets.hBuckets.map((b) => ({
+                  key: b.range, value: b.researchers,
+                  display: `${fmt(b.researchers)} · ${facets.researchers ? Math.round((b.researchers / facets.researchers) * 100) : 0}%`,
+                  label: <span>h-index {b.range}</span>,
+                }))} />
+            )}
+          </Panel>
+
+          {/* R-03 Negara */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="R-03">{t('eyebrow.countries')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('countries.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('countries.lead')}</p>
+            {countries.length === 0
+              ? <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{facets ? t('countries.empty') : t('constellation.loading')}</p>
+              : (
+                <Lollipop color="#22d3ee"
+                  rows={countries.slice(0, 8).map((c) => ({
+                    key: c.country, value: c.researchers, display: fmt(c.researchers),
+                    label: <button type="button" onClick={() => pickCountry(c.country)} className="max-w-full truncate text-left hover:text-indigo-700">{c.country}</button>,
+                  }))} />
+              )}
+          </Panel>
+        </div>
+      </div>
     </main>
   );
 };

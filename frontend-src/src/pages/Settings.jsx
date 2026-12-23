@@ -382,14 +382,14 @@ function SecurityTab({ user, busy, run, login, ta }) {
   );
 }
 
-// ─── Preferensi notifikasi & privasi (tabel user_preferences) ─────────────────
+// ─── Preferensi notifikasi & privasi (src/Auth/Preferences.php) ───────────────
+// Sama untuk semua akun: ber-ORCID di user_preferences, tanpa ORCID di account_preferences.
 function PreferencesTab({ user, ta, t }) {
   const [prefs, setPrefs] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!user.orcid) return;
     fetch('/api/user_preferences.php', { credentials: 'same-origin' })
       .then(r => r.json())
       .then(d => {
@@ -397,9 +397,8 @@ function PreferencesTab({ user, ta, t }) {
         else setError(d.message || ta('settings.prefs_unavailable'));
       })
       .catch(() => setError(ta('settings.prefs_unavailable')));
-  }, [user.orcid, ta]);
+  }, [user.id, user.orcid, ta]);
 
-  if (!user.orcid) return <Card title={ta('settings.tabs.notifications')}><p className="text-[15px] text-gray-600">{ta('settings.prefs_need_orcid')}</p></Card>;
   if (error) return <Card title={ta('settings.tabs.notifications')}><p className="text-[15px] text-red-600">{error}</p></Card>;
   if (!prefs) return <Card><p className="text-[15px] text-gray-500">{ta('common.loading')}</p></Card>;
 
@@ -471,6 +470,7 @@ function PreferencesTab({ user, ta, t }) {
           {row(ta('settings.pref.show_publications'), null, prefs.privacy.show_publications, () => setGroup('privacy', 'show_publications', !prefs.privacy.show_publications))}
           {row(ta('settings.pref.show_collaborations'), null, prefs.privacy.show_collaborations, () => setGroup('privacy', 'show_collaborations', !prefs.privacy.show_collaborations))}
         </div>
+        {!user.orcid && <p className="mt-3 text-[14px] text-gray-500">{ta('settings.prefs_account_note')}</p>}
       </Card>
 
       <div className="flex justify-end">

@@ -1,534 +1,360 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  PieChart, Pie, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
-} from 'recharts';
-import { doiPath } from '../utils/doi';
+import { ChevronDown, LayoutGrid, List, Search, Trophy, X } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import ImpactDecomposition, { PARTS } from '../components/rankings/ImpactDecomposition';
+import GroupFilter from '../components/rankings/GroupFilter';
+import Podium from '../components/rankings/Podium';
+import { countryFlag } from '../components/rankings/countryFlag';
+import VerifiedBadge from '../components/researchers/VerifiedBadge';
+import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import { CountUp, Reveal, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
+import Pagination from '../components/shared/Pagination';
+import usePaginationParams from '../hooks/usePaginationParams';
+import useMediaQuery from '../hooks/useMediaQuery';
+import { countryName } from '../utils/countryName';
+import { doiPath } from '../utils/doi';
 
-const SORT_OPTIONS = ['impact', 'citations', 'hindex', 'publications'];
+/*
+ * Peneliti teratas menurut skor dampak komposit (api/wrapper/top_researchers.php).
+ *   skor (0–100) = h-index 40 · sitasi 30 · publikasi 20 · jejaring rekan penulis 10,
+ *   dinormalkan terhadap seluruh peneliti Sciecola → sebanding antar kelompok negara.
+ * Filter kelompok: Global, G7, G20, OECD, EU, BRICS, ASEAN, APEC, dan benua.
+ * Peringkat 1–3 tampil sebagai podium tersendiri; tabel dimulai dari peringkat 4.
+ */
 
-const DIM_STYLE = {
-  academic:     { bg: 'bg-blue-100',   icon: 'text-blue-600',   text: 'text-blue-800'   },
-  citation:     { bg: 'bg-green-100',  icon: 'text-green-600',  text: 'text-green-800'  },
-  productivity: { bg: 'bg-yellow-100', icon: 'text-yellow-600', text: 'text-yellow-800' },
-  collab:       { bg: 'bg-purple-100', icon: 'text-purple-600', text: 'text-purple-800' },
-};
-
-// ─── Sub-components ───────────────────────────────────────────────────────────
-
-const EmptySection = ({ title, subtitle, compact = false }) => (
-  <div className={`flex flex-col items-center justify-center text-center px-6 ${compact ? 'py-8' : 'py-14'}`}>
-    <svg className="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-        d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-    </svg>
-    <p className="font-semibold text-gray-700 text-[15px]">{title}</p>
-    {subtitle && <p className="text-sm text-gray-500 mt-1 max-w-sm">{subtitle}</p>}
-  </div>
+const ScoreBar = ({ score, className = 'h-2' }) => (
+  <span className={`relative block overflow-hidden rounded-full bg-slate-100 ${className}`}>
+    <span className="absolute inset-y-0 left-0 flex" style={{ width: `${Math.min(100, score.total)}%` }}>
+      {PARTS.map((p) => <span key={p.k} className="h-full" style={{ width: `${score.total > 0 ? (score[p.k] / score.total) * 100 : 0}%`, backgroundColor: p.color }} />)}
+    </span>
+  </span>
 );
 
-const ChevronRight = () => (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-  </svg>
-);
-
-const ScoreBar = ({ value, total = 100 }) => (
-  <div className="flex items-center gap-2 min-w-[100px]">
-    <div className="flex-grow bg-gray-200 rounded-full h-2">
-      <div
-        className="bg-indigo-600 h-2 rounded-full transition-all"
-        style={{ width: `${Math.max(0, Math.min(100, (value / total) * 100))}%` }}
-      />
-    </div>
-    <span className="text-sm font-semibold text-gray-900 shrink-0">{value}</span>
-  </div>
-);
-
-const ComponentIcon = ({ comp }) => {
-  const paths = {
-    academic:     'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
-    citation:     'M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z',
-    productivity: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2',
-    collab:       'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
-  };
-  return (
-    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={paths[comp]} />
-    </svg>
-  );
-};
-
-const getInitials = (name = '') => name
-  .split(' ')
-  .filter(p => p.length && !['Dr.', 'Prof.', 'Drs.', 'Ir.', 'Mr.', 'Mrs.', 'Ms.'].includes(p))
-  .map(p => p[0])
-  .join('')
-  .slice(0, 2)
-  .toUpperCase();
-
-// ─── Main component ──────────────────────────────────────────────────────────
+const Works = ({ works, t, fmt }) => (works.length === 0 ? <p className="text-[13px] text-slate-400">{t('works.empty')}</p> : (
+  <ul className="space-y-2">
+    {works.map((w) => (
+      <li key={w.doi} className="text-[13px] leading-snug">
+        <Link to={`/doi/${doiPath(w.doi)}`} className="font-medium text-slate-800 hover:text-indigo-700"><RichText text={w.title} /></Link>
+        <span className="block font-mono text-[11px] text-slate-400">{[w.year, w.journal].filter(Boolean).join(' · ')} · {t('works.cites', { n: fmt(w.citations) })}</span>
+      </li>
+    ))}
+  </ul>
+));
 
 const TopResearchers = () => {
-  const { t } = useTranslation('top_researchers');
+  const { t, i18n } = useTranslation('top_researchers');
+  const navigate = useNavigate();
+  const lang = i18n.language === 'id' ? 'id' : 'en';
+  const locale = lang === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt1 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const listRef = useRef(null);
 
-  const [sdg,                setSdg]                = useState(0);
-  const [countryFilter,      setCountryFilter]      = useState('');
-  const [search,             setSearch]             = useState('');
-  const [sort,               setSort]               = useState('impact');
-  const [selectedResearcher, setSelectedResearcher] = useState(null);
-  const [data,               setData]               = useState(null);
-  const [loading,            setLoading]            = useState(true);
-  const [error,              setError]              = useState(null);
+  const [group, setGroup] = useState('');
+  const [country, setCountry] = useState('');
+  const [sdg, setSdg] = useState('');
+  const [sort, setSort] = useState('impact');
+  const [query, setQuery] = useState('');
+  const [debounced, setDebounced] = useState('');
+  const [view, setView] = useState('list');
+  const [open, setOpen] = useState(null);
+  const { page, pageSize, setPage, setPageSize, resetPage, clampPage } = usePaginationParams();
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
-  // Daftar peringkat ditampilkan sekaligus tanpa pagination: 50 teratas (batas API top_researchers).
-  const limit = 50;
-  const hasActiveFilters = sdg > 0 || countryFilter !== '' || search.trim() !== '';
+  useEffect(() => { const id = setTimeout(() => setDebounced(query.trim()), 300); return () => clearTimeout(id); }, [query]);
 
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const params = new URLSearchParams({ sort, page: '1', limit: String(limit) });
-      if (sdg > 0)              params.set('sdg', String(sdg));
-      if (countryFilter)        params.set('country', countryFilter);
-      if (search.trim())        params.set('search', search.trim());
-
-      const r = await fetch(`/api/top_researchers.php?${params}`);
-      const json = await r.json();
-      if (json.status === 'success') {
-        setData(json.data);
-      } else {
-        setError(t('error'));
-      }
-    } catch {
-      setError(t('error'));
-    } finally {
-      setLoading(false);
-    }
-  }, [sdg, countryFilter, search, sort, t]);
-
-  useEffect(() => { fetchData(); }, [fetchData]);
-
-  // Auto-select first researcher on data load (only if none selected)
   useEffect(() => {
-    if (data?.researchers?.length > 0 && !selectedResearcher) {
-      setSelectedResearcher(data.researchers[0]);
-    }
-  }, [data, selectedResearcher]);
+    let cancelled = false;
+    setLoading(true);
+    const p = new URLSearchParams({ page, limit: pageSize, sort, group, country, sdg, search: debounced });
+    fetch(`/api/top_researchers.php?${p}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled) return;
+        if (d.status !== 'success') throw new Error(d.message);
+        setData(d); setFailed(false); clampPage(d.total_pages || 1);
+      })
+      .catch((e) => { if (!cancelled) { console.error('[TopResearchers]', e); setFailed(true); } })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [page, pageSize, clampPage, sort, group, country, sdg, debounced]);
 
-  const researchers   = data?.researchers           ?? [];
-  const total         = data?.total                 ?? 0;
-  const distribution  = data?.distribution_by_sdg   ?? [];
-  const countries     = data?.available_countries   ?? [];
+  const groupName = (g) => t(`groups.${g}`);
+  const scopeLabel = group ? groupName(group) : t('groups.global');
+  const s = data?.summary;
+  const readout = [
+    { k: 'ranked', v: s?.researchers },
+    { k: 'verified', v: s?.verified },
+    { k: 'countries', v: s?.countries },
+    { k: 'median_score', v: s?.medianScore, dec: true },
+    { k: 'median_h', v: s?.medianH, dec: true },
+    { k: 'intl', v: s?.intlShare, pct: true },
+  ];
+  const sortLabel = t(`sort.${sort}`);
+  const metricOf = (x) => (sort === 'hindex' ? fmt(x.hIndex) : sort === 'citations' ? fmt(x.citations) : sort === 'publications' ? fmt(x.publications) : fmt1(x.score.total));
+  const subOf = (x) => [x.institution?.name, x.country ? `${countryFlag(x.country)} ${countryName(x.country, lang)}` : null].filter(Boolean).join(' · ');
+  const href = (x) => `/orcid/${x.orcid}`;
+  const pick = (setter) => (v) => { setter(v); resetPage(); setOpen(null); };
+  const chooseGroup = (g) => { setGroup(g); setCountry(''); resetPage(); setOpen(null); };
+  const hasFilters = group || country || sdg || debounced;
 
-  const resetFilters = () => {
-    setSdg(0);
-    setCountryFilter('');
-    setSearch('');
-    setSort('impact');
-  };
+  const podium = useMemo(() => (data?.podium ?? []).map((x) => ({
+    key: x.orcid, rank: x.rank, title: x.name ?? x.orcid, href: href(x), verified: x.verified,
+    sub: subOf(x), meta: group || country || sdg ? t('podium.global', { n: fmt(x.globalRank) }) : x.orcid,
+    value: metricOf(x), valueLabel: sortLabel,
+    badge: <span className="w-28"><ScoreBar score={x.score} /></span>,
+    stats: [
+      { label: t('cols.hindex'), value: fmt(x.hIndex) },
+      { label: t('cols.citations'), value: fmt(x.citations) },
+      { label: t('cols.publications'), value: fmt(x.publications) },
+    ],
+    note: x.topWorks?.[0] ? (
+      <><span className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t('podium.top_work')}</span>
+        <Link to={`/doi/${doiPath(x.topWorks[0].doi)}`} className="mt-0.5 line-clamp-2 block hover:text-indigo-700"><RichText text={x.topWorks[0].title} /></Link></>
+    ) : null,
+  })), [data, sort, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Radar data for selected researcher
-  const radarData = useMemo(() => {
-    if (!selectedResearcher) return [];
-    const maxH    = Math.max(50, ...researchers.map(r => r.h_index));
-    const maxCit  = Math.max(1000, ...researchers.map(r => r.citations));
-    const maxPub  = Math.max(100, ...researchers.map(r => r.publications));
-    const maxClbs = Math.max(50, ...researchers.map(r => r.total_collabs));
-    const intMax  = Math.max(25, ...researchers.map(r => r.international_collabs));
-    return [
-      { name: t('detail.hindex'),       value: Math.min(100, (selectedResearcher.h_index               / maxH)    * 100) },
-      { name: t('detail.citations'),    value: Math.min(100, (selectedResearcher.citations             / maxCit)  * 100) },
-      { name: t('detail.publications'), value: Math.min(100, (selectedResearcher.publications          / maxPub)  * 100) },
-      { name: t('detail.collab_total'), value: Math.min(100, (selectedResearcher.total_collabs         / maxClbs) * 100) },
-      { name: t('detail.collab_intl'),  value: Math.min(100, (selectedResearcher.international_collabs / intMax)  * 100) },
-    ];
-  }, [selectedResearcher, researchers, t]);
-
-  const fromIdx = researchers.length > 0 ? 1 : 0;
-  const toIdx   = researchers.length;
+  const sel = 'w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400';
+  const rows = data?.rows ?? [];
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-12">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><ChevronRight /></span>
-        <Link to="/analytics" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.analytics')}</Link>
-        <span className="text-gray-400"><ChevronRight /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
-      {/* Header + filter */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-6">
-        <div>
-          <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-3">{t('header.title')}</h1>
-          <p className="text-base lg:text-lg font-semibold text-gray-600 max-w-2xl">{t('header.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center">
-          <div className="relative">
-            <input
-              type="search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder={t('filter.search_placeholder')}
-              className="border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-[15px] bg-white shadow-sm w-64 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-            <svg className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-          <select
-            value={sdg}
-            onChange={e => setSdg(Number(e.target.value))}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-[15px] bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          >
-            <option value={0}>{t('filter.sdg_all')}</option>
-            {Array.from({ length: 17 }, (_, i) => i + 1).map(n => (
-              <option key={n} value={n}>{t('filter.sdg_label', { number: n })}</option>
-            ))}
-          </select>
-          <select
-            value={countryFilter}
-            onChange={e => setCountryFilter(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-[15px] bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          >
-            <option value="">{t('filter.country_all')}</option>
-            {countries.map(c => (
-              <option key={c} value={c}>{c}</option>
-            ))}
-          </select>
-          <select
-            value={sort}
-            onChange={e => setSort(e.target.value)}
-            className="border border-gray-200 rounded-lg px-3 py-2 text-[15px] bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          >
-            {SORT_OPTIONS.map(s => (
-              <option key={s} value={s}>{t(`filter.sort.${s}`)}</option>
-            ))}
-          </select>
-          {hasActiveFilters && (
-            <button
-              onClick={resetFilters}
-              className="px-3 py-2 text-[15px] text-indigo-600 font-medium hover:bg-indigo-50 rounded-lg transition-colors"
-            >
-              {t('filter.reset')}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Loading */}
-      {loading && (
-        <div className="flex items-center justify-center gap-3 py-16 text-gray-500">
-          <div className="animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent" />
-          <span>{t('loading')}</span>
-        </div>
-      )}
-
-      {/* Error */}
-      {error && !loading && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-center gap-3">
-          <svg className="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span className="text-red-700 text-[15px] flex-grow">{error}</span>
-          <button onClick={fetchData} className="text-[15px] text-red-600 underline shrink-0">{t('retry')}</button>
-        </div>
-      )}
-
-      {!loading && (
-        <>
-          {/* Selected researcher detail */}
-          {selectedResearcher && (
-            <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-xl mb-6">
-              <div className="flex justify-between items-start gap-4 mb-4">
-                <div>
-                  <p className="text-sm font-semibold text-indigo-600 mb-1 uppercase tracking-wide">{t('detail.title')}</p>
-                  <h3 className="font-bold text-gray-900 text-lg leading-snug">{selectedResearcher.name}</h3>
-                </div>
-                <button
-                  className="p-1.5 rounded-lg hover:bg-white text-gray-500 hover:text-gray-700 shrink-0"
-                  onClick={() => setSelectedResearcher(null)}
-                  aria-label={t('detail.close')}
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Left column: profile + metrics + top pubs */}
-                <div>
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-20 h-20 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                      <span className="text-2xl font-bold text-indigo-700">{getInitials(selectedResearcher.name)}</span>
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[15px] text-gray-700"><b>{t('detail.affiliation')}:</b> {selectedResearcher.affiliation || '—'}</p>
-                      <p className="text-[15px] text-gray-700"><b>{t('detail.country')}:</b> {selectedResearcher.country || '—'}</p>
-                      <p className="text-[15px] text-indigo-600 font-semibold mt-1">
-                        {t('detail.impact_score')}: {selectedResearcher.impact_score}
-                      </p>
-                    </div>
-                  </div>
-
-                  <h4 className="font-semibold text-gray-800 mb-2 text-[15px]">{t('detail.metrics')}</h4>
-                  <div className="grid grid-cols-3 gap-2 mb-4">
-                    <div className="bg-white rounded-lg p-3 text-center">
-                      <p className="text-sm text-gray-500">{t('detail.hindex')}</p>
-                      <p className="text-xl font-bold text-gray-900">{selectedResearcher.h_index}</p>
-                    </div>
-                    <div className="bg-white rounded-lg p-3 text-center">
-                      <p className="text-sm text-gray-500">{t('detail.citations')}</p>
-                      <p className="text-xl font-bold text-gray-900">{selectedResearcher.citations.toLocaleString()}</p>
-                    </div>
-                    <div className="bg-white rounded-lg p-3 text-center">
-                      <p className="text-sm text-gray-500">{t('detail.publications')}</p>
-                      <p className="text-xl font-bold text-gray-900">{selectedResearcher.publications}</p>
-                    </div>
-                  </div>
-
-                  <h4 className="font-semibold text-gray-800 mb-2 text-[15px]">{t('detail.top_pubs')}</h4>
-                  {selectedResearcher.top_publications?.length > 0 ? (
-                    <ul className="space-y-2">
-                      {selectedResearcher.top_publications.map((pub, i) => (
-                        <li key={pub.doi || i} className="bg-white rounded-lg p-2.5 text-[15px]">
-                          <Link
-                            to={pub.doi ? doiPath(pub.doi) : '#'}
-                            className="font-medium text-gray-900 hover:text-indigo-600 line-clamp-2 leading-tight"
-                          >
-                            <RichText text={pub.title} />
-                          </Link>
-                          <div className="text-sm text-gray-500 mt-1 flex justify-between">
-                            <span className="truncate">{pub.journal} ({pub.year})</span>
-                            <span className="ml-2 shrink-0 font-semibold text-gray-700">
-                              {pub.citations.toLocaleString()} cit
-                            </span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-gray-500 italic">{t('detail.no_top_pubs')}</p>
-                  )}
-
-                  {selectedResearcher.orcid && (
-                    <Link
-                      to={`/orcid/${encodeURIComponent(selectedResearcher.orcid)}`}
-                      className="inline-flex items-center gap-1 mt-3 text-[15px] text-indigo-600 font-medium hover:text-indigo-700"
-                    >
-                      {t('detail.open_profile')} →
-                    </Link>
-                  )}
-                </div>
-
-                {/* Right column: radar + collab */}
-                <div>
-                  <h4 className="font-semibold text-gray-800 mb-2 text-[15px]">{t('detail.profile_radar')}</h4>
-                  <div className="bg-white rounded-lg p-2">
-                    <ResponsiveContainer width="100%" height={240}>
-                      <RadarChart cx="50%" cy="50%" outerRadius="75%" data={radarData}>
-                        <PolarGrid />
-                        <PolarAngleAxis dataKey="name" tick={{ fontSize: 9 }} />
-                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 9 }} />
-                        <Radar dataKey="value" stroke="#6366f1" fill="#6366f1" fillOpacity={0.5} />
-                        <Tooltip formatter={v => Math.round(v)} />
-                      </RadarChart>
-                    </ResponsiveContainer>
-                  </div>
-
-                  <h4 className="font-semibold text-gray-800 mt-4 mb-2 text-[15px]">{t('detail.collab_network')}</h4>
-                  {selectedResearcher.total_collabs > 0 ? (
-                    <div className="bg-white rounded-lg p-3">
-                      <div className="flex justify-around items-center mb-3">
-                        <div className="text-center">
-                          <p className="text-sm text-gray-500">{t('detail.collab_total')}</p>
-                          <p className="text-lg font-bold text-indigo-700">{selectedResearcher.total_collabs}</p>
-                        </div>
-                        <div className="h-10 border-l border-gray-200"></div>
-                        <div className="text-center">
-                          <p className="text-sm text-gray-500">{t('detail.collab_domestic')}</p>
-                          <p className="text-lg font-bold text-blue-600">{selectedResearcher.domestic_collabs}</p>
-                        </div>
-                        <div className="h-10 border-l border-gray-200"></div>
-                        <div className="text-center">
-                          <p className="text-sm text-gray-500">{t('detail.collab_intl')}</p>
-                          <p className="text-lg font-bold text-green-600">{selectedResearcher.international_collabs}</p>
-                        </div>
-                      </div>
-                      <ResponsiveContainer width="100%" height={90}>
-                        <PieChart>
-                          <Pie
-                            data={[
-                              { name: t('detail.collab_domestic'), value: selectedResearcher.domestic_collabs,      color: '#3b82f6' },
-                              { name: t('detail.collab_intl'),     value: selectedResearcher.international_collabs, color: '#10b981' },
-                            ]}
-                            cx="50%" cy="50%" innerRadius={22} outerRadius={38}
-                            paddingAngle={2} dataKey="value"
-                          >
-                            <Cell fill="#3b82f6" />
-                            <Cell fill="#10b981" />
-                          </Pie>
-                          <Tooltip />
-                          <Legend wrapperStyle={{ fontSize: '11px' }} />
-                        </PieChart>
-                      </ResponsiveContainer>
-                    </div>
-                  ) : (
-                    <p className="text-sm text-gray-500 italic">{t('detail.no_collab')}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Researcher table */}
-          <div className="mb-6 bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-gray-100 flex justify-between items-center flex-wrap gap-2">
-              <h3 className="text-lg font-semibold text-gray-900">{t('table.title')}</h3>
-              {total > 0 && (
-                <span className="text-sm text-gray-500">
-                  {t('pagination.showing', { from: fromIdx, to: toIdx, total: total.toLocaleString() })}
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: komposisi skor dampak ── */}
+      <section className="relative overflow-hidden bg-[#0b0a14] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 78% 35%, rgba(139,92,246,0.18), transparent 55%), radial-gradient(ellipse at 10% 90%, rgba(251,191,36,0.10), transparent 50%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-50"
+          style={{ backgroundImage: 'repeating-linear-gradient(90deg, rgba(148,163,184,0.06) 0 1px, transparent 1px 64px)' }} />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-center lg:px-8 lg:py-14">
+          <div>
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-amber-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[13px] font-medium text-amber-200">
+              <Trophy className="h-4 w-4" /> {t('hero.kicker')}
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
+            <div className="mt-8 flex flex-wrap gap-2">
+              {PARTS.map((p) => (
+                <span key={p.k} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[13px] text-slate-200">
+                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: p.color }} />
+                  {t(`parts.${p.k}`)} <span className="font-mono text-[11px] text-slate-400">{data?.weights?.[p.k] ?? ''}</span>
                 </span>
-              )}
+              ))}
             </div>
-
-            {researchers.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-[15px]">
-                  <thead className="bg-gray-50 text-sm text-gray-500 uppercase tracking-wider">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.researcher')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.affiliation')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.hindex')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.publications')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.citations')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.collab')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.impact_score')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {researchers.map(r => (
-                      <tr
-                        key={r.orcid}
-                        className={`hover:bg-gray-50 cursor-pointer transition-colors ${
-                          selectedResearcher?.orcid === r.orcid ? 'bg-indigo-50/50' : ''
-                        }`}
-                        onClick={() => setSelectedResearcher(r)}
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center shrink-0">
-                              <span className="text-sm font-bold text-indigo-700">{getInitials(r.name)}</span>
-                            </div>
-                            <div className="min-w-0">
-                              <div className="text-[15px] font-medium text-gray-900 truncate">{r.name}</div>
-                              <div className="text-xs text-gray-500 truncate font-mono">{r.orcid}</div>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="text-[15px] text-gray-700 truncate max-w-[200px]">{r.affiliation || '—'}</div>
-                          <div className="text-sm text-gray-500">{r.country || '—'}</div>
-                        </td>
-                        <td className="px-4 py-3 text-right text-[15px] font-semibold text-gray-900">{r.h_index}</td>
-                        <td className="px-4 py-3 text-right text-[15px] text-gray-700">{r.publications}</td>
-                        <td className="px-4 py-3 text-right text-[15px] text-gray-700">{r.citations.toLocaleString()}</td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1">
-                            <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded-full">
-                              {t('table.collab_domestic', { n: r.domestic_collabs })}
-                            </span>
-                            <span className="text-xs px-2 py-0.5 bg-green-100 text-green-800 rounded-full">
-                              {t('table.collab_intl', { n: r.international_collabs })}
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <ScoreBar value={r.impact_score} />
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('decomp.title')}</p>
+              <p className="font-mono text-[11px] text-slate-500">{scopeLabel}{country ? ` · ${countryName(country, lang)}` : ''}</p>
+            </div>
+            {data ? (
+              <ImpactDecomposition rows={data.decomposition ?? []} fmt1={fmt1} verifiedTitle={t('verified')}
+                onSelect={(r) => navigate(`/orcid/${r.orcid}`)}
+                labels={{
+                  empty: t('empty.title'), researcher: t('cols.researcher'), score: t('cols.score'),
+                  part: (k) => t(`parts.${k}`), legend: (k) => t('decomp.legend', { part: t(`parts.${k}`), w: data.weights?.[k] }),
+                }} />
+            ) : <p className="py-24 text-center text-slate-500">{failed ? t('error') : t('loading')}</p>}
+          </div>
+        </div>
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-6 lg:px-8">
+            {readout.map((r, i) => (
+              <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {r.v === null || r.v === undefined ? '—' : r.dec ? fmt1(r.v) : r.pct ? `${fmt1(r.v)}%` : <CountUp value={r.v} format={fmt} />}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
               </div>
-            ) : (
-              <EmptySection
-                title={t(hasActiveFilters ? 'table.no_match.title' : 'table.no_data.title')}
-                subtitle={t(hasActiveFilters ? 'table.no_match.subtitle' : 'table.no_data.subtitle')}
-              />
-            )}
+            ))}
+          </Reveal>
+        </div>
+      </section>
 
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {/* Filter kelompok negara */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="T-00">{t('eyebrow.scope')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('scope.title')}</h2>
+          <p className="mb-5 text-[14px] text-slate-500">{t('scope.lead')}</p>
+          {data && (
+            <GroupFilter groups={data.groups} value={group} onChange={chooseGroup} allCount={data.summary.all} fmt={fmt}
+              labels={{ all: t('groups.global'), blocs: t('scope.blocs'), continents: t('scope.continents'), name: groupName, desc: (g) => t(`groups_desc.${g}`) }} />
+          )}
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <select value={country} onChange={(e) => pick(setCountry)(e.target.value)} aria-label={t('filters.country')} className={sel}>
+              <option value="">{group ? t('filters.country_all_in', { g: groupName(group) }) : t('filters.country_all')}</option>
+              {(data?.countries ?? []).map((c) => <option key={c.iso} value={c.iso}>{`${countryFlag(c.iso)} ${countryName(c.iso, lang)} · ${fmt(c.researchers)}`}</option>)}
+            </select>
+            <select value={sdg} onChange={(e) => pick(setSdg)(e.target.value)} aria-label={t('filters.sdg')} className={sel}>
+              <option value="">{t('filters.sdg_all')}</option>
+              {[...(data?.sdgs ?? [])].sort((a, b) => a.sdg - b.sdg).map((x) => <option key={x.sdg} value={x.sdg}>{`SDG ${x.sdg} · ${t(`sdg_names.${x.sdg}`)} · ${fmt(x.researchers)}`}</option>)}
+            </select>
+            <select value={sort} onChange={(e) => pick(setSort)(e.target.value)} aria-label={t('filters.sort')} className={sel}>
+              {['impact', 'hindex', 'citations', 'publications'].map((k) => <option key={k} value={k}>{t(`sort.${k}`)}</option>)}
+            </select>
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); resetPage(); }} placeholder={t('filters.search')}
+                className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-3 text-[14px] outline-none focus:border-indigo-400" />
+            </div>
+          </div>
+          {hasFilters && (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {group && <button type="button" onClick={() => chooseGroup('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">{groupName(group)} <X className="h-3.5 w-3.5" /></button>}
+              {country && <button type="button" onClick={() => pick(setCountry)('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">{countryName(country, lang)} <X className="h-3.5 w-3.5" /></button>}
+              {sdg && <button type="button" onClick={() => pick(setSdg)('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">SDG {sdg} <X className="h-3.5 w-3.5" /></button>}
+              {debounced && <button type="button" onClick={() => { setQuery(''); setDebounced(''); resetPage(); }} className="inline-flex max-w-[240px] items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200"><span className="truncate">“{debounced}”</span> <X className="h-3.5 w-3.5 shrink-0" /></button>}
+            </div>
+          )}
+        </Panel>
+
+        {/* T-01 Podium */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="T-01">{t('eyebrow.podium')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('podium.title', { scope: scopeLabel })}</h2>
+          <p className="mb-8 text-[14px] text-slate-500">{t('podium.lead', { sort: sortLabel.toLowerCase() })}</p>
+          {loading && !data ? <p className="py-10 text-center text-slate-500">{t('loading')}</p>
+            : <Podium items={podium} wide={wide} verifiedTitle={t('verified')} emptyText={failed ? t('error') : t('empty.subtitle')} />}
+        </Panel>
+
+        {/* T-02 Peringkat 4 dst. */}
+        <Panel className="p-6 sm:p-8">
+          <div ref={listRef} className="scroll-mt-24" />
+          <Eyebrow code="T-02">{t('eyebrow.table')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('table.title')}</h2>
+          <p className="mb-5 text-[14px] text-slate-500">{t('table.lead')}</p>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+              {t('table.showing', { from: fmt(rows.length ? rows[0].rank : 0), to: fmt(rows.length ? rows[rows.length - 1].rank : 0), total: fmt(data?.total ?? 0) })}
+            </p>
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('view.label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" /> {t(`view.${v}`)}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Impact score explanation */}
-          <div className="bg-blue-50 p-5 rounded-xl border border-blue-100 mb-6">
-            <h3 className="text-lg font-semibold text-gray-900 mb-1">{t('explanation.title')}</h3>
-            <p className="text-[15px] text-gray-600 mb-4">{t('explanation.subtitle')}</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {['academic', 'citation', 'productivity', 'collab'].map(c => {
-                const s = DIM_STYLE[c];
-                return (
-                  <div key={c} className="bg-white rounded-lg p-3 shadow-sm border border-gray-100">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className={`h-8 w-8 rounded-full flex items-center justify-center ${s.bg} ${s.icon}`}>
-                        <ComponentIcon comp={c} />
-                      </div>
-                      <h4 className={`font-semibold text-sm ${s.text}`}>
-                        {t(`explanation.components.${c}.title`)} ({t(`explanation.components.${c}.weight`)})
-                      </h4>
-                    </div>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {t(`explanation.components.${c}.desc`)}
-                    </p>
+          {loading ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500"><div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('loading')}</div>
+          ) : failed ? (
+            <p className="rounded-xl border border-dashed border-rose-200 bg-rose-50/50 py-10 text-center text-rose-700">{t('error')}</p>
+          ) : rows.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{(data?.total ?? 0) > 0 ? t('table.only_podium') : t('empty.subtitle')}</p>
+          ) : view === 'grid' ? (
+            <Reveal key={`g${page}`} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rows.map((x, i) => (
+                <article key={x.orcid} className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-lg" style={at(Math.min(i, 12) * 40, 450)}>
+                  <div className="flex items-start justify-between gap-3">
+                    <span className="font-mono text-[22px] font-semibold text-slate-900">#{x.rank}</span>
+                    {(group || country || sdg) && <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-500">{t('podium.global', { n: fmt(x.globalRank) })}</span>}
                   </div>
+                  <h3 className="mt-2 flex min-w-0 items-center gap-1.5 text-[16px] font-semibold text-slate-900">
+                    <Link to={href(x)} className="truncate hover:text-indigo-700">{x.name ?? x.orcid}</Link>
+                    <VerifiedBadge verified={x.verified} title={t('verified')} />
+                  </h3>
+                  <p className="truncate text-[13px] text-slate-500">{subOf(x) || '—'}</p>
+                  <div className="mt-4 flex items-center gap-3"><ScoreBar score={x.score} className="h-2.5 flex-1" /><span className="font-mono text-[15px] font-semibold text-slate-900">{fmt1(x.score.total)}</span></div>
+                  <dl className="mt-4 grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
+                    {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)], ['intl', x.intlShare != null ? `${Math.round(x.intlShare)}%` : '—']].map(([k, v]) => (
+                      <div key={k} className="text-center"><dd className="font-mono text-[14px] font-semibold text-slate-900">{v}</dd><dt className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt></div>
+                    ))}
+                  </dl>
+                  <div className="mt-4 flex-1 border-t border-slate-100 pt-3"><Works works={x.topWorks ?? []} t={t} fmt={fmt} /></div>
+                </article>
+              ))}
+            </Reveal>
+          ) : (
+            <Reveal key={`l${page}`} as="ol" className="divide-y divide-slate-100">
+              {rows.map((x, i) => {
+                const isOpen = open === x.orcid;
+                return (
+                  <li key={x.orcid} className="viz-fade py-1" style={at(Math.min(i, 12) * 30, 400)}>
+                    <button type="button" onClick={() => setOpen(isOpen ? null : x.orcid)} aria-expanded={isOpen}
+                      className={`grid w-full items-center gap-x-4 gap-y-2 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50 ${wide ? 'grid-cols-[48px_2fr_1.2fr_64px_72px_64px_28px]' : 'grid-cols-[40px_1fr_28px]'}`}>
+                      <span className="font-mono text-[15px] font-semibold text-slate-900">{x.rank}{(group || country || sdg) && <span className="block font-mono text-[10px] font-normal text-slate-400">{t('podium.global_short', { n: x.globalRank })}</span>}</span>
+                      <span className="min-w-0">
+                        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-900">
+                          <span className="truncate">{x.name ?? x.orcid}</span>
+                          <VerifiedBadge verified={x.verified} title={t('verified')} />
+                        </span>
+                        <span className="block truncate text-[13px] text-slate-500">{subOf(x) || '—'}</span>
+                        {!wide && <span className="mt-2 flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="font-mono text-[13px] font-semibold">{fmt1(x.score.total)}</span></span>}
+                      </span>
+                      {wide && (
+                        <>
+                          <span className="flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="w-10 text-right font-mono text-[14px] font-semibold text-slate-900">{fmt1(x.score.total)}</span></span>
+                          {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)]].map(([k, v]) => (
+                            <span key={k} className="text-right"><span className="block font-mono text-[14px] font-semibold text-slate-900">{v}</span><span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`cols.${k}`)}</span></span>
+                          ))}
+                        </>
+                      )}
+                      <ChevronDown className={`h-4 w-4 justify-self-end text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    {isOpen && (
+                      <div className="mb-3 grid gap-6 rounded-xl bg-slate-50 p-4 sm:grid-cols-[1fr_1.4fr]">
+                        <div>
+                          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('detail.breakdown')}</p>
+                          <dl className="space-y-1.5">
+                            {PARTS.map((p) => (
+                              <div key={p.k} className="flex items-center justify-between gap-3 text-[13px]">
+                                <dt className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: p.color }} />{t(`parts.${p.k}`)}</dt>
+                                <dd className="font-mono text-slate-900">{fmt1(x.score[p.k])} / {data.weights[p.k]}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          <p className="mt-3 text-[13px] text-slate-500">{t('detail.network', { co: fmt(x.coauthors), intl: x.intlShare != null ? `${fmt1(x.intlShare)}%` : '—' })}</p>
+                          <div className="mt-2 flex flex-wrap gap-1">{(x.sdgs ?? []).map((g) => <span key={g.sdg} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[g.sdg] }} title={`SDG ${g.sdg}`}>{g.sdg}</span>)}</div>
+                          <Link to={href(x)} className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-indigo-700 hover:underline">{t('detail.open')} →</Link>
+                        </div>
+                        <div>
+                          <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('detail.top_works')}</p>
+                          <Works works={x.topWorks ?? []} t={t} fmt={fmt} />
+                        </div>
+                      </div>
+                    )}
+                  </li>
                 );
               })}
+            </Reveal>
+          )}
+          {!loading && rows.length > 0 && (
+            <Pagination className="mt-8" page={page} totalPages={data.total_pages} total={Math.max(0, data.total - 3)} pageSize={pageSize}
+              onPageChange={(n) => { setPage(n); listRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} onPageSizeChange={setPageSize} />
+          )}
+        </Panel>
+
+        {/* T-03 Metode */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="T-03">{t('eyebrow.method')}</Eyebrow>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('method.title')}</h2>
+          <div className="grid gap-6 text-[15px] leading-relaxed text-slate-600 lg:grid-cols-2">
+            <div className="space-y-3">
+              <p>{t('method.formula')}</p>
+              <ul className="space-y-1.5">{PARTS.map((p) => <li key={p.k} className="flex gap-2"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: p.color }} /><span>{t(`method.${p.k}`, { w: data?.weights?.[p.k] ?? '' })}</span></li>)}</ul>
+            </div>
+            <div className="space-y-3">
+              <p>{t('method.normalized')}</p>
+              <p>{t('method.groups')}</p>
+              {data?.unplaced > 0 && <p className="text-[14px] text-amber-700">{t('method.unplaced', { n: fmt(data.unplaced) })}</p>}
+              <p className="text-[14px] text-slate-500">{t('method.verified')}</p>
             </div>
           </div>
-
-          {/* Distribution by SDG */}
-          <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-            <h3 className="font-semibold text-gray-900 mb-1">{t('distribution.title')}</h3>
-            <p className="text-sm text-gray-500 mb-4">{t('distribution.subtitle')}</p>
-            {distribution.length > 0 ? (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={distribution} margin={{ top: 5, right: 20, left: 0, bottom: 30 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis
-                    dataKey="sdg"
-                    stroke="#6b7280"
-                    fontSize={11}
-                    tickFormatter={v => `SDG ${v}`}
-                  />
-                  <YAxis stroke="#6b7280" fontSize={11} />
-                  <Tooltip
-                    formatter={(v) => [v.toLocaleString(), t('distribution.researchers')]}
-                    labelFormatter={(label) => {
-                      const item = distribution.find(d => d.sdg === label);
-                      return item ? `SDG ${label}: ${item.name}` : `SDG ${label}`;
-                    }}
-                  />
-                  <Bar dataKey="researcher_count" radius={[4, 4, 0, 0]}>
-                    {distribution.map((d, i) => (
-                      <Cell key={i} fill={d.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptySection title={t('distribution.no_data.title')} subtitle={t('distribution.no_data.subtitle')} />
-            )}
-          </div>
-        </>
-      )}
+        </Panel>
+      </div>
     </main>
   );
 };

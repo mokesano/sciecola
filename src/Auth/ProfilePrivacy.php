@@ -25,6 +25,9 @@ use Sciecola\Database\Db;
  *
  * Pemilik profil dan admin selalu melihat profil lengkap. Peneliti yang belum punya
  * akun (tidak ada baris user_preferences) tetap publik.
+ *
+ * Akun yang belum menautkan ORCID (profil /sangiaid/…) memakai pengaturan yang sama dari
+ * account_preferences (src/Auth/Preferences.php): accountDenial() dan privateAccountIds().
  */
 final class ProfilePrivacy
 {
@@ -140,6 +143,93 @@ final class ProfilePrivacy
             foreach ($rows as $o) {
                 if (strtoupper((string) $o) !== $me) {
                     $out[strtoupper((string) $o)] = true;
+                }
+            }
+            return $out;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    /* ─── akun tanpa ORCID (account_preferences, kunci user_id) ─────────────── */
+
+    /** @var array<int,array<string,mixed>|null> */
+    private static array $accountCache = [];
+
+    /** @return array<string,mixed>|null */
+    public static function accountPrefs(int $userId): ?array
+    {
+        if (array_key_exists($userId, self::$accountCache)) {
+            return self::$accountCache[$userId];
+        }
+        $row = null;
+        $pdo = Db::pdo();
+        if ($pdo) {
+            try {
+                $stmt = $pdo->prepare(
+                    'SELECT privacy_profile_visibility, privacy_show_affiliations, privacy_show_publications,
+                            privacy_show_collaborations FROM ' . Preferences::ACCOUNT_TABLE . ' WHERE user_id = ?'
+                );
+                $stmt->execute([$userId]);
+                $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+            } catch (\Throwable $e) {
+                $row = null; // tabel belum ada → publik
+            }
+        }
+        return self::$accountCache[$userId] = $row;
+    }
+
+    public static function viewerOwnsAccount(int $userId): bool
+    {
+        $viewer = UserAuth::current();
+        return $viewer !== null && (UserAuth::isAdmin($viewer) || (int) $viewer['id'] === $userId);
+    }
+
+    /**
+     * Sama dengan denial(), untuk profil akun tanpa ORCID.
+     *
+     * @return array{0:int,1:string,2:string}|null
+     */
+    public static function accountDenial(int $userId): ?array
+    {
+        $p = self::accountPrefs($userId);
+        if (!$p || self::viewerOwnsAccount($userId)) {
+            return null;
+        }
+        $vis = (string) ($p['privacy_profile_visibility'] ?? 'public');
+        if ($vis === 'private') {
+            return [403, 'PROFILE_PRIVATE', 'Pemilik profil ini memilih untuk tidak menampilkannya secara publik.'];
+        }
+        if ($vis === 'registered' && !UserAuth::current()) {
+            return [401, 'PROFILE_LOGIN_REQUIRED', 'Profil ini hanya dapat dilihat oleh pengguna yang sudah masuk.'];
+        }
+        return null;
+    }
+
+    /**
+     * Akun tanpa ORCID yang profilnya tidak boleh tampil di daftar publik.
+     *
+     * @return array<int,true>
+     */
+    public static function privateAccountIds(?PDO $pdo = null): array
+    {
+        if (UserAuth::isAdmin()) {
+            return [];
+        }
+        $pdo ??= Db::pdo();
+        if (!$pdo) {
+            return [];
+        }
+        try {
+            $vis = UserAuth::current() ? ["'private'"] : ["'private'", "'registered'"];
+            $rows = $pdo->query(
+                'SELECT user_id FROM ' . Preferences::ACCOUNT_TABLE . ' WHERE privacy_profile_visibility IN (' . implode(',', $vis) . ')'
+            )->fetchAll(PDO::FETCH_COLUMN);
+            $me = (int) (UserAuth::current()['id'] ?? 0);
+            $out = [];
+            foreach ($rows as $id) {
+                if ((int) $id !== $me) {
+                    $out[(int) $id] = true;
                 }
             }
             return $out;

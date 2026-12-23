@@ -52,7 +52,7 @@ final class AccessLogger
      * frontend-src/src/App.jsx: alamat lain dijawab 404 dan dicatat sebagai direct_access.
      */
     public const SPA_ROUTES = [
-        'journals', 'institutions', 'researchers', 'orcid', 'scopus', 'sinta', 'researcherid',
+        'journals', 'institutions', 'researchers', 'orcid', 'sangiaid', 'scopus', 'sinta', 'researcherid',
         'articles', 'doi', 'sdgs', 'analytics', 'trends-analysis', 'article-impact',
         'top-researchers', 'researcher-distribution', 'leaderboard', 'insights',
         'collaboration', 'projects', 'research-matching', 'innovation-marketplace',

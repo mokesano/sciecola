@@ -12,8 +12,12 @@ declare(strict_types=1);
  * @brief API untuk manajemen preferensi pengguna.
  * 
  * User Preferences API
- * GET /api/user_preferences.php?orcid=
- * PUT /api/user_preferences.php (update preferences)
+ * GET  /api/user_preferences.php          preferensi akun yang sedang masuk
+ * POST /api/user_preferences.php          simpan (PUT diblokir .htaccess)
+ *
+ * Berlaku sama untuk semua akun (src/Auth/Preferences.php): akun ber-ORCID disimpan di
+ * user_preferences, akun yang belum menautkan ORCID di account_preferences. Dulu endpoint ini
+ * mewajibkan ORCID, sehingga akun tanpa ORCID tidak bisa mengatur notifikasi maupun privasi.
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -28,13 +32,7 @@ try {
     $method = $_SERVER['REQUEST_METHOD'];
 
     if ($method === 'GET') {
-        $orcid = \Sciecola\Auth\UserAuth::requireOrcid();
-        if (!$orcid) {
-            http_response_code(400);
-            echo json_encode(['status' => 'error', 'message' => 'ORCID required']);
-            exit;
-        }
-        echo json_encode(getUserPreferences($orcid));
+        echo json_encode(getUserPreferences(\Sciecola\Auth\UserAuth::requireUser()));
     } elseif ($method === 'PUT' || $method === 'POST') { // .htaccess memblokir PUT; frontend memakai POST
         echo json_encode(updateUserPreferences());
     } else {
@@ -46,34 +44,21 @@ try {
     echo json_encode(['status' => 'error', 'message' => $e->getMessage()]);
 }
 
-function getUserPreferences(string $orcid): array {
-    if (!defined('DB_HOST') || !DB_HOST) {
-        return \Sciecola\Support\EmptyData::like(getSampleUserPreferences());
+function getUserPreferences(array $user): array {
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo === null) {
+        http_response_code(503);
+        return ['status' => 'error', 'message' => 'Database not configured'];
     }
 
     try {
-        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
-
-        $stmt = $pdo->prepare("SELECT * FROM user_preferences WHERE orcid = ?");
-        $stmt->execute([$orcid]);
-        $prefs = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$prefs) {
-            $createStmt = $pdo->prepare($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql'
-                ? 'INSERT INTO user_preferences (orcid) VALUES (?) ON DUPLICATE KEY UPDATE updated_at = NOW()'
-                : 'INSERT INTO user_preferences (orcid) VALUES (?) ON CONFLICT (orcid) DO UPDATE SET updated_at = CURRENT_TIMESTAMP');
-            $createStmt->execute([$orcid]);
-
-            $stmt->execute([$orcid]);
-            $prefs = $stmt->fetch(PDO::FETCH_ASSOC);
-        }
-
-        $customPrefs = json_decode($prefs['custom_preferences'] ?? '{}', true);
+        $prefs = \Sciecola\Auth\Preferences::row($pdo, $user);
+        $customPrefs = json_decode((string) ($prefs['custom_preferences'] ?? '{}'), true);
 
         return [
             'status' => 'success',
             'preferences' => [
-                'orcid'    => $prefs['orcid'],
+                'orcid'    => ($user['orcid'] ?? '') !== '' ? strtoupper((string) $user['orcid']) : null,
                 'language' => $prefs['language'],
                 'timezone' => $prefs['timezone'],
                 'theme'    => $prefs['theme'],
@@ -102,7 +87,8 @@ function getUserPreferences(string $orcid): array {
         ];
     } catch (Exception $e) {
         error_log($e->getMessage());
-        return \Sciecola\Support\EmptyData::like(getSampleUserPreferences());
+        http_response_code(500);
+        return ['status' => 'error', 'message' => 'Failed to load preferences'];
     }
 }
 
@@ -183,32 +169,19 @@ function applyPrivacyMapping(array $privacyInput, array $mapping, array &$update
 
 function updateUserPreferences(): array {
     $input = json_decode(file_get_contents('php://input'), true);
-    $orcid = \Sciecola\Auth\UserAuth::requireOrcid(); // abaikan orcid dari permintaan
+    $user  = \Sciecola\Auth\UserAuth::requireUser(); // pemilik diambil dari sesi, bukan dari permintaan
 
-    if (!$orcid) {
-        return ['status' => 'error', 'message' => 'ORCID required'];
-    }
-
-    if (!defined('DB_HOST') || !DB_HOST) {
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo === null) {
         return ['status' => 'error', 'message' => 'Database not configured'];
     }
 
     try {
-        $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
-
-        $collected = collectPreferenceUpdates($input);
-        $updates   = $collected['updates'];
-        $params    = $collected['params'];
-
-        if (empty($updates)) {
+        $collected = collectPreferenceUpdates(is_array($input) ? $input : []);
+        if (empty($collected['updates'])) {
             return ['status' => 'error', 'message' => 'No preferences to update'];
         }
-
-        $params[] = $orcid;
-        $sql      = "UPDATE user_preferences SET " . implode(', ', $updates) . " WHERE orcid = ?";
-
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
+        \Sciecola\Auth\Preferences::update($pdo, $user, $collected['updates'], $collected['params']);
 
         return [
             'status'    => 'success',

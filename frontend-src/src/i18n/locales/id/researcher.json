@@ -1,101 +1,214 @@
 {
-  "loading": {
-    "title": "Memuat profil peneliti…",
-    "subtitle": "Mengambil data ORCID dan menghitung metrik dampak"
+  "breadcrumb": {
+    "home": "Beranda",
+    "researchers": "Peneliti"
   },
-  "error": {
-    "title": "Profil Tidak Ditemukan",
-    "message": "{{idLabel}} {{orcid}} tidak ditemukan atau tidak dapat diakses.",
-    "retry": "Coba Lagi",
-    "back": "Kembali ke Daftar"
+  "hero": {
+    "analysis_running": "Analisis karya masih berjalan",
+    "summary": "{{n}} karya ({{years}}) dengan {{c}} sitasi dan h-index {{h}}; {{sdg}}% karya yang dianalisis terpetakan ke SDG.",
+    "summary_empty": "Belum ada karya yang tercatat untuk peneliti ini.",
+    "cta_works": "Lihat karya",
+    "cta_share": "Salin tautan profil",
+    "copied": "Tautan disalin",
+    "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+    "verified_chip": "Terverifikasi",
+    "unverified_chip": "Belum terverifikasi",
+    "unverified_title": "ORCID ini belum tertaut ke akun Sciecola"
   },
-  "profile": {
-    "view_orcid": "Lihat di ORCID",
-    "share": "Bagikan Profil"
-  },
-  "tabs": {
-    "ringkasan": "Ringkasan",
-    "publikasi": "Publikasi",
-    "kolaborasi": "Kolaborasi",
-    "dampak": "Dampak",
-    "tentang": "Tentang"
+  "curve": {
+    "title": "Kurva Hirsch · sitasi per karya",
+    "count": "{{n}} karya teratas dari {{total}} yang dianalisis",
+    "aria": "Kurva Hirsch: sitasi setiap karya terurut menurun; h-index {{h}}",
+    "hint": "Sorot batang untuk membaca judul dan sitasinya",
+    "empty": "Belum ada karya dengan data sitasi.",
+    "x_axis": "Peringkat karya",
+    "y_axis": "Sitasi (skala akar)",
+    "i10_line": "Ambang i10",
+    "legend_core": "Inti h ({{h}} karya)",
+    "legend_tail": "Karya lain",
+    "legend_diag": "Sitasi = peringkat",
+    "legend_i10": "10 sitasi",
+    "cites": "{{n}} sitasi"
   },
   "stats": {
-    "total_articles": "Total Artikel",
-    "total_citations": "Total Sitasi",
-    "h_index": "h-index",
-    "i10_index": "i10-index",
-    "sdgs_involved": "SDGs Terlibat",
-    "years_active": "Tahun Aktif",
-    "collaborators": "Kolaborator",
-    "country": "Negara",
-    "total_views": "Total Views"
+    "works": "Karya",
+    "citations": "Sitasi",
+    "hindex": "h-index",
+    "i10": "i10-index",
+    "cpp": "Sitasi/karya",
+    "sdgs": "SDG",
+    "coauthors": "Rekan penulis"
   },
-  "ringkasan": {
-    "publication_trend": "Tren Publikasi per Tahun",
-    "sdg_distribution": "Distribusi Artikel per SDGs",
-    "recent_publications": "Artikel Terbaru",
-    "collaborators": "Kolaborasi Penulis",
-    "view_all": "Lihat semua publikasi",
-    "no_trend": "Data tren tidak tersedia",
-    "sdg_unclassified": "SDG belum diklasifikasikan",
-    "sdg_run_analysis": "Jalankan analisis SDG untuk melihat distribusi",
-    "no_publications": "Tidak ada publikasi ditemukan",
-    "no_collaborators": "Tidak ada data kolaborator",
-    "sdg_not_analyzed": "SDG belum dianalisis",
-    "collaborations_unit": "kolaborasi"
+  "note": {
+    "main": "Metrik dihitung dari {{a}} karya yang dianalisis Sciecola (dari {{n}} karya di profil). Sitasi diambil dari sumber terbaik yang tercatat per DOI.",
+    "derived": "Profil ini berasal dari sumber eksternal; sebagian analitik dihitung dari daftar karya terbaru yang dikirim sumber tersebut.",
+    "privacy": "Sebagian bagian disembunyikan oleh pemilik profil."
   },
-  "publikasi": {
-    "title": "Semua Publikasi",
-    "empty": "Tidak ada publikasi ditemukan",
-    "sdg_not_analyzed": "SDG belum dianalisis"
+  "eyebrow": {
+    "trend": "Produktivitas",
+    "sdg": "Fokus SDG",
+    "top": "Paling disitasi",
+    "recent": "Terbaru",
+    "coauthors": "Jejaring",
+    "venues": "Venue",
+    "identity": "Identitas"
   },
-  "kolaborasi": {
-    "title": "Kolaborator",
-    "affiliations": "Afiliasi Institusi",
-    "map_title": "Peta Kolaborasi",
-    "map_placeholder": "World Collaboration Map",
-    "active_collaborators": "{{count}} kolaborator aktif",
-    "empty": "Tidak ada data kolaborator",
-    "collaborations_unit": "kolaborasi",
-    "active": "Aktif"
+  "trend": {
+    "title": "Karya per tahun",
+    "lead": "Batang ungu = karya yang terpetakan SDG; sisanya karya lain.",
+    "mode_label": "Tampilan tren",
+    "total": "Jumlah",
+    "pct": "Proporsi",
+    "empty": "Tahun terbit karya belum tercatat.",
+    "partial": "tahun berjalan",
+    "tip_works": "karya",
+    "tip_sdg": "terpetakan SDG",
+    "tip_cites": "sitasi dari karya tahun ini"
   },
-  "dampak": {
-    "h_index_label": "h-Index",
-    "h_index_desc": "Produktivitas dan dampak sitasi",
-    "i10_label": "i10-Index",
-    "i10_desc": "Publikasi dengan 10+ sitasi",
-    "citations_label": "Total Sitasi",
-    "citations_desc": "Akumulasi sitasi sepanjang karier",
-    "citation_trend": "Tren Sitasi per Tahun",
-    "publication_trend": "Tren Publikasi per Tahun",
-    "no_citation_trend": "Data tren sitasi tidak tersedia",
-    "citation_trend_note": "Membutuhkan integrasi Sangia API",
-    "no_data": "Data tidak tersedia",
-    "impact_summary": "Ringkasan Dampak Penelitian",
-    "total_articles": "Total Artikel",
-    "sdgs_involved": "SDGs Terlibat",
-    "total_collaborators": "Total Kolaborator",
-    "years_active": "Tahun Aktif"
+  "sdg": {
+    "title": "SDG dalam karya",
+    "lead": "Jumlah karya per SDG dari {{n}} karya yang dianalisis (satu karya bisa memuat beberapa SDG).",
+    "empty": "Belum ada karya yang terpetakan ke SDG."
   },
-  "tentang": {
-    "biography": "Biografi",
-    "research_interests": "Minat Penelitian",
-    "keywords": "Kata Kunci Penelitian",
-    "academic_info": "Informasi Akademik",
-    "department": "Departemen",
+  "works": {
+    "showing": "{{n}} karya",
+    "cites": "Sitasi",
+    "no_sdg": "Belum terpetakan",
+    "top_title": "Karya paling disitasi",
+    "top_lead": "Diurutkan menurut jumlah sitasi.",
+    "recent_title": "Karya terbaru",
+    "recent_lead": "Diurutkan menurut tahun terbit.",
+    "empty": "Belum ada karya untuk ditampilkan.",
+    "hidden": "Pemilik profil menyembunyikan daftar publikasinya."
+  },
+  "coauthors": {
+    "title": "Rekan penulis",
+    "lead": "Penulis yang paling sering muncul bersama peneliti ini (peneliti itu sendiri tidak dihitung).",
+    "showing": "Menampilkan {{n}} dari {{total}} rekan penulis",
+    "no_orcid": "ORCID tidak tercatat",
+    "joint": "Karya bersama",
+    "empty": "Belum ada rekan penulis tercatat.",
+    "hidden": "Pemilik profil menyembunyikan kolaborasinya."
+  },
+  "venues": {
+    "title": "Venue publikasi",
+    "lead": "Jurnal/venue tempat karya terbit ({{n}} venue).",
+    "empty": "Venue karya belum tercatat.",
+    "meta": "{{w}} karya · {{c}} sitasi"
+  },
+  "identity": {
+    "title": "Identitas & profil",
+    "ids": "Pengenal",
+    "facts": "Ringkasan",
+    "bio": "Biografi",
+    "keywords": "Minat & kata kunci",
+    "affiliations": "Afiliasi (ORCID)",
+    "current": "Saat ini",
+    "wizdam": "Sangia Wizdam Score",
+    "wizdam_note": "Skor komposit dari sangia-apis."
+  },
+  "ids": {
+    "orcid": "ORCID",
+    "sangiaid": "sangiaid",
+    "sangiaid_title": "sangiaid — ID peneliti Sciecola (8–11 digit)",
+    "scopus": "Scopus ID",
+    "sinta": "SINTA ID",
+    "researcherid": "ResearcherID",
+    "joined": "Bergabung"
+  },
+  "facts": {
     "institution": "Institusi",
-    "years_active": "Tahun Aktif",
-    "sdg_focus": "Fokus SDGs"
+    "department": "Departemen",
+    "location": "Lokasi",
+    "years": "Rentang aktif",
+    "analyzed": "Karya dianalisis",
+    "analyzed_v": "{{a}} dari {{n}}",
+    "sdg_share": "Terpetakan SDG",
+    "first_author": "Penulis pertama",
+    "max_cited": "Sitasi tertinggi satu karya",
+    "uncited": "Belum disitasi",
+    "uncited_v": "{{n}} karya ({{pct}}%)",
+    "standing": "Peringkat sitasi",
+    "standing_v": "#{{r}} dari {{of}} peneliti Sciecola"
   },
-  "cta": {
-    "title": "Analisis artikel Anda di Sciecola",
-    "subtitle": "Masukkan DOI atau ORCID untuk melihat analisis dan klasifikasi SDGs secara instan.",
-    "placeholder": "Masukkan DOI atau ORCID",
-    "button": "Analisis"
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
   },
-  "bio_fallback": "Biografi tidak tersedia di ORCID untuk peneliti ini.",
-  "action": {
-    "try_orcid": "Coba dengan ORCID"
+  "account": {
+    "kicker": "Akun Sciecola · tanpa ORCID",
+    "joined": "Bergabung sejak {{d}}",
+    "summary": "Peneliti ini belum menautkan ORCID, sehingga publikasi dan metrik sitasinya belum terhubung ke profil. Yang tampil di sini adalah aktivitasnya di komunitas Sciecola.",
+    "cta_link": "Tautkan ORCID",
+    "cta_feeds": "Buka komunitas",
+    "cta_directory": "Direktori peneliti",
+    "strip_title": "Jejak aktivitas · 12 bulan terakhir",
+    "strip_hint": "Sorot bulan untuk membaca aktivitasnya",
+    "strip_readout": "{{p}} postingan · {{c}} komentar",
+    "legend_posts": "Postingan",
+    "legend_comments": "Komentar",
+    "posts": "Postingan",
+    "comments": "Komentar",
+    "likes": "Suka diterima",
+    "replies": "Balasan diterima",
+    "votes": "Suara kurasi",
+    "active_months": "Bulan aktif",
+    "eyebrow_posts": "Komunitas",
+    "posts_title": "Postingan terbaru",
+    "posts_lead": "Postingan feed milik akun ini.",
+    "posts_empty": "Belum ada postingan.",
+    "eyebrow_about": "Tentang",
+    "about_title": "Tentang profil ini",
+    "no_orcid": "Belum ditautkan",
+    "about_text": "sangiaid adalah ID peneliti Sciecola. Setelah ORCID ditautkan, profil ini berpindah ke alamat ORCID-nya dengan metrik publikasi, sitasi, dan SDG — sangiaid-nya tetap sama.",
+    "posts_hidden": "Pemilik profil menyembunyikan daftar postingannya."
+  },
+  "error": {
+    "retry": "Coba lagi",
+    "back": "Kembali ke daftar",
+    "login": {
+      "title": "Perlu masuk",
+      "message": "Profil ini hanya dapat dilihat oleh pengguna yang sudah masuk."
+    },
+    "invalid": {
+      "title": "ID tidak valid",
+      "message": "{{type}} \"{{id}}\" tidak sesuai format."
+    },
+    "not_found": {
+      "title": "Profil tidak ditemukan",
+      "message": "Tidak ada peneliti dengan {{type}} {{id}} di Sciecola."
+    },
+    "private": {
+      "title": "Profil privat",
+      "message": "Pemilik profil ini memilih untuk tidak menampilkannya secara publik."
+    },
+    "unsupported": {
+      "title": "Pencarian belum aktif",
+      "message": "Pencarian berdasarkan {{type}} belum aktif di Sciecola. Gunakan ORCID untuk sekarang."
+    },
+    "failed": {
+      "title": "Profil gagal dimuat",
+      "message": "Terjadi kendala saat mengambil profil {{type}} {{id}}."
+    }
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   }
 }

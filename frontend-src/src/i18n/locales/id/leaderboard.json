@@ -1,85 +1,158 @@
 {
   "breadcrumb": {
-    "home":    "Beranda",
-    "current": "Leaderboard"
+    "home": "Beranda",
+    "current": "Papan Peringkat"
   },
-  "header": {
-    "title":    "Leaderboard",
-    "subtitle": "Mengapresiasi peneliti, institusi, dan jurnal yang memberikan kontribusi terbesar terhadap pencapaian SDGs melalui riset berkualitas dan berdampak."
+  "hero": {
+    "kicker": "Papan Peringkat",
+    "title": "Peringkat per metrik, per kelompok",
+    "subtitle": "Bandingkan peneliti, institusi, dan jurnal pada satu metrik sekaligus — sitasi, h-index, publikasi, dan lainnya — secara global atau di dalam G7, G20, OECD, EU, BRICS, ASEAN, APEC, maupun per benua."
   },
-  "stats": {
-    "researchers":  "Total Peneliti",
-    "publications": "Total Publikasi",
-    "citations":    "Total Sitasi",
-    "growth":       "dari tahun lalu"
+  "type": {
+    "label": "Kategori",
+    "researchers": "Peneliti",
+    "institutions": "Institusi",
+    "journals": "Jurnal"
   },
-  "filter": {
-    "category": {
-      "researchers":  "Peneliti",
-      "institutions": "Institusi",
-      "journals":     "Jurnal"
+  "metrics": {
+    "researchers": {
+      "citations": "Sitasi",
+      "hindex": "h-index",
+      "publications": "Publikasi",
+      "i10": "i10-index",
+      "cpp": "Sitasi/publikasi"
     },
-    "rank_global":   "Peringkat Global",
-    "rank_national": "Peringkat Nasional",
-    "sdg_all":       "Semua SDGs",
-    "sdg_label":     "SDG {{number}}",
-    "country_all":   "Semua Negara",
-    "reset":         "Reset Filter"
-  },
-  "table": {
-    "rank":         "Peringkat",
-    "researcher":   "Peneliti",
-    "institution":  "Institusi",
-    "journal":      "Jurnal",
-    "country":      "Negara",
-    "publications": "Publikasi",
-    "citations":    "Sitasi",
-    "h_index":      "h-index",
-    "impact":       "Skor Impact",
-    "citescore":    "CiteScore",
-    "sinta":        "SINTA",
-    "sjr":          "SJR",
-    "articles":     "Artikel",
-    "researchers":  "Peneliti",
-    "load_more":    "Muat Lebih Banyak"
-  },
-  "empty": {
-    "no_match": {
-      "title":    "Tidak ada hasil yang cocok",
-      "subtitle": "Coba sesuaikan filter SDG atau negara."
+    "institutions": {
+      "citations": "Sitasi",
+      "hindex": "h-index",
+      "publications": "Publikasi",
+      "researchers": "Peneliti",
+      "cpp": "Sitasi/publikasi"
     },
-    "no_data": {
-      "title":    "Data leaderboard belum tersedia",
-      "subtitle": "Data akan muncul setelah peneliti dan publikasi dimuat ke database."
+    "journals": {
+      "citations": "Sitasi",
+      "hindex": "h-index",
+      "publications": "Artikel",
+      "citescore": "CiteScore",
+      "sjr": "SJR"
     }
   },
-  "method": {
-    "title":       "Cara Perhitungan Skor Impact",
-    "description": "Skor Impact dihitung berdasarkan kombinasi beberapa indikator penting dalam kontribusi riset terhadap SDGs.",
-    "factors": {
-      "publications": "Kuantitas Publikasi",
-      "citations":    "Kualitas Sitasi",
-      "h_index":      "h-Index",
-      "sdg_impact":   "Dampak SDGs"
-    },
-    "learn_more": "Pelajari lebih lanjut tentang metode perhitungan →"
+  "arena": {
+    "title": "Arena kelompok · {{metric}}",
+    "empty": "Belum ada data per kelompok.",
+    "median": "Median",
+    "leader": "Teratas",
+    "hint": "Setiap titik satu entitas, garis putih = median. Klik lajur untuk memfilter.",
+    "n": "{{n}} entitas"
   },
-  "sdg_dist": {
-    "title":    "SDG Teratas berdasarkan Jumlah Publikasi",
-    "subtitle": "SDG paling banyak diteliti di platform",
-    "publications": "publikasi"
+  "stats": {
+    "entities": "Entitas di cakupan",
+    "ranked": "Diperingkat",
+    "median": "Median {{metric}}",
+    "top": "Tertinggi",
+    "countries": "Negara",
+    "citations": "Total sitasi"
   },
-  "achievements": {
-    "title":       "Pencapaian Tertinggi",
-    "description": "Apresiasi khusus bagi peneliti dengan skor impact tertinggi.",
-    "score_label": "Skor Impact"
+  "eyebrow": {
+    "scope": "Cakupan",
+    "podium": "Puncak peringkat",
+    "table": "Peringkat",
+    "compare": "Perbandingan"
   },
-  "cta": {
-    "title":    "Tingkatkan Peringkat Anda",
-    "subtitle": "Terus hasilkan riset berkualitas dan berkontribusi pada pencapaian SDGs global.",
-    "button":   "Mulai Berkontribusi"
+  "scope": {
+    "title": "Pilih kelompok negara",
+    "lead": "Jumlah di tiap kelompok = entitas dengan publikasi tercatat di kategori ini.",
+    "blocs": "Blok",
+    "continents": "Benua"
   },
-  "loading": "Memuat data leaderboard...",
-  "retry":   "Coba lagi",
-  "error":   "Gagal memuat data. Silakan coba lagi."
+  "filters": {
+    "country": "Negara",
+    "country_all": "Semua negara",
+    "country_all_in": "Semua negara {{g}}",
+    "sdg": "SDG",
+    "sdg_all": "Semua SDG"
+  },
+  "podium": {
+    "title": "Tiga besar {{type}} · {{scope}}",
+    "lead": "Peringkat 1–3 menurut {{metric}}."
+  },
+  "table": {
+    "title": "Peringkat 4–50",
+    "lead": "Diurutkan menurut {{metric}}; bila sama, menurut sitasi lalu publikasi.",
+    "showing": "Peringkat {{from}}–{{to}} dari {{total}}",
+    "only_podium": "Semua entitas di cakupan ini sudah tampil di podium."
+  },
+  "compare": {
+    "title": "Perbandingan antarkelompok",
+    "lead": "Sebaran {{metric}} di setiap kelompok (mengikuti kategori dan filter SDG).",
+    "group": "Kelompok",
+    "n": "Entitas",
+    "median": "Median",
+    "max": "Tertinggi",
+    "leader": "Teratas",
+    "note": "Satu negara bisa masuk beberapa kelompok (mis. Indonesia: G20, BRICS, ASEAN, APEC, Asia).",
+    "unplaced": "{{n}} entitas belum memiliki data negara dan hanya masuk peringkat Global."
+  },
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
+  },
+  "global_rank": "Global #{{n}}",
+  "global_short": "glb #{{n}}",
+  "cpp_note": "Sitasi/publikasi hanya dihitung untuk entitas dengan minimal {{n}} publikasi.",
+  "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+  "loading": "Memuat papan peringkat…",
+  "error": "Papan peringkat gagal dimuat. Coba muat ulang halaman.",
+  "empty": "Belum ada data untuk cakupan ini.",
+  "groups": {
+    "global": "Global",
+    "g7": "G7",
+    "g20": "G20",
+    "oecd": "OECD",
+    "eu": "Uni Eropa",
+    "brics": "BRICS",
+    "asean": "ASEAN",
+    "apec": "APEC",
+    "asia": "Asia",
+    "europe": "Eropa",
+    "africa": "Afrika",
+    "north-america": "Amerika Utara",
+    "south-america": "Amerika Selatan",
+    "oceania": "Oseania"
+  },
+  "groups_desc": {
+    "g7": "7 negara ekonomi maju",
+    "g20": "19 negara anggota (tanpa anggota blok UE & UA)",
+    "oecd": "38 negara anggota",
+    "eu": "27 negara anggota",
+    "brics": "11 negara anggota, termasuk Indonesia",
+    "asean": "11 negara anggota, termasuk Timor-Leste",
+    "apec": "21 ekonomi, termasuk Hong Kong & Taiwan",
+    "asia": "Benua Asia (UN M49), termasuk Turki & Siprus",
+    "europe": "Benua Eropa, termasuk Rusia",
+    "africa": "Benua Afrika",
+    "north-america": "Amerika Utara, Tengah & Karibia",
+    "south-america": "Benua Amerika Selatan",
+    "oceania": "Australia, Selandia Baru & Pasifik"
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  }
 }

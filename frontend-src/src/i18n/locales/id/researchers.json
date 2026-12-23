@@ -1,50 +1,128 @@
 {
   "breadcrumb": {
-    "home":     "Beranda",
-    "current":  "Data Peneliti"
+    "home": "Beranda",
+    "current": "Peneliti"
   },
-  "header": {
-    "title":    "Data Peneliti",
-    "subtitle": "Jelajahi profil peneliti dan kontribusi mereka terhadap target SDGs."
+  "hero": {
+    "kicker": "Direktori Peneliti",
+    "title": "Peneliti di balik riset SDG",
+    "subtitle": "Jelajahi peneliti yang tercatat di Sciecola beserta produktivitas, sitasi, h-index, dan fokus SDG karyanya. Setiap peneliti memiliki sangiaid — ID Sciecola 8–11 digit — termasuk yang belum menautkan ORCID.",
+    "sdgs": "SDG yang paling banyak digarap peneliti"
+  },
+  "constellation": {
+    "title": "Konstelasi peneliti · publikasi × sitasi",
+    "count": "{{n}} dari {{total}} peneliti berpublikasi",
+    "aria": "Diagram sebar peneliti: publikasi terhadap sitasi, ukuran titik menurut h-index",
+    "hint": "Sorot titik untuk membaca angkanya, klik untuk membuka profil",
+    "empty": "Belum ada peneliti dengan publikasi tercatat.",
+    "loading": "Memuat data…",
+    "x_axis": "Publikasi (log)",
+    "y_axis": "Sitasi (log)",
+    "quadrant_top": "Di atas median keduanya",
+    "legend_size": "Ukuran = h-index",
+    "legend_median": "Median",
+    "legend_color": "Warna = SDG dominan",
+    "readout": "{{p}} publikasi · {{c}} sitasi · h-index {{h}}"
+  },
+  "stats": {
+    "researchers": "Peneliti",
+    "with_orcid": "Ber-ORCID",
+    "accounts": "Akun tanpa ORCID",
+    "active": "Aktif sejak {{y}}",
+    "publications": "Publikasi tercatat",
+    "median_h": "Median h-index"
+  },
+  "eyebrow": {
+    "directory": "Direktori",
+    "hdist": "Sebaran dampak",
+    "countries": "Negara"
+  },
+  "directory": {
+    "title": "Semua peneliti",
+    "lead": "Metrik dihitung dari publikasi yang tercatat di Sciecola; satu DOI dihitung sekali per peneliti.",
+    "showing": "Menampilkan {{n}} dari {{total}} peneliti",
+    "view_label": "Tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "loading": "Memuat peneliti…"
   },
   "filters": {
-    "search_placeholder": "Cari nama, institusi, atau topik penelitian…",
-    "all_countries":      "Semua Negara",
-    "all_sdgs":           "Semua SDGs",
-    "sdg_label":          "SDG {{number}}",
+    "search_placeholder": "Cari nama, institusi, ORCID, atau sangiaid…",
+    "sort_label": "Urutkan",
     "sort": {
-      "relevance":    "Relevansi",
-      "citations":    "Sitasi Tertinggi",
-      "hIndex":       "H-Index Tertinggi",
-      "publications": "Publikasi Terbanyak",
-      "name":         "Nama (A-Z)"
+      "hindex": "h-index tertinggi",
+      "citations": "Sitasi terbanyak",
+      "publications": "Publikasi terbanyak",
+      "recent": "Publikasi terbaru",
+      "name": "Nama (A–Z)"
     },
-    "active_label": "Filter aktif:",
-    "reset_all":    "Reset semua"
+    "country_label": "Negara",
+    "country_all": "Semua negara",
+    "sdg_label": "SDG",
+    "sdg_all": "Semua SDG",
+    "kind_label": "Jenis ID",
+    "kind_all": "Semua peneliti",
+    "kind_orcid": "Ber-ORCID",
+    "kind_account": "Akun tanpa ORCID",
+    "active": "Aktif sejak {{y}}",
+    "reset_all": "Hapus semua filter"
   },
-  "results": {
-    "count":      "Menampilkan <strong>{{shown}}</strong> dari <strong>{{total}}</strong> peneliti",
-    "title_role": "Researcher",
-    "interests":  "Fokus Penelitian",
-    "metrics": {
-      "citations":    "Sitasi",
-      "h_index":      "H-Index",
-      "publications": "Publikasi"
-    }
+  "card": {
+    "unnamed": "Nama belum tersedia",
+    "no_orcid": "Tanpa ORCID",
+    "sangiaid_title": "sangiaid — ID peneliti Sciecola",
+    "no_affil": "Afiliasi belum tercatat",
+    "account_member": "Akun Sciecola sejak {{d}}",
+    "no_sdg": "Belum terpetakan SDG",
+    "no_orcid_pubs": "Publikasi terhubung setelah ORCID ditautkan",
+    "hindex": "h-index",
+    "publications": "Publikasi",
+    "citations": "Sitasi",
+    "rel_title": "h-index {{pct}}% dari yang tertinggi",
+    "cpp": "{{v}} sitasi/publikasi",
+    "years": "Aktif {{y}}",
+    "open": "Buka profil",
+    "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola"
+  },
+  "hdist": {
+    "title": "Sebaran h-index",
+    "lead": "Median h-index peneliti berpublikasi {{m}}, median sitasi {{c}}.",
+    "zero_note": "Kelompok h-index 0 termasuk peneliti yang belum memiliki publikasi tercatat."
+  },
+  "countries": {
+    "title": "Peneliti per negara",
+    "lead": "Negara dari profil peneliti, atau negara institusinya bila tidak diisi.",
+    "empty": "Negara peneliti belum tercatat."
   },
   "empty": {
-    "no_match": {
-      "title":    "Tidak ada peneliti yang cocok",
-      "subtitle": "Filter atau kata kunci Anda tidak menemukan peneliti. Coba longgarkan filter atau gunakan kata kunci yang berbeda.",
-      "reset":    "Reset Filter"
-    },
+    "failed": "Data peneliti gagal dimuat. Coba muat ulang halaman.",
     "no_data": {
-      "title":    "Data peneliti belum tersedia",
-      "subtitle": "Belum ada profil peneliti yang terindeks di database. Data akan muncul setelah administrator menjalankan crawl ORCID."
+      "title": "Belum ada peneliti",
+      "subtitle": "Peneliti muncul di sini setelah profil ORCID dianalisis atau akun terdaftar terverifikasi."
+    },
+    "no_match": {
+      "title": "Tidak ada peneliti yang cocok",
+      "subtitle": "Ubah kata kunci atau longgarkan filter.",
+      "reset": "Hapus filter"
     }
   },
-  "pagination": {
-    "prev": "Sebelumnya",
-    "next": "Selanjutnya"
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   }
 }

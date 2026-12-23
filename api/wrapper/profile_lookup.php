@@ -23,6 +23,13 @@ declare(strict_types=1);
  *   GET /api/profile_lookup.php?type=scopus&id=7005075676
  *   GET /api/profile_lookup.php?type=sinta&id=6009471
  *   GET /api/profile_lookup.php?type=researcherid&id=A-1234-2020
+ *   GET /api/profile_lookup.php?type=sangiaid&id=48213097
+ *
+ * sangiaid (src/Researcher/SangiaId.php) = ID peneliti Sciecola, angka acak unik 8–11 digit:
+ *  - milik peneliti ber-ORCID  → { status: 'redirect', orcid } (alamat utamanya /orcid/{orcid})
+ *  - milik akun tanpa ORCID    → { status: 'success', kind: 'account', profile } (AccountProfile)
+ * Profil ORCID kini juga membawa `insight` (src/Researcher/ProfileInsight.php): tren, kurva
+ * Hirsch, SDG, karya teratas, rekan penulis tanpa dirinya sendiri, venue, sangiaid.
  *
  * Response envelope (all responses):
  *   { status: 'success' | 'error' | 'unsupported', profile?: {...}, message?: '...' }
@@ -54,13 +61,14 @@ $validators = [
     'scopus'       => '/^\d{6,12}$/',              // Scopus Author IDs are numeric 6-12 digits.
     'sinta'        => '/^\d{4,10}$/',              // SINTA IDs are numeric 4-10 digits (Kemendikbud).
     'researcherid' => '/^[A-Z]{1,3}-\d{4}-\d{4}$/i', // Legacy Publons/WoS ResearcherID: e.g. A-1234-2020.
+    'sangiaid'     => '/^[1-9]\d{7,10}$/',           // ID peneliti Sciecola: angka acak 8–11 digit.
 ];
 
 if (!isset($validators[$type])) {
     http_response_code(400);
     echo json_encode([
         'status'  => 'error',
-        'message' => "type '$type' tidak dikenali. Pilihan: orcid, scopus, sinta, researcherid",
+        'message' => "type '$type' tidak dikenali. Pilihan: orcid, scopus, sinta, researcherid, sangiaid",
     ]);
     exit;
 }
@@ -127,8 +135,22 @@ switch ($type) {
         ob_start();
         try {
             $data = \Sciecola\Sdg\ResearcherProfileService::build($id, ['refresh' => ($_GET['refresh'] ?? '') === 'true']);
+            $works = is_array($data['works'] ?? null) ? $data['works'] : [];
             unset($data['works']);
             $data['profile'] = \Sciecola\Auth\ProfilePrivacy::filterProfile($id, (array) ($data['profile'] ?? []));
+            // Analitik profil dari daftar karya lengkap; bagian yang disembunyikan pemilik tetap tersembunyi.
+            $prefs = \Sciecola\Auth\ProfilePrivacy::prefs($id);
+            $open  = !$prefs || \Sciecola\Auth\ProfilePrivacy::viewerIsPrivileged($id);
+            $off   = static fn (string $k): bool => !$open && isset($prefs[$k]) && !(int) $prefs[$k];
+            try {
+                $data['insight'] = \Sciecola\Researcher\ProfileInsight::build(
+                    \Sciecola\Database\Db::pdo(), $id, $works, $data['profile'],
+                    $off('privacy_show_publications'), $off('privacy_show_collaborations'), $off('privacy_show_affiliations')
+                );
+            } catch (Throwable $e) {
+                error_log('[profile_lookup] insight: ' . $e->getMessage());
+                $data['insight'] = null;
+            }
             $data['profile']['_source_type'] = 'orcid';
             $data['profile']['_source_id']   = strtoupper($id);
             ob_end_clean();
@@ -138,6 +160,56 @@ switch ($type) {
             $code = in_array($e->getCode(), [400, 404, 502], true) ? (int) $e->getCode() : 500;
             http_response_code($code);
             echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+        }
+        break;
+
+    case 'sangiaid':
+        $pdo = \Sciecola\Database\Db::pdo();
+        if ($pdo === null) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'Database tidak dapat dihubungi']);
+            break;
+        }
+        try {
+            $owner = \Sciecola\Researcher\SangiaId::resolve($pdo, $id);
+            $orcid = $owner['orcid'] ?? null;
+            if ($owner && $orcid === null && $owner['user_id'] !== null) {
+                // akun yang sudah menautkan ORCID sejak sangiaid-nya dibuat
+                $st = $pdo->prepare("SELECT orcid FROM user_accounts WHERE id = ? AND orcid IS NOT NULL AND orcid <> ''");
+                $st->execute([$owner['user_id']]);
+                $linked = $st->fetchColumn();
+                $orcid = $linked ? strtoupper((string) $linked) : null;
+            }
+            if ($owner && $orcid !== null) {
+                echo json_encode(['status' => 'redirect', 'sangiaId' => $owner['sangia_id'], 'orcid' => $orcid]);
+                break;
+            }
+            if ($owner && $owner['user_id'] !== null && ($denied = \Sciecola\Auth\ProfilePrivacy::accountDenial($owner['user_id']))) {
+                // pengaturan privasi akun tanpa ORCID berlaku sama seperti profil ORCID
+                http_response_code($denied[0]);
+                echo json_encode(['status' => 'error', 'code' => $denied[1], 'message' => $denied[2]], JSON_UNESCAPED_UNICODE);
+                break;
+            }
+            $profile = ($owner && $owner['user_id'] !== null)
+                ? \Sciecola\Researcher\AccountProfile::build($pdo, $owner['user_id'], $owner['sangia_id'], \Sciecola\Auth\UserAuth::current())
+                : null;
+            if ($profile === null) {
+                // 200 + status not_found, sama seperti cabang scopus/sinta di bawah (ErrorDocument server)
+                echo json_encode(['status' => 'not_found', 'message' => "sangiaid $id tidak ditemukan"]);
+                break;
+            }
+            // "Tampilkan publikasi" dimatikan → daftar postingan disembunyikan dari pengunjung lain
+            $ap = \Sciecola\Auth\ProfilePrivacy::accountPrefs($owner['user_id']);
+            if ($ap && isset($ap['privacy_show_publications']) && !(int) $ap['privacy_show_publications']
+                && !\Sciecola\Auth\ProfilePrivacy::viewerOwnsAccount($owner['user_id'])) {
+                $profile['recentPosts'] = [];
+                $profile['postsHidden'] = true;
+            }
+            echo json_encode(['status' => 'success', 'kind' => 'account', 'profile' => $profile], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            error_log('[profile_lookup] sangiaid: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['status' => 'error', 'message' => 'Profil gagal dimuat']);
         }
         break;
 

@@ -210,6 +210,8 @@ function App() {
               {/* Rute Peneliti */}
               <Route path="/researchers" element={<ContentGate setting="showResearchersMain"><ResearchersList /></ContentGate>} />
               <Route path="/orcid/:orcidCode" element={<ResearcherProfile sourceType="orcid" />} />
+              {/* sangiaid: ID peneliti Sciecola 8–11 digit; untuk akun yang belum menautkan ORCID */}
+              <Route path="/sangiaid/:sangiaId" element={<ResearcherProfile sourceType="sangiaid" />} />
               <Route path="/scopus/:id"       element={<ResearcherProfile sourceType="scopus" />} />
               <Route path="/sinta/:id"        element={<ResearcherProfile sourceType="sinta" />} />
               <Route path="/researcherid/:id" element={<ResearcherProfile sourceType="researcherid" />} />

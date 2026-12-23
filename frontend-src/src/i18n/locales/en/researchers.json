@@ -1,50 +1,128 @@
 {
   "breadcrumb": {
-    "home":    "Home",
+    "home": "Home",
     "current": "Researchers"
   },
-  "header": {
-    "title":    "Researchers",
-    "subtitle": "Explore researcher profiles and their contributions to the SDGs."
+  "hero": {
+    "kicker": "Researcher Directory",
+    "title": "The researchers behind SDG research",
+    "subtitle": "Explore researchers recorded in Sciecola with their productivity, citations, h-index, and the SDG focus of their work. Every researcher has a sangiaid — an 8–11 digit Sciecola ID — including those who have not linked ORCID.",
+    "sdgs": "SDGs most worked on by researchers"
+  },
+  "constellation": {
+    "title": "Researcher constellation · publications × citations",
+    "count": "{{n}} of {{total}} publishing researchers",
+    "aria": "Scatter plot of researchers: publications against citations, point size by h-index",
+    "hint": "Hover a point to read its figures, click to open the profile",
+    "empty": "No researchers with recorded publications yet.",
+    "loading": "Loading data…",
+    "x_axis": "Publications (log)",
+    "y_axis": "Citations (log)",
+    "quadrant_top": "Above both medians",
+    "legend_size": "Size = h-index",
+    "legend_median": "Median",
+    "legend_color": "Colour = dominant SDG",
+    "readout": "{{p}} publications · {{c}} citations · h-index {{h}}"
+  },
+  "stats": {
+    "researchers": "Researchers",
+    "with_orcid": "With ORCID",
+    "accounts": "Accounts without ORCID",
+    "active": "Active since {{y}}",
+    "publications": "Recorded publications",
+    "median_h": "Median h-index"
+  },
+  "eyebrow": {
+    "directory": "Directory",
+    "hdist": "Impact spread",
+    "countries": "Countries"
+  },
+  "directory": {
+    "title": "All researchers",
+    "lead": "Metrics are computed from publications recorded in Sciecola; each DOI counts once per researcher.",
+    "showing": "Showing {{n}} of {{total}} researchers",
+    "view_label": "View",
+    "view_grid": "Cards",
+    "view_list": "List",
+    "loading": "Loading researchers…"
   },
   "filters": {
-    "search_placeholder": "Search by name, institution, or research topic…",
-    "all_countries":      "All Countries",
-    "all_sdgs":           "All SDGs",
-    "sdg_label":          "SDG {{number}}",
+    "search_placeholder": "Search name, institution, ORCID, or sangiaid…",
+    "sort_label": "Sort",
     "sort": {
-      "relevance":    "Relevance",
-      "citations":    "Most Cited",
-      "hIndex":       "Highest H-Index",
-      "publications": "Most Published",
-      "name":         "Name (A-Z)"
+      "hindex": "Highest h-index",
+      "citations": "Most citations",
+      "publications": "Most publications",
+      "recent": "Most recent publication",
+      "name": "Name (A–Z)"
     },
-    "active_label": "Active filters:",
-    "reset_all":    "Reset all"
+    "country_label": "Country",
+    "country_all": "All countries",
+    "sdg_label": "SDG",
+    "sdg_all": "All SDGs",
+    "kind_label": "ID type",
+    "kind_all": "All researchers",
+    "kind_orcid": "With ORCID",
+    "kind_account": "Accounts without ORCID",
+    "active": "Active since {{y}}",
+    "reset_all": "Clear all filters"
   },
-  "results": {
-    "count":      "Showing <strong>{{shown}}</strong> of <strong>{{total}}</strong> researchers",
-    "title_role": "Researcher",
-    "interests":  "Research Interests",
-    "metrics": {
-      "citations":    "Citations",
-      "h_index":      "H-Index",
-      "publications": "Publications"
-    }
+  "card": {
+    "unnamed": "Name not available",
+    "no_orcid": "No ORCID",
+    "sangiaid_title": "sangiaid — Sciecola researcher ID",
+    "no_affil": "Affiliation not recorded",
+    "account_member": "Sciecola account since {{d}}",
+    "no_sdg": "Not yet mapped to SDGs",
+    "no_orcid_pubs": "Publications connect once ORCID is linked",
+    "hindex": "h-index",
+    "publications": "Publications",
+    "citations": "Citations",
+    "rel_title": "h-index at {{pct}}% of the highest",
+    "cpp": "{{v}} citations/publication",
+    "years": "Active {{y}}",
+    "open": "Open profile",
+    "verified": "Verified: ORCID linked to a Sciecola account"
+  },
+  "hdist": {
+    "title": "h-index distribution",
+    "lead": "Median h-index of publishing researchers is {{m}}, median citations {{c}}.",
+    "zero_note": "The h-index 0 group includes researchers with no recorded publications."
+  },
+  "countries": {
+    "title": "Researchers by country",
+    "lead": "Country from the researcher profile, or the institution's country when not set.",
+    "empty": "No researcher countries recorded yet."
   },
   "empty": {
-    "no_match": {
-      "title":    "No matching researchers",
-      "subtitle": "Your filters or keywords returned no results. Try loosening the filters or using different keywords.",
-      "reset":    "Reset Filters"
-    },
+    "failed": "Researcher data failed to load. Try reloading the page.",
     "no_data": {
-      "title":    "No researcher data yet",
-      "subtitle": "No researcher profiles have been indexed in the database. Data will appear once the administrator runs an ORCID crawl."
+      "title": "No researchers yet",
+      "subtitle": "Researchers appear here once an ORCID profile is analysed or a registered account is verified."
+    },
+    "no_match": {
+      "title": "No matching researchers",
+      "subtitle": "Change the keyword or loosen the filters.",
+      "reset": "Clear filters"
     }
   },
-  "pagination": {
-    "prev": "Previous",
-    "next": "Next"
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   }
 }

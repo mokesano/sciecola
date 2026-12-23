@@ -148,7 +148,8 @@
     "deactivate_explain": "The account is deactivated and all sessions are signed out. Contact an administrator to reactivate it.",
     "delete_explain": "Your account and sign-in data are permanently deleted. Your public publication data remains.",
     "deactivated": "Account deactivated",
-    "deleted": "Account deleted"
+    "deleted": "Account deleted",
+    "prefs_account_note": "These settings apply to your sangiaid profile. \"Show publications\" also controls the posts list on your profile; affiliations and collaborations appear once ORCID is linked, and all of these settings carry over."
   },
   "community": {
     "home": "Home",

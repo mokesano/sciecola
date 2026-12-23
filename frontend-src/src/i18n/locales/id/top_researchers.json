@@ -1,110 +1,161 @@
 {
   "breadcrumb": {
-    "home":      "Beranda",
-    "analytics": "Analytics",
-    "current":   "Peneliti Terkemuka"
+    "home": "Beranda",
+    "current": "Peneliti Teratas"
   },
-  "header": {
-    "title":    "Peneliti Terkemuka",
-    "subtitle": "Peringkat peneliti berdasarkan kombinasi metrik akademik, dampak publikasi, dan jangkauan kolaborasi."
+  "hero": {
+    "kicker": "Peneliti Teratas",
+    "title": "Siapa yang paling berdampak",
+    "subtitle": "Peringkat peneliti menurut skor dampak komposit 0–100 dari h-index, sitasi, publikasi, dan jejaring rekan penulis. Skor dinormalkan terhadap seluruh peneliti Sciecola, sehingga dapat dibandingkan lintas kelompok negara."
   },
-  "filter": {
-    "search_placeholder": "Cari nama peneliti atau institusi…",
-    "sdg_all":   "Semua SDGs",
-    "sdg_label": "SDG {{number}}",
-    "country_all": "Semua Negara",
-    "sort": {
-      "label":        "Urutkan",
-      "impact":       "Skor Dampak",
-      "citations":    "Sitasi Tertinggi",
-      "hindex":       "H-Index",
-      "publications": "Jumlah Publikasi"
-    },
-    "reset": "Reset Filter"
+  "decomp": {
+    "title": "Komposisi skor · 12 teratas",
+    "legend": "{{part}} ({{w}})"
   },
-  "detail": {
-    "title":           "Detail Peneliti",
-    "affiliation":     "Afiliasi",
-    "country":         "Negara",
-    "impact_score":    "Skor Dampak",
-    "metrics":         "Metrik Akademik",
-    "hindex":          "H-Index",
-    "citations":       "Sitasi",
-    "publications":    "Publikasi",
-    "top_pubs":        "Publikasi Teratas",
-    "collab_network":  "Jaringan Kolaborasi",
-    "collab_total":    "Total",
-    "collab_domestic": "Domestik",
-    "collab_intl":     "Internasional",
-    "profile_radar":   "Profil Dampak (Multi-dimensi)",
-    "open_profile":    "Buka Profil Peneliti",
-    "close":           "Tutup",
-    "no_top_pubs":     "Belum ada data publikasi teratas",
-    "no_collab":       "Belum ada data kolaborasi"
+  "parts": {
+    "h": "h-index",
+    "c": "Sitasi",
+    "p": "Publikasi",
+    "k": "Jejaring"
+  },
+  "stats": {
+    "ranked": "Peneliti diperingkat",
+    "verified": "Terverifikasi",
+    "countries": "Negara",
+    "median_score": "Median skor",
+    "median_h": "Median h-index",
+    "intl": "Median rekan internasional"
+  },
+  "eyebrow": {
+    "scope": "Cakupan",
+    "podium": "Puncak peringkat",
+    "table": "Peringkat",
+    "method": "Metode"
+  },
+  "scope": {
+    "title": "Pilih kelompok negara",
+    "lead": "Lihat peringkat global, per blok ekonomi-politik, atau per benua. Jumlah di tiap kelompok = peneliti dengan publikasi tercatat.",
+    "blocs": "Blok",
+    "continents": "Benua"
+  },
+  "filters": {
+    "country": "Negara",
+    "country_all": "Semua negara",
+    "country_all_in": "Semua negara {{g}}",
+    "sdg": "SDG",
+    "sdg_all": "Semua SDG",
+    "sort": "Urutkan",
+    "search": "Cari nama, institusi, ORCID…"
+  },
+  "sort": {
+    "impact": "Skor dampak",
+    "hindex": "h-index",
+    "citations": "Sitasi",
+    "publications": "Publikasi"
+  },
+  "podium": {
+    "title": "Tiga besar · {{scope}}",
+    "lead": "Peringkat 1–3 menurut {{sort}}.",
+    "global": "Global #{{n}}",
+    "global_short": "glb #{{n}}",
+    "top_work": "Karya paling disitasi"
   },
   "table": {
-    "title": "Daftar Peneliti",
-    "columns": {
-      "researcher":    "Peneliti",
-      "affiliation":   "Afiliasi",
-      "hindex":        "H-Index",
-      "publications":  "Publikasi",
-      "citations":     "Sitasi",
-      "collab":        "Kolaborasi",
-      "impact_score":  "Skor Dampak"
-    },
-    "collab_domestic": "{{n}} domestik",
-    "collab_intl":     "{{n}} int'l",
-    "no_match": {
-      "title":    "Tidak ada peneliti yang cocok",
-      "subtitle": "Coba ubah filter SDG, negara, atau kata kunci pencarian."
-    },
-    "no_data": {
-      "title":    "Data peneliti belum tersedia",
-      "subtitle": "Belum ada peneliti terindeks. Data akan muncul setelah profil peneliti disinkronisasi dari ORCID."
-    }
+    "title": "Peringkat 4 dan seterusnya",
+    "lead": "Klik baris untuk melihat komposisi skor dan karya teratas.",
+    "showing": "Peringkat {{from}}–{{to}} dari {{total}} peneliti",
+    "only_podium": "Semua peneliti di cakupan ini sudah tampil di podium."
   },
-  "pagination": {
-    "prev":     "Sebelumnya",
-    "next":     "Berikutnya",
-    "showing":  "Menampilkan {{from}}-{{to}} dari {{total}} peneliti"
+  "cols": {
+    "researcher": "Peneliti",
+    "score": "Skor",
+    "hindex": "h-index",
+    "citations": "Sitasi",
+    "publications": "Publikasi",
+    "intl": "Internasional"
   },
-  "explanation": {
-    "title":    "Tentang Skor Dampak Peneliti",
-    "subtitle": "Skor dampak adalah kombinasi terbobot dari beberapa metrik (0-100).",
-    "components": {
-      "academic": {
-        "title":  "Metrik Akademik",
-        "weight": "40%",
-        "desc":   "H-Index dinormalisasi terhadap peneliti dengan H-Index tertinggi pada database."
-      },
-      "citation": {
-        "title":  "Dampak Sitasi",
-        "weight": "30%",
-        "desc":   "Jumlah sitasi (skala logaritmik) untuk memberikan bobot proporsional pada peneliti dengan sitasi sangat tinggi."
-      },
-      "productivity": {
-        "title":  "Produktivitas",
-        "weight": "20%",
-        "desc":   "Jumlah publikasi (skala logaritmik) sebagai indikator produktivitas riset."
-      },
-      "collab": {
-        "title":  "Jangkauan Kolaborasi",
-        "weight": "10%",
-        "desc":   "Jumlah ko-penulis berbeda (domestik + internasional) sebagai indikator jejaring riset."
-      }
-    }
+  "detail": {
+    "breakdown": "Komposisi skor",
+    "network": "{{co}} rekan penulis ber-ORCID · {{intl}} dari negara lain",
+    "top_works": "Karya paling disitasi",
+    "open": "Buka profil"
   },
-  "distribution": {
-    "title":    "Distribusi Peneliti per SDG",
-    "subtitle": "Jumlah peneliti yang berkontribusi pada masing-masing SDG (top 8)",
-    "researchers": "Peneliti",
-    "no_data": {
-      "title":    "Belum ada data distribusi",
-      "subtitle": "Data akan muncul setelah peneliti memiliki publikasi yang terklasifikasi per SDG."
-    }
+  "works": {
+    "empty": "Belum ada karya tercatat.",
+    "cites": "{{n}} sitasi"
   },
-  "loading": "Memuat data peneliti...",
-  "retry":   "Coba lagi",
-  "error":   "Gagal memuat data. Silakan coba lagi."
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
+  },
+  "method": {
+    "title": "Cara skor dihitung",
+    "formula": "Skor dampak adalah jumlah empat komponen (maksimum 100), dihitung dari publikasi yang tercatat di Sciecola; satu DOI dihitung sekali per peneliti.",
+    "h": "h-index — bobot {{w}}, sebanding dengan h-index tertinggi di Sciecola.",
+    "c": "Sitasi — bobot {{w}}, skala logaritmik agar satu karya viral tidak mendominasi.",
+    "p": "Publikasi — bobot {{w}}, skala logaritmik.",
+    "k": "Jejaring — bobot {{w}}, jumlah rekan penulis ber-ORCID yang berbeda (logaritmik).",
+    "normalized": "Semua komponen dinormalkan terhadap seluruh peneliti Sciecola, bukan terhadap kelompok yang dipilih; skor seorang peneliti sama di peringkat global maupun kelompok, dan \"Global #\" menunjukkan posisinya di seluruh Sciecola.",
+    "groups": "Negara peneliti diambil dari profilnya, atau dari negara institusinya bila kosong. Kode dan nama negara dinormalkan ke ISO 3166 agar masuk ke kelompok yang tepat.",
+    "unplaced": "{{n}} peneliti belum memiliki data negara, sehingga hanya muncul di peringkat Global.",
+    "verified": "Lencana biru = ORCID peneliti tertaut ke akun Sciecola (terverifikasi). Profil yang dibuat privat oleh pemiliknya tidak diperingkat."
+  },
+  "verified": "Terverifikasi: ORCID tertaut ke akun Sciecola",
+  "loading": "Memuat peringkat…",
+  "error": "Peringkat gagal dimuat. Coba muat ulang halaman.",
+  "empty": {
+    "title": "Belum ada peneliti",
+    "subtitle": "Belum ada peneliti dengan publikasi tercatat di cakupan ini."
+  },
+  "groups": {
+    "global": "Global",
+    "g7": "G7",
+    "g20": "G20",
+    "oecd": "OECD",
+    "eu": "Uni Eropa",
+    "brics": "BRICS",
+    "asean": "ASEAN",
+    "apec": "APEC",
+    "asia": "Asia",
+    "europe": "Eropa",
+    "africa": "Afrika",
+    "north-america": "Amerika Utara",
+    "south-america": "Amerika Selatan",
+    "oceania": "Oseania"
+  },
+  "groups_desc": {
+    "g7": "7 negara ekonomi maju",
+    "g20": "19 negara anggota (tanpa anggota blok UE & UA)",
+    "oecd": "38 negara anggota",
+    "eu": "27 negara anggota",
+    "brics": "11 negara anggota, termasuk Indonesia",
+    "asean": "11 negara anggota, termasuk Timor-Leste",
+    "apec": "21 ekonomi, termasuk Hong Kong & Taiwan",
+    "asia": "Benua Asia (UN M49), termasuk Turki & Siprus",
+    "europe": "Benua Eropa, termasuk Rusia",
+    "africa": "Benua Afrika",
+    "north-america": "Amerika Utara, Tengah & Karibia",
+    "south-america": "Benua Amerika Selatan",
+    "oceania": "Australia, Selandia Baru & Pasifik"
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  }
 }

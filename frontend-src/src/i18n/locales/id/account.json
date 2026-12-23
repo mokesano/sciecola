@@ -148,7 +148,8 @@
     "deactivate_explain": "Akun dinonaktifkan dan semua sesi dikeluarkan. Hubungi admin untuk mengaktifkan kembali.",
     "delete_explain": "Akun dan data login dihapus permanen. Data publikasi publik Anda tetap ada.",
     "deactivated": "Akun dinonaktifkan",
-    "deleted": "Akun dihapus"
+    "deleted": "Akun dihapus",
+    "prefs_account_note": "Pengaturan ini berlaku untuk profil sangiaid Anda. \"Tampilkan publikasi\" juga mengatur daftar postingan di profil; afiliasi dan kolaborasi muncul setelah ORCID ditautkan, dan semua pengaturan ini ikut terbawa."
   },
   "community": {
     "home": "Beranda",
