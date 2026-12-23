@@ -12,7 +12,8 @@ import React, { useMemo } from 'react';
  *   <RichText text={a.title} />            → elemen berformat
  *   <RichText block as="div" text={a.abstract} />
  *                                          → juga paragraf, subjudul, dan daftar (abstrak JATS:
- *                                            <jats:p>, <jats:sec>, <jats:title>, <jats:list>)
+ *                                            <jats:p>, <jats:sec>, <jats:title>, <jats:list>);
+ *                                            baris baru tunggal = spasi, baris kosong = paragraf baru
  *   plainText(a.title)                     → teks polos (untuk aria-label, title, pelacakan)
  */
 
@@ -97,19 +98,41 @@ export const plainText = (text) => {
   return body ? (body.textContent ?? '').replace(/\s+/g, ' ').trim() : s.replace(/<[^>]*>/g, '');
 };
 
+/*
+ * Baris baru di metadata Crossref/JATS hampir selalu lekukan XML, bukan baris baru penulis:
+ *   "...Survey in the\n        <jats:italic>Hubble</jats:italic>\n        Ultra Deep Field..."
+ * Jadi baris baru tunggal + lekukan diperlakukan sebagai spasi biasa (whitespace normal HTML),
+ * dan spasi yang menempel pada tanda kurung/tanda baca dibuang: "(\n  z ∼ 1−3)" → "(z ∼ 1−3)".
+ * Hanya baris kosong yang dianggap pemisah paragraf.
+ */
+const tidy = (s) => s
+  .replace(/\r\n?/g, '\n')
+  .replace(/([(\[])[ \t]*\n\s*/g, '$1')
+  .replace(/\s*\n\s*([)\],.;:!?])/g, '$1');
+
+const nodesOf = (s, block) => {
+  if (!looksLikeMarkup(s)) return [s, false];
+  const body = parse(s);
+  if (!body) return [s.replace(/<[^>]*>/g, ''), false];
+  const hasBlocks = block && Array.from(body.querySelectorAll('*')).some((n) => BLOCK[tagOf(n)] || tagOf(n) === 'list');
+  return [Array.from(body.childNodes).map((c, k) => build(c, k, hasBlocks)), hasBlocks];
+};
+
 const RichText = ({ text, as: Tag = React.Fragment, block = false, className, ...rest }) => {
   const s = String(text ?? '');
-  const [content, structured] = useMemo(() => {
-    if (!looksLikeMarkup(s)) return [s, false];
-    const body = parse(s);
-    if (!body) return [s.replace(/<[^>]*>/g, ''), false];
-    const hasBlocks = block && Array.from(body.querySelectorAll('*')).some((n) => BLOCK[tagOf(n)] || tagOf(n) === 'list');
-    return [Array.from(body.childNodes).map((c, k) => build(c, k, hasBlocks)), hasBlocks];
+  const content = useMemo(() => {
+    if (!block) return nodesOf(s, false)[0];
+    const src = tidy(s);
+    const flat = (x) => x.replace(/\s*\n\s*/g, ' ').trim(); // baris baru tunggal → satu spasi
+    const [nodes, structured] = nodesOf(flat(src), true);
+    if (structured) return nodes;
+    // tanpa paragraf JATS: pisahkan paragraf hanya pada baris kosong
+    const paras = src.split(/\n[ \t]*\n\s*/).map(flat).filter(Boolean);
+    if (paras.length < 2) return nodes;
+    return paras.map((x, k) => <p key={k} className="mb-3 last:mb-0">{nodesOf(x, false)[0]}</p>);
   }, [s, block]);
   if (Tag === React.Fragment) return <>{content}</>;
-  // teks tanpa paragraf berformat: pertahankan baris baru aslinya
-  const cls = [className, block && !structured ? 'whitespace-pre-line' : ''].filter(Boolean).join(' ') || undefined;
-  return <Tag className={cls} {...rest}>{content}</Tag>;
+  return <Tag className={className} {...rest}>{content}</Tag>;
 };
 
 export default RichText;
