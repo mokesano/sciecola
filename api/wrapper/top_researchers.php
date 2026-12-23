@@ -18,7 +18,7 @@ declare(strict_types=1);
  * (sort=impact diterima sebagai wizdam untuk pemanggil lama, mis. PlatformOverview.)
  *
  * Respons: `data.researchers` (format lama, dipakai PlatformOverview), podium (peringkat 1–3, terpisah), rows (peringkat 4 dst., berhalaman), ringkasan
- * kelompok, komposisi skor 12 teratas (hero), jumlah peneliti per kelompok/negara/SDG.
+ * kelompok, komposisi skor 9 teratas (hero), jumlah peneliti per kelompok/negara/SDG.
  * Skor = Sangia Wizdam Score 0–100 (src/Researcher/WizdamScore.php): Akademik, Sosial, Ekonomi,
  * SDG dengan bobot Admin; hasil sangia-apis tersimpan, atau perkiraan dengan rumus yang sama
  * (`wizdam.source` = api | estimate). `globalRank` = peringkat di seluruh Sciecola.
@@ -123,7 +123,7 @@ try {
         'decomposition' => array_map(static fn ($x, $i) => [
             'rank' => $i + 1, 'orcid' => $x['orcid'], 'id' => $x['id'], 'name' => $x['name'], 'country' => $x['country'], 'verified' => $x['verified'],
             'score' => $x['score'], 'source' => $x['wizdam']['source'],
-        ], array_slice($rows, 0, 12), array_keys(array_slice($rows, 0, 12))),
+        ], array_slice($rows, 0, 9), array_keys(array_slice($rows, 0, 9))),
         'groups'    => $facets['groups'],
         'countries' => array_map(static fn ($c, $n) => ['iso' => $c, 'researchers' => $n], array_keys($countryCounts), array_values($countryCounts)),
         'sdgs'      => array_map(static fn ($s, $n) => ['sdg' => (int) $s, 'researchers' => $n], array_keys($sdgCounts), array_values($sdgCounts)),
