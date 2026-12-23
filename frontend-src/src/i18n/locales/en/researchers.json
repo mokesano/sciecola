@@ -6,7 +6,7 @@
   "hero": {
     "kicker": "Researcher Directory",
     "title": "The researchers behind SDG research",
-    "subtitle": "Explore researchers recorded in Sciecola with their productivity, citations, h-index, and the SDG focus of their work. Every researcher has a sangiaid — an 8–11 digit Sciecola ID — including those who have not linked ORCID.",
+    "subtitle": "Explore researchers recorded in Sciecola with their productivity, citations, h-index, and the SDG focus of their work. Every researcher has a Sangia ID — an 8–11 digit Sciecola ID — including those who have not linked ORCID.",
     "sdgs": "SDGs most worked on by researchers"
   },
   "constellation": {
@@ -47,7 +47,7 @@
     "loading": "Loading researchers…"
   },
   "filters": {
-    "search_placeholder": "Search name, institution, ORCID, or sangiaid…",
+    "search_placeholder": "Search name, institution, ORCID, or Sangia ID…",
     "sort_label": "Sort",
     "sort": {
       "hindex": "Highest h-index",
@@ -70,7 +70,7 @@
   "card": {
     "unnamed": "Name not available",
     "no_orcid": "No ORCID",
-    "sangiaid_title": "sangiaid — Sciecola researcher ID",
+    "sangiaid_title": "Sangia ID (SID) — Sciecola researcher ID",
     "no_affil": "Affiliation not recorded",
     "account_member": "Sciecola account since {{d}}",
     "no_sdg": "Not yet mapped to SDGs",

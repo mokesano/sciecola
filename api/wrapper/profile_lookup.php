@@ -80,7 +80,7 @@ if (!preg_match($validators[$type], $id)) {
     http_response_code(400);
     echo json_encode([
         'status'  => 'error',
-        'message' => "Format $type tidak valid: $id",
+        'message' => "Format " . ($type === 'sangiaid' ? 'Sangia ID' : $type) . " tidak valid: $id",
     ]);
     exit;
 }
@@ -197,7 +197,7 @@ switch ($type) {
                 }
                 $built = \Sciecola\Researcher\AuthorProfile::build($pdo, $owner);
                 if ($built === null) {
-                    echo json_encode(['status' => 'not_found', 'message' => "sangiaid $id tidak ditemukan"]);
+                    echo json_encode(['status' => 'not_found', 'message' => "Sangia ID $id tidak ditemukan"]);
                     break;
                 }
                 echo json_encode(['status' => 'success', 'kind' => 'author'] + $built, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
@@ -214,7 +214,7 @@ switch ($type) {
                 : null;
             if ($profile === null) {
                 // 200 + status not_found, sama seperti cabang scopus/sinta di bawah (ErrorDocument server)
-                echo json_encode(['status' => 'not_found', 'message' => "sangiaid $id tidak ditemukan"]);
+                echo json_encode(['status' => 'not_found', 'message' => "Sangia ID $id tidak ditemukan"]);
                 break;
             }
             // "Tampilkan publikasi" dimatikan → daftar postingan disembunyikan dari pengunjung lain

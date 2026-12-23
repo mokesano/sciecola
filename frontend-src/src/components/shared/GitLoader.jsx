@@ -97,7 +97,7 @@ export function GitSteps({ title, subtitle, steps = [], startedAt, hint, classNa
   );
 }
 
-const ID_LABEL = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'sangiaid', doi: 'DOI' };
+const ID_LABEL = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'Sangia ID', doi: 'DOI' };
 
 /**
  * Pemuat untuk cek ORCID / DOI (dan ID peneliti lain). Halaman profil memanggil satu

@@ -57,7 +57,7 @@ const ImpactDecomposition = ({ rows, labels, fmt1, onSelect, verifiedTitle }) =>
         {hv ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-slate-300">
             <span className="font-sans text-[13px] font-semibold text-white">#{hv.rank} {hv.name ?? hv.orcid}</span>
-            {hv.id && <span className="text-slate-500">sangiaid {hv.id}</span>}
+            {hv.id && <span className="text-slate-500">SID {hv.id}</span>}
             {PARTS.map((p) => (
               <span key={p.k} className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: p.color }} />{labels.part(p.k)} {fmt1(hv.score[p.k])}

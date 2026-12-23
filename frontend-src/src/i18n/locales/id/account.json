@@ -101,7 +101,6 @@
     "research_profile_link": "Ubah profil riset (bio, minat, tautan) →",
     "linked_accounts": "Akun Terhubung",
     "orcid_verified": "terverifikasi lewat ORCID",
-    "orcid_unverified": "belum terverifikasi",
     "orcid_none": "Belum ditautkan. Tautkan ORCID untuk memakai dashboard, koleksi, dan statistik riset.",
     "orcid_connect": "Hubungkan ORCID",
     "orcid_linked": "ORCID ditautkan",
@@ -149,7 +148,7 @@
     "delete_explain": "Akun dan data login dihapus permanen. Data publikasi publik Anda tetap ada.",
     "deactivated": "Akun dinonaktifkan",
     "deleted": "Akun dihapus",
-    "prefs_account_note": "Pengaturan ini berlaku untuk profil sangiaid Anda. \"Tampilkan publikasi\" juga mengatur daftar postingan di profil; afiliasi dan kolaborasi muncul setelah ORCID ditautkan, dan semua pengaturan ini ikut terbawa."
+    "prefs_account_note": "Pengaturan ini berlaku untuk profil Sangia ID Anda. \"Tampilkan publikasi\" juga mengatur daftar postingan di profil; afiliasi dan kolaborasi muncul setelah ORCID ditautkan, dan semua pengaturan ini ikut terbawa."
   },
   "community": {
     "home": "Beranda",

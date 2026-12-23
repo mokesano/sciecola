@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { NavLink, Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Menu, X, Bell, ArrowRight } from 'lucide-react';
@@ -155,6 +155,91 @@ const MenuItem = ({ to, icon, title, desc, active, onNavigate }) => (
   </Link>
 );
 
+/**
+ * Viewport mega-menu (gaya Mintlify): satu panel yang ukurannya menyesuaikan isi grup yang
+ * terbuka. Berpindah ke grup di kanan → isi lama bergeser keluar ke kiri dan isi baru masuk
+ * dari kanan (sebaliknya untuk grup di kiri), sementara lebar/tinggi panel beranimasi.
+ * Pertama dibuka & saat ditutup: panel memudar.
+ *
+ * Hanya panel itu sendiri yang menangkap kursor (pembungkus selebar navbar memakai
+ * pointer-events-none), sehingga kursor yang keluar ke kiri/kanan panel menutup menu
+ * sama seperti saat keluar ke bawah.
+ */
+const SLIDE_MS = 260;
+const MegaViewport = ({ activeKey, order, render, onEnter, onLeave }) => {
+  const [layers, setLayers] = useState([]); // [{ key, motion }] — isi aktif + isi yang sedang keluar
+  const [mounted, setMounted] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [size, setSize] = useState(null);
+  const prev = useRef(null);
+  const nodes = useRef({});
+
+  useEffect(() => {
+    const p = prev.current;
+    if (activeKey) {
+      prev.current = activeKey;
+      setMounted(true);
+      const raf = requestAnimationFrame(() => setVisible(true));
+      if (!p || p === activeKey) {
+        if (!p) setLayers([{ key: activeKey, motion: null }]);
+        return () => cancelAnimationFrame(raf);
+      }
+      const toRight = order.indexOf(activeKey) > order.indexOf(p);
+      setLayers((ls) => [
+        ...ls.filter((l) => l.key !== activeKey).map((l) => ({ key: l.key, motion: toRight ? 'out-left' : 'out-right' })),
+        { key: activeKey, motion: toRight ? 'in-right' : 'in-left' },
+      ]);
+      const done = setTimeout(() => setLayers((ls) => ls.filter((l) => l.key === activeKey)), SLIDE_MS);
+      return () => { cancelAnimationFrame(raf); clearTimeout(done); };
+    }
+    if (!p) return undefined;
+    prev.current = null;
+    setVisible(false);
+    const gone = setTimeout(() => { setMounted(false); setLayers([]); setSize(null); }, 180);
+    return () => clearTimeout(gone);
+  }, [activeKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Ukuran panel = ukuran isi aktif (diukur sebelum digambar; ikut berubah bila isi berubah).
+  const current = layers.length ? layers[layers.length - 1].key : null;
+  useLayoutEffect(() => {
+    const el = current ? nodes.current[current] : null;
+    if (!el) return undefined;
+    const measure = () => setSize((s) => (s && s.w === el.offsetWidth && s.h === el.offsetHeight ? s : { w: el.offsetWidth, h: el.offsetHeight }));
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [current]);
+
+  if (!mounted) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-full flex justify-center px-6">
+      <div id="nav-mega-panel" onMouseEnter={onEnter} onMouseLeave={onLeave}
+        className={`max-w-full pt-2 transition-all duration-200 ${visible ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-1 opacity-0'}`}>
+        <div className="relative max-w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-2xl shadow-black/60"
+          style={size ? { width: size.w, height: size.h, transition: `width ${SLIDE_MS}ms cubic-bezier(.22,1,.36,1), height ${SLIDE_MS}ms cubic-bezier(.22,1,.36,1)` } : undefined}>
+          {layers.map((l) => (
+            <div key={l.key} ref={(el) => { nodes.current[l.key] = el; }} aria-hidden={l.motion?.startsWith('out') || undefined}
+              className={`absolute left-0 top-0 w-max ${l.motion ? `mega-${l.motion}` : ''} ${l.motion?.startsWith('out') ? 'pointer-events-none' : ''}`}>
+              {render(l.key)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <style>{`
+        @keyframes mega-in-right { from { opacity: 0; transform: translateX(56px); } to { opacity: 1; transform: none; } }
+        @keyframes mega-in-left { from { opacity: 0; transform: translateX(-56px); } to { opacity: 1; transform: none; } }
+        @keyframes mega-out-left { to { opacity: 0; transform: translateX(-56px); } }
+        @keyframes mega-out-right { to { opacity: 0; transform: translateX(56px); } }
+        .mega-in-right, .mega-in-left, .mega-out-left, .mega-out-right { animation-duration: ${SLIDE_MS}ms; animation-timing-function: cubic-bezier(.22,1,.36,1); animation-fill-mode: both; }
+        .mega-in-right { animation-name: mega-in-right; } .mega-in-left { animation-name: mega-in-left; }
+        .mega-out-left { animation-name: mega-out-left; } .mega-out-right { animation-name: mega-out-right; }
+        @media (prefers-reduced-motion: reduce) { .mega-in-right, .mega-in-left, .mega-out-left, .mega-out-right { animation: none; } .mega-out-left, .mega-out-right { opacity: 0; } }
+      `}</style>
+    </div>
+  );
+};
+
 const Navbar = () => {
   const location = useLocation();
   const { t, i18n } = useTranslation('navbar');
@@ -241,7 +326,6 @@ const Navbar = () => {
     || (EXTRA_ACTIVE[group.key] || []).some((p) => location.pathname.startsWith(p));
 
   const g = (group, path) => t(`menu.groups.${group}.${path}`);
-  const activeGroup = MENU.find((m) => m.key === openGroup);
 
   const langData = {
     id: t('lang.id', { returnObjects: true }),
@@ -288,27 +372,23 @@ const Navbar = () => {
               );
             })}
 
-            {/* ── Panel mega-menu (satu panel, isinya mengikuti grup yang terbuka) ── */}
-            {activeGroup && (
-              <div
-                id="nav-mega-panel"
-                onMouseEnter={() => openNow(activeGroup.key)}
-                onMouseLeave={closeSoon}
-                className="absolute inset-x-0 top-full flex justify-center px-6 pt-2"
-              >
-                {/* Lebar kolom tetap (15rem) sehingga 2 atau 3 kolom tampil sama; panel
-                    selebar isinya dan berada di tengah. */}
-                <div className="flex w-fit max-w-full overflow-hidden rounded-2xl border border-white/10 bg-slate-950 shadow-2xl shadow-black/60">
+            {/* ── Panel mega-menu: satu viewport; isinya bergeser (slide) saat berpindah grup ── */}
+            <MegaViewport activeKey={openGroup} order={MENU.map((m) => m.key)}
+              onEnter={() => clearTimeout(closeTimer.current)} onLeave={closeSoon}
+              render={(key) => {
+                const grp = MENU.find((m) => m.key === key);
+                return (
+                <div className="flex w-max">
                   <div className="grid content-start gap-x-8 gap-y-6 p-6"
-                    style={{ gridTemplateColumns: `repeat(${activeGroup.columns.length}, 15rem)` }}>
-                    {activeGroup.columns.map((col) => (
+                    style={{ gridTemplateColumns: `repeat(${grp.columns.length}, 15rem)` }}>
+                    {grp.columns.map((col) => (
                       <div key={col.key} className="min-w-0">
-                        <p className="mb-2 text-[13px] font-medium text-slate-500">{g(activeGroup.key, `columns.${col.key}`)}</p>
+                        <p className="mb-2 text-[13px] font-medium text-slate-500">{g(grp.key, `columns.${col.key}`)}</p>
                         <div className="space-y-0.5">
                           {col.items.map((it) => (
                             <MenuItem key={it.to} to={it.to} icon={it.icon}
-                              title={g(activeGroup.key, `items.${it.key}.title`)}
-                              desc={g(activeGroup.key, `items.${it.key}.desc`)}
+                              title={g(grp.key, `items.${it.key}.title`)}
+                              desc={g(grp.key, `items.${it.key}.desc`)}
                               active={itemOn(location.pathname, it)}
                               onNavigate={() => setOpenGroup(null)} />
                           ))}
@@ -318,21 +398,21 @@ const Navbar = () => {
                   </div>
 
                   {/* Kartu unggulan: hanya untuk grup yang punya `feature` (Jelajahi, Analitik). */}
-                  {activeGroup.feature && (() => {
-                    const Art = FEATURE_ART[activeGroup.key];
+                  {grp.feature && (() => {
+                    const Art = FEATURE_ART[grp.key];
                     return (
                       <div className="w-80 shrink-0 border-l border-white/10 p-6">
-                        <p className="mb-2 text-[13px] font-medium text-slate-500">{g(activeGroup.key, 'feature.eyebrow')}</p>
-                        <Link to={activeGroup.feature.to} onClick={() => setOpenGroup(null)} className="group/feat block">
+                        <p className="mb-2 text-[13px] font-medium text-slate-500">{g(grp.key, 'feature.eyebrow')}</p>
+                        <Link to={grp.feature.to} onClick={() => setOpenGroup(null)} className="group/feat block">
                           <div className="h-40 overflow-hidden rounded-xl border border-white/10">
                             <Art className="h-full w-full transition-transform duration-300 group-hover/feat:scale-[1.03]" />
                           </div>
                           <p className="mt-4 text-[15px] leading-snug text-slate-300">
-                            <span className="font-semibold text-white">{g(activeGroup.key, 'feature.title')}</span>{' '}
-                            {g(activeGroup.key, 'feature.desc')}
+                            <span className="font-semibold text-white">{g(grp.key, 'feature.title')}</span>{' '}
+                            {g(grp.key, 'feature.desc')}
                           </p>
                           <span className="mt-3 inline-flex items-center gap-1 text-[14px] font-semibold text-white">
-                            {g(activeGroup.key, 'feature.cta')}
+                            {g(grp.key, 'feature.cta')}
                             <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover/feat:translate-x-0.5" />
                           </span>
                         </Link>
@@ -340,8 +420,8 @@ const Navbar = () => {
                     );
                   })()}
                 </div>
-              </div>
-            )}
+                );
+              }} />
           </div>
           )}
 

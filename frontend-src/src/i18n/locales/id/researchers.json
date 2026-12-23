@@ -6,7 +6,7 @@
   "hero": {
     "kicker": "Direktori Peneliti",
     "title": "Peneliti di balik riset SDG",
-    "subtitle": "Jelajahi peneliti yang tercatat di Sciecola beserta produktivitas, sitasi, h-index, dan fokus SDG karyanya. Setiap peneliti memiliki sangiaid — ID Sciecola 8–11 digit — termasuk yang belum menautkan ORCID.",
+    "subtitle": "Jelajahi peneliti yang tercatat di Sciecola beserta produktivitas, sitasi, h-index, dan fokus SDG karyanya. Setiap peneliti memiliki Sangia ID — ID Sciecola 8–11 digit — termasuk yang belum menautkan ORCID.",
     "sdgs": "SDG yang paling banyak digarap peneliti"
   },
   "constellation": {
@@ -47,7 +47,7 @@
     "loading": "Memuat peneliti…"
   },
   "filters": {
-    "search_placeholder": "Cari nama, institusi, ORCID, atau sangiaid…",
+    "search_placeholder": "Cari nama, institusi, ORCID, atau Sangia ID…",
     "sort_label": "Urutkan",
     "sort": {
       "hindex": "h-index tertinggi",
@@ -70,7 +70,7 @@
   "card": {
     "unnamed": "Nama belum tersedia",
     "no_orcid": "Tanpa ORCID",
-    "sangiaid_title": "sangiaid — ID peneliti Sciecola",
+    "sangiaid_title": "Sangia ID (SID) — ID peneliti Sciecola",
     "no_affil": "Afiliasi belum tercatat",
     "account_member": "Akun Sciecola sejak {{d}}",
     "no_sdg": "Belum terpetakan SDG",

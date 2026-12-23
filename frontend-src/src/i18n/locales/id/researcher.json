@@ -11,9 +11,7 @@
     "cta_share": "Salin tautan profil",
     "copied": "Tautan disalin",
     "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID",
-    "verified_chip": "Terverifikasi",
-    "unverified_chip": "Belum terverifikasi",
-    "unverified_title": "ORCID ini belum dikonfirmasi lewat login ORCID oleh pemiliknya"
+    "verified_chip": "Terverifikasi"
   },
   "curve": {
     "title": "Kurva Hirsch · sitasi per karya",
@@ -108,8 +106,8 @@
   },
   "ids": {
     "orcid": "ORCID",
-    "sangiaid": "sangiaid",
-    "sangiaid_title": "sangiaid — ID peneliti Sciecola (8–11 digit)",
+    "sangiaid": "Sangia ID",
+    "sangiaid_title": "Sangia ID (SID) — ID peneliti Sciecola, 8–11 digit",
     "scopus": "Scopus ID",
     "sinta": "SINTA ID",
     "researcherid": "ResearcherID",
@@ -160,7 +158,7 @@
     "eyebrow_about": "Tentang",
     "about_title": "Tentang profil ini",
     "no_orcid": "Belum ditautkan",
-    "about_text": "sangiaid adalah ID peneliti Sciecola. Setelah ORCID ditautkan, profil ini berpindah ke alamat ORCID-nya dengan metrik publikasi, sitasi, dan SDG — sangiaid-nya tetap sama.",
+    "about_text": "Sangia ID adalah ID peneliti Sciecola. Setelah ORCID ditautkan, profil ini berpindah ke alamat ORCID-nya dengan metrik publikasi, sitasi, dan SDG — Sangia ID-nya tetap sama.",
     "posts_hidden": "Pemilik profil menyembunyikan daftar postingannya."
   },
   "error": {

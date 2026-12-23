@@ -101,7 +101,6 @@
     "research_profile_link": "Edit research profile (bio, interests, links) →",
     "linked_accounts": "Linked Accounts",
     "orcid_verified": "verified through ORCID",
-    "orcid_unverified": "not verified",
     "orcid_none": "Not linked. Link your ORCID to use the dashboard, collections, and research statistics.",
     "orcid_connect": "Connect ORCID",
     "orcid_linked": "ORCID linked",
@@ -149,7 +148,7 @@
     "delete_explain": "Your account and sign-in data are permanently deleted. Your public publication data remains.",
     "deactivated": "Account deactivated",
     "deleted": "Account deleted",
-    "prefs_account_note": "These settings apply to your sangiaid profile. \"Show publications\" also controls the posts list on your profile; affiliations and collaborations appear once ORCID is linked, and all of these settings carry over."
+    "prefs_account_note": "These settings apply to your Sangia ID profile. \"Show publications\" also controls the posts list on your profile; affiliations and collaborations appear once ORCID is linked, and all of these settings carry over."
   },
   "community": {
     "home": "Home",

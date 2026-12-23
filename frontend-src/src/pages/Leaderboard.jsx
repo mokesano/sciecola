@@ -76,7 +76,7 @@ const Leaderboard = () => {
   const chooseType = (v) => { setType(v); setMetric(DEFAULT_METRIC[v]); };
   const chooseGroup = (g) => { setGroup(g); setCountry(''); };
   const chooseContinent = (c) => { setContinent(c); setCountry(''); };
-  const sidOf = (x) => (type === 'researchers' && x.id ? `sangiaid ${x.id}` : null);
+  const sidOf = (x) => (type === 'researchers' && x.id ? `SID ${x.id}` : null);
 
   const hrefOf = (x) => (type === 'researchers' ? `/orcid/${x.orcid}` : type === 'institutions' ? (x.id ? `/institutions/${x.id}` : null) : (x.id ? `/journals/${x.id}` : null));
   const titleOf = (x) => x.name ?? x.orcid ?? '—';

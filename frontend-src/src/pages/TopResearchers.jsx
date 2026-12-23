@@ -113,7 +113,7 @@ const TopResearchers = () => {
   const podium = useMemo(() => (data?.podium ?? []).map((x) => ({
     key: x.orcid, rank: x.rank, title: x.name ?? x.orcid, href: href(x), verified: x.verified,
     sub: subOf(x),
-    meta: [x.id ? `sangiaid ${x.id}` : x.orcid, group || country || sdg ? t('podium.global', { n: fmt(x.globalRank) }) : null].filter(Boolean).join(' · '),
+    meta: [x.id ? `SID ${x.id}` : x.orcid, group || country || sdg ? t('podium.global', { n: fmt(x.globalRank) }) : null].filter(Boolean).join(' · '),
     value: metricOf(x), valueLabel: sortLabel,
     badge: (
       <span className="w-32 text-right" title={sourceOf(x)}>
@@ -278,7 +278,7 @@ const TopResearchers = () => {
                     <Link to={href(x)} className="truncate hover:text-indigo-700">{x.name ?? x.orcid}</Link>
                     <VerifiedBadge verified={x.verified} title={t('verified')} />
                   </h3>
-                  {x.id && <p className="truncate font-mono text-[11px] text-slate-400">sangiaid {x.id}</p>}
+                  {x.id && <p className="truncate font-mono text-[11px] text-slate-400">SID {x.id}</p>}
                   <p className="truncate text-[13px] text-slate-500">{subOf(x) || '—'}</p>
                   <div className="mt-4 rounded-xl border border-slate-200 p-3" title={sourceOf(x)}>
                     <div className="flex items-baseline justify-between gap-2">
@@ -310,7 +310,7 @@ const TopResearchers = () => {
                           <span className="truncate">{x.name ?? x.orcid}</span>
                           <VerifiedBadge verified={x.verified} title={t('verified')} />
                         </span>
-                        <span className="block truncate text-[13px] text-slate-500">{[x.id ? `sangiaid ${x.id}` : null, subOf(x)].filter(Boolean).join(' · ') || '—'}</span>
+                        <span className="block truncate text-[13px] text-slate-500">{[x.id ? `SID ${x.id}` : null, subOf(x)].filter(Boolean).join(' · ') || '—'}</span>
                         {!wide && <span className="mt-2 flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="font-mono text-[13px] font-semibold">{sws(x)}</span></span>}
                       </span>
                       {wide && (

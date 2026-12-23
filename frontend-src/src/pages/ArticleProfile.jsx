@@ -419,7 +419,7 @@ const ArticleProfile = () => {
                       {p.orcid || p.sangiaId ? <Link to={p.orcid ? `/orcid/${p.orcid}` : `/sangiaid/${p.sangiaId}`} className="hover:text-indigo-700">{p.name}</Link> : p.name}
                     </p>
                     <p className="truncate font-mono text-[11px] text-slate-400">
-                      {[(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding'), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid'), p.sangiaId && `sangiaid ${p.sangiaId}`].filter(Boolean).join(' · ')}
+                      {[(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding'), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid'), p.sangiaId && `SID ${p.sangiaId}`].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {p.corresponding && <Mail className="h-4 w-4 shrink-0 text-violet-500" />}

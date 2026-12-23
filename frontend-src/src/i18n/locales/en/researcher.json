@@ -11,9 +11,7 @@
     "cta_share": "Copy profile link",
     "copied": "Link copied",
     "verified": "Verified: ORCID confirmed via ORCID sign-in",
-    "verified_chip": "Verified",
-    "unverified_chip": "Not verified",
-    "unverified_title": "This ORCID has not been confirmed via ORCID sign-in by its owner"
+    "verified_chip": "Verified"
   },
   "curve": {
     "title": "Hirsch curve · citations per work",
@@ -108,8 +106,8 @@
   },
   "ids": {
     "orcid": "ORCID",
-    "sangiaid": "sangiaid",
-    "sangiaid_title": "sangiaid — Sciecola researcher ID (8–11 digits)",
+    "sangiaid": "Sangia ID",
+    "sangiaid_title": "Sangia ID (SID) — Sciecola researcher ID, 8–11 digits",
     "scopus": "Scopus ID",
     "sinta": "SINTA ID",
     "researcherid": "ResearcherID",
@@ -160,7 +158,7 @@
     "eyebrow_about": "About",
     "about_title": "About this profile",
     "no_orcid": "Not linked",
-    "about_text": "sangiaid is the Sciecola researcher ID. Once ORCID is linked, this profile moves to its ORCID address with publication, citation, and SDG metrics — the sangiaid stays the same.",
+    "about_text": "Sangia ID is the Sciecola researcher ID. Once ORCID is linked, this profile moves to its ORCID address with publication, citation, and SDG metrics — the Sangia ID stays the same.",
     "posts_hidden": "The profile owner has hidden their posts."
   },
   "error": {

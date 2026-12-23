@@ -33,7 +33,7 @@ import { doiPath } from '../utils/doi';
 
 const isOrcid = (v) => /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(String(v ?? ''));
 const isSangiaId = (v) => /^[1-9]\d{7,10}$/.test(String(v ?? ''));
-const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'sangiaid' };
+const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'Sangia ID' };
 
 const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
   <span className={`inline-flex ${size} shrink-0 items-center justify-center rounded-md font-bold text-white`}
@@ -279,7 +279,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
             <div className="mb-5 flex flex-wrap items-center gap-2">
               {ins.sangiaId && (
                 <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/40 bg-cyan-400/10 px-3 py-1 font-mono text-[13px] text-cyan-100" title={t('ids.sangiaid_title')}>
-                  <span className="text-[10px] uppercase tracking-[0.14em] text-cyan-300">sangiaid</span>{ins.sangiaId}
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-cyan-300">Sangia ID</span>{ins.sangiaId}
                 </span>
               )}
               {author && <span className="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-100" title={t('author.kicker_title')}>{t('author.kicker')}</span>}
@@ -289,9 +289,8 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                   <span className="rounded-full bg-lime-500 px-1.5 py-0.5 text-[10px] font-bold text-white">iD</span>{profile.orcid}
                 </a>
               )}
-              {!ins.derived && !author && (ins.verified
-                ? <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[12px] text-sky-200">{t('hero.verified_chip')}</span>
-                : <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-slate-400" title={t('hero.unverified_title')}>{t('hero.unverified_chip')}</span>)}
+              {/* hanya peneliti terverifikasi yang diberi tanda; yang belum tidak diberi label apa pun */}
+              {!ins.derived && !author && ins.verified && <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[12px] text-sky-200">{t('hero.verified_chip')}</span>}
               {premiumTier && <PremiumBadge tier={premiumTier} size="md" />}
               {profile.analysisComplete === false && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200">{t('hero.analysis_running')}</span>}
             </div>
@@ -429,7 +428,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                           </span>
                           <div className="min-w-0 flex-1">
                             {to ? <Link to={to} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
-                            <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `sangiaid ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
+                            <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `SID ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
                           </div>
                           <p className="shrink-0 text-right"><span className="font-mono text-[16px] font-semibold text-slate-900">{fmt(c.works)}</span>
                             <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('coauthors.joint')}</span></p>
@@ -444,7 +443,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                         <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
                         <div className="min-w-0">
                           {c.orcid || c.sangiaId ? <Link to={c.orcid ? `/orcid/${c.orcid}` : `/sangiaid/${c.sangiaId}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
-                          <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `sangiaid ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
+                          <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `SID ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
                         </div>
                         <p className="font-mono text-[13px] text-slate-600"><span className="font-semibold text-slate-900">{fmt(c.works)}</span> {t('coauthors.joint').toLowerCase()}</p>
                       </li>
@@ -609,7 +608,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
             </nav>
             <div className="mb-5 flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[13px] font-medium text-emerald-200">{t('account.kicker')}</span>
-              <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-slate-300" title={t('ids.sangiaid_title')}>sangiaid {p.sangiaId}</span>
+              <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-slate-300" title={t('ids.sangiaid_title')}>Sangia ID {p.sangiaId}</span>
             </div>
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{p.name}</h1>
             {joined && <p className="mt-4 text-[14px] text-slate-400">{t('account.joined', { d: joined })}</p>}

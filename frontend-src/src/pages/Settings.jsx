@@ -201,10 +201,8 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
             {user.orcid ? (
               <p className="text-[15px] text-gray-600">
                 <a href={`https://orcid.org/${user.orcid}`} target="_blank" rel="noopener noreferrer" className="font-mono hover:underline">{user.orcid}</a>
-                {' · '}
-                <span className={user.orcid_verified ? 'text-green-700' : 'text-amber-700'}>
-                  {user.orcid_verified ? ta('settings.orcid_verified') : ta('settings.orcid_unverified')}
-                </span>
+                {/* tanda hanya untuk ORCID terverifikasi; yang belum tidak diberi label */}
+                {user.orcid_verified && <>{' · '}<span className="text-green-700">{ta('settings.orcid_verified')}</span></>}
               </p>
             ) : (
               <p className="text-[15px] text-gray-500">{ta('settings.orcid_none')}</p>
