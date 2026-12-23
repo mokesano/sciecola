@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
+import { doiPath } from '../utils/doi';
 
 /**
  * Log History — riwayat aktivitas akun yang login.
@@ -39,7 +40,7 @@ function linkFor(item) {
   const id = item.target_id || '';
   if (!id) return null;
   switch (item.category) {
-    case 'article':     return /^10\./.test(id) ? `/doi/${encodeURIComponent(id)}` : null;
+    case 'article':     return /^10\./.test(id) ? doiPath(id) : null;
     case 'researcher':  return /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(id) ? `/orcid/${id}` : null;
     case 'journal':     return `/journals/${encodeURIComponent(id)}`;
     case 'institution': return `/institutions/${encodeURIComponent(id)}`;

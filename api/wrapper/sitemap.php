@@ -44,7 +44,7 @@ function buildSitemap(): array
             [
                 'title' => 'Konten Dinamis',
                 'links' => [
-                    ['label' => 'Contoh Artikel', 'to' => '/doi/10.1016%2Fj.jclepro.2023.001'],
+                    ['label' => 'Contoh Artikel', 'to' => '/doi/10.1016/j.jclepro.2023.001'],
                     ['label' => 'Contoh Peneliti', 'to' => '/orcid/0000-0002-5152-9727'],
                     ['label' => 'Contoh Jurnal', 'to' => '/journals/jcp-2024'],
                     ['label' => 'Contoh Institusi', 'to' => '/institutions/1'],
@@ -102,7 +102,10 @@ function fetchDynamicLinks(PDO $pdo, string $table, string $idField, string $lab
     return array_map(static function(array $row) use ($pathPrefix): array {
         return [
             'label' => (string)($row['item_label'] ?: $row['item_id']),
-            'to' => $pathPrefix . rawurlencode((string)$row['item_id']),
+            // DOI memakai garis miring apa adanya (/doi/10.1016/j.x), bukan %2F.
+            'to' => $pathPrefix . ($pathPrefix === '/doi/'
+                ? implode('/', array_map('rawurlencode', explode('/', (string)$row['item_id'])))
+                : rawurlencode((string)$row['item_id'])),
         ];
     }, $rows);
 }

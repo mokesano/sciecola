@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
 import { trackActivity } from '../../hooks/useTrackActivity';
 import { GitStatusIcon } from '../shared/GitLoader';
+import { doiPath } from '../../utils/doi';
 
 /* ─── Detectors ─────────────────────────────────────────────────────────────
  * Order matters: check the most specific patterns first (ORCID's dash layout,
@@ -25,7 +26,7 @@ const ROUTES = {
   scopus:       (id) => `/scopus/${id}`,
   sinta:        (id) => `/sinta/${id}`,
   researcherid: (id) => `/researcherid/${id.toUpperCase()}`,
-  doi:          (id) => `/doi/${encodeURIComponent(id)}`,
+  doi:          (id) => doiPath(id),
 };
 
 const HeroSearch = () => {

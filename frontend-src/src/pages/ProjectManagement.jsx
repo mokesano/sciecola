@@ -9,6 +9,7 @@ import { FolderOpen, Users, Calendar, CheckCircle, Clock, AlertCircle, Plus,
 import { useAuth } from '../context/AuthContext';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import MetricHero, { Panel, Eyebrow } from '../components/layout/MetricHero';
+import { doiPath } from '../utils/doi';
 
 /**
  * Proyek Bersama — data dari /api/projects.php.
@@ -203,7 +204,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
               <h3 className="mb-2 font-semibold text-slate-900">{t('detail.publications')}</h3>
               <ul className="space-y-1">
                 {p.publication_list.map((x) => (
-                  <li key={x.doi}><button type="button" className="text-left text-indigo-600 hover:underline" onClick={() => navigate(`/doi/${encodeURIComponent(x.doi)}`)}>{x.title || x.doi}</button></li>
+                  <li key={x.doi}><button type="button" className="text-left text-indigo-600 hover:underline" onClick={() => navigate(doiPath(x.doi))}>{x.title || x.doi}</button></li>
                 ))}
               </ul>
             </div>

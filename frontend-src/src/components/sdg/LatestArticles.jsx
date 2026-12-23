@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { doiPath } from '../../utils/doi';
 
 const SDG_COLORS = {
   1: '#E5243B', 2: '#DDA63A', 3: '#4C9F38', 4: '#C5192D', 5: '#FF3A21',
@@ -61,7 +62,7 @@ const LatestArticles = () => {
               </div>
               <div>
                 <Link
-                  to={`/doi/${encodeURIComponent(article.doi || article.id)}`}
+                  to={doiPath(article.doi || article.id)}
                   className="font-bold text-gray-800 hover:text-indigo-600 transition-colors line-clamp-2 leading-tight text-[15px]"
                 >
                   {article.title}

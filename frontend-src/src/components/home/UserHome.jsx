@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import InitialsAvatar from '../shared/InitialsAvatar';
 import { FeedStream } from '../../pages/Feeds';
 import PartnerShowcase from '../premium/PartnerShowcase';
+import { doiPath } from '../../utils/doi';
 
 /**
  * Beranda pengguna yang masuk: kartu sambutan dengan angka pribadi, feed komunitas,
@@ -54,7 +55,7 @@ function QuickLookup({ t }) {
     const orcid = v.match(/(?:orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/i);
     const doi = v.match(/(?:doi\.org\/)?(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)/i);
     if (orcid) return navigate(`/orcid/${orcid[1].toUpperCase()}`);
-    if (doi) return navigate(`/doi/${encodeURIComponent(doi[1])}`);
+    if (doi) return navigate(doiPath(doi[1]));
     setErr(t('user_home.lookup.error'));
     return undefined;
   };

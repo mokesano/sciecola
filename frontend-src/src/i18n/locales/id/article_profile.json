@@ -1,140 +1,162 @@
 {
-  "loading": "Memuat artikel…",
-  "not_found": {
-    "title": "Artikel Tidak Ditemukan",
-    "message": "Artikel dengan DOI {{doi}} tidak tersedia di basis data.",
-    "retry": "Coba Lagi",
-    "home": "Ke Beranda"
+  "breadcrumb": {
+    "home": "Beranda",
+    "articles": "Data Artikel"
   },
-  "header": {
-    "badge_classified": "Artikel Terklasifikasi",
-    "open_access": "Open Access",
-    "no_authors": "Informasi penulis tidak tersedia",
-    "more_authors": "+ Lihat semua penulis",
-    "actions": {
-      "download": "Unduh PDF",
-      "cite": "Kutip",
-      "share": "Bagikan"
+  "error": {
+    "invalid": {
+      "title": "DOI tidak valid",
+      "message": "\"{{doi}}\" bukan DOI. Alamat profil artikel berbentuk /doi/10.xxxx/…"
     },
-    "meta": {
-      "type": "Jenis Artikel",
-      "language": "Bahasa",
-      "published": "Diterbitkan",
-      "publisher": "Penerbit"
-    }
+    "not_found": {
+      "title": "Artikel tidak ditemukan",
+      "message": "DOI {{doi}} tidak ditemukan di database Sciecola maupun di sumber metadata."
+    },
+    "failed": {
+      "title": "Profil artikel gagal dimuat",
+      "message": "Terjadi gangguan saat mengambil atau menganalisis DOI {{doi}}. Coba lagi beberapa saat lagi."
+    },
+    "retry": "Coba lagi",
+    "back": "Kembali ke Data Artikel"
+  },
+  "hero": {
+    "copy": "Salin tautan DOI",
+    "open_publisher": "Buka di penerbit",
+    "see_analysis": "Lihat analisis SDG"
+  },
+  "radar": {
+    "aria": "Radar komponen klasifikasi SDG artikel",
+    "confidence": "Kepercayaan",
+    "confidence_title": "Kepercayaan klasifikasi SDG",
+    "empty": "Artikel ini belum dipetakan ke SDG."
+  },
+  "components": {
+    "keyword": "Kata kunci",
+    "similarity": "Kemiripan",
+    "substantive": "Substansi",
+    "causal": "Kausal"
+  },
+  "levels": {
+    "high": "tinggi",
+    "middle": "sedang",
+    "medium": "sedang",
+    "low": "rendah"
   },
   "stats": {
     "citations": "Sitasi",
-    "h_index": "h-Index",
-    "views": "Views",
-    "downloads": "Downloads",
-    "altmetric": "Altmetric Score",
-    "impact": "Impact Score"
+    "rank": "Peringkat sitasi",
+    "rank_value": "Melampaui {{pct}}%",
+    "sdgs": "SDG ditetapkan",
+    "confidence": "Kepercayaan tertinggi",
+    "authors": "Penulis",
+    "year": "Tahun terbit"
   },
-  "primary_actions": {
-    "analyze": "Analisis Artikel",
-    "collection": "Tambahkan ke Koleksi"
-  },
-  "tabs": {
-    "ringkasan": "Ringkasan",
-    "teks-kutipan": "Teks & Kutipan",
-    "sdgs": "SDGs",
-    "metrik": "Metrik",
-    "kolaborasi": "Kolaborasi",
-    "versi": "Versi",
-    "informasi": "Informasi"
-  },
-  "ringkasan": {
+  "eyebrow": {
     "abstract": "Abstrak",
-    "no_abstract": "Abstrak tidak tersedia",
-    "keywords": "Kata Kunci",
-    "sdg_title": "Klasifikasi SDGs",
-    "sdg_details": "Lihat detail",
-    "no_sdg": "Klasifikasi SDG belum tersedia",
-    "journal_title": "Jurnal & Penerbit",
-    "issn": "ISSN: {{value}}",
-    "publisher_label": "Penerbit: {{value}}",
-    "quartile": "Quartile: {{value}}",
-    "view_journal": "Lihat Profil Jurnal",
-    "article_info": "Informasi Artikel",
-    "preprint": "Preprint",
-    "view_all": "Lihat semua",
-    "no_preprint": "Tidak ada preprint tersedia",
-    "view_all_preprint": "Lihat Semua Preprint"
+    "analysis": "Analisis SDG",
+    "citations": "Sitasi",
+    "journal": "Jurnal",
+    "authors": "Penulis",
+    "related": "Artikel terkait"
   },
-  "fields": {
-    "doi": "DOI",
-    "eissn": "EISSN",
-    "pissn": "PISSN",
-    "volume": "Volume",
-    "issue": "Issue",
-    "pages": "Halaman",
-    "published": "Diterbitkan",
-    "type": "Tipe Artikel",
-    "license": "Lisensi",
-    "language": "Bahasa",
-    "publisher": "Penerbit"
+  "abstract": {
+    "title": "Abstrak",
+    "empty": "Abstrak artikel ini tidak tersedia di sumber metadata.",
+    "keywords": "Kata kunci bukti"
   },
-  "teks_kutipan": {
-    "abstract_full": "Abstrak Lengkap",
-    "top_citations": "Kutipan Teratas",
-    "total_citations": "{{count}} total sitasi",
-    "citations_label": "{{count}} Sitasi",
-    "citation_trend": "Tren Sitasi per Tahun",
-    "no_top_citations": "Belum ada data kutipan yang menyitir artikel ini"
+  "analysis": {
+    "title": "Mengapa artikel ini dipetakan ke SDG tersebut",
+    "lead": "Skor kepercayaan, empat komponen penilaian mesin SDG Sciecola, dan kutipan teks yang menjadi bukti.",
+    "empty": "Artikel ini belum dipetakan ke SDG mana pun.",
+    "level": "tingkat {{level}}",
+    "contributor": "kontribusi {{type}}",
+    "no_detail": "Rincian analisis tidak tersimpan",
+    "pathway": "Jalur kontribusi",
+    "evidence": "Bukti dalam teks",
+    "candidates": "SDG lain yang ikut dievaluasi tetapi skornya di bawah ambang penetapan:"
   },
-  "sdgs_tab": {
-    "title": "Klasifikasi SDGs",
-    "details": "Detail Kontribusi SDG",
-    "about_title": "Tentang Klasifikasi Ini",
-    "about_text": "Klasifikasi SDG dilakukan menggunakan model AI Sciecola yang menganalisis judul, abstrak, dan kata kunci artikel. Skor mencerminkan relevansi konten terhadap masing-masing tujuan pembangunan berkelanjutan PBB.",
-    "no_sdg": "Klasifikasi SDG belum tersedia untuk artikel ini"
+  "citations": {
+    "title": "Jumlah sitasi",
+    "lead": "Angka terbaik dari beberapa sumber sitasi.",
+    "rank": "Lebih banyak disitasi daripada {{pct}}% dari {{n}} artikel Sciecola yang terbit pada {{year}}.",
+    "no_rank": "Belum ada pembanding dari tahun terbit yang sama.",
+    "sources": "Per sumber"
   },
-  "kolaborasi": {
-    "authors": "Penulis & Afiliasi",
-    "related": "Artikel Terkait",
-    "no_authors": "Belum ada data penulis",
-    "no_related": "Belum ada artikel terkait"
+  "sources": {
+    "crossref": "Crossref",
+    "openalex": "OpenAlex",
+    "scopus": "Scopus",
+    "semantic_scholar": "Semantic Scholar",
+    "google_scholar": "Google Scholar"
   },
-  "metrik": {
-    "total_views": "Total Views",
-    "total_downloads": "Total Downloads",
-    "total_citations": "Total Sitasi",
-    "altmetric": "Altmetric Score",
-    "performance_year": "Performa Metrik per Tahun",
-    "all_years": "Semua Tahun",
-    "last_5_years": "5 Tahun Terakhir",
-    "views_trend": "Tren Views per Tahun",
-    "no_metrics": "Data metrik tahunan belum tersedia"
+  "journal": {
+    "title": "Jurnal dan bibliografi",
+    "name": "Jurnal",
+    "issn": "ISSN",
+    "quartile": "Kuartil",
+    "citescore": "CiteScore",
+    "sjr": "SJR",
+    "sinta": "SINTA",
+    "biblio": "Volume / nomor / halaman",
+    "publisher": "Penerbit",
+    "published": "Tanggal terbit",
+    "type": "Jenis",
+    "no_scopus": "Metrik Scopus jurnal tidak tersedia; nilai yang tampil berasal dari database Sciecola."
   },
-  "versi": {
-    "title": "Tautan Preprint",
-    "no_title": "Tidak ada preprint",
-    "no_subtitle": "Artikel ini tidak memiliki preprint yang terdaftar di server preprint utama (ArXiv, BioRxiv, MedRxiv, SSRN, OSF).",
-    "preprint": "Preprint",
-    "source": "Sumber: {{source}} · {{date}}"
+  "authors": {
+    "title": "{{n}} penulis",
+    "first": "Penulis pertama",
+    "corresponding": "Penulis korespondensi",
+    "no_orcid": "Tanpa ORCID",
+    "more": "dan {{n}} lainnya"
   },
-  "informasi": {
-    "article_info": "Informasi Artikel",
-    "journal": "Jurnal & Penerbit",
-    "copyright": "Hak Cipta & Lisensi",
-    "copyright_label": "Hak Cipta",
-    "license_label": "Lisensi",
-    "copyright_value": "© {{year}} Penulis"
+  "related": {
+    "title": "Artikel dengan SDG serupa",
+    "lead": "Diurutkan menurut jumlah SDG yang sama; artikel dari jurnal yang sama didahulukan.",
+    "showing": "Menampilkan {{n}} artikel",
+    "view_label": "Pilihan tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "same_journal": "jurnal sama",
+    "citations": "Sitasi",
+    "empty": "Belum ada artikel lain dengan SDG yang sama."
   },
-  "cta": {
-    "title": "Ingin menganalisis artikel ini lebih dalam?",
-    "subtitle": "Masukkan DOI atau ORCID untuk mendapatkan analisis dan klasifikasi SDGs secara instan.",
-    "placeholder": "Masukkan DOI atau ORCID",
-    "button": "Analisis Sekarang"
+  "source": {
+    "database": "Data dari database Sciecola",
+    "engine": "Baru dianalisis oleh mesin SDG Sciecola",
+    "classified": "diklasifikasi {{time}}",
+    "version": "versi pengklasifikasi {{v}}",
+    "refresh": "Analisis ulang"
   },
-  "meta": {
-    "volume": "volume",
-    "issue": "nomor",
-    "pages": "halaman",
-    "published": "terbit",
-    "type": "jenis",
-    "language": "bahasa",
-    "publisher": "penerbit"
+  "types": {
+    "journal-article": "Artikel jurnal",
+    "proceedings-article": "Artikel prosiding",
+    "book-chapter": "Bab buku",
+    "book": "Buku",
+    "posted-content": "Pracetak",
+    "review": "Ulasan",
+    "dataset": "Dataset",
+    "report": "Laporan",
+    "dissertation": "Disertasi",
+    "other": "Lainnya"
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   }
 }

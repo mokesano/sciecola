@@ -1,50 +1,122 @@
 {
   "breadcrumb": {
-    "home":    "Home",
+    "home": "Home",
     "current": "Articles"
   },
-  "header": {
-    "title":    "Articles",
-    "subtitle": "Explore research articles classified by SDG targets."
+  "hero": {
+    "kicker": "SDG article matrix",
+    "title": "Article Data",
+    "subtitle": "Every article mapped by Sciecola, read as an SDG × publication-year matrix: the denser the cell, the more articles. Click a cell to filter the directory.",
+    "search": "Search",
+    "search_hint": "Search by title, DOI or author name."
+  },
+  "matrix": {
+    "title": "SDG × publication year",
+    "aria": "Matrix of article counts per SDG and publication year",
+    "hint": "Hover a cell to read · click to filter",
+    "cell": "{{n}} articles",
+    "empty": "No articles with a year and an SDG yet.",
+    "loading": "Loading summary…"
+  },
+  "stats": {
+    "articles": "Articles",
+    "with_sdg": "Mapped to SDGs",
+    "citations": "Citations",
+    "journals": "Journals",
+    "authors": "Unique authors"
+  },
+  "eyebrow": {
+    "directory": "Article directory",
+    "trend": "Publication trend",
+    "sdg": "SDG spread"
+  },
+  "directory": {
+    "title": "Article directory",
+    "lead": "Filter by SDG and year, or search titles, DOIs and authors.",
+    "showing": "Showing {{n}} of {{total}} articles",
+    "view_label": "View options",
+    "view_grid": "Cards",
+    "view_list": "List",
+    "loading": "Loading articles…"
   },
   "filters": {
-    "search_placeholder": "Search by title, DOI, or keyword…",
-    "all_sdgs":           "All SDGs",
-    "sdg_label":          "SDG {{number}}",
-    "all_years":          "All Years",
-    "year_label":         "Year {{year}}",
+    "search_placeholder": "Search title, DOI or author…",
+    "sdg_label": "Filter by SDG",
+    "sdg_all": "All SDGs",
+    "year_label": "Filter by year",
+    "year_all": "All years",
+    "sort_label": "Sort by",
     "sort": {
-      "relevance": "Relevance",
-      "citations": "Most Cited",
-      "views":     "Most Viewed",
-      "date":      "Newest"
+      "recent": "Newest",
+      "citations": "Most cited",
+      "title": "Title (A–Z)"
     },
-    "active_label": "Active filters:",
-    "reset_all":    "Reset all"
+    "reset_all": "Clear all filters"
   },
-  "results": {
-    "count":         "Showing <strong>{{shown}}</strong> of <strong>{{total}}</strong> articles",
-    "open_access":   "Open Access",
-    "article_type":  "Research Article",
-    "metrics": {
-      "citations": "Citations",
-      "views":     "Views",
-      "downloads": "Downloads"
-    },
-    "view": {
-      "list_aria": "List view",
-      "card_aria": "Card view"
-    }
+  "card": {
+    "citations": "Citations",
+    "open": "Open article profile",
+    "no_sdg": "Not mapped to SDGs yet"
+  },
+  "types": {
+    "journal-article": "Journal article",
+    "proceedings-article": "Proceedings paper",
+    "book-chapter": "Book chapter",
+    "book": "Book",
+    "posted-content": "Preprint",
+    "review": "Review",
+    "dataset": "Dataset",
+    "report": "Report",
+    "dissertation": "Dissertation",
+    "other": "Other"
+  },
+  "trend": {
+    "title": "Articles per publication year",
+    "lead": "Last 12 years; coloured part = articles mapped to at least one SDG.",
+    "mode_label": "Unit",
+    "total": "Total",
+    "pct": "Percentage",
+    "legend_sdg": "Mapped to SDGs",
+    "legend_other": "Not mapped yet",
+    "partial": "Current year, data incomplete",
+    "tip_articles": "articles",
+    "tip_sdg": "mapped to SDGs",
+    "tip_citations": "citations",
+    "empty": "No data yet."
+  },
+  "sdg": {
+    "title": "Articles per SDG",
+    "lead": "Top 10 SDGs; percentage of all articles (one article can carry more than one SDG). Click to filter."
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   },
   "empty": {
+    "failed": "Article data failed to load.",
     "no_match": {
-      "title":    "No matching articles",
-      "subtitle": "Your filters or keywords returned no results. Try loosening the filters or different keywords.",
-      "reset":    "Reset Filters"
+      "title": "No matching articles",
+      "subtitle": "Your keywords or filters found no articles. Try loosening the filters.",
+      "reset": "Reset filters"
     },
     "no_data": {
-      "title":    "No article data yet",
-      "subtitle": "No articles have been indexed in the database. Data will appear once the administrator runs a CrossRef/OpenAlex crawl."
+      "title": "No article data yet",
+      "subtitle": "No articles have been indexed in the database yet."
     }
   },
   "pagination": {

@@ -1,50 +1,122 @@
 {
   "breadcrumb": {
-    "home":    "Beranda",
+    "home": "Beranda",
     "current": "Data Artikel"
   },
-  "header": {
-    "title":    "Data Artikel",
-    "subtitle": "Jelajahi artikel penelitian terklasifikasi berdasarkan target SDGs."
+  "hero": {
+    "kicker": "Matriks artikel SDG",
+    "title": "Data Artikel",
+    "subtitle": "Setiap artikel yang dipetakan Sciecola, dibaca sebagai matriks SDG × tahun terbit: makin pekat sel, makin banyak artikel. Klik sel untuk menyaring direktori.",
+    "search": "Cari",
+    "search_hint": "Cari menurut judul, DOI, atau nama penulis."
+  },
+  "matrix": {
+    "title": "SDG × tahun terbit",
+    "aria": "Matriks jumlah artikel per SDG dan tahun terbit",
+    "hint": "Sorot sel untuk membaca · klik untuk menyaring",
+    "cell": "{{n}} artikel",
+    "empty": "Belum ada artikel bertahun terbit dan ber-SDG.",
+    "loading": "Memuat ringkasan…"
+  },
+  "stats": {
+    "articles": "Artikel",
+    "with_sdg": "Terpetakan SDG",
+    "citations": "Sitasi",
+    "journals": "Jurnal",
+    "authors": "Penulis unik"
+  },
+  "eyebrow": {
+    "directory": "Direktori artikel",
+    "trend": "Tren terbit",
+    "sdg": "Sebaran SDG"
+  },
+  "directory": {
+    "title": "Direktori artikel",
+    "lead": "Saring menurut SDG dan tahun, atau cari judul, DOI, dan penulis.",
+    "showing": "Menampilkan {{n}} dari {{total}} artikel",
+    "view_label": "Pilihan tampilan",
+    "view_grid": "Kartu",
+    "view_list": "Daftar",
+    "loading": "Memuat artikel…"
   },
   "filters": {
-    "search_placeholder": "Cari judul artikel, DOI, atau kata kunci…",
-    "all_sdgs":           "Semua SDGs",
-    "sdg_label":          "SDG {{number}}",
-    "all_years":          "Semua Tahun",
-    "year_label":         "Tahun {{year}}",
+    "search_placeholder": "Cari judul, DOI, atau penulis…",
+    "sdg_label": "Saring menurut SDG",
+    "sdg_all": "Semua SDG",
+    "year_label": "Saring menurut tahun",
+    "year_all": "Semua tahun",
+    "sort_label": "Urutkan",
     "sort": {
-      "relevance": "Relevansi",
-      "citations": "Sitasi Tertinggi",
-      "views":     "Views Tertinggi",
-      "date":      "Terbaru"
+      "recent": "Terbaru",
+      "citations": "Sitasi terbanyak",
+      "title": "Judul (A–Z)"
     },
-    "active_label": "Filter aktif:",
-    "reset_all":    "Reset semua"
+    "reset_all": "Hapus semua saringan"
   },
-  "results": {
-    "count":         "Menampilkan <strong>{{shown}}</strong> dari <strong>{{total}}</strong> artikel",
-    "open_access":   "Open Access",
-    "article_type":  "Research Article",
-    "metrics": {
-      "citations": "Sitasi",
-      "views":     "Views",
-      "downloads": "Downloads"
-    },
-    "view": {
-      "list_aria": "Tampilan daftar",
-      "card_aria": "Tampilan kartu"
-    }
+  "card": {
+    "citations": "Sitasi",
+    "open": "Buka profil artikel",
+    "no_sdg": "Belum dipetakan SDG"
+  },
+  "types": {
+    "journal-article": "Artikel jurnal",
+    "proceedings-article": "Artikel prosiding",
+    "book-chapter": "Bab buku",
+    "book": "Buku",
+    "posted-content": "Pracetak",
+    "review": "Ulasan",
+    "dataset": "Dataset",
+    "report": "Laporan",
+    "dissertation": "Disertasi",
+    "other": "Lainnya"
+  },
+  "trend": {
+    "title": "Artikel per tahun terbit",
+    "lead": "12 tahun terakhir; bagian berwarna = artikel yang terpetakan ke minimal satu SDG.",
+    "mode_label": "Satuan",
+    "total": "Total",
+    "pct": "Persentase",
+    "legend_sdg": "Terpetakan SDG",
+    "legend_other": "Belum terpetakan",
+    "partial": "Tahun berjalan, data belum lengkap",
+    "tip_articles": "artikel",
+    "tip_sdg": "terpetakan SDG",
+    "tip_citations": "sitasi",
+    "empty": "Belum ada data."
+  },
+  "sdg": {
+    "title": "Artikel per SDG",
+    "lead": "10 SDG teratas; persentase dari seluruh artikel (satu artikel bisa membawa lebih dari satu SDG). Klik untuk menyaring."
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   },
   "empty": {
+    "failed": "Data artikel gagal dimuat.",
     "no_match": {
-      "title":    "Tidak ada artikel yang cocok",
-      "subtitle": "Filter atau kata kunci Anda tidak menemukan artikel. Coba longgarkan filter atau ubah kata kunci.",
-      "reset":    "Reset Filter"
+      "title": "Tidak ada artikel yang cocok",
+      "subtitle": "Kata kunci atau saringan tidak menemukan artikel. Coba longgarkan saringan.",
+      "reset": "Atur ulang saringan"
     },
     "no_data": {
-      "title":    "Data artikel belum tersedia",
-      "subtitle": "Belum ada artikel yang terindeks di database. Data akan muncul setelah administrator menjalankan crawl CrossRef/OpenAlex."
+      "title": "Data artikel belum tersedia",
+      "subtitle": "Belum ada artikel yang terindeks di database."
     }
   },
   "pagination": {

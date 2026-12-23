@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { doiPath } from '../../utils/doi';
 
 function parseInput(raw) {
   const q = raw.trim();
@@ -33,7 +34,7 @@ const CallToAction = () => {
       if (result.type === 'orcid') {
         navigate(`/orcid/${result.value}`);
       } else {
-        navigate(`/doi/${encodeURIComponent(result.value)}`);
+        navigate(doiPath(result.value));
       }
     }, 300);
   };

@@ -10,16 +10,20 @@ declare(strict_types=1);
  * 
  * @ingroup api
  * @brief Article Profile API - Aggregates DOI article data with SDG classification and journal metrics.
- * Combines data from:
- * - Database sangia_ecosystem (publications, publication_authors, work_sdgs, journals), bila ada
- * - Mesin SDG lokal (SdgEngine, in-process) bila DOI belum ada di database; hasilnya disimpan ke DB
- * - Crossref API: Journal ISSN (via Crossref direct call)
- * - sangia-apis /api/v1/journal/metrics: Journal metrics (CiteScore, Quartile, SJR, SNIP)
  *
- * Response includes: article info, authors, SDG distribution, journal metrics, citation trends
+ * GET /api/article_profile.php?doi=10.xxxx/…[&refresh=true]
  *
- * @author Rochmady and Claude Code
- * @version 1.0.0
+ * Sumber data:
+ * - Database Sciecola (publications, publication_authors, work_sdgs, journals) bila DOI tersimpan
+ * - Mesin SDG lokal (SdgEngine) bila DOI belum ada; hasilnya disimpan ke database lalu dibaca ulang
+ * - ISSN jurnal: database (journals.issn/e_issn), atau Crossref bila belum ada
+ * - sangia-apis /api/v1/journal/metrics: CiteScore, kuartil, SJR, SNIP
+ *
+ * Hanya data yang diketahui yang dikirim; yang tidak diketahui bernilai null. Dulu ada nilai
+ * karangan: articleType "Research Article", language "English", afiliasi "External Author",
+ * hIndex/views/downloads/altmetric 0.
+ *
+ * @version 1.1.0
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -30,49 +34,44 @@ if (!defined('DB_DATABASE')) require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/includes/autoload.php';
 
 try {
-    // Validate DOI parameter
-    if (!isset($_GET['doi']) || empty(trim($_GET['doi']))) {
+    if (!isset($_GET['doi']) || trim((string) $_GET['doi']) === '') {
         throw new Exception('Parameter DOI tidak boleh kosong', 400);
     }
-
-    $doi = trim($_GET['doi']);
+    $doi = trim((string) $_GET['doi']);
     $force_refresh = isset($_GET['refresh']) && $_GET['refresh'] === 'true';
 
-    // Clean DOI
-    $clean_doi = preg_replace('/^https?:\/\/(dx\.)?doi\.org\//i', '', $doi);
-    $clean_doi = preg_replace('/^doi:/i', '', $clean_doi);
-    $clean_doi = trim($clean_doi);
-
-    if (!preg_match('/^10\.\d{4,}\//', $clean_doi)) {
+    $doi = preg_replace('/^https?:\/\/(dx\.)?doi\.org\//i', '', $doi);
+    $doi = trim(preg_replace('/^doi:/i', '', $doi));
+    if (!preg_match('/^10\.\d{4,}\//', $doi)) {
         throw new Exception('Format DOI tidak valid. DOI harus diawali dengan "10.xxxx/"', 400);
     }
 
-    $doi = $clean_doi;
-
-    // Step 1: Data artikel + SDG (database dulu, lalu mesin SDG lokal)
     @set_time_limit(60);
-    $articleData = getArticleData($doi, $force_refresh);
+    $article = getArticleData($doi, $force_refresh);
 
-    // Step 2: Extract journal ISSN and fetch Scopus metrics
-    $journalData = [];
-    if (!empty($articleData['journal'])) {
-        $issn = extractISSNFromCrossref($doi);
-        if ($issn) {
-            $journalData = fetchScopusJournalData($issn);
+    // ISSN jurnal: database dulu, Crossref bila belum ada; lalu metrik Scopus.
+    $journalMetrics = [];
+    if (!empty($article['journal']['name'])) {
+        if (empty($article['journal']['issn'])) {
+            $cr = \Sciecola\Journal\IssnResolver::fromCrossref($doi);
+            if ($cr) {
+                $article['journal']['issn']  = $cr['print'] ?? $cr['electronic'];
+                $article['journal']['eissn'] = $article['journal']['eissn'] ?? ($cr['print'] ? $cr['electronic'] : null);
+            }
+        }
+        if (!empty($article['journal']['issn'])) {
+            $journalMetrics = fetchScopusJournalData($article['journal']['issn']);
         }
     }
 
-    // Step 3: Build response combining all data
-    $response = buildArticleProfileResponse($articleData, $journalData);
-
-    http_response_code(200);
-    echo json_encode($response, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    echo json_encode(buildArticleProfileResponse($article, $journalMetrics), JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
 
 } catch (Exception $e) {
-    http_response_code($e->getCode() ?: 400);
+    $code = (int) $e->getCode();
+    http_response_code($code >= 400 && $code < 600 ? $code : 400);
     echo json_encode([
         'status'    => 'error',
-        'code'      => $e->getCode() ?: 400,
+        'code'      => $code ?: 400,
         'message'   => $e->getMessage(),
         'timestamp' => date('c'),
     ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
@@ -84,10 +83,10 @@ try {
 
 /**
  * Data artikel + klasifikasi SDG.
- * 1) Database (publications + publication_authors + work_sdgs + journals) bila DOI sudah tersimpan.
- * 2) Mesin SDG lokal di proses yang sama (SdgEngine); hasilnya langsung disimpan ke database.
- * Dulu fungsi ini memanggil http://localhost/api/SDG_Classification_API.php — URL yang tidak ada
- * di susunan cPanel (document root = public/) sehingga halaman selalu error 500.
+ * 1) Database bila DOI sudah tersimpan (dan sudah diklasifikasi atau punya abstrak).
+ * 2) Mesin SDG lokal (SdgEngine); hasilnya disimpan ke database lalu dibaca ulang dari sana,
+ *    sehingga bentuk datanya sama. SDG kandidat (dievaluasi tetapi di bawah ambang) hanya
+ *    tersedia dari jalur ini, karena database menyimpan SDG yang ditetapkan saja.
  */
 function getArticleData($doi, $force_refresh = false) {
     $doi = strtolower($doi);
@@ -111,273 +110,285 @@ function getArticleData($doi, $force_refresh = false) {
             // tampilan tetap jalan walau penyimpanan gagal
         }
     }
-    $data['data_source'] = 'engine';
-    return $data;
+
+    $article = getArticleFromDatabase($doi, true) ?? articleFromEngine($data);
+    $article['candidates'] = sdgCandidates($data, array_column($article['sdgs'], 'sdg'));
+    $article['data_source'] = 'engine';
+    return $article;
+}
+
+/** Ringkas analisis satu SDG dari mesin (score, level, komponen, bukti). */
+function summarizeAnalysis(?array $a): array {
+    if (!$a) return ['level' => null, 'components' => null, 'evidence' => [], 'causal' => []];
+    $c = $a['components'] ?? [];
+    return [
+        'level'      => $a['confidence_level'] ?? null,
+        'components' => $c ? [
+            'keyword'     => isset($c['keyword_score']) ? (float) $c['keyword_score'] : null,
+            'similarity'  => isset($c['similarity_score']) ? (float) $c['similarity_score'] : null,
+            'substantive' => isset($c['substantive_score']) ? (float) $c['substantive_score'] : null,
+            'causal'      => isset($c['causal_score']) ? (float) $c['causal_score'] : null,
+        ] : null,
+        'evidence'   => array_slice(array_map(fn ($m) => [
+            'keyword' => (string) ($m['keyword'] ?? ''),
+            'context' => cleanContext((string) ($m['context'] ?? '')),
+        ], (array) ($a['evidence']['keyword_matches'] ?? [])), 0, 6),
+        'causal'     => array_slice(array_map('cleanContext', array_map('strval', (array) ($a['evidence']['causal_relationship'] ?? []))), 0, 3),
+    ];
+}
+
+/** Konteks bukti dari mesin berisi <strong>…</strong>; kirim sebagai teks dengan penanda [[…]]. */
+function cleanContext(string $s): string {
+    $s = preg_replace('#<strong>(.*?)</strong>#i', '[[$1]]', $s);
+    return trim(html_entity_decode(strip_tags((string) $s), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+}
+
+/** SDG yang dianalisis mesin tetapi tidak ditetapkan (di bawah ambang). */
+function sdgCandidates(array $data, array $assigned): array {
+    $out = [];
+    foreach ((array) ($data['detailed_analysis'] ?? []) as $key => $a) {
+        $n = (int) preg_replace('/\D/', '', (string) $key);
+        if ($n < 1 || $n > 17 || in_array($n, $assigned, true)) continue;
+        $out[] = ['sdg' => $n, 'score' => isset($a['score']) ? (float) $a['score'] : null, 'level' => $a['confidence_level'] ?? null];
+    }
+    usort($out, fn ($x, $y) => ($y['score'] ?? 0) <=> ($x['score'] ?? 0));
+    return $out;
+}
+
+/** Bentuk artikel dari keluaran mesin bila database tidak bisa dipakai. */
+function articleFromEngine(array $d): array {
+    $sdgs = [];
+    foreach ((array) ($d['sdgs'] ?? []) as $code) {
+        $n = (int) preg_replace('/\D/', '', (string) $code);
+        if ($n < 1 || $n > 17) continue;
+        $key = 'SDG' . $n;
+        $sdgs[] = ['sdg' => $n, 'confidence' => isset($d['sdg_confidence'][$key]) ? (float) $d['sdg_confidence'][$key] : null,
+                   'contributorType' => $d['contributor_types'][$key] ?? null, 'pathway' => $d['contribution_pathways'][$key] ?? null]
+                 + summarizeAnalysis($d['detailed_analysis'][$key] ?? null);
+    }
+    $authors = [];
+    foreach ((array) ($d['authors'] ?? []) as $i => $a) {
+        $authors[] = ['name' => is_array($a) ? (string) ($a['name'] ?? '') : (string) $a, 'orcid' => is_array($a) ? ($a['orcid'] ?? null) : null,
+                      'position' => $i + 1, 'corresponding' => false];
+    }
+    return [
+        'doi' => $d['doi'] ?? null, 'title' => $d['title'] ?? null, 'abstract' => $d['abstract'] ?? null,
+        'type' => null, 'published_date' => $d['published_date'] ?? null,
+        'year' => !empty($d['published_date']) ? (int) substr((string) $d['published_date'], 0, 4) : null,
+        'volume' => null, 'issue' => null, 'pages' => null, 'publisher' => $d['publisher'] ?? null,
+        'authors' => $authors,
+        'journal' => ['name' => $d['journal'] ?? null, 'issn' => null, 'eissn' => null, 'in_sciecola' => false],
+        'citations' => (int) ($d['cited_by_count'] ?? 0), 'citation_sources' => null, 'citation_rank' => null,
+        'sdgs' => $sdgs, 'related' => [], 'classified_at' => null, 'sdg_version' => null,
+    ];
 }
 
 /**
- * Menyusun data artikel dari database dalam bentuk yang sama dengan keluaran mesin SDG.
- * Dipakai bila DOI sudah punya hasil klasifikasi (work_sdgs) atau abstrak tersimpan.
+ * Artikel dari database. null bila DOI belum tersimpan, atau tersimpan tetapi belum pernah
+ * diklasifikasi dan tidak punya abstrak (maka mesin dijalankan). $any = true: kembalikan
+ * data walau belum diklasifikasi (dipakai setelah mesin selesai).
  */
-function getArticleFromDatabase($doi) {
+function getArticleFromDatabase($doi, bool $any = false) {
     $pdo = \Sciecola\Database\Db::pdo();
     if ($pdo === null) return null;
     try {
-        $st = $pdo->prepare('SELECT p.*, j.title AS journal_title FROM publications p LEFT JOIN journals j ON j.id = p.journal_id WHERE p.doi = ?');
+        $st = $pdo->prepare(
+            'SELECT p.*, j.title AS journal_title, j.issn AS j_issn, j.e_issn AS j_eissn, j.quartile AS j_quartile,
+                    j.cite_score AS j_citescore, j.sjr_score AS j_sjr, j.snip_score AS j_snip, j.sinta_grade AS j_sinta
+             FROM publications p LEFT JOIN journals j ON j.id = p.journal_id WHERE p.doi = ?'
+        );
         $st->execute([$doi]);
         $p = $st->fetch(PDO::FETCH_ASSOC);
         if (!$p) return null;
 
-        $st = $pdo->prepare('SELECT sdg_number, confidence, classification_detail FROM work_sdgs WHERE doi = ? ORDER BY confidence DESC');
+        $st = $pdo->prepare('SELECT sdg_number, sdg_version, confidence, classification_detail, classified_at FROM work_sdgs WHERE doi = ? ORDER BY confidence DESC, sdg_number');
         $st->execute([$doi]);
         $sdgRows = $st->fetchAll(PDO::FETCH_ASSOC);
-        if ($sdgRows === [] && trim((string) $p['abstract']) === '') {
-            return null; // belum pernah diklasifikasi: jalankan mesin
+        if (!$any && $sdgRows === [] && trim((string) $p['abstract']) === '') {
+            return null;
         }
 
-        $st = $pdo->prepare('SELECT name FROM publication_authors WHERE doi = ? ORDER BY sequence');
-        $st->execute([$doi]);
-        $authors = $st->fetchAll(PDO::FETCH_COLUMN);
-
-        $sdgs = []; $confidence = []; $detailed = []; $ctypes = [];
+        $sdgs = []; $seen = []; $classifiedAt = null; $version = null;
         foreach ($sdgRows as $r) {
-            $key = 'SDG' . (int) $r['sdg_number'];
-            $sdgs[] = $key;
-            if ($r['confidence'] !== null) $confidence[$key] = (float) $r['confidence'];
+            $n = (int) $r['sdg_number'];
+            if (isset($seen[$n])) continue; // versi klasifikasi lain untuk SDG yang sama
+            $seen[$n] = true;
             $detail = json_decode((string) $r['classification_detail'], true) ?: [];
-            if (!empty($detail['analysis'])) $detailed[$key] = $detail['analysis'];
-            if (!empty($detail['contributor_type'])) $ctypes[$key] = $detail['contributor_type'];
+            $sdgs[] = [
+                'sdg'             => $n,
+                'confidence'      => $r['confidence'] !== null ? (float) $r['confidence'] : null,
+                'contributorType' => $detail['contributor_type'] ?? null,
+                'pathway'         => $detail['contribution_pathway'] ?? null,
+            ] + summarizeAnalysis($detail['analysis'] ?? null);
+            $classifiedAt = max((string) $classifiedAt, (string) $r['classified_at']) ?: null;
+            $version ??= $r['sdg_version'];
         }
+
+        $st = $pdo->prepare('SELECT name, orcid, sequence, is_corresponding FROM publication_authors WHERE doi = ? ORDER BY sequence, id');
+        $st->execute([$doi]);
+        $authors = array_map(fn ($a) => [
+            'name' => $a['name'], 'orcid' => $a['orcid'] ?: null,
+            'position' => (int) $a['sequence'], 'corresponding' => (bool) $a['is_corresponding'],
+        ], $st->fetchAll(PDO::FETCH_ASSOC));
+
         $raw = json_decode((string) $p['raw_data_json'], true) ?: [];
+        $sources = json_decode((string) ($p['citation_sources'] ?? ''), true);
+        $year = $p['publication_year'] !== null ? (int) $p['publication_year'] : null;
 
-        return [
-            'status'            => 'success',
-            'doi'               => $p['doi'],
-            'title'             => $p['title'],
-            'abstract'          => $p['abstract'],
-            'authors'           => $authors,
-            'journal'           => $p['journal_title'] ?? '',
-            'publisher'         => $p['publisher'],
-            'published_date'    => $raw['published_date'] ?? ($p['publication_year'] ? (string) $p['publication_year'] : null),
-            'year'              => $p['publication_year'] !== null ? (int) $p['publication_year'] : null,
-            'citations'         => (int) $p['citation_count'],
-            'sdgs'              => $sdgs,
-            'sdg_confidence'    => $confidence,
-            'contributor_types' => $ctypes,
-            'detailed_analysis' => $detailed,
-            'data_source'       => 'database',
-        ];
-    } catch (Throwable $e) {
-        return null;
-    }
-}
-
-/**
- * Extract ISSN from Crossref API
- */
-function extractISSNFromCrossref($doi) {
-    $url = "https://api.crossref.org/works/" . urlencode($doi);
-
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_USERAGENT      => 'SciecolaBot/1.0 (mailto:sciecola@sangia.org)',
-        CURLOPT_TIMEOUT        => 10,
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-
-    if ($httpCode !== 200 || !$response) {
-        return null;
-    }
-
-    $data = json_decode($response, true);
-    if (!$data || !isset($data['message'])) {
-        return null;
-    }
-
-    $message = $data['message'];
-
-    // Try to get ISSN from various locations
-    if (!empty($message['ISSN'])) {
-        // Usually an array, take first one
-        $issns = (array)$message['ISSN'];
-        return !empty($issns[0]) ? $issns[0] : null;
-    }
-
-    // Try container-title (journal name) as fallback
-    return null;
-}
-
-/**
- * Metrik jurnal dari sangia-apis (GET /api/v1/journal/metrics).
- * Dulu memanggil http://localhost/api/scopus/journal-checker.php yang mengembalikan HTML
- * (dan tidak terjangkau di cPanel), sehingga metrik jurnal selalu kosong.
- */
-function fetchScopusJournalData($issn) {
-    if (empty($issn)) {
-        return [];
-    }
-    $res = \Sciecola\Integration\SangiaApiClient::journalMetrics($issn);
-    if (!$res) {
-        return ['issn' => $issn];
-    }
-    $metrics = $res['metrics'] ?? [];
-    return [
-        'issn'      => $res['journal']['issn_print'] ?? $issn,
-        'quartile'  => $metrics['quartile'] ?? null,
-        'citescore' => $metrics['citescore'] ?? null,
-        'sjr'       => $metrics['sjr'] ?? null,
-        'snip'      => $metrics['snip'] ?? null,
-    ];
-}
-
-/**
- * Build unified article profile response
- */
-function buildArticleProfileResponse($articleData, $journalData = []) {
-    // Extract SDG distribution
-    $sdgDistribution = [];
-    if (!empty($articleData['sdg_confidence'])) {
-        foreach ($articleData['sdg_confidence'] as $sdgNum => $confidence) {
-            $sdgDistribution[] = [
-                'sdg'   => (int)str_replace('SDG', '', $sdgNum),
-                'name'  => getSdgName((int)str_replace('SDG', '', $sdgNum)),
-                'value' => round($confidence * 100),
-                'color' => getSdgColor((int)str_replace('SDG', '', $sdgNum)),
-            ];
-        }
-    }
-
-    // Sort by value descending
-    usort($sdgDistribution, function($a, $b) {
-        return $b['value'] - $a['value'];
-    });
-
-    // Build response
-    return [
-        'status'           => 'success',
-        'doi'              => $articleData['doi'] ?? null,
-        'title'            => $articleData['title'] ?? null,
-        'abstract'         => $articleData['abstract'] ?? null,
-        'articleType'      => 'Research Article',
-        'language'         => 'English',
-        'publishedDate'    => $articleData['published_date'] ?? null,
-        'year'             => $articleData['year'] ?? null,
-        'authors'          => formatAuthorsForDisplay($articleData['authors'] ?? []),
-        'journal'          => [
-            'name'       => $articleData['journal'] ?? null,
-            'issn'       => $journalData['issn'] ?? null,
-            'quartile'   => $journalData['quartile'] ?? null,
-            'citescore'  => $journalData['citescore'] ?? null,
-        ],
-        'publisher'        => $articleData['publisher'] ?? null,
-        'coverImage'       => null,
-        'citations'        => (int) ($articleData['citations'] ?? 0),
-        'hIndex'           => 0,
-        'views'            => 0,
-        'downloads'        => 0,
-        'altmetricScore'   => 0,
-        'impactScore'      => $journalData['citescore'] ?? 0,
-        'sdgDistribution'  => $sdgDistribution,
-        'sdgs'             => $articleData['sdgs'] ?? [],
-        // Belum ada sumber data tren sitasi/kinerja per tahun: kirim kosong (UI menampilkan keadaan kosong),
-        // bukan angka buatan seperti sebelumnya.
-        'citationTrend'    => [],
-        'performanceMetrics' => [],
-        'dataSource'       => $articleData['data_source'] ?? null,
-        'versions'         => generateVersionHistory($articleData['published_date'] ?? null),
-        'topCitations'     => [],
-        'relatedArticles'  => [],
-        'keywords'         => extractKeywordsFromAnalysis($articleData['detailed_analysis'] ?? []),
-        'timestamp'        => date('c'),
-        'api_version'      => 'v1.0.0',
-    ];
-}
-
-/**
- * Format authors for display
- */
-function formatAuthorsForDisplay($authors) {
-    $formatted = [];
-    foreach ($authors as $index => $name) {
-        if (is_array($name)) {
-            $name = $name['name'] ?? '';
-        }
-        $formatted[] = [
-            'name'        => $name,
-            'affiliation' => 'External Author',
-            'id'          => $index + 1,
-        ];
-    }
-    return $formatted;
-}
-
-/**
- * Extract keywords from SDG analysis
- */
-function extractKeywordsFromAnalysis($analysis) {
-    $keywords = [];
-    foreach ($analysis as $sdgAnalysis) {
-        if (!empty($sdgAnalysis['evidence']['keyword_matches'])) {
-            foreach ($sdgAnalysis['evidence']['keyword_matches'] as $match) {
-                $keywords[] = $match['keyword'];
+        // Peringkat sitasi di antara artikel Sciecola yang terbit pada tahun yang sama.
+        $rank = null;
+        if ($year !== null) {
+            $st = $pdo->prepare('SELECT COUNT(*) AS n, SUM(CASE WHEN citation_count < ? THEN 1 ELSE 0 END) AS below FROM publications WHERE publication_year = ?');
+            $st->execute([(int) $p['citation_count'], $year]);
+            $c = $st->fetch(PDO::FETCH_ASSOC);
+            if ((int) $c['n'] > 1) {
+                $rank = ['year' => $year, 'cohort' => (int) $c['n'], 'percentile' => (int) round((int) $c['below'] / ((int) $c['n'] - 1) * 100)];
             }
         }
+
+        // Artikel terkait: berbagi SDG terbanyak; jurnal yang sama didahulukan.
+        $related = [];
+        $nums = array_column($sdgs, 'sdg');
+        if ($nums) {
+            $place = implode(',', array_fill(0, count($nums), '?'));
+            $st = $pdo->prepare(
+                "SELECT p.doi, p.title, p.publication_year, p.citation_count, j.title AS journal,
+                        COUNT(DISTINCT ws.sdg_number) AS shared,
+                        CASE WHEN p.journal_id = ? THEN 1 ELSE 0 END AS same_journal
+                 FROM work_sdgs ws JOIN publications p ON p.doi = ws.doi LEFT JOIN journals j ON j.id = p.journal_id
+                 WHERE ws.sdg_number IN ($place) AND ws.doi <> ?
+                 GROUP BY p.doi, p.title, p.publication_year, p.citation_count, j.title, p.journal_id
+                 ORDER BY shared DESC, same_journal DESC, p.citation_count DESC, p.doi
+                 LIMIT 6"
+            );
+            $st->execute(array_merge([(int) ($p['journal_id'] ?? 0)], $nums, [$doi]));
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+            $sd = $pdo->prepare('SELECT DISTINCT sdg_number FROM work_sdgs WHERE doi = ? ORDER BY sdg_number');
+            foreach ($rows as $r) {
+                $sd->execute([$r['doi']]);
+                $related[] = [
+                    'doi' => $r['doi'], 'title' => $r['title'],
+                    'year' => $r['publication_year'] !== null ? (int) $r['publication_year'] : null,
+                    'citations' => (int) $r['citation_count'], 'journal' => $r['journal'] ?: null,
+                    'shared' => (int) $r['shared'], 'sameJournal' => (bool) $r['same_journal'],
+                    'sdgs' => array_map('intval', $sd->fetchAll(PDO::FETCH_COLUMN)),
+                ];
+            }
+        }
+
+        $norm = fn ($v) => \Sciecola\Journal\IssnResolver::normalize($v);
+        return [
+            'doi'              => $p['doi'],
+            'title'            => $p['title'],
+            'abstract'         => $p['abstract'] ?: null,
+            'type'             => $p['type'] ?: null,
+            'published_date'   => $raw['published_date'] ?? null,
+            'year'             => $year,
+            'volume'           => $p['volume'] ?: null,
+            'issue'            => $p['issue'] ?: null,
+            'pages'            => $p['pages'] ?: null,
+            'publisher'        => $p['publisher'] ?: null,
+            'authors'          => $authors,
+            'journal'          => [
+                'name'        => $p['journal_title'] ?: null,
+                'issn'        => $norm($p['j_issn'] ?? null) ?? $norm($p['j_eissn'] ?? null),
+                'eissn'       => $norm($p['j_issn'] ?? null) ? $norm($p['j_eissn'] ?? null) : null,
+                'quartile'    => !empty($p['j_quartile']) ? 'Q' . (int) $p['j_quartile'] : null,
+                'citescore'   => $p['j_citescore'] !== null ? (float) $p['j_citescore'] : null,
+                'sjr'         => $p['j_sjr'] !== null ? (float) $p['j_sjr'] : null,
+                'snip'        => $p['j_snip'] !== null ? (float) $p['j_snip'] : null,
+                'sinta'       => $p['j_sinta'] ?: null,
+                'in_sciecola' => !empty($p['journal_id']),
+            ],
+            'citations'        => (int) $p['citation_count'],
+            'citation_sources' => is_array($sources) && $sources ? array_map('intval', $sources) : null,
+            'citation_rank'    => $rank,
+            'sdgs'             => $sdgs,
+            'related'          => $related,
+            'classified_at'    => $classifiedAt,
+            'sdg_version'      => $version,
+            'data_source'      => 'database',
+        ];
+    } catch (Throwable $e) {
+        error_log('[article_profile] database: ' . $e->getMessage());
+        return null;
     }
-    return array_slice(array_unique($keywords), 0, 10);
 }
 
 /**
- * Generate citation trend mock data
- * TODO: Integrate with real citation metrics API (Scopus, OpenAlex)
+ * Metrik jurnal dari sangia-apis (GET /api/v1/journal/metrics). [] bila tidak tersedia.
  */
-function generateCitationTrendData() {
-    $currentYear = (int)date('Y');
-    $data = [];
-    for ($i = 4; $i >= 0; $i--) {
-        $data[] = [
-            'year'      => (string)($currentYear - $i),
-            'citations' => max(0, (5 - $i) * 20),
-        ];
+function fetchScopusJournalData($issn) {
+    if (empty($issn)) return [];
+    try {
+        $res = \Sciecola\Integration\SangiaApiClient::journalMetrics($issn);
+    } catch (Throwable $e) {
+        return [];
     }
-    return $data;
+    if (!$res) return [];
+    $m = $res['metrics'] ?? [];
+    return [
+        'quartile'  => $m['quartile'] ?? null,
+        'citescore' => $m['citescore'] ?? null,
+        'sjr'       => $m['sjr'] ?? null,
+        'snip'      => $m['snip'] ?? null,
+    ];
 }
 
-/**
- * Generate performance metrics mock data
- * TODO: Integrate with real metrics API
- */
-function generatePerformanceMetricsData() {
-    $currentYear = (int)date('Y');
-    $data = [];
-    for ($i = 4; $i >= 0; $i--) {
-        $year = $currentYear - $i;
-        $data[] = [
-            'year'      => (string)$year,
-            'citations' => max(0, (5 - $i) * 20),
-            'views'     => max(1000, (5 - $i) * 5000),
-            'downloads' => max(100, (5 - $i) * 500),
-        ];
-    }
-    return $data;
-}
+/** Respons profil artikel. Metrik Scopus menimpa nilai jurnal dari database bila tersedia. */
+function buildArticleProfileResponse(array $a, array $scopus = []) {
+    $j = $a['journal'] ?? [];
+    $q = $scopus['quartile'] ?? $j['quartile'] ?? null;
+    if (is_numeric($q)) $q = 'Q' . (int) $q;
 
-/**
- * Generate version history
- */
-function generateVersionHistory($publishDate = null) {
-    $history = [];
-    if ($publishDate) {
-        $history[] = [
-            'date'  => $publishDate,
-            'event' => 'Versi Online (Published)',
-            'type'  => 'published',
-        ];
+    $sdgs = array_map(fn ($s) => $s + ['name' => getSdgName($s['sdg']), 'color' => getSdgColor($s['sdg'])], $a['sdgs'] ?? []);
+    usort($sdgs, fn ($x, $y) => ($y['confidence'] ?? -1) <=> ($x['confidence'] ?? -1));
+
+    $keywords = [];
+    foreach ($sdgs as $s) {
+        foreach ($s['evidence'] as $e) {
+            if ($e['keyword'] !== '') $keywords[strtolower($e['keyword'])] = $e['keyword'];
+        }
     }
-    return $history;
+
+    return [
+        'status'          => 'success',
+        'doi'             => $a['doi'],
+        'title'           => $a['title'],
+        'abstract'        => $a['abstract'],
+        'type'            => $a['type'],
+        'publishedDate'   => $a['published_date'],
+        'year'            => $a['year'],
+        'volume'          => $a['volume'],
+        'issue'           => $a['issue'],
+        'pages'           => $a['pages'],
+        'publisher'       => $a['publisher'],
+        'authors'         => $a['authors'],
+        'journal'         => [
+            'name'       => $j['name'] ?? null,
+            'issn'       => $j['issn'] ?? null,
+            'eissn'      => $j['eissn'] ?? null,
+            'quartile'   => $q,
+            'citescore'  => $scopus['citescore'] ?? $j['citescore'] ?? null,
+            'sjr'        => $scopus['sjr'] ?? $j['sjr'] ?? null,
+            'snip'       => $scopus['snip'] ?? $j['snip'] ?? null,
+            'sinta'      => $j['sinta'] ?? null,
+            'inSciecola' => (bool) ($j['in_sciecola'] ?? false),
+            'scopus'     => (bool) $scopus,
+        ],
+        'citations'       => (int) $a['citations'],
+        'citationSources' => $a['citation_sources'],
+        'citationRank'    => $a['citation_rank'],
+        'sdgs'            => $sdgs,
+        'candidates'      => array_map(fn ($c) => $c + ['name' => getSdgName($c['sdg'])], $a['candidates'] ?? []),
+        'keywords'        => array_values(array_slice($keywords, 0, 15)),
+        'related'         => $a['related'],
+        'classifiedAt'    => $a['classified_at'],
+        'sdgVersion'      => $a['sdg_version'],
+        'dataSource'      => $a['data_source'] ?? null,
+        'timestamp'       => date('c'),
+        'api_version'     => 'v1.1.0',
+    ];
 }
 
 /**

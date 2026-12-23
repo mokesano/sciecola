@@ -5,6 +5,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PieChart, Pie, Cell, RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts';
+import { doiPath } from '../utils/doi';
 
 const SORT_OPTIONS = ['impact', 'citations', 'hindex', 'publications'];
 
@@ -299,7 +300,7 @@ const TopResearchers = () => {
                       {selectedResearcher.top_publications.map((pub, i) => (
                         <li key={pub.doi || i} className="bg-white rounded-lg p-2.5 text-[15px]">
                           <Link
-                            to={pub.doi ? `/doi/${encodeURIComponent(pub.doi)}` : '#'}
+                            to={pub.doi ? doiPath(pub.doi) : '#'}
                             className="font-medium text-gray-900 hover:text-indigo-600 line-clamp-2 leading-tight"
                           >
                             {pub.title}

@@ -78,7 +78,10 @@ function fetchDynamicSitemapUrls(PDO $pdo, string $table, string $idField, strin
 
     return array_map(static function(array $row) use ($prefix, $changefreq, $priority): array {
         return [
-            'path' => $prefix . rawurlencode((string)$row['id']),
+            // DOI memakai garis miring apa adanya (/doi/10.1016/j.x), bukan %2F.
+            'path' => $prefix . ($prefix === '/doi/'
+                ? implode('/', array_map('rawurlencode', explode('/', (string)$row['id'])))
+                : rawurlencode((string)$row['id'])),
             'lastmod' => (string)$row['lastmod'],
             'changefreq' => $changefreq,
             'priority' => $priority,

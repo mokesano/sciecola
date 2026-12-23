@@ -1,836 +1,499 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  PieChart, Pie, Cell, LineChart, Line, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, AreaChart, Area,
-} from 'recharts';
+  ArrowLeft, ArrowUpRight, BookOpen, Check, Copy, ExternalLink, FileText, Info, LayoutGrid, List, Mail, Quote, RefreshCw,
+} from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import SdgRadar from '../components/articles/SdgRadar';
+import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
+import { CountUp, Lollipop, Reveal, at } from '../components/shared/Viz';
+import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { LookupLoader } from '../components/shared/GitLoader';
+import { doiFromPath, doiPath } from '../utils/doi';
 
-// UN official SDG palette
-const SDG_COLORS = {
-  1: '#e5243b',  2: '#dda63a',  3: '#4c9f38',  4: '#c5192d',
-  5: '#ff3a21',  6: '#26bde2',  7: '#fcc30b',  8: '#a21942',
-  9: '#fd6925', 10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e',
-  13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d',
-  17: '#19486a',
-};
+/*
+ * Profil artikel (/doi/10.xxxx/…). Data dari api/wrapper/article_profile.php?doi=…
+ *
+ *  - Alamat memakai garis miring DOI apa adanya; alamat lama ber-%2F dialihkan ke bentuk itu.
+ *  - Semua angka berasal dari database Sciecola / mesin SDG / sangia-apis; field yang tidak
+ *    diketahui bernilai null dan disembunyikan atau tampil "—".
+ */
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-      <p className="text-[15px] font-semibold text-gray-900">{label}</p>
-      {payload.map((entry, i) => (
-        <p key={i} className="text-[15px]" style={{ color: entry.color }}>
-          {entry.name}: {entry.value?.toLocaleString?.() ?? entry.value}
-        </p>
-      ))}
-    </div>
-  );
+const QUARTILE_TONE = {
+  Q1: 'from-emerald-400 to-teal-600', Q2: 'from-cyan-400 to-sky-600', Q3: 'from-amber-300 to-orange-500', Q4: 'from-rose-400 to-pink-600',
 };
+const COMPONENTS = ['keyword', 'similarity', 'substantive', 'causal'];
+
+const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
+  <span className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold text-white ${size}`}
+    style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
+);
+
+/** Konteks bukti dari mesin: bagian [[…]] = kata yang cocok, disorot. */
+const Evidence = ({ text, color }) => (
+  <>
+    {String(text).split(/(\[\[.*?\]\])/g).map((part, k) => (part.startsWith('[[')
+      ? <mark key={k} className="rounded px-0.5 font-semibold text-slate-900" style={{ backgroundColor: `${color}33` }}>{part.slice(2, -2)}</mark>
+      : <React.Fragment key={k}>{part}</React.Fragment>))}
+  </>
+);
 
 const ArticleProfile = () => {
-  const { t } = useTranslation('article_profile');
+  const { t, i18n } = useTranslation('article_profile');
+  const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
   const location = useLocation();
-  const doiCode = location.pathname.replace('/doi/', '');
   const navigate = useNavigate();
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const doi = useMemo(() => doiFromPath(location.pathname), [location.pathname]);
+  const analysisRef = useRef(null);
 
   const [article, setArticle] = useState(null);
-  useTrackView('article', article?.doi || (article ? decodeURIComponent(doiCode) : ''), article?.title);
   const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [activeTab, setActiveTab] = useState('ringkasan');
+  const [error, setError] = useState(null); // { code, message }
   const [startedAt, setStartedAt] = useState(() => Date.now());
+  const [selected, setSelected] = useState(null);
+  const [view, setView] = useState('list');
+  const [copied, setCopied] = useState(false);
+  useTrackView('article', article?.doi || doi, article?.title);
 
-  const fetchProfile = useCallback(async () => {
-    setStartedAt(Date.now());
-    setLoading(true);
-    setNotFound(false);
+  // Alamat lama (/doi/10.1016%2Fj.x) → alamat bersih (/doi/10.1016/j.x), tanpa menambah riwayat.
+  useEffect(() => {
+    if (doi && location.pathname !== doiPath(doi)) navigate(doiPath(doi), { replace: true });
+  }, [doi, location.pathname, navigate]);
+
+  const fetchProfile = useCallback(async (refresh = false) => {
+    setStartedAt(Date.now()); setLoading(true); setError(null);
     try {
-      const decoded = decodeURIComponent(doiCode);
-      const res = await fetch(`/api/article_profile.php?doi=${encodeURIComponent(decoded)}`);
-      const data = await res.json();
-      if (res.ok && data.status === 'success') {
+      const res = await fetch(`/api/article_profile.php?doi=${encodeURIComponent(doi)}${refresh ? '&refresh=true' : ''}`);
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.status === 'success') {
         setArticle(data);
+        setSelected(data.sdgs?.[0]?.sdg ?? null);
       } else {
-        setNotFound(true);
+        setError({ code: res.status, message: data?.message ?? null });
       }
     } catch (err) {
       console.error('[ArticleProfile] fetch failed:', err);
-      setNotFound(true);
+      setError({ code: 0, message: null });
     } finally {
       setLoading(false);
     }
-  }, [doiCode]);
+  }, [doi]);
 
-  useEffect(() => { fetchProfile(); }, [fetchProfile]);
+  useEffect(() => { if (doi) fetchProfile(); }, [doi, fetchProfile]);
 
-  // Efek loading ala GitHub Actions (ikon git-running milik aplikasi, berputar).
-  if (loading) {
-    let shown = doiCode;
-    try { shown = decodeURIComponent(doiCode); } catch { /* biarkan apa adanya */ }
-    return <LookupLoader kind="doi" id={shown} startedAt={startedAt} />;
-  }
+  if (loading) return <LookupLoader kind="doi" id={doi} startedAt={startedAt} />;
 
-  if (notFound || !article) {
+  if (error || !article) {
+    const kind = error?.code === 400 ? 'invalid' : error?.code === 404 ? 'not_found' : 'failed';
     return (
-      <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-        <div className="text-center py-20">
-          <div className="w-24 h-24 bg-gradient-to-br from-gray-50 to-gray-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
+      <main className="w-full bg-slate-50/50 pb-16">
+        <section className="bg-[#0a0718] pt-[60px] text-white">
+          <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+            <FileText className="mx-auto mb-6 h-12 w-12 text-slate-600" />
+            <h1 className="text-3xl font-semibold">{t(`error.${kind}.title`)}</h1>
+            <p className="mx-auto mt-4 max-w-xl text-[17px] text-slate-400">{t(`error.${kind}.message`, { doi })}</p>
+            {error?.message && <p className="mx-auto mt-3 max-w-xl font-mono text-[13px] text-slate-500">{error.message}</p>}
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <button type="button" onClick={() => fetchProfile()} className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-violet-50">{t('error.retry')}</button>
+              <Link to="/articles" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">
+                <ArrowLeft className="h-4 w-4" /> {t('error.back')}
+              </Link>
+            </div>
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('not_found.title')}</h2>
-          <p className="text-gray-600 mb-6 max-w-md mx-auto">{t('not_found.message', { doi: decodeURIComponent(doiCode) })}</p>
-          <div className="flex gap-4 justify-center">
-            <button
-              onClick={fetchProfile}
-              className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors"
-            >
-              {t('not_found.retry')}
-            </button>
-            <button
-              onClick={() => navigate('/')}
-              className="px-6 py-3 bg-white border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
-            >
-              {t('not_found.home')}
-            </button>
-          </div>
-        </div>
+        </section>
       </main>
     );
   }
 
-  // Safe references
   const a = article;
-  const journal = a.journal || {};
-  const authors             = Array.isArray(a.authors) ? a.authors : [];
-  const sdgDistribution     = Array.isArray(a.sdgDistribution) ? a.sdgDistribution : [];
-  const citationTrend       = Array.isArray(a.citationTrend) ? a.citationTrend : [];
-  const performanceMetrics  = Array.isArray(a.performanceMetrics) ? a.performanceMetrics : [];
-  const topCitations        = Array.isArray(a.topCitations) ? a.topCitations : [];
-  const relatedArticles     = Array.isArray(a.relatedArticles) ? a.relatedArticles : [];
-  const keywords            = Array.isArray(a.keywords) ? a.keywords : [];
-  const preprintLinks       = Array.isArray(a.preprintLinks) ? a.preprintLinks : [];
+  const j = a.journal ?? {};
+  const authors = Array.isArray(a.authors) ? a.authors : [];
+  const sdgs = Array.isArray(a.sdgs) ? a.sdgs : [];
+  const radarItems = sdgs.filter((s) => s.components);
+  const candidates = Array.isArray(a.candidates) ? a.candidates : [];
+  const related = Array.isArray(a.related) ? a.related : [];
+  const sources = a.citationSources && typeof a.citationSources === 'object' ? Object.entries(a.citationSources) : [];
+  const topConf = sdgs.reduce((m, s) => Math.max(m, s.confidence ?? 0), 0);
+  const biblio = [a.volume && `Vol. ${a.volume}`, a.issue && `No. ${a.issue}`, a.pages && `pp. ${a.pages}`].filter(Boolean).join(', ');
+  const date = a.publishedDate && /^\d{4}-\d{1,2}-\d{1,2}$/.test(a.publishedDate)
+    ? new Date(a.publishedDate).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+    : (a.publishedDate || (a.year ? String(a.year) : null));
 
-  const TABS = [
-    { id: 'ringkasan',    icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
-    { id: 'teks-kutipan', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
-    { id: 'sdgs',         icon: 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { id: 'metrik',       icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-    { id: 'kolaborasi',   icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z' },
-    { id: 'versi',        icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
-    { id: 'informasi',    icon: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z' },
+  const readout = [
+    { k: 'citations', v: a.citations },
+    { k: 'rank', v: a.citationRank ? t('stats.rank_value', { pct: a.citationRank.percentile }) : null, text: true },
+    { k: 'sdgs', v: sdgs.length },
+    { k: 'confidence', v: sdgs.length ? `${Math.round(topConf * 100)}%` : null, text: true },
+    { k: 'authors', v: authors.length },
+    { k: 'year', v: a.year ? String(a.year) : null, text: true },
   ];
 
-  const sdgPalette = (sdgEntry) => SDG_COLORS[sdgEntry.sdg] || sdgEntry.color || '#6b7280';
-
-  const EmptySection = ({ icon, message }) => (
-    <div className="flex flex-col items-center justify-center py-10 text-gray-400">
-      <svg className="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d={icon} />
-      </svg>
-      <p className="text-[15px]">{message}</p>
-    </div>
-  );
-
-  const ICON_EMPTY_DOC = 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z';
-  const ICON_EMPTY_CHART = 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z';
-  const ICON_EMPTY_USERS = 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z';
-  const ICON_EMPTY_SDG = 'M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z';
+  const copyDoi = async () => {
+    try { await navigator.clipboard.writeText(`https://doi.org/${a.doi}`); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* abaikan */ }
+  };
 
   return (
-    <main className="pt-[76px] pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-        <div className="lg:col-span-2">
-          <div className="flex flex-col sm:flex-row gap-6">
-            <div className="shrink-0">
-              <img
-                src={a.coverImage || '/assets/img/article-default.svg'}
-                alt={a.title || 'Article'}
-                className="w-full sm:w-48 h-64 object-cover rounded-xl shadow-lg"
-                onError={(e) => { e.target.src = '/assets/img/article-default.svg'; }}
-              />
-              <div className="mt-2 flex items-center gap-2 text-sm text-gray-600">
-                <span className="px-2 py-1 bg-green-50 text-green-700 rounded font-medium">{t('header.open_access')}</span>
-              </div>
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: identitas artikel + radar klasifikasi SDG ── */}
+      <section className="relative overflow-hidden bg-[#0a0718] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 80% 40%, rgba(139,92,246,0.16), transparent 50%), radial-gradient(ellipse at 15% 110%, rgba(236,72,153,0.10), transparent 55%)' }} />
+        <div className="pointer-events-none absolute inset-0 opacity-25"
+          style={{ backgroundImage: 'radial-gradient(circle at 80% 40%, transparent 0 140px, rgba(148,163,184,0.10) 141px, transparent 142px, transparent 220px, rgba(148,163,184,0.08) 221px, transparent 222px)' }} />
+
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:px-8 lg:py-14">
+          <div className="min-w-0">
+            <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="shrink-0 hover:text-violet-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <Link to="/articles" className="shrink-0 hover:text-violet-300">{t('breadcrumb.articles')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="truncate normal-case tracking-normal text-slate-300">{a.doi}</span>
+            </nav>
+
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              {a.type && <span className="rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-[13px] font-medium text-violet-200">{t(`types.${a.type}`, { defaultValue: a.type })}</span>}
+              {date && <span className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-slate-300">{date}</span>}
+              {j.quartile && <span className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>{j.quartile}</span>}
             </div>
 
-            <div className="flex-grow">
-              <div className="mb-2">
-                <span className="px-3 py-1 bg-indigo-50 text-indigo-700 rounded-full text-sm font-bold uppercase tracking-wide">
-                  {t('header.badge_classified')}
-                </span>
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-4 leading-tight">{a.title || ''}</h1>
+            <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{a.title}</h1>
 
-              <div className="mb-4">
-                {authors.length > 0 ? (
-                  <>
-                    {authors.map((author, idx) => (
-                      <div key={author.id ?? idx} className="flex items-start gap-2 mb-1">
-                        <span className="font-semibold text-gray-900 text-[15px]">{author.name}</span>
-                        <span className="text-sm text-gray-500">{idx + 1}</span>
-                      </div>
-                    ))}
-                  </>
-                ) : (
-                  <p className="text-gray-500 text-[15px]">{t('header.no_authors')}</p>
-                )}
-              </div>
+            {authors.length > 0 && (
+              <p className="mt-5 text-[15px] leading-relaxed text-slate-300">
+                {authors.slice(0, 8).map((p, k) => (
+                  <React.Fragment key={`${p.name}-${k}`}>
+                    {k > 0 && ', '}
+                    {p.orcid ? <Link to={`/orcid/${p.orcid}`} className="text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300">{p.name}</Link> : p.name}
+                    {p.corresponding && <Mail className="ml-1 inline h-3.5 w-3.5 align-[-2px] text-violet-300" aria-label={t('authors.corresponding')} />}
+                  </React.Fragment>
+                ))}
+                {authors.length > 8 && <span className="text-slate-500"> {t('authors.more', { n: authors.length - 8 })}</span>}
+              </p>
+            )}
 
-              <div className="flex gap-3 mb-6 flex-wrap">
-                {a.pdf_url && (
-                  <a href={a.pdf_url} target="_blank" rel="noopener noreferrer"
-                    className="px-6 py-2.5 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700 transition-colors inline-flex items-center gap-2">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    {t('header.actions.download')}
-                  </a>
-                )}
-                <button
-                  onClick={() => navigator.clipboard?.writeText(a.doi || '')}
-                  className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors inline-flex items-center gap-2"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                  </svg>
-                  {t('header.actions.cite')}
+            <p className="mt-3 text-[15px] text-slate-400">
+              {j.name && (j.issn
+                ? <Link to={`/journals/${j.issn}`} className="font-medium text-slate-200 hover:text-violet-300">{j.name}</Link>
+                : <span className="font-medium text-slate-200">{j.name}</span>)}
+              {biblio && <span>{j.name ? ' · ' : ''}{biblio}</span>}
+              {a.publisher && <span> · {a.publisher}</span>}
+            </p>
+
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="inline-flex max-w-full items-center gap-2 rounded-xl bg-white/5 py-1.5 pl-3 pr-1.5 font-mono text-[13px] text-slate-300 ring-1 ring-white/10">
+                <span className="text-slate-500">DOI</span><span className="truncate">{a.doi}</span>
+                <button type="button" onClick={copyDoi} aria-label={t('hero.copy')} className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white">
+                  {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                 </button>
-                <button
-                  onClick={() => navigator.clipboard?.writeText(window.location.href)}
-                  className="px-6 py-2.5 bg-gray-100 text-gray-700 rounded-lg font-medium hover:bg-gray-200 transition-colors inline-flex items-center gap-2"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                  </svg>
-                  {t('header.actions.share')}
+              </span>
+              <a href={`https://doi.org/${a.doi}`} target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 font-semibold text-slate-900 hover:bg-violet-50">
+                {t('hero.open_publisher')} <ExternalLink className="h-4 w-4" />
+              </a>
+              {sdgs.length > 0 && (
+                <button type="button" onClick={() => analysisRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-5 py-2.5 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">
+                  {t('hero.see_analysis')}
                 </button>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-[15px]">
-                <div>
-                  <p className="text-gray-500 text-sm mb-1">{t('header.meta.type')}</p>
-                  <p className="font-semibold text-gray-900">{a.articleType || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-sm mb-1">{t('header.meta.language')}</p>
-                  <p className="font-semibold text-gray-900">{a.language || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-sm mb-1">{t('header.meta.published')}</p>
-                  <p className="font-semibold text-gray-900">{a.publishedDate || a.year || '—'}</p>
-                </div>
-                <div>
-                  <p className="text-gray-500 text-sm mb-1">{t('header.meta.publisher')}</p>
-                  <p className="font-semibold text-gray-900 text-sm">{a.publisher || '—'}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Stats */}
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { key: 'citations', value: a.citations ?? 0, color: 'text-indigo-600',
-                icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
-              { key: 'h_index',   value: a.hIndex ?? 0, color: 'text-purple-600',
-                icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
-              { key: 'views',     value: (a.views ?? 0).toLocaleString(), color: 'text-blue-600',
-                icon: 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' },
-              { key: 'downloads', value: (a.downloads ?? 0).toLocaleString(), color: 'text-green-600',
-                icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' },
-            ].map((s) => (
-              <div key={s.key} className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-2">
-                  <svg className={`w-5 h-5 ${s.color}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={s.icon} />
-                  </svg>
-                  <p className="text-2xl font-bold text-gray-900">{s.value}</p>
-                </div>
-                <p className="text-sm text-gray-600">{t(`stats.${s.key}`)}</p>
-              </div>
-            ))}
-          </div>
-
-          {a.altmetricScore !== undefined && (
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <div className="flex justify-between items-center mb-3">
-                <div>
-                  <p className="text-sm text-gray-500 mb-1">{t('stats.altmetric')}</p>
-                  <p className="text-2xl font-bold text-gray-900">{a.altmetricScore ?? 0}</p>
-                </div>
-                <div className="w-12 h-12 rounded-full border-4 border-indigo-200 border-t-indigo-600 transform rotate-45"></div>
-              </div>
-            </div>
-          )}
-          {a.impactScore !== undefined && (
-            <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-              <p className="text-sm text-gray-500 mb-1">{t('stats.impact')}</p>
-              <p className="text-2xl font-bold text-gray-900">{a.impactScore}</p>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Primary actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-        <button
-          onClick={() => navigate(`/insights?doi=${encodeURIComponent(a.doi || '')}`)}
-          className="w-full py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-          </svg>
-          {t('primary_actions.analyze')}
-        </button>
-        <button className="w-full py-3 bg-white border-2 border-indigo-600 text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors flex items-center justify-center gap-2">
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-          </svg>
-          {t('primary_actions.collection')}
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="border-b border-gray-200 mb-8">
-        <nav className="flex gap-1 overflow-x-auto">
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-3 border-b-2 font-medium text-[15px] whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={tab.icon} />
-              </svg>
-              {t(`tabs.${tab.id}`)}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      {/* Tab: Ringkasan */}
-      {activeTab === 'ringkasan' && (
-        <div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('ringkasan.abstract')}</h3>
-              {a.abstract ? (
-                <p className="text-gray-600 text-[15px] leading-relaxed mb-4">{a.abstract}</p>
-              ) : (
-                <p className="text-[15px] text-gray-400 italic mb-4">{t('ringkasan.no_abstract')}</p>
               )}
-              {keywords.length > 0 && (
-                <div className="mt-6">
-                  <h4 className="font-semibold text-gray-900 mb-3 text-[15px]">{t('ringkasan.keywords')}</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {keywords.map((kw, idx) => (
-                      <span key={idx} className="px-3 py-1.5 bg-gray-50 text-gray-700 rounded-lg text-sm font-medium border border-gray-200">
-                        {kw}
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-[420px]">
+            {radarItems.length > 0 ? (
+              <>
+                <SdgRadar items={radarItems} selected={selected} onSelect={setSelected} className="w-full"
+                  labels={{
+                    aria: t('radar.aria'), confidence: t('radar.confidence'),
+                    level: (l) => t(`levels.${String(l).toLowerCase()}`, { defaultValue: l }),
+                    axes: Object.fromEntries(COMPONENTS.map((k) => [k, t(`components.${k}`)])),
+                  }} />
+                <div className="mt-4 flex flex-wrap justify-center gap-2">
+                  {radarItems.map((s) => (
+                    <button key={s.sdg} type="button" onClick={() => setSelected(s.sdg)}
+                      className={`inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-[13px] font-medium ring-1 transition-colors ${
+                        selected === s.sdg ? 'bg-white/15 text-white ring-white/30' : 'text-slate-400 ring-white/10 hover:text-white'}`}>
+                      <SdgChip n={s.sdg} /> {s.confidence != null ? `${Math.round(s.confidence * 100)}%` : '—'}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : sdgs.length > 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-slate-950/40 p-5">
+                <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('radar.confidence_title')}</p>
+                <ul className="space-y-3">
+                  {sdgs.map((s) => (
+                    <li key={s.sdg} className="flex items-center gap-3">
+                      <SdgChip n={s.sdg} />
+                      <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                        <span className="block h-full rounded-full" style={{ width: `${Math.round((s.confidence ?? 0) * 100)}%`, backgroundColor: SDG_COLORS[s.sdg] }} />
                       </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-bold text-gray-900">{t('ringkasan.sdg_title')}</h3>
-                {sdgDistribution.length > 0 && (
-                  <button onClick={() => setActiveTab('sdgs')} className="text-[15px] text-indigo-600 font-medium hover:text-indigo-700">
-                    {t('ringkasan.sdg_details')}
-                  </button>
-                )}
+                      <span className="w-10 text-right font-mono text-[13px] text-slate-300">{s.confidence != null ? `${Math.round(s.confidence * 100)}%` : '—'}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              {sdgDistribution.length > 0 ? (
-                <div className="flex flex-col sm:flex-row items-center gap-6">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <PieChart>
-                      <Pie data={sdgDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                        {sdgDistribution.map((entry, i) => <Cell key={i} fill={sdgPalette(entry)} />)}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="flex-grow space-y-2">
-                    {sdgDistribution.slice(0, 6).map((sdg, idx) => (
-                      <div key={idx} className="flex items-center gap-2 text-[15px]">
-                        <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-sm font-bold shrink-0"
-                          style={{ backgroundColor: sdgPalette(sdg) }}>{sdg.sdg}</div>
-                        <span className="text-gray-600 flex-grow truncate">{sdg.name}</span>
-                        <span className="font-semibold text-gray-900">{sdg.value}%</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <EmptySection icon={ICON_EMPTY_SDG} message={t('ringkasan.no_sdg')} />
-              )}
-            </div>
+            ) : (
+              <div className="flex aspect-square w-full items-center justify-center rounded-full border border-dashed border-white/15 p-10 text-center text-slate-400">{t('radar.empty')}</div>
+            )}
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('ringkasan.journal_title')}</h3>
-              <div className="flex gap-4 mb-4">
-                <img
-                  src={a.coverImage || '/assets/img/journal-default.svg'}
-                  alt={journal.name || ''}
-                  className="w-20 h-24 object-cover rounded-lg"
-                  onError={(e) => { e.target.src = '/assets/img/journal-default.svg'; }}
-                />
-                <div>
-                  <h4 className="font-bold text-gray-900 text-[15px] mb-1">{journal.name || '—'}</h4>
-                  {journal.issn && <p className="text-sm text-gray-600 mb-1">{t('ringkasan.issn', { value: journal.issn })}</p>}
-                  {a.publisher && <p className="text-sm text-gray-600">{t('ringkasan.publisher_label', { value: a.publisher })}</p>}
-                </div>
-              </div>
-              {journal.quartile && (
-                <p className="text-sm text-gray-600 pt-4 border-t border-gray-100">
-                  {t('ringkasan.quartile', { value: journal.quartile })}
+        {/* Pembacaan */}
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-6 lg:px-8">
+            {readout.map((s, i) => (
+              <div key={s.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {s.v === null || s.v === undefined ? '—' : s.text ? s.v : <CountUp value={s.v} format={fmt} />}
                 </p>
-              )}
-              {journal.issn && (
-                <Link
-                  to={`/journals/${journal.issn}`}
-                  className="mt-4 w-full py-2.5 border-2 border-indigo-600 text-indigo-600 rounded-lg font-medium hover:bg-indigo-50 transition-colors text-[15px] text-center block"
-                >
-                  {t('ringkasan.view_journal')}
-                </Link>
-              )}
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('ringkasan.article_info')}</h3>
-              <div className="space-y-3 text-[15px]">
-                {[
-                  { label: 'doi',       value: a.doi },
-                  { label: 'eissn',     value: journal.eissn },
-                  { label: 'pissn',     value: journal.pissn },
-                  { label: t('meta.volume'),    value: journal.volume },
-                  { label: t('meta.issue'),     value: journal.issue },
-                  { label: t('meta.pages'),     value: journal.pages },
-                  { label: t('meta.published'), value: a.publishedDate },
-                  { label: t('meta.type'),      value: a.articleType },
-                ].filter((f) => f.value).map((f) => (
-                  <div key={f.label} className="flex justify-between">
-                    <span className="text-gray-600">{t(`fields.${f.label}`)}</span>
-                    <span className="font-semibold text-gray-900 text-sm ml-2 text-right">{f.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm lg:col-span-2">
-              <div className="flex justify-between items-center mb-6">
-                <h3 className="text-lg font-bold text-gray-900">{t('ringkasan.preprint')}</h3>
-                {preprintLinks.length > 0 && (
-                  <button onClick={() => setActiveTab('versi')} className="text-[15px] text-indigo-600 font-medium hover:text-indigo-700">
-                    {t('ringkasan.view_all')}
-                  </button>
-                )}
-              </div>
-              {preprintLinks.length > 0 ? (
-                <div className="space-y-4">
-                  {preprintLinks.slice(0, 3).map((pp, idx) => (
-                    <a key={idx} href={pp.preprint_url} target="_blank" rel="noopener noreferrer"
-                      className="flex gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors block">
-                      <div className="w-8 h-8 rounded-lg bg-indigo-100 flex items-center justify-center text-indigo-600 text-sm font-bold">
-                        {(pp.preprint_server || '').slice(0, 2).toUpperCase()}
-                      </div>
-                      <div className="flex-grow min-w-0">
-                        <p className="text-[15px] font-medium text-gray-900 line-clamp-1">{pp.preprint_server}</p>
-                        <p className="text-sm text-gray-500">{pp.publication_date}</p>
-                      </div>
-                    </a>
-                  ))}
-                </div>
-              ) : (
-                <EmptySection icon={ICON_EMPTY_DOC} message={t('ringkasan.no_preprint')} />
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Teks & Kutipan */}
-      {activeTab === 'teks-kutipan' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-4">{t('teks_kutipan.abstract_full')}</h3>
-            {a.abstract ? (
-              <p className="text-gray-700 leading-relaxed text-[15px]">{a.abstract}</p>
-            ) : (
-              <p className="text-[15px] text-gray-400 italic">{t('ringkasan.no_abstract')}</p>
-            )}
-            {keywords.length > 0 && (
-              <div className="mt-6 pt-4 border-t border-gray-100">
-                <h4 className="font-semibold text-gray-900 mb-3">{t('ringkasan.keywords')}</h4>
-                <div className="flex flex-wrap gap-2">
-                  {keywords.map((kw, i) => (
-                    <span key={i} className="px-3 py-1.5 bg-gray-100 text-gray-700 rounded-lg text-[15px]">{kw}</span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-lg font-bold text-gray-900">{t('teks_kutipan.top_citations')}</h3>
-              <span className="text-[15px] text-gray-500">{t('teks_kutipan.total_citations', { count: a.citations ?? 0 })}</span>
-            </div>
-            {topCitations.length > 0 ? (
-              <div className="space-y-4">
-                {topCitations.map((c, idx) => (
-                  <div key={idx} className="flex gap-4 p-4 rounded-xl border border-gray-100">
-                    <div className="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center shrink-0">
-                      <span className="text-indigo-700 font-bold text-[15px]">#{idx + 1}</span>
-                    </div>
-                    <div className="flex-grow">
-                      <h4 className="font-semibold text-gray-900 text-[15px] mb-1">{c.title}</h4>
-                      <p className="text-sm text-gray-500 mb-2">{c.journal}</p>
-                      <span className="px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded text-sm font-semibold">
-                        {t('teks_kutipan.citations_label', { count: c.citations })}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_DOC} message={t('teks_kutipan.no_top_citations')} />
-            )}
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">{t('teks_kutipan.citation_trend')}</h3>
-            {citationTrend.length > 0 ? (
-              <ResponsiveContainer width="100%" height={260}>
-                <LineChart data={citationTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                  <YAxis stroke="#6b7280" fontSize={12} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Line type="monotone" dataKey="citations" stroke="#6366f1" strokeWidth={3} dot={{ fill: '#6366f1', r: 4 }} name={t('stats.citations')} />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_CHART} message={t('metrik.no_metrics')} />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Tab: SDGs */}
-      {activeTab === 'sdgs' && (
-        <div className="space-y-6">
-          {sdgDistribution.length > 0 ? (
-            <>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-gray-900 mb-6">{t('sdgs_tab.title')}</h3>
-                  <ResponsiveContainer width="100%" height={260}>
-                    <PieChart>
-                      <Pie data={sdgDistribution} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={3} dataKey="value">
-                        {sdgDistribution.map((entry, i) => <Cell key={i} fill={sdgPalette(entry)} />)}
-                      </Pie>
-                      <Tooltip formatter={(v) => [`${v}%`, '']} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                  <h3 className="text-lg font-bold text-gray-900 mb-6">{t('sdgs_tab.details')}</h3>
-                  <div className="space-y-4">
-                    {sdgDistribution.map((sdg, idx) => (
-                      <div key={idx}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
-                            <span className="w-3 h-3 rounded-full shrink-0" style={{ background: sdgPalette(sdg) }} />
-                            <span className="text-[15px] font-medium text-gray-800">SDG {sdg.sdg} — {sdg.name}</span>
-                          </div>
-                          <span className="text-[15px] font-bold text-gray-700">{sdg.value}%</span>
-                        </div>
-                        <div className="w-full h-2 bg-gray-100 rounded-full">
-                          <div className="h-2 rounded-full transition-all" style={{ width: `${sdg.value}%`, background: sdgPalette(sdg) }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="bg-indigo-50 border border-indigo-100 rounded-2xl p-6">
-                <h3 className="font-bold text-indigo-900 mb-2">{t('sdgs_tab.about_title')}</h3>
-                <p className="text-[15px] text-indigo-700 leading-relaxed">{t('sdgs_tab.about_text')}</p>
-              </div>
-            </>
-          ) : (
-            <div className="bg-white p-12 rounded-2xl border border-gray-200 shadow-sm">
-              <EmptySection icon={ICON_EMPTY_SDG} message={t('sdgs_tab.no_sdg')} />
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Tab: Metrik */}
-      {activeTab === 'metrik' && (
-        <div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {[
-              { key: 'total_views',     value: (a.views ?? 0).toLocaleString(),     bgColor: 'bg-blue-50',   textColor: 'text-blue-600',
-                icon: 'M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z' },
-              { key: 'total_downloads', value: (a.downloads ?? 0).toLocaleString(), bgColor: 'bg-green-50',  textColor: 'text-green-600',
-                icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' },
-              { key: 'total_citations', value: (a.citations ?? 0).toLocaleString(), bgColor: 'bg-indigo-50', textColor: 'text-indigo-600',
-                icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
-              { key: 'altmetric',       value: a.altmetricScore ?? 0,                bgColor: 'bg-orange-50', textColor: 'text-orange-600',
-                icon: 'M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z' },
-            ].map((m) => (
-              <div key={m.key} className="bg-white p-5 rounded-2xl border border-gray-200 shadow-sm text-center">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center mx-auto mb-3 ${m.bgColor}`}>
-                  <svg className={`w-6 h-6 ${m.textColor}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={m.icon} />
-                  </svg>
-                </div>
-                <p className="text-2xl font-bold text-gray-900 mb-1">{m.value}</p>
-                <p className="text-[15px] text-gray-600">{t(`metrik.${m.key}`)}</p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                  {t(`stats.${s.k}`)}{s.k === 'rank' && a.citationRank ? ` · ${a.citationRank.year}` : ''}
+                </p>
               </div>
             ))}
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm mb-6">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">{t('metrik.performance_year')}</h3>
-            {performanceMetrics.length > 0 ? (
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={performanceMetrics}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                  <YAxis stroke="#6b7280" fontSize={12} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Legend />
-                  <Bar dataKey="citations" fill="#6366f1" name={t('stats.citations')} radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="downloads" fill="#10b981" name={t('stats.downloads')} radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_CHART} message={t('metrik.no_metrics')} />
-            )}
-          </div>
-
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">{t('metrik.views_trend')}</h3>
-            {performanceMetrics.length > 0 ? (
-              <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={performanceMetrics}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                  <YAxis stroke="#6b7280" fontSize={12} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="views" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.2} name={t('stats.views')} />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_CHART} message={t('metrik.no_metrics')} />
-            )}
-          </div>
+          </Reveal>
         </div>
-      )}
+      </section>
 
-      {/* Tab: Kolaborasi */}
-      {activeTab === 'kolaborasi' && (
-        <div className="space-y-6">
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">{t('kolaborasi.authors')}</h3>
-            {authors.length > 0 ? (
-              <div className="space-y-4">
-                {authors.map((author, idx) => (
-                  <div key={idx} className="flex items-start gap-4 p-4 rounded-xl border border-gray-100">
-                    <div className="w-10 h-10 bg-indigo-100 rounded-full flex items-center justify-center shrink-0">
-                      <span className="text-indigo-700 font-bold text-[15px]">{idx + 1}</span>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-900">{author.name}</p>
-                      {author.affiliation && <p className="text-[15px] text-gray-500 mt-0.5">{author.affiliation}</p>}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_USERS} message={t('kolaborasi.no_authors')} />
-            )}
-          </div>
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-6">{t('kolaborasi.related')}</h3>
-            {relatedArticles.length > 0 ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {relatedArticles.map((r, idx) => (
-                  <Link key={idx} to={`/doi/${encodeURIComponent(r.doi)}`}
-                    className="block p-4 rounded-xl border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all group">
-                    <div className="flex gap-2 mb-2 flex-wrap">
-                      {(r.sdgs || []).map((s) => (
-                        <span key={s} className="px-2 py-0.5 text-sm font-bold rounded text-white"
-                          style={{ backgroundColor: SDG_COLORS[s] || '#6b7280' }}>SDG {s}</span>
-                      ))}
-                    </div>
-                    <h4 className="font-semibold text-gray-900 text-[15px] group-hover:text-indigo-600 transition-colors line-clamp-2">{r.title}</h4>
-                    <p className="text-sm text-gray-500 mt-1">{r.journal}</p>
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <EmptySection icon={ICON_EMPTY_DOC} message={t('kolaborasi.no_related')} />
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Tab: Versi */}
-      {activeTab === 'versi' && (
-        <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-          <h3 className="text-lg font-bold text-gray-900 mb-6">{t('versi.title')}</h3>
-          {preprintLinks.length > 0 ? (
-            <div className="space-y-4">
-              {preprintLinks.map((pp, idx) => (
-                <a key={idx} href={pp.preprint_url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-4 p-4 rounded-xl border border-gray-100 hover:border-indigo-200 hover:bg-indigo-50 transition-all group">
-                  <div className="w-12 h-12 rounded-lg bg-indigo-100 flex items-center justify-center shrink-0 group-hover:bg-indigo-200 transition-colors">
-                    <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                    </svg>
-                  </div>
-                  <div className="flex-grow min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h4 className="font-semibold text-gray-900">
-                        {(pp.preprint_server || '').charAt(0).toUpperCase() + (pp.preprint_server || '').slice(1)}
-                      </h4>
-                      <span className="px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded text-sm font-medium">{t('versi.preprint')}</span>
-                    </div>
-                    <p className="text-[15px] text-gray-600 line-clamp-1">{pp.preprint_doi || pp.preprint_url}</p>
-                    <p className="text-sm text-gray-500 mt-1">{t('versi.source', { source: pp.source || 'CrossRef', date: pp.publication_date || '—' })}</p>
-                  </div>
-                </a>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-16">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={ICON_EMPTY_DOC} />
-                </svg>
-              </div>
-              <p className="text-gray-500 font-medium">{t('versi.no_title')}</p>
-              <p className="text-[15px] text-gray-400 mt-1 max-w-md mx-auto">{t('versi.no_subtitle')}</p>
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {/* AP-01 Abstrak */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="AP-01">{t('eyebrow.abstract')}</Eyebrow>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('abstract.title')}</h2>
+          {a.abstract
+            ? <p className="max-w-4xl whitespace-pre-line text-[16px] leading-relaxed text-slate-700">{a.abstract}</p>
+            : <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('abstract.empty')}</p>}
+          {(a.keywords ?? []).length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.keywords')}</span>
+              {a.keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}
             </div>
           )}
-        </div>
-      )}
+        </Panel>
 
-      {/* Tab: Informasi */}
-      {activeTab === 'informasi' && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-            <h3 className="text-lg font-bold text-gray-900 mb-5">{t('informasi.article_info')}</h3>
-            <dl className="space-y-3 text-[15px]">
+        {/* AP-02 Analisis SDG */}
+        <Panel className="p-6 sm:p-8">
+          <div ref={analysisRef} className="scroll-mt-24" />
+          <Eyebrow code="AP-02">{t('eyebrow.analysis')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('analysis.title')}</h2>
+          <p className="mb-6 text-[14px] text-slate-500">{t('analysis.lead')}</p>
+          {sdgs.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('analysis.empty')}</p>
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {sdgs.map((s) => {
+                const col = SDG_COLORS[s.sdg] ?? '#64748b';
+                const on = selected === s.sdg;
+                return (
+                  <article key={s.sdg} onClick={() => setSelected(s.sdg)}
+                    className={`cursor-pointer rounded-2xl border bg-white p-5 transition-all ${on ? 'border-transparent shadow-lg ring-2' : 'border-slate-200 hover:border-slate-300'}`}
+                    style={on ? { '--tw-ring-color': col } : undefined}>
+                    <div className="flex items-start gap-3">
+                      <SdgChip n={s.sdg} size="h-10 w-10 text-[14px]" />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-slate-900">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</h3>
+                        <p className="mt-0.5 text-[13px] text-slate-500">
+                          {[s.level && t('analysis.level', { level: t(`levels.${String(s.level).toLowerCase()}`, { defaultValue: s.level }) }),
+                            s.contributorType && t('analysis.contributor', { type: s.contributorType })].filter(Boolean).join(' · ') || t('analysis.no_detail')}
+                        </p>
+                      </div>
+                      <span className="font-mono text-[22px] font-semibold text-slate-900">{s.confidence != null ? `${Math.round(s.confidence * 100)}%` : '—'}</span>
+                    </div>
+                    <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full" style={{ width: `${Math.round((s.confidence ?? 0) * 100)}%`, backgroundColor: col }} />
+                    </div>
+
+                    {s.components && (
+                      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
+                        {COMPONENTS.map((k) => (
+                          <div key={k}>
+                            <dt className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`components.${k}`)}</dt>
+                            <dd className="mt-1 flex items-center gap-2">
+                              <span className="h-1 flex-1 overflow-hidden rounded-full bg-slate-100"><span className="block h-full rounded-full bg-slate-700" style={{ width: `${Math.round((s.components[k] ?? 0) * 100)}%` }} /></span>
+                              <span className="font-mono text-[12px] text-slate-700">{fmt2(s.components[k])}</span>
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+
+                    {s.pathway && <p className="mt-4 text-[13px] text-slate-600"><span className="font-semibold text-slate-700">{t('analysis.pathway')}:</span> {s.pathway}</p>}
+
+                    {(s.evidence ?? []).length > 0 && (
+                      <div className="mt-4 space-y-2">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t('analysis.evidence')}</p>
+                        {s.evidence.slice(0, 3).map((e, k) => (
+                          <blockquote key={k} className="border-l-2 pl-3 text-[13px] leading-relaxed text-slate-600" style={{ borderColor: col }}>
+                            <Evidence text={e.context || e.keyword} color={col} />
+                          </blockquote>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
+          {candidates.length > 0 && (
+            <div className="mt-6 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-100">
+              <p className="mb-3 text-[13px] text-slate-600">{t('analysis.candidates')}</p>
+              <div className="flex flex-wrap gap-2">
+                {candidates.map((c) => (
+                  <span key={c.sdg} className="inline-flex items-center gap-2 rounded-full bg-white py-1 pl-1 pr-3 text-[13px] text-slate-600 ring-1 ring-slate-200">
+                    <SdgChip n={c.sdg} /> {c.score != null ? `${Math.round(c.score * 100)}%` : '—'}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </Panel>
+
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          {/* AP-03 Sitasi */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="AP-03">{t('eyebrow.citations')}</Eyebrow>
+            <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('citations.title')}</h2>
+            <p className="mb-6 text-[14px] text-slate-500">{t('citations.lead')}</p>
+            <p className="font-mono text-[44px] font-semibold leading-none text-slate-900">{fmt(a.citations)}</p>
+            <p className="mt-2 text-[14px] text-slate-500">
+              {a.citationRank
+                ? t('citations.rank', { pct: a.citationRank.percentile, n: fmt(a.citationRank.cohort), year: a.citationRank.year })
+                : t('citations.no_rank')}
+            </p>
+            {sources.length > 0 && (
+              <div className="mt-6">
+                <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('citations.sources')}</p>
+                <Lollipop color="#8b5cf6"
+                  rows={sources.sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ key: k, value: v, display: fmt(v), label: t(`sources.${k}`, { defaultValue: k }) }))} />
+              </div>
+            )}
+          </Panel>
+
+          {/* AP-04 Jurnal & bibliografi */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="AP-04">{t('eyebrow.journal')}</Eyebrow>
+            <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('journal.title')}</h2>
+            <dl className="grid gap-px overflow-hidden rounded-xl bg-slate-200 ring-1 ring-slate-200 sm:grid-cols-2">
               {[
-                { label: 'doi',       value: a.doi },
-                { label: 'eissn',     value: journal.eissn },
-                { label: 'pissn',     value: journal.pissn },
-                { label: t('meta.volume'),    value: journal.volume },
-                { label: t('meta.issue'),     value: journal.issue },
-                { label: t('meta.pages'),     value: journal.pages },
-                { label: t('meta.type'),      value: a.articleType },
-                { label: t('meta.language'),  value: a.language },
-                { label: t('meta.published'), value: a.publishedDate },
-                { label: t('meta.publisher'), value: a.publisher },
-              ].filter((f) => f.value).map((f) => (
-                <div key={f.label} className="flex gap-4 py-2 border-b border-gray-50 last:border-0">
-                  <dt className="w-28 shrink-0 text-gray-500">{t(`fields.${f.label}`)}</dt>
-                  <dd className="font-medium text-gray-800 break-all">{f.value}</dd>
+                { k: 'name', v: j.name ? (j.issn ? <Link to={`/journals/${j.issn}`} className="text-indigo-700 hover:underline">{j.name}</Link> : j.name) : null },
+                { k: 'issn', v: [j.issn, j.eissn].filter(Boolean).join(' · ') || null, mono: true },
+                { k: 'quartile', v: j.quartile, mono: true },
+                { k: 'citescore', v: j.citescore != null ? fmt2(j.citescore) : null, mono: true },
+                { k: 'sjr', v: j.sjr != null ? Number(j.sjr).toLocaleString(locale, { maximumFractionDigits: 3 }) : null, mono: true },
+                { k: 'sinta', v: j.sinta },
+                { k: 'biblio', v: biblio || null },
+                { k: 'publisher', v: a.publisher },
+                { k: 'published', v: date },
+                { k: 'type', v: a.type ? t(`types.${a.type}`, { defaultValue: a.type }) : null },
+              ].map((r) => (
+                <div key={r.k} className="bg-white px-4 py-3">
+                  <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t(`journal.${r.k}`)}</dt>
+                  <dd className={`mt-1 text-[15px] ${r.v ? 'text-slate-900' : 'text-slate-400'} ${r.mono ? 'font-mono' : ''}`}>{r.v || '—'}</dd>
                 </div>
               ))}
             </dl>
-          </div>
+            {!j.scopus && j.name && <p className="mt-3 text-[12px] text-slate-400">{t('journal.no_scopus')}</p>}
+          </Panel>
+        </div>
 
-          <div className="space-y-6">
-            {journal.name && (
-              <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-                <h3 className="text-lg font-bold text-gray-900 mb-5">{t('informasi.journal')}</h3>
-                <Link
-                  to={journal.issn ? `/journals/${journal.issn}` : '/journals'}
-                  className="flex items-start gap-4 p-4 rounded-xl border border-gray-100 hover:border-indigo-200 hover:shadow-md transition-all group"
-                >
-                  <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center shrink-0">
-                    <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
+        {/* AP-05 Penulis */}
+        {authors.length > 0 && (
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="AP-05">{t('eyebrow.authors')}</Eyebrow>
+            <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('authors.title', { n: authors.length })}</h2>
+            <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {authors.map((p, k) => (
+                <li key={`${p.name}-${k}`} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+                  <span className="w-6 text-right font-mono text-[12px] text-slate-400">{p.position || k + 1}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-medium text-slate-900">
+                      {p.orcid ? <Link to={`/orcid/${p.orcid}`} className="hover:text-indigo-700">{p.name}</Link> : p.name}
+                    </p>
+                    <p className="truncate font-mono text-[11px] text-slate-400">
+                      {[(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding'), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid')].filter(Boolean).join(' · ')}
+                    </p>
                   </div>
-                  <div>
-                    <p className="font-semibold text-gray-900 group-hover:text-indigo-600 text-[15px]">{journal.name}</p>
-                    {(journal.eissn || journal.pissn) && (
-                      <p className="text-sm text-gray-500 mt-1">
-                        {journal.eissn && `EISSN: ${journal.eissn}`}
-                        {journal.eissn && journal.pissn && ' | '}
-                        {journal.pissn && `PISSN: ${journal.pissn}`}
-                      </p>
-                    )}
-                    {(a.publisher || journal.country) && (
-                      <p className="text-sm text-gray-500">{a.publisher || ''}{a.publisher && journal.country ? ' · ' : ''}{journal.country || ''}</p>
-                    )}
-                    {journal.quartile && (
-                      <span className="inline-block mt-1.5 px-2 py-0.5 bg-blue-50 text-blue-700 rounded text-sm font-medium">{journal.quartile}</span>
-                    )}
-                  </div>
-                </Link>
-              </div>
-            )}
+                  {p.corresponding && <Mail className="h-4 w-4 shrink-0 text-violet-500" />}
+                </li>
+              ))}
+            </ol>
+          </Panel>
+        )}
 
-            <div className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('informasi.copyright')}</h3>
-              <div className="space-y-2 text-[15px]">
-                <div className="flex gap-3">
-                  <span className="text-gray-500 w-24 shrink-0">{t('informasi.copyright_label')}</span>
-                  <span className="font-medium text-gray-800">{t('informasi.copyright_value', { year: new Date().getFullYear() })}</span>
-                </div>
-                <div className="flex gap-3">
-                  <span className="text-gray-500 w-24 shrink-0">{t('informasi.license_label')}</span>
-                  <a href="https://creativecommons.org/licenses/by/4.0/" className="font-medium text-indigo-600 hover:underline" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
-                </div>
-              </div>
+        {/* AP-06 Artikel terkait */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="AP-06">{t('eyebrow.related')}</Eyebrow>
+          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('related.title')}</h2>
+          <p className="mb-5 text-[14px] text-slate-500">{t('related.lead')}</p>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('related.showing', { n: fmt(related.length) })}</p>
+            {/* Pilihan tampilan: kartu (grid) atau daftar */}
+            <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('related.view_label')}>
+              {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+                <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${
+                    view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+                  <Icon className="h-4 w-4" /> {t(`related.view_${v}`)}
+                </button>
+              ))}
             </div>
           </div>
-        </div>
-      )}
+          {related.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('related.empty')}</p>
+          ) : view === 'grid' ? (
+            <Reveal key="grid" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {related.map((r, i) => (
+                <article key={r.doi} className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg" style={at(i * 45, 450)}>
+                  <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+                    <span>{r.year ?? '—'}{r.sameJournal ? ` · ${t('related.same_journal')}` : ''}</span>
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>
+                  </div>
+                  <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900"><Link to={doiPath(r.doi)} className="hover:text-indigo-700">{r.title}</Link></h3>
+                  {r.journal && <p className="mt-1 truncate text-[13px] text-slate-500">{r.journal}</p>}
+                  <div className="mt-auto flex flex-wrap gap-1 pt-4">{r.sdgs.map((n) => <SdgChip key={n} n={n} />)}</div>
+                </article>
+              ))}
+            </Reveal>
+          ) : (
+            <Reveal key="list" as="ul" className="divide-y divide-slate-100">
+              {related.map((r, i) => (
+                <li key={r.doi} className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[56px_1fr_auto_70px]' : 'grid-cols-[1fr_auto]'}`} style={at(i * 35, 400)}>
+                  {wide && <span className="font-mono text-[13px] text-slate-400">{r.year ?? '—'}</span>}
+                  <div className="min-w-0">
+                    <Link to={doiPath(r.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700">{r.title}</Link>
+                    <p className="mt-1 truncate text-[13px] text-slate-500">{[!wide && r.year, r.journal, r.sameJournal && t('related.same_journal')].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  {wide && <div className="flex flex-wrap justify-end gap-1">{r.sdgs.map((n) => <SdgChip key={n} n={n} />)}</div>}
+                  <div className="text-right">
+                    <p className="font-mono text-[15px] font-semibold text-slate-900">{fmt(r.citations)}</p>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t('related.citations')}</p>
+                  </div>
+                </li>
+              ))}
+            </Reveal>
+          )}
+        </Panel>
 
-      {/* CTA */}
-      <div className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-8 text-white shadow-lg mt-8">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div>
-            <h3 className="text-2xl font-bold mb-2">{t('cta.title')}</h3>
-            <p className="text-indigo-100">{t('cta.subtitle')}</p>
-          </div>
-          <div className="flex gap-3 w-full lg:w-auto">
-            <input type="text" placeholder={t('cta.placeholder')}
-              className="flex-grow lg:w-80 px-4 py-3 rounded-xl text-gray-900 focus:ring-2 focus:ring-white focus:outline-none" />
-            <button className="px-6 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors whitespace-nowrap flex items-center gap-2">
-              {t('cta.button')}
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-              </svg>
-            </button>
-          </div>
+        {/* Sumber data */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-slate-500">
+          <span className="inline-flex items-center gap-2"><Info className="h-4 w-4" />
+            {t(`source.${a.dataSource === 'engine' ? 'engine' : 'database'}`)}
+            {a.classifiedAt && ` · ${t('source.classified', { time: new Date(String(a.classifiedAt).replace(' ', 'T')).toLocaleString(locale) })}`}
+            {a.sdgVersion && ` · ${t('source.version', { v: a.sdgVersion })}`}
+          </span>
+          <button type="button" onClick={() => fetchProfile(true)} className="inline-flex items-center gap-1.5 font-medium text-indigo-600 hover:underline">
+            <RefreshCw className="h-4 w-4" /> {t('source.refresh')}
+          </button>
+          <Link to="/articles" className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-indigo-700"><ArrowLeft className="h-4 w-4" /> {t('error.back')}</Link>
+          <a href={`https://doi.org/${a.doi}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-slate-600 hover:text-indigo-700"><BookOpen className="h-4 w-4" /> doi.org <ArrowUpRight className="h-3.5 w-3.5" /></a>
         </div>
       </div>
     </main>

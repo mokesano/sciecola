@@ -10,6 +10,7 @@ import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
+import { doiPath } from '../utils/doi';
 
 /*
  * Profil jurnal (/journals/:issn). Data dari api/wrapper/journal_profile.php?issn=…
@@ -455,7 +456,7 @@ const JournalProfile = () => {
                     <span className="inline-flex items-center gap-1 font-mono text-[13px] font-semibold text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(a.citations)}</span>
                   </div>
                   <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900">
-                    <Link to={`/doi/${a.doi}`} className="hover:text-indigo-700">{a.title}</Link>
+                    <Link to={doiPath(a.doi)} className="hover:text-indigo-700">{a.title}</Link>
                   </h3>
                   {(a.authors ?? []).length > 0 && <p className="mt-2 line-clamp-2 text-[13px] text-slate-500"><AuthorLine authors={a.authors} /></p>}
                   <div className="mt-auto flex items-center justify-between gap-2 pt-4">
@@ -472,7 +473,7 @@ const JournalProfile = () => {
                   style={at(Math.min(i, 12) * 35, 400)}>
                   <span className="font-mono text-[12px] font-semibold text-slate-400">#{topArticles.indexOf(a) + 1}</span>
                   <div className="min-w-0">
-                    <Link to={`/doi/${a.doi}`} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700">{a.title}</Link>
+                    <Link to={doiPath(a.doi)} className="line-clamp-2 font-semibold leading-snug text-slate-900 hover:text-indigo-700">{a.title}</Link>
                     <p className="mt-1 truncate text-[13px] text-slate-500">
                       {a.year ?? '—'}{(a.authors ?? []).length > 0 && <> · <AuthorLine authors={a.authors} /></>}
                     </p>

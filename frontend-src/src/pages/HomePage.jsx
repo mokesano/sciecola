@@ -11,6 +11,7 @@ import UserHome from '../components/home/UserHome';
 import PartnerShowcase from '../components/premium/PartnerShowcase';
 import { useAuth } from '../context/AuthContext';
 import '../styles/homepage.css';
+import { doiPath } from '../utils/doi';
 
 // =====================================================================
 // BERANDA (satu-satunya halaman beranda)
@@ -151,7 +152,7 @@ const PublicSearch = () => {
     setAmbiguousId(null);
     if (PATTERNS.orcid.test(v))         return go(`/orcid/${v}`);
     if (PATTERNS.researcherid.test(v))  return go(`/researcherid/${v.toUpperCase()}`);
-    if (PATTERNS.doi.test(v))           return go(`/doi/${encodeURIComponent(v)}`);
+    if (PATTERNS.doi.test(v))           return go(doiPath(v));
     if (PATTERNS.numeric.test(v))       return setAmbiguousId(v);
     setErr(t('search.error'));
   };

@@ -9,6 +9,7 @@ import { LoadingSpinner } from '../components/shared';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { downloadCsv } from '../hooks/usePremium';
 import PremiumAction from '../components/premium/PremiumAction';
+import { doiPath } from '../utils/doi';
 
 const SDG_COLORS = {
   1:'#E5243B',2:'#DDA63A',3:'#4C9F38',4:'#C5192D',5:'#FF3A21',
@@ -607,7 +608,7 @@ const InstitutionProfile = () => {
                       <div className="flex-grow min-w-0">
                         <h4 className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2">
                           {pub.doi ? (
-                            <Link to={`/doi/${encodeURIComponent(pub.doi)}`} className="hover:text-indigo-600 transition-colors">{pub.title}</Link>
+                            <Link to={doiPath(pub.doi)} className="hover:text-indigo-600 transition-colors">{pub.title}</Link>
                           ) : pub.title}
                         </h4>
                         {pub.authors && <p className="text-sm text-gray-500 mb-2">{pub.authors}</p>}

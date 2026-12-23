@@ -7,6 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Cell,
 } from 'recharts';
+import { doiPath } from '../utils/doi';
 
 const PERIOD_OPTIONS = [
   { value: 0,  key: 'all'      },
@@ -305,7 +306,7 @@ const ArticleImpactMetrics = () => {
 
                   {selectedArticle.doi && (
                     <Link
-                      to={`/doi/${encodeURIComponent(selectedArticle.doi)}`}
+                      to={doiPath(selectedArticle.doi)}
                       className="inline-flex items-center gap-1 mt-3 text-[15px] text-indigo-600 font-medium hover:text-indigo-700"
                     >
                       {t('detail.open_article')} →

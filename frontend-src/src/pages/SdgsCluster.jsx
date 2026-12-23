@@ -9,6 +9,7 @@ import { MapContainer, Marker, Tooltip as MapTooltip, TileLayer, useMap } from '
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { SDG_META } from '../components/shared/icons';
+import { doiPath } from '../utils/doi';
 
 // UN official SDG hex palette
 const SDG_COLORS = {
@@ -565,7 +566,7 @@ const SdgsCluster = () => {
                         {st.items.map((article, i) => (
                           <Link
                             key={article.doi || i}
-                            to={`/doi/${encodeURIComponent(article.doi)}`}
+                            to={doiPath(article.doi)}
                             className="flex gap-4 p-5 hover:bg-gray-50 transition-colors group"
                           >
                             <div

@@ -9,6 +9,7 @@ import { useTrackView } from '../hooks/useTrackActivity';
 import { usePremiumTier } from '../hooks/usePremium';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import { LookupLoader } from '../components/shared/GitLoader';
+import { doiPath } from '../utils/doi';
 
 // UN official SDG colour palette
 const SDG_COLORS = {
@@ -432,7 +433,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
                 {r.recentPublications.slice(0, 3).map((pub) => (
                   <div key={pub.id} className="p-3 rounded-xl hover:bg-gray-50 transition-colors">
                     {pub.doi ? (
-                      <Link to={`/doi/${encodeURIComponent(pub.doi)}`}
+                      <Link to={doiPath(pub.doi)}
                         className="font-semibold text-gray-900 text-[15px] mb-1 line-clamp-2 hover:text-indigo-600 block">
                         {pub.title}
                       </Link>
@@ -501,7 +502,7 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
             {r.recentPublications.map((pub) => (
               <div key={pub.id} className="bg-white p-6 rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-indigo-200 transition-all">
                 {pub.doi ? (
-                  <Link to={`/doi/${encodeURIComponent(pub.doi)}`}
+                  <Link to={doiPath(pub.doi)}
                     className="font-bold text-gray-900 text-base leading-snug hover:text-indigo-700 transition-colors block mb-2">
                     {pub.title}
                   </Link>
