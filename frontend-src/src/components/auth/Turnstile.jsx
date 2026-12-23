@@ -34,6 +34,7 @@ const Turnstile = ({ siteKey, onToken, resetKey = 0 }) => {
       widgetId.current = window.turnstile.render(ref.current, {
         sitekey: siteKey,
         theme: 'light',
+        size: 'flexible', // lebar mengikuti wadah (100%), bukan 300px tetap
         callback: (token) => onToken(token),
         'expired-callback': () => onToken(null),
         'error-callback': () => onToken(null),
@@ -59,7 +60,7 @@ const Turnstile = ({ siteKey, onToken, resetKey = 0 }) => {
   }, [resetKey]);
 
   if (!siteKey) return null;
-  return <div ref={ref} className="flex justify-center" />;
+  return <div ref={ref} className="w-full max-w-[560px] mx-auto" />;
 };
 
 export default Turnstile;
