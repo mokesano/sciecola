@@ -31,6 +31,7 @@
     "cites": "{{n}} citations"
   },
   "stats": {
+    "wizdam": "Wizdam Score",
     "works": "Works",
     "citations": "Citations",
     "hindex": "h-index",
@@ -103,9 +104,7 @@
     "bio": "Biography",
     "keywords": "Interests & keywords",
     "affiliations": "Affiliations (ORCID)",
-    "current": "Current",
-    "wizdam": "Sangia Wizdam Score",
-    "wizdam_note": "Composite score from sangia-apis."
+    "current": "Current"
   },
   "ids": {
     "orcid": "ORCID",
@@ -210,5 +209,23 @@
     "15": "Life on Land",
     "16": "Peace, Justice and Strong Institutions",
     "17": "Partnerships for the Goals"
+  },
+  "wizdam": {
+    "title": "Sangia Wizdam Score",
+    "source_api": "Calculated by sangia-apis · {{d}}",
+    "source_estimate": "Estimate with the same formula from Sciecola data (not yet calculated by sangia-apis)",
+    "missing": "No {{p}} pillar data yet — counted as 0. Researchers can fill it in under My Profile → Social & Economic Impact.",
+    "parts": {
+      "academic": "Academic",
+      "social": "Social",
+      "economic": "Economic",
+      "sdg": "SDG"
+    },
+    "missing_author": "No {{p}} pillar data yet — counted as 0. Account owners fill in this pillar, so it fills in once the author registers and links an ORCID."
+  },
+  "author": {
+    "kicker": "Author without ORCID",
+    "kicker_title": "Profile compiled from the author's name in recorded publications",
+    "note": "This profile is compiled from the author's name in publications recorded in Sciecola ({{v}}); identical spellings are treated as one person. If this author has an ORCID, linking it to a Sciecola account merges the profile."
   }
 }

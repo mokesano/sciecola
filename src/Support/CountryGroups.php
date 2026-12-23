@@ -23,8 +23,8 @@ namespace Sciecola\Support;
  *   OECD (38), Uni Eropa (27), BRICS (11 — termasuk Indonesia sejak Januari 2025 dan Arab Saudi
  *   sebagaimana daftar resmi keketuaan BRICS 2026), ASEAN (11 — termasuk Timor-Leste sejak
  *   26 Oktober 2025), APEC (21 ekonomi, termasuk Hong Kong & Taiwan),
- *   serta benua: Asia, Eropa, Afrika, Amerika Utara (termasuk Amerika Tengah & Karibia),
- *   Amerika Selatan, Oseania (pembagian mengikuti UN M49; Turki & Siprus = Asia, Rusia = Eropa).
+ *   serta lima benua: Asia, Eropa, Afrika, Amerika (Utara, Tengah, Karibia & Selatan), Oseania
+ *   (pembagian mengikuti UN M49; Turki & Siprus = Asia, Rusia = Eropa; Antarktika tidak dihitung).
  * Ubah daftar di bawah bila keanggotaan berubah.
  */
 final class CountryGroups
@@ -70,10 +70,10 @@ final class CountryGroups
         'apec' => ['AU', 'BN', 'CA', 'CL', 'CN', 'HK', 'ID', 'JP', 'KR', 'MY', 'MX', 'NZ', 'PG', 'PE', 'PH', 'RU', 'SG', 'TW', 'TH', 'US', 'VN'],
     ];
 
-    /** id kelompok benua → kode benua */
+    /** id kelompok benua (lima benua) → kode benua di CONTINENT */
     private const CONTINENTS = [
-        'asia' => 'AS', 'europe' => 'EU', 'africa' => 'AF',
-        'north-america' => 'NA', 'south-america' => 'SA', 'oceania' => 'OC',
+        'asia' => ['AS'], 'europe' => ['EU'], 'africa' => ['AF'],
+        'america' => ['NA', 'SA'], 'oceania' => ['OC'],
     ];
 
     /** nama negara (dinormalkan: huruf kecil, tanpa aksen/tanda baca) → ISO2 */
@@ -190,6 +190,18 @@ final class CountryGroups
         return isset(self::BLOCS[$group]) || isset(self::CONTINENTS[$group]);
     }
 
+    /** @return list<string> id blok (G7, G20, OECD, …) */
+    public static function blocs(): array
+    {
+        return array_keys(self::BLOCS);
+    }
+
+    /** @return list<string> id lima benua */
+    public static function continents(): array
+    {
+        return array_keys(self::CONTINENTS);
+    }
+
     public static function kind(string $group): string
     {
         return isset(self::CONTINENTS[$group]) ? 'continent' : 'bloc';
@@ -203,7 +215,7 @@ final class CountryGroups
         if (isset(self::BLOCS[$group])) {
             return in_array($iso, self::BLOCS[$group], true);
         }
-        return isset(self::CONTINENTS[$group]) && (self::CONTINENT[$iso] ?? null) === self::CONTINENTS[$group];
+        return isset(self::CONTINENTS[$group]) && in_array(self::CONTINENT[$iso] ?? null, self::CONTINENTS[$group], true);
     }
 
     /** @return list<string> kelompok yang memuat negara ini */
@@ -218,8 +230,8 @@ final class CountryGroups
         if (isset(self::BLOCS[$group])) {
             return self::BLOCS[$group];
         }
-        $c = self::CONTINENTS[$group] ?? null;
-        return $c === null ? [] : array_keys(array_filter(self::CONTINENT, static fn ($v) => $v === $c));
+        $c = self::CONTINENTS[$group] ?? [];
+        return array_keys(array_filter(self::CONTINENT, static fn ($v) => in_array($v, $c, true)));
     }
 
     private static function norm(string $s): string

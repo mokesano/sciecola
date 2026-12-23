@@ -170,7 +170,7 @@ const ArticleProfile = () => {
                 {authors.slice(0, 8).map((p, k) => (
                   <React.Fragment key={`${p.name}-${k}`}>
                     {k > 0 && ', '}
-                    {p.orcid ? <Link to={`/orcid/${p.orcid}`} className="text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300">{p.name}</Link> : p.name}
+                    {p.orcid || p.sangiaId ? <Link to={p.orcid ? `/orcid/${p.orcid}` : `/sangiaid/${p.sangiaId}`} className="text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300">{p.name}</Link> : p.name}
                     {p.corresponding && <Mail className="ml-1 inline h-3.5 w-3.5 align-[-2px] text-violet-300" aria-label={t('authors.corresponding')} />}
                   </React.Fragment>
                 ))}
@@ -416,10 +416,10 @@ const ArticleProfile = () => {
                   <span className="w-6 text-right font-mono text-[12px] text-slate-400">{p.position || k + 1}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-slate-900">
-                      {p.orcid ? <Link to={`/orcid/${p.orcid}`} className="hover:text-indigo-700">{p.name}</Link> : p.name}
+                      {p.orcid || p.sangiaId ? <Link to={p.orcid ? `/orcid/${p.orcid}` : `/sangiaid/${p.sangiaId}`} className="hover:text-indigo-700">{p.name}</Link> : p.name}
                     </p>
                     <p className="truncate font-mono text-[11px] text-slate-400">
-                      {[(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding'), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid')].filter(Boolean).join(' · ')}
+                      {[(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding'), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid'), p.sangiaId && `sangiaid ${p.sangiaId}`].filter(Boolean).join(' · ')}
                     </p>
                   </div>
                   {p.corresponding && <Mail className="h-4 w-4 shrink-0 text-violet-500" />}

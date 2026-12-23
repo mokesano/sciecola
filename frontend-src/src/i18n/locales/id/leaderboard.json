@@ -5,8 +5,8 @@
   },
   "hero": {
     "kicker": "Papan Peringkat",
-    "title": "Peringkat per metrik, per kelompok",
-    "subtitle": "Bandingkan peneliti, institusi, dan jurnal pada satu metrik sekaligus — sitasi, h-index, publikasi, dan lainnya — secara global atau di dalam G7, G20, OECD, EU, BRICS, ASEAN, APEC, maupun per benua."
+    "title": "Peringkat per metrik, per benua",
+    "subtitle": "Bandingkan peneliti, institusi, dan jurnal pada satu metrik — Sangia Wizdam Score, sitasi, h-index, dan lainnya — di lima benua. Saring dengan blok negara: G7, G20, OECD, EU, BRICS, ASEAN, APEC."
   },
   "type": {
     "label": "Kategori",
@@ -16,6 +16,7 @@
   },
   "metrics": {
     "researchers": {
+      "wizdam": "Sangia Wizdam Score",
       "citations": "Sitasi",
       "hindex": "h-index",
       "publications": "Publikasi",
@@ -38,12 +39,13 @@
     }
   },
   "arena": {
-    "title": "Arena kelompok · {{metric}}",
+    "title": "Arena benua · {{metric}}",
     "empty": "Belum ada data per kelompok.",
     "median": "Median",
     "leader": "Teratas",
-    "hint": "Setiap titik satu entitas, garis putih = median. Klik lajur untuk memfilter.",
-    "n": "{{n}} entitas"
+    "hint": "Setiap titik satu entitas, garis putih = median. Klik benua untuk memfilter; blok negara dipilih di bawah.",
+    "n": "{{n}} entitas",
+    "none": "belum ada data"
   },
   "stats": {
     "entities": "Entitas di cakupan",
@@ -60,17 +62,21 @@
     "compare": "Perbandingan"
   },
   "scope": {
-    "title": "Pilih kelompok negara",
-    "lead": "Jumlah di tiap kelompok = entitas dengan publikasi tercatat di kategori ini.",
+    "title": "Filter blok negara",
+    "lead": "Pilih blok untuk menyaring data; benua dipilih lewat arena di atas atau menu di bawah. Jumlah = entitas dengan publikasi tercatat.",
     "blocs": "Blok",
-    "continents": "Benua"
+    "continents": "Benua",
+    "bloc_tag": "blok",
+    "continent_tag": "benua"
   },
   "filters": {
     "country": "Negara",
     "country_all": "Semua negara",
     "country_all_in": "Semua negara {{g}}",
     "sdg": "SDG",
-    "sdg_all": "Semua SDG"
+    "sdg_all": "Semua SDG",
+    "continent": "Benua",
+    "continent_all": "Semua benua"
   },
   "podium": {
     "title": "Tiga besar {{type}} · {{scope}}",
@@ -84,7 +90,7 @@
   },
   "compare": {
     "title": "Perbandingan antarkelompok",
-    "lead": "Sebaran {{metric}} di setiap kelompok (mengikuti kategori dan filter SDG).",
+    "lead": "Sebaran {{metric}} di setiap blok dan benua (mengikuti kategori dan filter SDG).",
     "group": "Kelompok",
     "n": "Entitas",
     "median": "Median",
@@ -117,8 +123,7 @@
     "asia": "Asia",
     "europe": "Eropa",
     "africa": "Afrika",
-    "north-america": "Amerika Utara",
-    "south-america": "Amerika Selatan",
+    "america": "Amerika",
     "oceania": "Oseania"
   },
   "groups_desc": {
@@ -132,8 +137,7 @@
     "asia": "Benua Asia (UN M49), termasuk Turki & Siprus",
     "europe": "Benua Eropa, termasuk Rusia",
     "africa": "Benua Afrika",
-    "north-america": "Amerika Utara, Tengah & Karibia",
-    "south-america": "Benua Amerika Selatan",
+    "america": "Amerika Utara, Tengah, Karibia & Selatan",
     "oceania": "Australia, Selandia Baru & Pasifik"
   },
   "sdg_names": {
@@ -154,5 +158,6 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
-  }
+  },
+  "wizdam_note": "≈ = perkiraan dengan rumus Sangia Wizdam Score yang sama, untuk peneliti yang belum dihitung sangia-apis."
 }

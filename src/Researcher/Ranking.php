@@ -22,15 +22,14 @@ use Throwable;
  *   publication_authors (orcid, doi) → publications (sitasi, tahun, jurnal) → work_sdgs.
  * Kolom tersimpan researchers.h_index/citation_count tidak dipakai (sering kosong untuk data
  * migrasi). Negara dinormalkan ke ISO2 (CountryGroups) agar filter kelompok — OECD, BRICS, EU,
- * G7, G20, ASEAN, APEC, benua — bekerja untuk kode maupun nama negara.
+ * G7, G20, ASEAN, APEC, lima benua — bekerja untuk kode maupun nama negara.
  *
- * Skor dampak komposit peneliti (0–100), dinormalkan terhadap seluruh peneliti Sciecola
- * sehingga bisa dibandingkan antarkelompok:
- *   h-index 40 · sitasi 30 (log) · publikasi 20 (log) · jejaring rekan penulis 10 (log)
+ * Skor utama peneliti = Sangia Wizdam Score (WizdamScore): hasil sangia-apis yang tersimpan,
+ * atau perkiraan dengan rumus yang sama bila peneliti belum pernah dihitung. `score` memuat
+ * kontribusi berbobot tiap pilar (akademik, sosial, ekonomi, SDG) dan totalnya.
  */
 final class Ranking
 {
-    public const WEIGHTS = ['h' => 40, 'c' => 30, 'p' => 20, 'k' => 10];
     /** Sitasi per publikasi hanya dihitung bila publikasi ≥ batas ini (menghindari angka besar dari n kecil). */
     public const CPP_MIN = 5;
 
@@ -58,12 +57,12 @@ final class Ranking
             $byOrcid[$o][$doi] = true;
             $byDoi[$doi][] = $o;
         }
-        $sdg = []; // doi → [sdg => true]
+        $sdg = []; // doi → [sdg => keyakinan tertinggi (0–1) atau null]
         try {
-            foreach ($pdo->query('SELECT DISTINCT doi, sdg_number FROM work_sdgs')->fetchAll(PDO::FETCH_NUM) as [$doi, $n]) {
+            foreach ($pdo->query('SELECT doi, sdg_number, MAX(confidence) FROM work_sdgs GROUP BY doi, sdg_number')->fetchAll(PDO::FETCH_NUM) as [$doi, $n, $conf]) {
                 $n = (int) $n;
                 if ($n >= 1 && $n <= 17) {
-                    $sdg[strtolower((string) $doi)][$n] = true;
+                    $sdg[strtolower((string) $doi)][$n] = $conf !== null ? (float) $conf : null;
                 }
             }
         } catch (Throwable) {
@@ -170,20 +169,15 @@ final class Ranking
         }
         unset($x);
 
-        // Skor komposit, dinormalkan terhadap seluruh peneliti.
-        $maxH = max(1, ...array_column($rows, 'hIndex') ?: [1]);
-        $lc = log(max(1, ...array_column($rows, 'citations') ?: [1]) + 1);
-        $lp = log(max(1, ...array_column($rows, 'publications') ?: [1]) + 1);
-        $lk = log(max(1, ...array_column($rows, 'coauthors') ?: [1]) + 1);
-        $w = self::WEIGHTS;
-        foreach ($rows as &$x) {
-            $parts = [
-                'h' => round($w['h'] * $x['hIndex'] / $maxH, 2),
-                'c' => round($w['c'] * log($x['citations'] + 1) / $lc, 2),
-                'p' => round($w['p'] * log($x['publications'] + 1) / $lp, 2),
-                'k' => round($w['k'] * log($x['coauthors'] + 1) / $lk, 2),
-            ];
-            $x['score'] = $parts + ['total' => round(array_sum($parts), 1)];
+        // Sangia Wizdam Score: tersimpan dari sangia-apis, atau perkiraan dengan rumus yang sama.
+        foreach ($rows as $orcid => &$x) {
+            $works = [];
+            foreach (array_keys($b['byOrcid'][$orcid]) as $doi) {
+                $works[] = ['year' => $b['docs'][$doi][1], 'cites' => $b['docs'][$doi][0], 'sdg' => $b['sdg'][$doi] ?? []];
+            }
+            $w = WizdamScore::forResearcher($pdo, $orcid, $works);
+            $x['score'] = $w['contrib'] + ['total' => $w['score']];
+            $x['wizdam'] = ['score' => $w['score'], 'pillars' => $w['pillars'], 'source' => $w['source'], 'missing' => $w['missing'], 'calculatedAt' => $w['calculatedAt']];
         }
         unset($x);
         return array_values($rows);
@@ -251,16 +245,17 @@ final class Ranking
     }
 
     /**
-     * Saring baris menurut kelompok, negara (ISO2), SDG, dan teks.
+     * Saring baris menurut kelompok, negara (ISO2), SDG, teks, dan benua (bisa digabung dengan blok).
      *
      * @param list<array<string,mixed>> $rows
      * @return list<array<string,mixed>>
      */
-    public static function filter(array $rows, string $group, string $country, int $sdg, string $search = ''): array
+    public static function filter(array $rows, string $group, string $country, int $sdg, string $search = '', string $continent = ''): array
     {
         $search = mb_strtolower(trim($search));
-        return array_values(array_filter($rows, static function (array $x) use ($group, $country, $sdg, $search): bool {
+        return array_values(array_filter($rows, static function (array $x) use ($group, $country, $sdg, $search, $continent): bool {
             if ($group !== '' && !CountryGroups::in($x['country'], $group)) return false;
+            if ($continent !== '' && !CountryGroups::in($x['country'], $continent)) return false;
             if ($country !== '' && $x['country'] !== $country) return false;
             if ($sdg >= 1 && $sdg <= 17 && !in_array($sdg, $x['_sdgSet'], true)) return false;
             if ($search !== '') {

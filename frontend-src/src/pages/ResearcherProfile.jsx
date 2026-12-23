@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import HirschCurve from '../components/researchers/HirschCurve';
+import { PARTS as WIZDAM_PARTS } from '../components/rankings/ImpactDecomposition';
 import VerifiedBadge from '../components/researchers/VerifiedBadge';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
@@ -22,7 +23,10 @@ import { doiPath } from '../utils/doi';
  * Profil peneliti. Satu halaman untuk semua jenis ID (api/wrapper/profile_lookup.php):
  *   /orcid/{orcid}           → profil ORCID + `insight` (tren, kurva Hirsch, SDG, karya, rekan, venue)
  *   /sangiaid/{sangiaid}     → sangiaid milik peneliti ber-ORCID diarahkan ke /orcid/{orcid};
- *                              milik akun tanpa ORCID → profil akun (aktivitas komunitas)
+ *                              milik akun tanpa ORCID → profil akun (aktivitas komunitas);
+ *                              milik penulis tanpa ORCID (per nama) → profil penulis, tampilan sama
+ *                              dengan profil ORCID; digabung ke /orcid/… bila namanya cocok
+ * Sangia Wizdam Score dan sangiaid tampil paling depan di hero setiap profil.
  *   /scopus, /sinta, /researcherid → lewat sangia-apis bila aktif (tanpa `insight`; dihitung dari profil)
  * sangiaid = ID peneliti Sciecola, angka acak unik 8–11 digit.
  */
@@ -146,9 +150,51 @@ const fallbackInsight = (p) => {
   };
 };
 
-/* ─── profil peneliti ber-ORCID / ID eksternal ─────────────────────────────── */
+/* ─── Sangia Wizdam Score (hero profil) ────────────────────────────────────── */
 
-const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2 }) => {
+const pillarValue = (v) => (typeof v === 'number' ? v : typeof v?.score === 'number' ? v.score : null);
+const pct = (w) => (w == null ? null : Number(w) <= 1 ? Math.round(Number(w) * 100) : Math.round(Number(w)));
+
+const WizdamCard = ({ w, t, locale, fmt2, author = false }) => {
+  const est = w.source === 'estimate';
+  const parts = WIZDAM_PARTS.map((p) => {
+    const value = pillarValue(w.pillars?.[p.k]);
+    const weight = pct(w.weights?.[p.k]);
+    return { ...p, value, weight, contrib: value != null && weight != null ? (value * weight) / 100 : 0 };
+  });
+  const when = w.calculatedAt ? new Date(String(w.calculatedAt).replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  return (
+    <div className="mt-6 max-w-xl rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-cyan-200">{t('wizdam.title')}</p>
+          <p className="mt-2 font-mono text-[44px] font-semibold leading-none text-white" title={est ? t('wizdam.source_estimate') : undefined}>
+            {est && <span className="mr-1 text-[28px] text-slate-400">≈</span>}{fmt2(w.composite)}<span className="ml-1 text-[16px] font-normal text-slate-500">/100</span>
+          </p>
+        </div>
+        <p className="max-w-[16rem] text-right text-[12px] leading-snug text-slate-400">{est ? t('wizdam.source_estimate') : t('wizdam.source_api', { d: when ?? '—' })}</p>
+      </div>
+      <span className="mt-4 block h-2.5 overflow-hidden rounded-full bg-white/10">
+        <span className="viz-grow-x flex h-full" style={{ width: `${Math.min(100, Number(w.composite) || 0)}%` }}>
+          {parts.map((p) => <span key={p.k} className="h-full" style={{ width: `${w.composite > 0 ? (p.contrib / w.composite) * 100 : 0}%`, backgroundColor: p.color }} />)}
+        </span>
+      </span>
+      <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {parts.map((p) => (
+          <div key={p.k} className="rounded-lg bg-white/[0.04] px-3 py-2">
+            <dt className="flex items-center gap-1.5 truncate font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400"><span className="h-2 w-2 shrink-0 rounded-sm" style={{ backgroundColor: p.color }} />{t(`wizdam.parts.${p.k}`)}</dt>
+            <dd className="mt-1 font-mono text-[16px] font-semibold text-white">{p.value != null ? fmt2(p.value) : '—'}{p.weight != null && <span className="ml-1 text-[10px] font-normal text-slate-500">×{p.weight}%</span>}</dd>
+          </div>
+        ))}
+      </dl>
+      {w.missing?.length > 0 && <p className="mt-3 text-[12px] text-amber-200/80">{t(author ? 'wizdam.missing_author' : 'wizdam.missing', { p: w.missing.map((k) => t(`wizdam.parts.${k}`)).join(', ') })}</p>}
+    </div>
+  );
+};
+
+/* ─── profil peneliti ber-ORCID / ID eksternal / penulis tanpa ORCID ───────── */
+
+const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2, author = false }) => {
   const wide = useMediaQuery('(min-width: 1024px)');
   const navigate = useNavigate();
   const worksRef = useRef(null);
@@ -173,6 +219,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
   const wizdam = profile.sangiaWizdamScore && typeof profile.sangiaWizdamScore.composite === 'number' ? profile.sangiaWizdamScore : null;
 
   const readout = [
+    { k: 'wizdam', v: wizdam ? wizdam.composite : null, dec: true },
     { k: 'works', v: totalWorks },
     { k: 'citations', v: citations },
     { k: 'hindex', v: h },
@@ -184,11 +231,11 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
 
   const ids = [
     profile.orcid && { k: 'orcid', v: profile.orcid, href: `https://orcid.org/${profile.orcid}` },
-    ins.sangiaId && { k: 'sangiaid', v: ins.sangiaId },
+    ins.sangiaId && { k: 'sangiaid', v: ins.sangiaId, to: `/sangiaid/${ins.sangiaId}` },
     profile.scopusId && { k: 'scopus', v: profile.scopusId, href: profile.socialLinks?.scopus || `https://www.scopus.com/authid/detail.uri?authorId=${profile.scopusId}` },
     profile.sintaId && { k: 'sinta', v: profile.sintaId, href: `https://sinta.kemdikbud.go.id/authors/profile/${profile.sintaId}` },
     profile.researcherId && { k: 'researcherid', v: profile.researcherId },
-    sourceType !== 'orcid' && !profile.orcid && { k: sourceType, v: idValue },
+    sourceType !== 'orcid' && sourceType !== 'sangiaid' && !profile.orcid && { k: sourceType, v: idValue },
   ].filter(Boolean);
 
   const facts = [
@@ -230,14 +277,19 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               <span className="truncate text-slate-300">{profile.orcid || idValue}</span>
             </nav>
             <div className="mb-5 flex flex-wrap items-center gap-2">
+              {ins.sangiaId && (
+                <span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/40 bg-cyan-400/10 px-3 py-1 font-mono text-[13px] text-cyan-100" title={t('ids.sangiaid_title')}>
+                  <span className="text-[10px] uppercase tracking-[0.14em] text-cyan-300">sangiaid</span>{ins.sangiaId}
+                </span>
+              )}
+              {author && <span className="rounded-full border border-amber-300/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-100" title={t('author.kicker_title')}>{t('author.kicker')}</span>}
               {profile.orcid && (
                 <a href={`https://orcid.org/${profile.orcid}`} target="_blank" rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 rounded-full border border-lime-400/30 bg-lime-400/10 py-1 pl-1 pr-3 font-mono text-[12px] text-lime-200 hover:bg-lime-400/20">
                   <span className="rounded-full bg-lime-500 px-1.5 py-0.5 text-[10px] font-bold text-white">iD</span>{profile.orcid}
                 </a>
               )}
-              {ins.sangiaId && <span className="rounded-full border border-white/15 px-3 py-1 font-mono text-[12px] text-slate-300" title={t('ids.sangiaid_title')}>sangiaid {ins.sangiaId}</span>}
-              {!ins.derived && (ins.verified
+              {!ins.derived && !author && (ins.verified
                 ? <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[12px] text-sky-200">{t('hero.verified_chip')}</span>
                 : <span className="rounded-full border border-white/10 px-3 py-1 text-[12px] text-slate-400" title={t('hero.unverified_title')}>{t('hero.unverified_chip')}</span>)}
               {premiumTier && <PremiumBadge tier={premiumTier} size="md" />}
@@ -260,6 +312,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                 ? t('hero.summary', { n: fmt(totalWorks), years: years ?? '—', c: fmt(citations), h: fmt(h), sdg: st.sdgShare != null ? Number(st.sdgShare).toLocaleString(locale, { maximumFractionDigits: 1 }) : '—' })
                 : t('hero.summary_empty')}
             </p>
+            {wizdam && <WizdamCard w={wizdam} t={t} locale={locale} fmt2={fmt2} author={author} />}
             <div className="mt-8 flex flex-wrap gap-3">
               <button type="button" onClick={() => worksRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
                 className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 shadow-lg shadow-cyan-500/10 hover:bg-cyan-50">
@@ -287,12 +340,12 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               }} />
           </div>
         </div>
-        <Readout items={readout} t={t} fmt={fmt} fmt2={fmt2} />
+        <Readout items={readout} cols="lg:grid-cols-8" t={t} fmt={fmt} fmt2={fmt2} />
       </section>
 
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
         <p className="text-[13px] text-slate-500">
-          {ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
+          {author ? t('author.note', { v: (profile.nameVariants ?? [profile.name]).join(' · ') }) : ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
           {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
         </p>
 
@@ -368,7 +421,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                 {(ins.coauthors ?? []).length === 0 ? <Empty>{t('coauthors.empty')}</Empty> : coView === 'grid' ? (
                   <Reveal key="cg" className="grid gap-3 sm:grid-cols-2">
                     {ins.coauthors.map((c, i) => {
-                      const to = c.orcid ? `/orcid/${c.orcid}` : null;
+                      const to = c.orcid ? `/orcid/${c.orcid}` : c.sangiaId ? `/sangiaid/${c.sangiaId}` : null;
                       return (
                         <article key={`${c.orcid ?? c.name}`} className="viz-fade flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5" style={at(i * 35, 420)}>
                           <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 font-mono text-[12px] font-bold text-white">
@@ -376,7 +429,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                           </span>
                           <div className="min-w-0 flex-1">
                             {to ? <Link to={to} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
-                            <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? t('coauthors.no_orcid')}</p>
+                            <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `sangiaid ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
                           </div>
                           <p className="shrink-0 text-right"><span className="font-mono text-[16px] font-semibold text-slate-900">{fmt(c.works)}</span>
                             <span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('coauthors.joint')}</span></p>
@@ -390,8 +443,8 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                       <li key={`${c.orcid ?? c.name}`} className="viz-fade grid grid-cols-[28px_1fr_auto] items-center gap-3 py-3" style={at(i * 30, 400)}>
                         <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
                         <div className="min-w-0">
-                          {c.orcid ? <Link to={`/orcid/${c.orcid}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
-                          <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? t('coauthors.no_orcid')}</p>
+                          {c.orcid || c.sangiaId ? <Link to={c.orcid ? `/orcid/${c.orcid}` : `/sangiaid/${c.sangiaId}`} className="block truncate font-semibold text-slate-900 hover:text-indigo-700">{c.name}</Link> : <p className="truncate font-semibold text-slate-900">{c.name}</p>}
+                          <p className="truncate font-mono text-[11px] text-slate-400">{c.orcid ?? (c.sangiaId ? `sangiaid ${c.sangiaId}` : t('coauthors.no_orcid'))}</p>
                         </div>
                         <p className="font-mono text-[13px] text-slate-600"><span className="font-semibold text-slate-900">{fmt(c.works)}</span> {t('coauthors.joint').toLowerCase()}</p>
                       </li>
@@ -477,25 +530,6 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                       </li>
                     ))}
                   </ul>
-                </div>
-              )}
-              {wizdam && (
-                <div>
-                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.wizdam')}</p>
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="font-mono text-[28px] font-semibold text-slate-900">{fmt2(wizdam.composite)}</p>
-                    <p className="text-[13px] text-slate-500">{t('identity.wizdam_note')}</p>
-                    {wizdam.pillars && typeof wizdam.pillars === 'object' && (
-                      <dl className="mt-3 grid grid-cols-2 gap-2">
-                        {Object.entries(wizdam.pillars).filter(([, v]) => typeof v === 'number' || typeof v?.score === 'number').map(([k, v]) => (
-                          <div key={k} className="rounded-lg bg-slate-50 px-3 py-2">
-                            <dt className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{k.replace(/_/g, ' ')}</dt>
-                            <dd className="font-mono text-[15px] font-semibold text-slate-900">{fmt2(typeof v === 'number' ? v : v.score)}</dd>
-                          </div>
-                        ))}
-                      </dl>
-                    )}
-                  </div>
                 </div>
               )}
             </div>
@@ -723,6 +757,9 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   }
 
   if (data.kind === 'account') return <AccountView profile={data.profile} t={t} locale={locale} fmt={fmt} />;
+  if (data.kind === 'author') {
+    return <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} author />;
+  }
   return <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} />;
 };
 

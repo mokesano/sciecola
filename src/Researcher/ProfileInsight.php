@@ -143,8 +143,10 @@ final class ProfileInsight
             try {
                 $sangiaId = SangiaId::forOrcid($pdo, $orcid);
                 $ids = SangiaId::forOrcids($pdo, array_filter(array_column($coauthors, 'orcid')));
+                // rekan tanpa ORCID mendapat sangiaid penulis (per nama) agar profilnya bisa dibuka
+                $byName = SangiaId::forNames($pdo, array_column(array_filter($coauthors, static fn ($c) => !$c['orcid']), 'name'));
                 foreach ($coauthors as &$c) {
-                    $c['sangiaId'] = $c['orcid'] ? ($ids[$c['orcid']] ?? null) : null;
+                    $c['sangiaId'] = $c['orcid'] ? ($ids[$c['orcid']] ?? null) : ($byName[$c['name']] ?? null);
                 }
                 unset($c);
             } catch (Throwable) {

@@ -20,11 +20,17 @@ use Throwable;
  * Setiap peneliti yang terdaftar di database mendapat satu sangiaid:
  *  - peneliti ber-ORCID (tabel researchers)      → baris dengan kolom orcid
  *  - akun terdaftar yang belum menautkan ORCID  → baris dengan kolom user_id (user_accounts.id)
+ *  - penulis yang hanya tercatat namanya di publication_authors (tanpa ORCID, tanpa akun)
+ *    → tabel sangia_author_ids, satu sangiaid per nama ternormalisasi (nameKey: huruf kecil,
+ *    tanpa aksen & tanda baca). Nama yang sama persis dianggap satu orang. ID dibuat saat
+ *    penulis itu pertama kali ditampilkan (artikel, rekan penulis, atau profilnya).
  *
  * URL profil:
  *  - /orcid/{orcid}       untuk peneliti ber-ORCID (alamat utama, tidak berubah)
- *  - /sangiaid/{sangiaid} untuk akun tanpa ORCID; sangiaid milik peneliti ber-ORCID
- *                         diarahkan ke /orcid/{orcid}
+ *  - /sangiaid/{sangiaid} untuk akun tanpa ORCID dan penulis tanpa ORCID; sangiaid milik
+ *                         peneliti ber-ORCID diarahkan ke /orcid/{orcid}, begitu pula sangiaid
+ *                         penulis yang namanya cocok dengan tepat satu peneliti ber-ORCID
+ *                         (profilnya "tergabung" ke profil ORCID itu)
  *
  * Tabel sangia_ids dibuat otomatis (tanpa langkah manual di server). sangiaid tidak pernah
  * berubah: bila akun tanpa ORCID kemudian menautkan ORCID, baris miliknya diberi ORCID itu
@@ -33,7 +39,13 @@ use Throwable;
 final class SangiaId
 {
     public const TABLE = 'sangia_ids';
+    public const AUTHOR_TABLE = 'sangia_author_ids';
+    /** Panjang maksimum nameKey (indeks unik MySQL utf8mb4 aman ≤ 191 karakter). */
+    private const KEY_MAX = 190;
     private static bool $ensured = false;
+    private static bool $authorsEnsured = false;
+    /** @var array<string,list<string>>|null nameKey → ORCID peneliti dengan nama itu */
+    private static ?array $orcidNames = null;
 
     public static function valid(string $id): bool
     {
@@ -123,7 +135,7 @@ final class SangiaId
         $st = $pdo->prepare('INSERT INTO ' . self::TABLE . ' (sangia_id, orcid, user_id) VALUES (?, ?, ?)');
         for ($try = 0; $try < 6; $try++) {
             try {
-                $st->execute([self::generate(), $orcid, $userId]);
+                $st->execute([self::freshId($pdo), $orcid, $userId]);
                 return;
             } catch (Throwable) {
                 // bentrok dengan ID yang sudah ada: coba angka lain
@@ -131,10 +143,144 @@ final class SangiaId
         }
     }
 
+    /** Angka acak yang belum dipakai di tabel sangiaid peneliti maupun penulis. */
+    private static function freshId(PDO $pdo): string
+    {
+        for ($try = 0; $try < 6; $try++) {
+            $id = self::generate();
+            $used = false;
+            foreach ([self::TABLE, self::AUTHOR_TABLE] as $table) {
+                try {
+                    $st = $pdo->prepare("SELECT 1 FROM $table WHERE sangia_id = ?");
+                    $st->execute([$id]);
+                    $used = $used || (bool) $st->fetchColumn();
+                } catch (Throwable) {
+                    // tabel penulis belum dibuat
+                }
+            }
+            if (!$used) {
+                return $id;
+            }
+        }
+        return self::generate();
+    }
+
+    /** Kunci nama penulis: huruf kecil, tanpa aksen dan tanda baca, spasi tunggal. */
+    public static function nameKey(string $name): string
+    {
+        $s = trim($name);
+        if (class_exists(\Normalizer::class)) {
+            $s = (string) \Normalizer::normalize($s, \Normalizer::FORM_KD);
+            $s = (string) preg_replace('/\p{Mn}+/u', '', $s);
+        }
+        $s = mb_strtolower($s);
+        $s = (string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', $s);
+        return mb_substr(trim((string) preg_replace('/\s+/', ' ', $s)), 0, self::KEY_MAX);
+    }
+
+    private static function ensureAuthors(PDO $pdo): void
+    {
+        if (self::$authorsEnsured) {
+            return;
+        }
+        self::$authorsEnsured = true;
+        try {
+            $exists = $pdo->query('SELECT sangia_id FROM ' . self::AUTHOR_TABLE . ' WHERE 1 = 0') !== false;
+        } catch (Throwable) {
+            $exists = false;
+        }
+        if (!$exists) {
+            $pdo->exec('CREATE TABLE ' . self::AUTHOR_TABLE . ' (
+                sangia_id  VARCHAR(11)  NOT NULL PRIMARY KEY,
+                name_key   VARCHAR(190) NOT NULL,
+                name       VARCHAR(255) NOT NULL,
+                created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )');
+            $pdo->exec('CREATE UNIQUE INDEX uq_sangia_author_key ON ' . self::AUTHOR_TABLE . ' (name_key)');
+        }
+    }
+
+    /**
+     * sangiaid penulis tanpa ORCID, dibuat bila belum ada.
+     *
+     * @param list<string> $names nama penulis seperti tercatat
+     * @return array<string,string> nama (persis seperti masukan) → sangiaid
+     */
+    public static function forNames(PDO $pdo, array $names): array
+    {
+        $byKey = [];
+        foreach ($names as $n) {
+            $k = self::nameKey((string) $n);
+            if ($k !== '') $byKey[$k][] = (string) $n;
+        }
+        if (!$byKey) {
+            return [];
+        }
+        try {
+            self::ensureAuthors($pdo);
+            $have = [];
+            foreach (array_chunk(array_keys($byKey), 400) as $chunk) {
+                $st = $pdo->prepare('SELECT name_key, sangia_id FROM ' . self::AUTHOR_TABLE . ' WHERE name_key IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')');
+                $st->execute($chunk);
+                foreach ($st->fetchAll(PDO::FETCH_NUM) as [$k, $id]) $have[(string) $k] = (string) $id;
+            }
+            $ins = $pdo->prepare('INSERT INTO ' . self::AUTHOR_TABLE . ' (sangia_id, name_key, name) VALUES (?, ?, ?)');
+            $get = $pdo->prepare('SELECT sangia_id FROM ' . self::AUTHOR_TABLE . ' WHERE name_key = ?');
+            foreach ($byKey as $k => $raw) {
+                if (isset($have[$k])) continue;
+                for ($try = 0; $try < 4 && !isset($have[$k]); $try++) {
+                    try {
+                        $id = self::freshId($pdo);
+                        $ins->execute([$id, $k, mb_substr(trim($raw[0]), 0, 255)]);
+                        $have[$k] = $id;
+                    } catch (Throwable) {
+                        // nama sudah dibuat permintaan lain, atau ID bentrok
+                        $get->execute([$k]);
+                        if ($id = $get->fetchColumn()) $have[$k] = (string) $id;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[SangiaId] forNames: ' . $e->getMessage());
+            return [];
+        }
+        $out = [];
+        foreach ($byKey as $k => $raw) {
+            if (!isset($have[$k])) continue;
+            foreach ($raw as $n) $out[$n] = $have[$k];
+        }
+        return $out;
+    }
+
+    /**
+     * ORCID peneliti yang namanya cocok persis (nameKey) dengan nama penulis — hanya bila
+     * tepat satu peneliti ber-ORCID memakai nama itu; selain itu null (tidak digabung).
+     */
+    public static function orcidForNameKey(PDO $pdo, string $key): ?string
+    {
+        if (self::$orcidNames === null) {
+            self::$orcidNames = [];
+            try {
+                foreach ($pdo->query('SELECT orcid, name, given_names, family_name FROM researchers')->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                    $o = strtoupper((string) $r['orcid']);
+                    foreach (array_unique(array_filter([
+                        self::nameKey((string) $r['name']),
+                        self::nameKey(trim(($r['given_names'] ?? '') . ' ' . ($r['family_name'] ?? ''))),
+                    ])) as $k) {
+                        self::$orcidNames[$k][$o] = $o;
+                    }
+                }
+            } catch (Throwable) {
+            }
+        }
+        $hit = self::$orcidNames[$key] ?? [];
+        return count($hit) === 1 ? (string) reset($hit) : null;
+    }
+
     /**
      * sangiaid → pemiliknya.
      *
-     * @return array{sangia_id:string,orcid:?string,user_id:?int}|null
+     * @return array{sangia_id:string,orcid:?string,user_id:?int,name_key?:string,name?:string}|null
      */
     public static function resolve(PDO $pdo, string $id): ?array
     {
@@ -146,7 +292,19 @@ final class SangiaId
         $st->execute([$id]);
         $r = $st->fetch(PDO::FETCH_ASSOC);
         if (!$r) {
-            return null;
+            // penulis tanpa ORCID (dikelompokkan per nama)
+            try {
+                self::ensureAuthors($pdo);
+                $st = $pdo->prepare('SELECT sangia_id, name_key, name FROM ' . self::AUTHOR_TABLE . ' WHERE sangia_id = ?');
+                $st->execute([$id]);
+                $a = $st->fetch(PDO::FETCH_ASSOC);
+            } catch (Throwable) {
+                $a = null;
+            }
+            return $a ? [
+                'sangia_id' => (string) $a['sangia_id'], 'orcid' => null, 'user_id' => null,
+                'name_key'  => (string) $a['name_key'], 'name' => (string) $a['name'],
+            ] : null;
         }
         return [
             'sangia_id' => (string) $r['sangia_id'],

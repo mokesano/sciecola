@@ -4,17 +4,18 @@ import { countryFlag } from './countryFlag';
 import { at } from '../shared/Viz';
 
 /*
- * Komposisi skor dampak (hero /top-researchers): satu batang per peneliti teratas, dipecah
- * menjadi empat komponen — h-index (40), sitasi (30), publikasi (20), jejaring (10).
- * Panjang batang = skor total 0–100, sehingga terlihat dari mana skor tiap peneliti berasal.
+ * Komposisi Sangia Wizdam Score (hero /top-researchers): satu batang per peneliti teratas,
+ * dipecah menjadi kontribusi berbobot empat pilar — Akademik, Sosial, Ekonomi, SDG.
+ * Panjang batang = skor total 0–100, sehingga terlihat dari pilar mana skor tiap peneliti berasal.
+ * "≈" = perkiraan dengan rumus yang sama (belum dihitung sangia-apis).
  *
- * rows: [{ rank, orcid, name, country, verified, score:{h,c,p,k,total} }]
+ * rows: [{ rank, orcid, id, name, country, verified, source, score:{academic,social,economic,sdg,total} }]
  */
 export const PARTS = [
-  { k: 'h', color: '#8b5cf6' },
-  { k: 'c', color: '#22d3ee' },
-  { k: 'p', color: '#34d399' },
-  { k: 'k', color: '#fbbf24' },
+  { k: 'academic', color: '#8b5cf6' },
+  { k: 'social', color: '#22d3ee' },
+  { k: 'economic', color: '#34d399' },
+  { k: 'sdg', color: '#fbbf24' },
 ];
 
 const ImpactDecomposition = ({ rows, labels, fmt1, onSelect, verifiedTitle }) => {
@@ -47,7 +48,7 @@ const ImpactDecomposition = ({ rows, labels, fmt1, onSelect, verifiedTitle }) =>
                   ))}
                 </span>
               </span>
-              <span className="text-right font-mono text-[13px] font-semibold text-white">{fmt1(r.score.total)}</span>
+              <span className="text-right font-mono text-[13px] font-semibold text-white" title={r.source === 'estimate' ? labels.estimate : undefined}>{r.source === 'estimate' ? '≈' : ''}{fmt1(r.score.total)}</span>
             </button>
           </li>
         ))}
@@ -56,6 +57,7 @@ const ImpactDecomposition = ({ rows, labels, fmt1, onSelect, verifiedTitle }) =>
         {hv ? (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[12px] text-slate-300">
             <span className="font-sans text-[13px] font-semibold text-white">#{hv.rank} {hv.name ?? hv.orcid}</span>
+            {hv.id && <span className="text-slate-500">sangiaid {hv.id}</span>}
             {PARTS.map((p) => (
               <span key={p.k} className="inline-flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-sm" style={{ backgroundColor: p.color }} />{labels.part(p.k)} {fmt1(hv.score[p.k])}

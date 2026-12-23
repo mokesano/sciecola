@@ -31,6 +31,7 @@
     "cites": "{{n}} sitasi"
   },
   "stats": {
+    "wizdam": "Wizdam Score",
     "works": "Karya",
     "citations": "Sitasi",
     "hindex": "h-index",
@@ -103,9 +104,7 @@
     "bio": "Biografi",
     "keywords": "Minat & kata kunci",
     "affiliations": "Afiliasi (ORCID)",
-    "current": "Saat ini",
-    "wizdam": "Sangia Wizdam Score",
-    "wizdam_note": "Skor komposit dari sangia-apis."
+    "current": "Saat ini"
   },
   "ids": {
     "orcid": "ORCID",
@@ -210,5 +209,23 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "wizdam": {
+    "title": "Sangia Wizdam Score",
+    "source_api": "Dihitung sangia-apis · {{d}}",
+    "source_estimate": "Perkiraan dengan rumus yang sama dari data Sciecola (belum dihitung sangia-apis)",
+    "missing": "Belum ada data pilar {{p}} — dihitung 0. Peneliti dapat mengisinya di Profil Saya → Dampak Sosial & Ekonomi.",
+    "parts": {
+      "academic": "Akademik",
+      "social": "Sosial",
+      "economic": "Ekonomi",
+      "sdg": "SDG"
+    },
+    "missing_author": "Belum ada data pilar {{p}} — dihitung 0. Pilar ini diisi pemilik akun, sehingga terisi bila penulis mendaftar dan menautkan ORCID."
+  },
+  "author": {
+    "kicker": "Penulis tanpa ORCID",
+    "kicker_title": "Profil disusun dari nama penulis di publikasi tercatat",
+    "note": "Profil ini disusun dari nama penulis di publikasi tercatat Sciecola ({{v}}); penulisan nama yang sama persis dianggap satu orang. Bila penulis ini memiliki ORCID, tautkan ORCID ke akun Sciecola agar profilnya tergabung."
   }
 }

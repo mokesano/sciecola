@@ -90,7 +90,8 @@ $demographics = [];
 $sources = [];
 if ((int) ($profile['citations'] ?? 0) > 0) {
     $sources[] = [
-        'source' => !empty($profile['sangiaWizdamScore']) ? 'Scopus (sangia-apis)' : 'OpenAlex',
+        // Sangia Wizdam Score kini selalu ada (hasil tersimpan / perkiraan): hanya hasil langsung sangia-apis yang menandai sumber Scopus.
+        'source' => (($profile['sangiaWizdamScore']['source'] ?? '') === 'api') ? 'Scopus (sangia-apis)' : 'OpenAlex',
         'count'  => (int) $profile['citations'],
     ];
 }

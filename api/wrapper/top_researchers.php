@@ -9,19 +9,19 @@ declare(strict_types=1);
  * Distributed under the MIT License.
  * 
  * @ingroup api
- * @brief Peringkat peneliti menurut skor dampak komposit (/top-researchers).
+ * @brief Peringkat peneliti menurut Sangia Wizdam Score (/top-researchers).
  * 
  * Endpoint:
- * GET /api/top_researchers.php?group=oecd|brics|eu|g7|g20|asean|apec|asia|europe|africa|
- *                                    north-america|south-america|oceania
- *                             &country=ID&sdg=13&search=&sort=impact|hindex|citations|publications
+ * GET /api/top_researchers.php?group=oecd|brics|eu|g7|g20|asean|apec|asia|europe|africa|america|oceania
+ *                             &country=ID&sdg=13&search=&sort=wizdam|hindex|citations|publications
  *                             &page=1&limit=20
+ * (sort=impact diterima sebagai wizdam untuk pemanggil lama, mis. PlatformOverview.)
  *
  * Respons: `data.researchers` (format lama, dipakai PlatformOverview), podium (peringkat 1–3, terpisah), rows (peringkat 4 dst., berhalaman), ringkasan
  * kelompok, komposisi skor 12 teratas (hero), jumlah peneliti per kelompok/negara/SDG.
- * Skor dampak (0–100) = h-index 40 · sitasi 30 · publikasi 20 · jejaring 10, dinormalkan
- * terhadap seluruh peneliti Sciecola (src/Researcher/Ranking.php) sehingga skor di dalam satu
- * kelompok tetap sebanding dengan skor global; `globalRank` = peringkat di seluruh Sciecola.
+ * Skor = Sangia Wizdam Score 0–100 (src/Researcher/WizdamScore.php): Akademik, Sosial, Ekonomi,
+ * SDG dengan bobot Admin; hasil sangia-apis tersimpan, atau perkiraan dengan rumus yang sama
+ * (`wizdam.source` = api | estimate). `globalRank` = peringkat di seluruh Sciecola.
  * Dulu urutan "impact" hanya diurutkan di dalam satu halaman, dan metrik diambil dari kolom
  * tersimpan yang sering kosong; data contoh tidak lagi dipakai.
  */
@@ -46,8 +46,9 @@ try {
 
     $page    = max(1, (int) ($_GET['page'] ?? 1));
     $limit   = min(50, max(1, (int) ($_GET['limit'] ?? 20)));
-    $sort    = (string) ($_GET['sort'] ?? 'impact');
-    $sort    = in_array($sort, ['impact', 'hindex', 'citations', 'publications'], true) ? $sort : 'impact';
+    $sort    = (string) ($_GET['sort'] ?? 'wizdam');
+    $sort    = $sort === 'impact' ? 'wizdam' : $sort;
+    $sort    = in_array($sort, ['wizdam', 'hindex', 'citations', 'publications'], true) ? $sort : 'wizdam';
     $group   = (string) ($_GET['group'] ?? '');
     $group   = CountryGroups::valid($group) ? $group : '';
     $country = strtoupper(trim((string) ($_GET['country'] ?? '')));
@@ -100,6 +101,8 @@ try {
         'countries'    => count($countriesIn),
         'medianH'      => Ranking::median(array_column($rows, 'hIndex')),
         'medianScore'  => Ranking::median(array_map(static fn ($x) => $x['score']['total'], $rows)),
+        'topScore'     => $rows ? max(array_map(static fn ($x) => $x['score']['total'], $rows)) : null,
+        'scoredApi'    => count(array_filter($rows, static fn ($x) => $x['wizdam']['source'] === 'api')),
         'citations'    => array_sum(array_column($rows, 'citations')),
         'intlShare'    => Ranking::median(array_values(array_filter(array_column($rows, 'intlShare'), static fn ($v) => $v !== null))),
         'all'          => count($all),
@@ -108,7 +111,8 @@ try {
     echo json_encode([
         'status'   => 'success',
         'filters'  => ['group' => $group ?: null, 'country' => $country ?: null, 'sdg' => $sdg ?: null, 'search' => $search, 'sort' => $sort],
-        'weights'  => Ranking::WEIGHTS,
+        // bobot pilar Sangia Wizdam Score dalam persen (Admin → Konfigurasi Sangia Wizdam Score)
+        'weights'  => array_map(static fn ($w) => (int) round($w * 100), \Sciecola\Researcher\WizdamScore::weights()),
         'summary'  => $summary,
         'podium'   => array_map(static fn ($x, $i) => $shape($x, $i + 1), $podium, array_keys($podium)),
         'rows'     => array_map(static fn ($x, $i) => $shape($x, 4 + ($page - 1) * $limit + $i), $pageRows, array_keys($pageRows)),
@@ -117,7 +121,8 @@ try {
         'total'    => $total,
         'total_pages' => max(1, (int) ceil(count($rest) / $limit)),
         'decomposition' => array_map(static fn ($x, $i) => [
-            'rank' => $i + 1, 'orcid' => $x['orcid'], 'name' => $x['name'], 'country' => $x['country'], 'verified' => $x['verified'], 'score' => $x['score'],
+            'rank' => $i + 1, 'orcid' => $x['orcid'], 'id' => $x['id'], 'name' => $x['name'], 'country' => $x['country'], 'verified' => $x['verified'],
+            'score' => $x['score'], 'source' => $x['wizdam']['source'],
         ], array_slice($rows, 0, 12), array_keys(array_slice($rows, 0, 12))),
         'groups'    => $facets['groups'],
         'countries' => array_map(static fn ($c, $n) => ['iso' => $c, 'researchers' => $n], array_keys($countryCounts), array_values($countryCounts)),
@@ -127,7 +132,7 @@ try {
         'data'      => ['researchers' => array_map(static fn ($x) => [
             'orcid' => $x['orcid'], 'name' => $x['name'] ?? $x['orcid'], 'affiliation' => $x['institution']['name'] ?? '',
             'country' => $x['countryRaw'] ?? $x['country'] ?? '', 'h_index' => $x['hIndex'], 'citations' => $x['citations'],
-            'publications' => $x['publications'], 'impact_score' => $x['score']['total'],
+            'publications' => $x['publications'], 'impact_score' => $x['score']['total'], 'sangia_id' => $x['id'],
         ], array_slice($rows, 0, $limit))],
         'timestamp' => date('c'),
     ], JSON_UNESCAPED_UNICODE);

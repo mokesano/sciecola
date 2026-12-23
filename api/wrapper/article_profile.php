@@ -351,6 +351,24 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
         }
     }
 
+    // sangiaid tiap penulis: milik ORCID-nya, atau sangiaid penulis (per nama) bila tanpa ORCID,
+    // sehingga setiap penulis punya profil yang bisa dibuka (/orcid/… atau /sangiaid/…).
+    $authors = (array) ($a['authors'] ?? []);
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo !== null && $authors) {
+        try {
+            $byOrcid = \Sciecola\Researcher\SangiaId::forOrcids($pdo, array_filter(array_column($authors, 'orcid')));
+            $byName  = \Sciecola\Researcher\SangiaId::forNames($pdo, array_column(array_filter($authors, fn ($p) => empty($p['orcid'])), 'name'));
+            foreach ($authors as &$p) {
+                $o = !empty($p['orcid']) ? strtoupper((string) $p['orcid']) : null;
+                $p['sangiaId'] = $o !== null ? ($byOrcid[$o] ?? null) : ($byName[(string) ($p['name'] ?? '')] ?? null);
+            }
+            unset($p);
+        } catch (Throwable $e) {
+            error_log('[article_profile] sangiaid: ' . $e->getMessage());
+        }
+    }
+
     return [
         'status'          => 'success',
         'doi'             => $a['doi'],
@@ -363,7 +381,7 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
         'issue'           => $a['issue'],
         'pages'           => $a['pages'],
         'publisher'       => $a['publisher'],
-        'authors'         => $a['authors'],
+        'authors'         => $authors,
         'journal'         => [
             'name'       => $j['name'] ?? null,
             'issn'       => $j['issn'] ?? null,

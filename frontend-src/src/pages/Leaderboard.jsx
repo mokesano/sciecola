@@ -14,8 +14,10 @@ import { countryName } from '../utils/countryName';
 
 /*
  * Papan peringkat per metrik tunggal (api/wrapper/leaderboard.php): peneliti, institusi, jurnal.
- * Filter kelompok negara (G7, G20, OECD, EU, BRICS, ASEAN, APEC, benua) + negara + SDG.
- * Hero "arena kelompok": sebaran metrik di setiap kelompok; klik lajur untuk memfilter.
+ * Hero "arena benua": sebaran metrik di lima benua (Asia, Eropa, Afrika, Amerika, Oseania);
+ * klik lajur untuk memilih benua. Blok negara (G7, G20, OECD, EU, BRICS, ASEAN, APEC) menjadi
+ * filter data dan bisa digabung dengan benua, negara, dan SDG.
+ * Peneliti diperingkat menurut Sangia Wizdam Score secara bawaan ("≈" = perkiraan).
  * Peringkat 1–3 tampil sebagai podium tersendiri; tabel dimulai dari peringkat 4.
  */
 
@@ -24,7 +26,8 @@ const TYPES = [
   { v: 'institutions', Icon: Building2 },
   { v: 'journals', Icon: BookOpen },
 ];
-const DECIMAL = new Set(['cpp', 'citescore', 'sjr']);
+const DECIMAL = new Set(['wizdam', 'cpp', 'citescore', 'sjr']);
+const DEFAULT_METRIC = { researchers: 'wizdam', institutions: 'citations', journals: 'citations' };
 
 const Leaderboard = () => {
   const { t, i18n } = useTranslation('leaderboard');
@@ -35,8 +38,9 @@ const Leaderboard = () => {
   const wide = useMediaQuery('(min-width: 1024px)');
 
   const [type, setType] = useState('researchers');
-  const [metric, setMetric] = useState('citations');
+  const [metric, setMetric] = useState(DEFAULT_METRIC.researchers);
   const [group, setGroup] = useState('');
+  const [continent, setContinent] = useState('');
   const [country, setCountry] = useState('');
   const [sdg, setSdg] = useState('');
   const [view, setView] = useState('list');
@@ -47,7 +51,7 @@ const Leaderboard = () => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    fetch(`/api/leaderboard.php?${new URLSearchParams({ type, metric, group, country, sdg, limit: 50 })}`)
+    fetch(`/api/leaderboard.php?${new URLSearchParams({ type, metric, group, continent, country, sdg, limit: 50 })}`)
       .then((r) => r.json())
       .then((d) => {
         if (cancelled) return;
@@ -58,15 +62,21 @@ const Leaderboard = () => {
       .catch((e) => { if (!cancelled) { console.error('[Leaderboard]', e); setFailed(true); } })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [type, metric, group, country, sdg]);
+  }, [type, metric, group, continent, country, sdg]);
 
   const fmtV = (v) => (DECIMAL.has(metric) ? fmt2(v) : fmt(v));
   const groupName = (g) => t(`groups.${g}`);
-  const scopeLabel = group ? groupName(group) : t('groups.global');
+  const scopeLabel = [group, continent].filter(Boolean).map(groupName).join(' · ') || t('groups.global');
   const metricLabel = t(`metrics.${type}.${metric}`);
-  const filtered = group || country || sdg;
-  const chooseType = (v) => { setType(v); setMetric('citations'); };
+  const filtered = group || continent || country || sdg;
+  const isWizdam = type === 'researchers' && metric === 'wizdam';
+  const metricLower = isWizdam ? metricLabel : metricLabel.toLowerCase(); // nama skor ditulis apa adanya
+  const est = (x) => (type === 'researchers' && x.wizdam?.source === 'estimate' ? '≈' : '');
+  const valueOf = (x) => `${isWizdam ? est(x) : ''}${fmtV(x.value)}`;
+  const chooseType = (v) => { setType(v); setMetric(DEFAULT_METRIC[v]); };
   const chooseGroup = (g) => { setGroup(g); setCountry(''); };
+  const chooseContinent = (c) => { setContinent(c); setCountry(''); };
+  const sidOf = (x) => (type === 'researchers' && x.id ? `sangiaid ${x.id}` : null);
 
   const hrefOf = (x) => (type === 'researchers' ? `/orcid/${x.orcid}` : type === 'institutions' ? (x.id ? `/institutions/${x.id}` : null) : (x.id ? `/journals/${x.id}` : null));
   const titleOf = (x) => x.name ?? x.orcid ?? '—';
@@ -78,6 +88,7 @@ const Leaderboard = () => {
   };
   const statsOf = (x) => {
     const base = [
+      ...(type === 'researchers' ? [['wizdam', `${est(x)}${fmt2(x.score?.total)}`]] : []),
       ['citations', fmt(x.citations)], ['hindex', fmt(x.hIndex)], ['publications', fmt(x.publications)],
       ...(type === 'institutions' ? [['researchers', fmt(x.researchers)]] : []),
       ...(type === 'journals' ? [['citescore', fmt2(x.citescore)], ['sjr', fmt2(x.sjr)]] : []),
@@ -94,8 +105,9 @@ const Leaderboard = () => {
 
   const podium = useMemo(() => (data?.podium ?? []).map((x) => ({
     key: `${x.rank}-${x.orcid ?? x.id ?? x.name}`, rank: x.rank, title: titleOf(x), href: hrefOf(x), verified: !!x.verified,
-    sub: subOf(x) || null, meta: filtered ? t('global_rank', { n: fmt(x.globalRank) }) : (type === 'journals' && x.id ? `ISSN ${x.id}` : x.orcid ?? null),
-    value: fmtV(x.value), valueLabel: metricLabel, badge: extraBadge(x), stats: statsOf(x),
+    sub: subOf(x) || null,
+    meta: [type === 'journals' && x.id ? `ISSN ${x.id}` : sidOf(x), filtered ? t('global_rank', { n: fmt(x.globalRank) }) : null].filter(Boolean).join(' · ') || null,
+    value: valueOf(x), valueLabel: metricLabel, badge: extraBadge(x), stats: statsOf(x),
   })), [data, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = data?.summary;
@@ -148,11 +160,11 @@ const Leaderboard = () => {
           <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('arena.title', { metric: metricLabel })}</p>
-              <p className="font-mono text-[11px] text-slate-500">{t(`type.${type}`)}{sdg ? ` · SDG ${sdg}` : ''}</p>
+              <p className="font-mono text-[11px] text-slate-500">{t(`type.${type}`)}{group ? ` · ${groupName(group)}` : ''}{sdg ? ` · SDG ${sdg}` : ''}</p>
             </div>
             {data ? (
-              <GroupArena arena={data.arena} value={group} onSelect={chooseGroup} fmtV={fmtV}
-                labels={{ empty: t('arena.empty'), name: groupName, median: t('arena.median'), leader: t('arena.leader'), hint: t('arena.hint'), n: (n) => t('arena.n', { n: fmt(n) }) }} />
+              <GroupArena arena={data.arena} value={continent} onSelect={chooseContinent} fmtV={fmtV} linear={isWizdam}
+                labels={{ empty: t('arena.empty'), none: t('arena.none'), name: groupName, median: t('arena.median'), leader: t('arena.leader'), hint: t('arena.hint'), n: (n) => t('arena.n', { n: fmt(n) }) }} />
             ) : <p className="py-24 text-center text-slate-500">{failed ? t('error') : t('loading')}</p>}
           </div>
         </div>
@@ -163,7 +175,7 @@ const Leaderboard = () => {
                 <p className="font-mono text-[24px] font-semibold leading-none text-white">
                   {r.v === null || r.v === undefined ? '—' : r.metric ? fmtV(r.v) : <CountUp value={r.v} format={fmt} />}
                 </p>
-                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`, { metric: metricLabel.toLowerCase() })}</p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`, { metric: metricLower })}</p>
               </div>
             ))}
           </Reveal>
@@ -180,9 +192,13 @@ const Leaderboard = () => {
             <GroupFilter groups={data.groups} value={group} onChange={chooseGroup} allCount={data.summary.all} fmt={fmt}
               labels={{ all: t('groups.global'), blocs: t('scope.blocs'), continents: t('scope.continents'), name: groupName, desc: (g) => t(`groups_desc.${g}`) }} />
           )}
-          <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+            <select value={continent} onChange={(e) => chooseContinent(e.target.value)} aria-label={t('filters.continent')} className={sel}>
+              <option value="">{t('filters.continent_all')}</option>
+              {(data?.arena ?? []).map((a) => <option key={a.group} value={a.group} disabled={!a.n && continent !== a.group}>{`${groupName(a.group)} · ${fmt(a.n)}`}</option>)}
+            </select>
             <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t('filters.country')} className={sel}>
-              <option value="">{group ? t('filters.country_all_in', { g: groupName(group) }) : t('filters.country_all')}</option>
+              <option value="">{group || continent ? t('filters.country_all_in', { g: scopeLabel }) : t('filters.country_all')}</option>
               {(data?.countries ?? []).map((c) => <option key={c.iso} value={c.iso}>{`${countryFlag(c.iso)} ${countryName(c.iso, lang)} · ${fmt(c.count)}`}</option>)}
             </select>
             <select value={sdg} onChange={(e) => setSdg(e.target.value)} aria-label={t('filters.sdg')} className={sel}>
@@ -193,6 +209,7 @@ const Leaderboard = () => {
           {filtered && (
             <div className="mt-4 flex flex-wrap items-center gap-2">
               {group && <button type="button" onClick={() => chooseGroup('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">{groupName(group)} <X className="h-3.5 w-3.5" /></button>}
+              {continent && <button type="button" onClick={() => chooseContinent('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">{groupName(continent)} <X className="h-3.5 w-3.5" /></button>}
               {country && <button type="button" onClick={() => setCountry('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">{countryName(country, lang)} <X className="h-3.5 w-3.5" /></button>}
               {sdg && <button type="button" onClick={() => setSdg('')} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700 hover:bg-slate-200">SDG {sdg} <X className="h-3.5 w-3.5" /></button>}
             </div>
@@ -203,7 +220,7 @@ const Leaderboard = () => {
         <Panel className="p-6 sm:p-8">
           <Eyebrow code="L-01">{t('eyebrow.podium')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('podium.title', { type: t(`type.${type}`).toLowerCase(), scope: scopeLabel })}</h2>
-          <p className="mb-8 text-[14px] text-slate-500">{t('podium.lead', { metric: metricLabel.toLowerCase() })}{metric === 'cpp' ? ` ${t('cpp_note', { n: s?.cppMin ?? 5 })}` : ''}</p>
+          <p className="mb-8 text-[14px] text-slate-500">{t('podium.lead', { metric: metricLower })}{metric === 'cpp' ? ` ${t('cpp_note', { n: s?.cppMin ?? 5 })}` : ''}</p>
           {loading && !data ? <p className="py-10 text-center text-slate-500">{t('loading')}</p>
             : <Podium items={podium} wide={wide} verifiedTitle={t('verified')} emptyText={failed ? t('error') : t('empty')} />}
         </Panel>
@@ -212,7 +229,7 @@ const Leaderboard = () => {
         <Panel className="p-6 sm:p-8">
           <Eyebrow code="L-02">{t('eyebrow.table')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('table.title')}</h2>
-          <p className="mb-5 text-[14px] text-slate-500">{t('table.lead', { metric: metricLabel.toLowerCase() })}</p>
+          <p className="mb-5 text-[14px] text-slate-500">{t('table.lead', { metric: metricLower })}</p>
           <div className="mb-4 flex items-center justify-between gap-3">
             <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
               {t('table.showing', { from: rows.length ? rows[0].rank : 0, to: rows.length ? rows[rows.length - 1].rank : 0, total: fmt(s?.ranked ?? 0) })}
@@ -240,12 +257,13 @@ const Leaderboard = () => {
                   <article key={`${x.rank}`} className="viz-fade rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-lg" style={at(Math.min(i, 12) * 35, 420)}>
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-mono text-[20px] font-semibold text-slate-900">#{x.rank}</span>
-                      <span className="text-right"><span className="block font-mono text-[18px] font-semibold text-slate-900">{fmtV(x.value)}</span><span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{metricLabel}</span></span>
+                      <span className="text-right"><span className="block font-mono text-[18px] font-semibold text-slate-900">{valueOf(x)}</span><span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{metricLabel}</span></span>
                     </div>
                     <h3 className="mt-2 flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-slate-900">
                       {to ? <Link to={to} className="truncate hover:text-indigo-700">{titleOf(x)}</Link> : <span className="truncate">{titleOf(x)}</span>}
                       <VerifiedBadge verified={!!x.verified} title={t('verified')} />
                     </h3>
+                    {sidOf(x) && <p className="truncate font-mono text-[11px] text-slate-400">{sidOf(x)}</p>}
                     <p className="truncate text-[13px] text-slate-500">{subOf(x) || '—'}</p>
                     <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
                       {statsOf(x).map((st) => <div key={st.label}><dt className="font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{st.label}</dt><dd className="font-mono text-[13px] font-semibold text-slate-800">{st.value}</dd></div>)}
@@ -268,11 +286,11 @@ const Leaderboard = () => {
                         {to ? <Link to={to} className="truncate hover:text-indigo-700">{titleOf(x)}</Link> : <span className="truncate">{titleOf(x)}</span>}
                         <VerifiedBadge verified={!!x.verified} title={t('verified')} />
                       </span>
-                      <span className="block truncate text-[13px] text-slate-500">{subOf(x) || '—'}</span>
+                      <span className="block truncate text-[13px] text-slate-500">{[sidOf(x), subOf(x)].filter(Boolean).join(' · ') || '—'}</span>
                     </span>
                     <span className={wide ? 'flex items-center gap-2' : 'text-right'}>
                       {wide && <span className="h-1.5 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-violet-500" style={{ width: `${pct}%` }} /></span>}
-                      <span className="font-mono text-[15px] font-semibold text-slate-900">{fmtV(x.value)}</span>
+                      <span className="font-mono text-[15px] font-semibold text-slate-900">{valueOf(x)}</span>
                     </span>
                     {wide && statsOf(x).map((st) => <span key={st.label} className="text-right"><span className="block font-mono text-[13px] text-slate-800">{st.value}</span><span className="block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{st.label}</span></span>)}
                   </li>
@@ -280,28 +298,35 @@ const Leaderboard = () => {
               })}
             </Reveal>
           )}
+          {isWizdam && rows.length > 0 && <p className="mt-4 text-[13px] text-slate-500">{t('wizdam_note')}</p>}
         </Panel>
 
         {/* L-03 Perbandingan kelompok */}
         <Panel className="p-6 sm:p-8">
           <Eyebrow code="L-03">{t('eyebrow.compare')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('compare.title')}</h2>
-          <p className="mb-5 text-[14px] text-slate-500">{t('compare.lead', { metric: metricLabel.toLowerCase() })}</p>
+          <p className="mb-5 text-[14px] text-slate-500">{t('compare.lead', { metric: metricLower })}</p>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-[14px]">
               <thead className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
                 <tr><th className="py-2 pr-4">{t('compare.group')}</th><th className="py-2 pr-4 text-right">{t('compare.n')}</th><th className="py-2 pr-4 text-right">{t('compare.median')}</th><th className="py-2 pr-4 text-right">{t('compare.max')}</th><th className="py-2">{t('compare.leader')}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(data?.arena ?? []).map((a) => (
-                  <tr key={a.group} className={group === a.group ? 'bg-violet-50/60' : ''}>
-                    <td className="py-2.5 pr-4"><button type="button" onClick={() => chooseGroup(group === a.group ? '' : a.group)} className="font-medium text-slate-900 hover:text-indigo-700" disabled={!a.n}>{groupName(a.group)}</button><span className="block text-[12px] text-slate-400">{t(`groups_desc.${a.group}`)}</span></td>
+                {(data?.compare ?? []).map((a) => {
+                  const on = a.kind === 'continent' ? continent === a.group : group === a.group;
+                  const toggle = () => (a.kind === 'continent' ? chooseContinent(on ? '' : a.group) : chooseGroup(on ? '' : a.group));
+                  return (
+                  <tr key={a.group} className={on ? 'bg-violet-50/60' : ''}>
+                    <td className="py-2.5 pr-4"><button type="button" onClick={toggle} className="font-medium text-slate-900 hover:text-indigo-700 disabled:text-slate-400" disabled={!a.n}>{groupName(a.group)}</button>
+                      <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-500">{t(`scope.${a.kind === 'continent' ? 'continent_tag' : 'bloc_tag'}`)}</span>
+                      <span className="block text-[12px] text-slate-400">{t(`groups_desc.${a.group}`)}</span></td>
                     <td className="py-2.5 pr-4 text-right font-mono">{fmt(a.n)}</td>
                     <td className="py-2.5 pr-4 text-right font-mono">{fmtV(a.median)}</td>
                     <td className="py-2.5 pr-4 text-right font-mono">{fmtV(a.max)}</td>
                     <td className="max-w-[260px] truncate py-2.5">{a.leader?.name ?? '—'}</td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>

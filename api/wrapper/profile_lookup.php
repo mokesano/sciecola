@@ -28,6 +28,10 @@ declare(strict_types=1);
  * sangiaid (src/Researcher/SangiaId.php) = ID peneliti Sciecola, angka acak unik 8–11 digit:
  *  - milik peneliti ber-ORCID  → { status: 'redirect', orcid } (alamat utamanya /orcid/{orcid})
  *  - milik akun tanpa ORCID    → { status: 'success', kind: 'account', profile } (AccountProfile)
+ *  - milik penulis tanpa ORCID (dikelompokkan per nama, SangiaId::forNames)
+ *                              → { status: 'success', kind: 'author', profile, insight } (AuthorProfile),
+ *                                atau { status: 'redirect', orcid, merged: true } bila nama itu cocok
+ *                                dengan tepat satu peneliti ber-ORCID (profilnya digabung ke sana)
  * Profil ORCID kini juga membawa `insight` (src/Researcher/ProfileInsight.php): tren, kurva
  * Hirsch, SDG, karya teratas, rekan penulis tanpa dirinya sendiri, venue, sangiaid.
  *
@@ -182,6 +186,21 @@ switch ($type) {
             }
             if ($owner && $orcid !== null) {
                 echo json_encode(['status' => 'redirect', 'sangiaId' => $owner['sangia_id'], 'orcid' => $orcid]);
+                break;
+            }
+            if ($owner && isset($owner['name_key'])) {
+                // Penulis tanpa ORCID: digabung ke profil ORCID bila namanya cocok dengan tepat satu peneliti.
+                $match = \Sciecola\Researcher\SangiaId::orcidForNameKey($pdo, $owner['name_key']);
+                if ($match !== null && !\Sciecola\Auth\ProfilePrivacy::denial($match)) {
+                    echo json_encode(['status' => 'redirect', 'sangiaId' => $owner['sangia_id'], 'orcid' => $match, 'merged' => true]);
+                    break;
+                }
+                $built = \Sciecola\Researcher\AuthorProfile::build($pdo, $owner);
+                if ($built === null) {
+                    echo json_encode(['status' => 'not_found', 'message' => "sangiaid $id tidak ditemukan"]);
+                    break;
+                }
+                echo json_encode(['status' => 'success', 'kind' => 'author'] + $built, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
                 break;
             }
             if ($owner && $owner['user_id'] !== null && ($denied = \Sciecola\Auth\ProfilePrivacy::accountDenial($owner['user_id']))) {

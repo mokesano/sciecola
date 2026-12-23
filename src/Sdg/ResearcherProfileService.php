@@ -102,11 +102,36 @@ final class ResearcherProfileService
 
         $profile = self::derive($orcid, $personal, $allWorks, $totalWorks, $impactData ?? [], $scopusId);
         $profile['analysisComplete'] = $analysis['complete'];
-        if ($impactData) {
+        // Sangia Wizdam Score: hasil sangia-apis disimpan agar dipakai peringkat
+        // (/top-researchers, /leaderboard). Bila sangia-apis tidak menjawab, profil memakai
+        // hasil tersimpan terakhir atau perkiraan dengan rumus yang sama (WizdamScore).
+        $pdo = Db::pdo();
+        if ($impactData && $pdo !== null) {
+            \Sciecola\Researcher\WizdamScore::store($pdo, $orcid, $impactData);
+        }
+        if ($impactData && is_numeric($impactData['composite'] ?? null)) {
             $profile['sangiaWizdamScore'] = [
-                'composite' => $impactData['composite'] ?? null,
-                'pillars'   => $impactData['pillars'] ?? null,
+                'composite'    => $impactData['composite'],
+                'pillars'      => $impactData['pillars'] ?? null,
+                'source'       => 'api',
+                'weights'      => $impactData['weights'] ?? null,
+                'missing'      => array_values(array_intersect(\Sciecola\Researcher\WizdamScore::PILLARS, (array) ($impactData['missing_pillars'] ?? []))),
+                'calculatedAt' => $impactData['calculated_at'] ?? date('c'),
             ];
+        } elseif ($withImpact && $pdo !== null) {
+            try {
+                $w = \Sciecola\Researcher\WizdamScore::forOrcid($pdo, $orcid);
+                $profile['sangiaWizdamScore'] = [
+                    'composite'    => $w['score'],
+                    'pillars'      => $w['pillars'],
+                    'source'       => $w['source'],
+                    'weights'      => \Sciecola\Researcher\WizdamScore::weights(),
+                    'missing'      => $w['missing'],
+                    'calculatedAt' => $w['calculatedAt'],
+                ];
+            } catch (Throwable $e) {
+                error_log('[ResearcherProfileService] wizdam: ' . $e->getMessage());
+            }
         }
 
         return [

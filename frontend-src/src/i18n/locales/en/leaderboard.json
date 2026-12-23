@@ -5,8 +5,8 @@
   },
   "hero": {
     "kicker": "Leaderboard",
-    "title": "Ranked by metric, by group",
-    "subtitle": "Compare researchers, institutions, and journals on one metric at a time — citations, h-index, publications, and more — globally or within the G7, G20, OECD, EU, BRICS, ASEAN, APEC, or by continent."
+    "title": "Rankings by metric, by continent",
+    "subtitle": "Compare researchers, institutions, and journals on one metric — Sangia Wizdam Score, citations, h-index, and more — across five continents. Filter by country bloc: G7, G20, OECD, EU, BRICS, ASEAN, APEC."
   },
   "type": {
     "label": "Category",
@@ -16,6 +16,7 @@
   },
   "metrics": {
     "researchers": {
+      "wizdam": "Sangia Wizdam Score",
       "citations": "Citations",
       "hindex": "h-index",
       "publications": "Publications",
@@ -38,12 +39,13 @@
     }
   },
   "arena": {
-    "title": "Group arena · {{metric}}",
+    "title": "Continent arena · {{metric}}",
     "empty": "No group data yet.",
     "median": "Median",
     "leader": "Leader",
-    "hint": "Each dot is one entity, white line = median. Click a lane to filter.",
-    "n": "{{n}} entities"
+    "hint": "Each dot is one entity, white line = median. Click a continent to filter; pick a country bloc below.",
+    "n": "{{n}} entities",
+    "none": "no data yet"
   },
   "stats": {
     "entities": "Entities in scope",
@@ -60,17 +62,21 @@
     "compare": "Comparison"
   },
   "scope": {
-    "title": "Choose a country group",
-    "lead": "Each count = entities with recorded publications in this category.",
+    "title": "Country bloc filter",
+    "lead": "Pick a bloc to filter the data; choose a continent in the arena above or the menu below. Counts = entities with recorded publications.",
     "blocs": "Blocs",
-    "continents": "Continents"
+    "continents": "Continents",
+    "bloc_tag": "bloc",
+    "continent_tag": "continent"
   },
   "filters": {
     "country": "Country",
     "country_all": "All countries",
     "country_all_in": "All {{g}} countries",
     "sdg": "SDG",
-    "sdg_all": "All SDGs"
+    "sdg_all": "All SDGs",
+    "continent": "Continent",
+    "continent_all": "All continents"
   },
   "podium": {
     "title": "Top three {{type}} · {{scope}}",
@@ -84,7 +90,7 @@
   },
   "compare": {
     "title": "Group comparison",
-    "lead": "Spread of {{metric}} within each group (follows the category and SDG filter).",
+    "lead": "Distribution of {{metric}} in every bloc and continent (follows the category and SDG filter).",
     "group": "Group",
     "n": "Entities",
     "median": "Median",
@@ -117,8 +123,7 @@
     "asia": "Asia",
     "europe": "Europe",
     "africa": "Africa",
-    "north-america": "North America",
-    "south-america": "South America",
+    "america": "Americas",
     "oceania": "Oceania"
   },
   "groups_desc": {
@@ -132,8 +137,7 @@
     "asia": "Asia (UN M49), including Türkiye & Cyprus",
     "europe": "Europe, including Russia",
     "africa": "Africa",
-    "north-america": "North & Central America and the Caribbean",
-    "south-america": "South America",
+    "america": "North, Central, Caribbean & South America",
     "oceania": "Australia, New Zealand & the Pacific"
   },
   "sdg_names": {
@@ -154,5 +158,6 @@
     "15": "Life on Land",
     "16": "Peace, Justice and Strong Institutions",
     "17": "Partnerships for the Goals"
-  }
+  },
+  "wizdam_note": "≈ = estimate with the same Sangia Wizdam Score formula, for researchers not yet calculated by sangia-apis."
 }

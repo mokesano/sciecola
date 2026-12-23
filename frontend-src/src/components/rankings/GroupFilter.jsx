@@ -2,8 +2,9 @@ import React from 'react';
 import { Globe2 } from 'lucide-react';
 
 /*
- * Pemilih kelompok negara: Global + blok (G7, G20, OECD, EU, BRICS, ASEAN, APEC) + benua.
+ * Pemilih kelompok negara: Global + blok (G7, G20, OECD, EU, BRICS, ASEAN, APEC) + lima benua.
  * groups: [{ id, kind: 'bloc'|'continent', count }] dari API (jumlah entitas yang tercatat).
+ * Baris benua hanya tampil bila API mengirim kelompok benua (/leaderboard memilih benua lewat hero).
  */
 const GroupFilter = ({ groups, value, onChange, allCount, labels, fmt }) => {
   const blocs = groups.filter((g) => g.kind === 'bloc');
@@ -28,10 +29,12 @@ const GroupFilter = ({ groups, value, onChange, allCount, labels, fmt }) => {
         {chip('', labels.all, allCount)}
         {blocs.map((g) => chip(g.id, labels.name(g.id), g.count, labels.desc(g.id)))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 w-full font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400 sm:w-auto">{labels.continents}</span>
-        {continents.map((g) => chip(g.id, labels.name(g.id), g.count, labels.desc(g.id)))}
-      </div>
+      {continents.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 w-full font-mono text-[10px] uppercase tracking-[0.16em] text-slate-400 sm:w-auto">{labels.continents}</span>
+          {continents.map((g) => chip(g.id, labels.name(g.id), g.count, labels.desc(g.id)))}
+        </div>
+      )}
     </div>
   );
 };

@@ -18,10 +18,11 @@ import { countryName } from '../utils/countryName';
 import { doiPath } from '../utils/doi';
 
 /*
- * Peneliti teratas menurut skor dampak komposit (api/wrapper/top_researchers.php).
- *   skor (0–100) = h-index 40 · sitasi 30 · publikasi 20 · jejaring rekan penulis 10,
- *   dinormalkan terhadap seluruh peneliti Sciecola → sebanding antar kelompok negara.
- * Filter kelompok: Global, G7, G20, OECD, EU, BRICS, ASEAN, APEC, dan benua.
+ * Peneliti teratas menurut Sangia Wizdam Score (api/wrapper/top_researchers.php).
+ *   skor (0–100) = Akademik · Sosial · Ekonomi · SDG, dengan bobot dari Admin;
+ *   hasil sangia-apis yang tersimpan, atau perkiraan dengan rumus yang sama ("≈").
+ * Filter kelompok: Global, G7, G20, OECD, EU, BRICS, ASEAN, APEC, dan lima benua.
+ * Setiap kartu menampilkan Sangia Wizdam Score dan sangiaid peneliti.
  * Peringkat 1–3 tampil sebagai podium tersendiri; tabel dimulai dari peringkat 4.
  */
 
@@ -57,7 +58,7 @@ const TopResearchers = () => {
   const [group, setGroup] = useState('');
   const [country, setCountry] = useState('');
   const [sdg, setSdg] = useState('');
-  const [sort, setSort] = useState('impact');
+  const [sort, setSort] = useState('wizdam');
   const [query, setQuery] = useState('');
   const [debounced, setDebounced] = useState('');
   const [view, setView] = useState('list');
@@ -90,15 +91,20 @@ const TopResearchers = () => {
   const s = data?.summary;
   const readout = [
     { k: 'ranked', v: s?.researchers },
+    { k: 'median_score', v: s?.medianScore, dec: true },
+    { k: 'top_score', v: s?.topScore, dec: true },
+    { k: 'scored_api', v: s?.scoredApi },
     { k: 'verified', v: s?.verified },
     { k: 'countries', v: s?.countries },
-    { k: 'median_score', v: s?.medianScore, dec: true },
-    { k: 'median_h', v: s?.medianH, dec: true },
-    { k: 'intl', v: s?.intlShare, pct: true },
   ];
   const sortLabel = t(`sort.${sort}`);
-  const metricOf = (x) => (sort === 'hindex' ? fmt(x.hIndex) : sort === 'citations' ? fmt(x.citations) : sort === 'publications' ? fmt(x.publications) : fmt1(x.score.total));
+  const est = (x) => (x.wizdam?.source === 'estimate' ? '≈' : '');
+  const sws = (x) => `${est(x)}${fmt1(x.score.total)}`;
+  const metricOf = (x) => (sort === 'hindex' ? fmt(x.hIndex) : sort === 'citations' ? fmt(x.citations) : sort === 'publications' ? fmt(x.publications) : sws(x));
   const subOf = (x) => [x.institution?.name, x.country ? `${countryFlag(x.country)} ${countryName(x.country, lang)}` : null].filter(Boolean).join(' · ');
+  const sourceOf = (x) => (x.wizdam?.source === 'api'
+    ? t('source.api', { d: x.wizdam.calculatedAt ? new Date(x.wizdam.calculatedAt.replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—' })
+    : t('source.estimate'));
   const href = (x) => `/orcid/${x.orcid}`;
   const pick = (setter) => (v) => { setter(v); resetPage(); setOpen(null); };
   const chooseGroup = (g) => { setGroup(g); setCountry(''); resetPage(); setOpen(null); };
@@ -106,9 +112,15 @@ const TopResearchers = () => {
 
   const podium = useMemo(() => (data?.podium ?? []).map((x) => ({
     key: x.orcid, rank: x.rank, title: x.name ?? x.orcid, href: href(x), verified: x.verified,
-    sub: subOf(x), meta: group || country || sdg ? t('podium.global', { n: fmt(x.globalRank) }) : x.orcid,
+    sub: subOf(x),
+    meta: [x.id ? `sangiaid ${x.id}` : x.orcid, group || country || sdg ? t('podium.global', { n: fmt(x.globalRank) }) : null].filter(Boolean).join(' · '),
     value: metricOf(x), valueLabel: sortLabel,
-    badge: <span className="w-28"><ScoreBar score={x.score} /></span>,
+    badge: (
+      <span className="w-32 text-right" title={sourceOf(x)}>
+        {sort !== 'wizdam' && <span className="mb-1 block font-mono text-[13px] font-semibold text-slate-900">{sws(x)} <span className="text-[9px] font-normal uppercase tracking-[0.1em] text-slate-400">{t('cols.sws')}</span></span>}
+        <ScoreBar score={x.score} />
+      </span>
+    ),
     stats: [
       { label: t('cols.hindex'), value: fmt(x.hIndex) },
       { label: t('cols.citations'), value: fmt(x.citations) },
@@ -147,7 +159,7 @@ const TopResearchers = () => {
               {PARTS.map((p) => (
                 <span key={p.k} className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-[13px] text-slate-200">
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: p.color }} />
-                  {t(`parts.${p.k}`)} <span className="font-mono text-[11px] text-slate-400">{data?.weights?.[p.k] ?? ''}</span>
+                  {t(`parts.${p.k}`)} <span className="font-mono text-[11px] text-slate-400">{data?.weights?.[p.k] != null ? `${data.weights[p.k]}%` : ''}</span>
                 </span>
               ))}
             </div>
@@ -161,7 +173,7 @@ const TopResearchers = () => {
               <ImpactDecomposition rows={data.decomposition ?? []} fmt1={fmt1} verifiedTitle={t('verified')}
                 onSelect={(r) => navigate(`/orcid/${r.orcid}`)}
                 labels={{
-                  empty: t('empty.title'), researcher: t('cols.researcher'), score: t('cols.score'),
+                  empty: t('empty.title'), researcher: t('cols.researcher'), score: t('cols.sws'), estimate: t('source.estimate'),
                   part: (k) => t(`parts.${k}`), legend: (k) => t('decomp.legend', { part: t(`parts.${k}`), w: data.weights?.[k] }),
                 }} />
             ) : <p className="py-24 text-center text-slate-500">{failed ? t('error') : t('loading')}</p>}
@@ -201,7 +213,7 @@ const TopResearchers = () => {
               {[...(data?.sdgs ?? [])].sort((a, b) => a.sdg - b.sdg).map((x) => <option key={x.sdg} value={x.sdg}>{`SDG ${x.sdg} · ${t(`sdg_names.${x.sdg}`)} · ${fmt(x.researchers)}`}</option>)}
             </select>
             <select value={sort} onChange={(e) => pick(setSort)(e.target.value)} aria-label={t('filters.sort')} className={sel}>
-              {['impact', 'hindex', 'citations', 'publications'].map((k) => <option key={k} value={k}>{t(`sort.${k}`)}</option>)}
+              {['wizdam', 'hindex', 'citations', 'publications'].map((k) => <option key={k} value={k}>{t(`sort.${k}`)}</option>)}
             </select>
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -223,7 +235,7 @@ const TopResearchers = () => {
         <Panel className="p-6 sm:p-8">
           <Eyebrow code="T-01">{t('eyebrow.podium')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('podium.title', { scope: scopeLabel })}</h2>
-          <p className="mb-8 text-[14px] text-slate-500">{t('podium.lead', { sort: sortLabel.toLowerCase() })}</p>
+          <p className="mb-8 text-[14px] text-slate-500">{t('podium.lead', { sort: sort === 'wizdam' ? sortLabel : sortLabel.toLowerCase() })}</p>
           {loading && !data ? <p className="py-10 text-center text-slate-500">{t('loading')}</p>
             : <Podium items={podium} wide={wide} verifiedTitle={t('verified')} emptyText={failed ? t('error') : t('empty.subtitle')} />}
         </Panel>
@@ -266,8 +278,15 @@ const TopResearchers = () => {
                     <Link to={href(x)} className="truncate hover:text-indigo-700">{x.name ?? x.orcid}</Link>
                     <VerifiedBadge verified={x.verified} title={t('verified')} />
                   </h3>
+                  {x.id && <p className="truncate font-mono text-[11px] text-slate-400">sangiaid {x.id}</p>}
                   <p className="truncate text-[13px] text-slate-500">{subOf(x) || '—'}</p>
-                  <div className="mt-4 flex items-center gap-3"><ScoreBar score={x.score} className="h-2.5 flex-1" /><span className="font-mono text-[15px] font-semibold text-slate-900">{fmt1(x.score.total)}</span></div>
+                  <div className="mt-4 rounded-xl border border-slate-200 p-3" title={sourceOf(x)}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('cols.sws_full')}</span>
+                      <span className="font-mono text-[20px] font-semibold leading-none text-slate-900">{sws(x)}</span>
+                    </div>
+                    <ScoreBar score={x.score} className="mt-2 h-2.5" />
+                  </div>
                   <dl className="mt-4 grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
                     {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)], ['intl', x.intlShare != null ? `${Math.round(x.intlShare)}%` : '—']].map(([k, v]) => (
                       <div key={k} className="text-center"><dd className="font-mono text-[14px] font-semibold text-slate-900">{v}</dd><dt className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt></div>
@@ -291,12 +310,12 @@ const TopResearchers = () => {
                           <span className="truncate">{x.name ?? x.orcid}</span>
                           <VerifiedBadge verified={x.verified} title={t('verified')} />
                         </span>
-                        <span className="block truncate text-[13px] text-slate-500">{subOf(x) || '—'}</span>
-                        {!wide && <span className="mt-2 flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="font-mono text-[13px] font-semibold">{fmt1(x.score.total)}</span></span>}
+                        <span className="block truncate text-[13px] text-slate-500">{[x.id ? `sangiaid ${x.id}` : null, subOf(x)].filter(Boolean).join(' · ') || '—'}</span>
+                        {!wide && <span className="mt-2 flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="font-mono text-[13px] font-semibold">{sws(x)}</span></span>}
                       </span>
                       {wide && (
                         <>
-                          <span className="flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="w-10 text-right font-mono text-[14px] font-semibold text-slate-900">{fmt1(x.score.total)}</span></span>
+                          <span className="flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="w-12 text-right font-mono text-[14px] font-semibold text-slate-900">{sws(x)}</span></span>
                           {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)]].map(([k, v]) => (
                             <span key={k} className="text-right"><span className="block font-mono text-[14px] font-semibold text-slate-900">{v}</span><span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`cols.${k}`)}</span></span>
                           ))}
@@ -312,10 +331,11 @@ const TopResearchers = () => {
                             {PARTS.map((p) => (
                               <div key={p.k} className="flex items-center justify-between gap-3 text-[13px]">
                                 <dt className="flex items-center gap-2 text-slate-600"><span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: p.color }} />{t(`parts.${p.k}`)}</dt>
-                                <dd className="font-mono text-slate-900">{fmt1(x.score[p.k])} / {data.weights[p.k]}</dd>
+                                <dd className="font-mono text-slate-900" title={t('detail.pillar_title')}>{fmt1(x.wizdam?.pillars?.[p.k])} × {data.weights[p.k]}% = <b>{fmt1(x.score[p.k])}</b></dd>
                               </div>
                             ))}
                           </dl>
+                          <p className="mt-3 text-[12px] text-slate-500">{sourceOf(x)}{x.wizdam?.missing?.length ? ` · ${t('detail.missing', { p: x.wizdam.missing.map((k) => t(`parts.${k}`)).join(', ') })}` : ''}</p>
                           <p className="mt-3 text-[13px] text-slate-500">{t('detail.network', { co: fmt(x.coauthors), intl: x.intlShare != null ? `${fmt1(x.intlShare)}%` : '—' })}</p>
                           <div className="mt-2 flex flex-wrap gap-1">{(x.sdgs ?? []).map((g) => <span key={g.sdg} className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[g.sdg] }} title={`SDG ${g.sdg}`}>{g.sdg}</span>)}</div>
                           <Link to={href(x)} className="mt-4 inline-flex items-center gap-1 text-[14px] font-semibold text-indigo-700 hover:underline">{t('detail.open')} →</Link>
@@ -347,7 +367,7 @@ const TopResearchers = () => {
               <ul className="space-y-1.5">{PARTS.map((p) => <li key={p.k} className="flex gap-2"><span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-sm" style={{ backgroundColor: p.color }} /><span>{t(`method.${p.k}`, { w: data?.weights?.[p.k] ?? '' })}</span></li>)}</ul>
             </div>
             <div className="space-y-3">
-              <p>{t('method.normalized')}</p>
+              <p>{t('method.sources')}</p>
               <p>{t('method.groups')}</p>
               {data?.unplaced > 0 && <p className="text-[14px] text-amber-700">{t('method.unplaced', { n: fmt(data.unplaced) })}</p>}
               <p className="text-[14px] text-slate-500">{t('method.verified')}</p>

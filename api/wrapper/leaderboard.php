@@ -13,13 +13,15 @@ declare(strict_types=1);
  * 
  * Endpoint:
  * GET /api/leaderboard.php?type=researchers|institutions|journals
- *                         &metric=citations|hindex|publications|cpp|i10|researchers|citescore|sjr
- *                         &group=oecd|brics|eu|g7|g20|asean|apec|asia|europe|africa|
- *                                north-america|south-america|oceania
+ *                         &metric=wizdam|citations|hindex|publications|cpp|i10|researchers|citescore|sjr
+ *                         &group=g7|g20|oecd|eu|brics|asean|apec          (filter blok)
+ *                         &continent=asia|europe|africa|america|oceania   (lima benua; bisa digabung dengan blok)
  *                         &country=ID&sdg=13&limit=50
+ * Metrik bawaan = metrik pertama kategori: Sangia Wizdam Score untuk peneliti, sitasi untuk lainnya.
  *
  * Respons: podium (peringkat 1–3, terpisah), rows (peringkat 4 dst.), ringkasan, `arena`
- * (sebaran nilai metrik per kelompok negara untuk hero), jumlah per kelompok & negara.
+ * (hero: sebaran nilai metrik di lima benua, mengikuti filter blok & SDG), `compare` (blok dan
+ * benua berdampingan untuk tabel perbandingan), jumlah per blok & negara.
  * Semua metrik dihitung dari publikasi tercatat (src/Researcher/Ranking.php); negara
  * dinormalkan ke ISO2 (src/Support/CountryGroups.php). Data contoh tidak lagi dipakai.
  */
@@ -32,7 +34,7 @@ use Sciecola\Researcher\Ranking;
 use Sciecola\Support\CountryGroups;
 
 const LEADERBOARD_METRICS = [
-    'researchers'  => ['citations', 'hindex', 'publications', 'i10', 'cpp'],
+    'researchers'  => ['wizdam', 'citations', 'hindex', 'publications', 'i10', 'cpp'],
     'institutions' => ['citations', 'hindex', 'publications', 'researchers', 'cpp'],
     'journals'     => ['citations', 'hindex', 'publications', 'citescore', 'sjr'],
 ];
@@ -50,10 +52,12 @@ try {
 
     $type = (string) ($_GET['type'] ?? 'researchers');
     $type = isset(LEADERBOARD_METRICS[$type]) ? $type : 'researchers';
-    $metric = (string) ($_GET['metric'] ?? 'citations');
-    $metric = in_array($metric, LEADERBOARD_METRICS[$type], true) ? $metric : 'citations';
+    $metric = (string) ($_GET['metric'] ?? '');
+    $metric = in_array($metric, LEADERBOARD_METRICS[$type], true) ? $metric : LEADERBOARD_METRICS[$type][0];
     $group = (string) ($_GET['group'] ?? '');
-    $group = CountryGroups::valid($group) ? $group : '';
+    $group = in_array($group, CountryGroups::blocs(), true) ? $group : '';
+    $continent = (string) ($_GET['continent'] ?? '');
+    $continent = in_array($continent, CountryGroups::continents(), true) ? $continent : '';
     $country = strtoupper(trim((string) ($_GET['country'] ?? '')));
     $country = preg_match('/^[A-Z]{2}$/', $country) ? $country : '';
     $sdg = max(0, min(17, (int) ($_GET['sdg'] ?? 0)));
@@ -67,6 +71,7 @@ try {
         'researchers'  => static fn ($x) => $x['researchers'],
         'citescore'    => static fn ($x) => $x['citescore'],
         'sjr'          => static fn ($x) => $x['sjr'],
+        'wizdam'       => static fn ($x) => $x['score']['total'] ?? null,
         default        => static fn ($x) => $x['citations'],
     };
 
@@ -81,35 +86,42 @@ try {
     foreach ($all as $i => $x) $gRank[$keyOf($x)] = $i + 1;
 
     $scope   = Ranking::filter($all, '', '', $sdg);
-    $facets  = Ranking::facets($scope);
-    $inGroup = Ranking::filter($scope, $group, '', 0);
+    // Jumlah per blok mengikuti benua terpilih; lajur benua (hero) mengikuti blok terpilih.
+    $facets  = Ranking::facets(Ranking::filter($scope, '', '', 0, '', $continent));
+    $inBloc  = Ranking::filter($scope, $group, '', 0);
+    $inGroup = Ranking::filter($inBloc, '', '', 0, '', $continent);
     $countryCounts = Ranking::facets($inGroup)['countries'];
     $rows    = Ranking::filter($inGroup, '', $country, 0);
     // Peringkat hanya untuk entitas yang punya nilai metrik (mis. CiteScore kosong tidak diperingkat).
     $ranked  = array_values(array_filter($rows, static fn ($x) => $value($x) !== null));
 
-    // Hero: sebaran metrik di setiap kelompok negara (mengikuti filter SDG).
-    $arena = [];
-    foreach (CountryGroups::ids() as $g) {
-        $vals = [];
-        foreach ($scope as $x) {
-            if (CountryGroups::in($x['country'], $g) && ($v = $value($x)) !== null) $vals[] = $v;
+    // Sebaran metrik per kelompok: $pool sudah terurut menurun, jadi entitas pertama = teratas.
+    $spread = static function (array $pool, array $groups) use ($value): array {
+        $out = [];
+        foreach ($groups as $g) {
+            $vals = [];
+            $leader = null;
+            foreach ($pool as $x) {
+                if (!CountryGroups::in($x['country'], $g) || ($v = $value($x)) === null) continue;
+                $vals[] = $v;
+                $leader ??= $x;
+            }
+            $out[] = [
+                'group'  => $g,
+                'kind'   => CountryGroups::kind($g),
+                'n'      => count($vals),
+                'median' => Ranking::median($vals),
+                'max'    => $vals ? max($vals) : null,
+                'values' => Ranking::sample($vals, 90),
+                'leader' => $leader ? ['name' => $leader['name'] ?? ($leader['orcid'] ?? null), 'value' => $value($leader)] : null,
+            ];
         }
-        $leader = null;
-        foreach ($scope as $x) {
-            if (CountryGroups::in($x['country'], $g) && $value($x) !== null) { $leader = $x; break; }
-        }
-        $arena[] = [
-            'group'  => $g,
-            'kind'   => CountryGroups::kind($g),
-            'n'      => count($vals),
-            'median' => Ranking::median($vals),
-            'p90'    => $vals ? Ranking::sample($vals, 11)[1] ?? max($vals) : null,
-            'max'    => $vals ? max($vals) : null,
-            'values' => Ranking::sample($vals, 90),
-            'leader' => $leader ? ['name' => $leader['name'] ?? ($leader['orcid'] ?? null), 'value' => $value($leader)] : null,
-        ];
-    }
+        return $out;
+    };
+    // Hero: lima benua, di dalam blok terpilih (mengikuti filter SDG).
+    $arena = $spread($inBloc, CountryGroups::continents());
+    // Tabel perbandingan: semua blok dan benua (mengikuti filter SDG).
+    $compare = $spread($scope, CountryGroups::ids());
 
     $works = $type === 'researchers' ? Ranking::topWorks($pdo, array_column(array_slice($ranked, 0, 3), 'orcid'), 2) : [];
     $shape = static function (array $x, int $rank) use ($gRank, $keyOf, $works, $value): array {
@@ -126,7 +138,7 @@ try {
         'type'     => $type,
         'metric'   => $metric,
         'metrics'  => LEADERBOARD_METRICS[$type],
-        'filters'  => ['group' => $group ?: null, 'country' => $country ?: null, 'sdg' => $sdg ?: null],
+        'filters'  => ['group' => $group ?: null, 'continent' => $continent ?: null, 'country' => $country ?: null, 'sdg' => $sdg ?: null],
         'summary'  => [
             'entities'  => count($rows),
             'ranked'    => count($ranked),
@@ -141,7 +153,10 @@ try {
         'podium'   => array_map(static fn ($x, $i) => $shape($x, $i + 1), array_slice($top, 0, 3), array_keys(array_slice($top, 0, 3))),
         'rows'     => array_map(static fn ($x, $i) => $shape($x, $i + 4), array_slice($top, 3), array_keys(array_slice($top, 3))),
         'arena'    => $arena,
-        'groups'   => $facets['groups'],
+        'compare'  => $compare,
+        // filter blok (benua dipilih lewat lajur hero)
+        'groups'   => array_values(array_filter($facets['groups'], static fn ($g) => $g['kind'] === 'bloc')),
+        'weights'  => $type === 'researchers' ? array_map(static fn ($w) => (int) round($w * 100), \Sciecola\Researcher\WizdamScore::weights()) : null,
         'countries'=> array_map(static fn ($c, $n) => ['iso' => $c, 'count' => $n], array_keys($countryCounts), array_values($countryCounts)),
         'unplaced' => count(array_filter($scope, static fn ($x) => $x['country'] === null)),
         'timestamp'=> date('c'),

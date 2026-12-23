@@ -6,25 +6,25 @@
   "hero": {
     "kicker": "Peneliti Teratas",
     "title": "Siapa yang paling berdampak",
-    "subtitle": "Peringkat peneliti menurut skor dampak komposit 0–100 dari h-index, sitasi, publikasi, dan jejaring rekan penulis. Skor dinormalkan terhadap seluruh peneliti Sciecola, sehingga dapat dibandingkan lintas kelompok negara."
+    "subtitle": "Peringkat peneliti menurut Sangia Wizdam Score 0–100: gabungan pilar Akademik, Sosial, Ekonomi, dan SDG. Lihat secara global, per blok negara, atau per benua."
   },
   "decomp": {
-    "title": "Komposisi skor · 12 teratas",
-    "legend": "{{part}} ({{w}})"
+    "title": "Komposisi Sangia Wizdam Score · 12 teratas",
+    "legend": "{{part}} ({{w}}%)"
   },
   "parts": {
-    "h": "h-index",
-    "c": "Sitasi",
-    "p": "Publikasi",
-    "k": "Jejaring"
+    "academic": "Akademik",
+    "social": "Sosial",
+    "economic": "Ekonomi",
+    "sdg": "SDG"
   },
   "stats": {
     "ranked": "Peneliti diperingkat",
+    "median_score": "Median Wizdam Score",
+    "top_score": "Wizdam Score tertinggi",
+    "scored_api": "Dihitung sangia-apis",
     "verified": "Terverifikasi",
-    "countries": "Negara",
-    "median_score": "Median skor",
-    "median_h": "Median h-index",
-    "intl": "Median rekan internasional"
+    "countries": "Negara"
   },
   "eyebrow": {
     "scope": "Cakupan",
@@ -34,7 +34,7 @@
   },
   "scope": {
     "title": "Pilih kelompok negara",
-    "lead": "Lihat peringkat global, per blok ekonomi-politik, atau per benua. Jumlah di tiap kelompok = peneliti dengan publikasi tercatat.",
+    "lead": "Lihat peringkat global, per blok negara, atau per benua (lima benua). Jumlah di tiap kelompok = peneliti dengan publikasi tercatat.",
     "blocs": "Blok",
     "continents": "Benua"
   },
@@ -45,10 +45,10 @@
     "sdg": "SDG",
     "sdg_all": "Semua SDG",
     "sort": "Urutkan",
-    "search": "Cari nama, institusi, ORCID…"
+    "search": "Cari nama, institusi, ORCID, sangiaid…"
   },
   "sort": {
-    "impact": "Skor dampak",
+    "wizdam": "Sangia Wizdam Score",
     "hindex": "h-index",
     "citations": "Sitasi",
     "publications": "Publikasi"
@@ -62,7 +62,7 @@
   },
   "table": {
     "title": "Peringkat 4 dan seterusnya",
-    "lead": "Klik baris untuk melihat komposisi skor dan karya teratas.",
+    "lead": "Klik baris untuk melihat pilar Sangia Wizdam Score dan karya teratas.",
     "showing": "Peringkat {{from}}–{{to}} dari {{total}} peneliti",
     "only_podium": "Semua peneliti di cakupan ini sudah tampil di podium."
   },
@@ -72,13 +72,17 @@
     "hindex": "h-index",
     "citations": "Sitasi",
     "publications": "Publikasi",
-    "intl": "Internasional"
+    "intl": "Internasional",
+    "sws": "SWS",
+    "sws_full": "Sangia Wizdam Score"
   },
   "detail": {
-    "breakdown": "Komposisi skor",
+    "breakdown": "Pilar Sangia Wizdam Score",
     "network": "{{co}} rekan penulis ber-ORCID · {{intl}} dari negara lain",
     "top_works": "Karya paling disitasi",
-    "open": "Buka profil"
+    "open": "Buka profil",
+    "pillar_title": "nilai pilar (0–100) × bobot = kontribusi",
+    "missing": "belum ada data pilar {{p}} (dihitung 0)"
   },
   "works": {
     "empty": "Belum ada karya tercatat.",
@@ -90,13 +94,13 @@
     "list": "Daftar"
   },
   "method": {
-    "title": "Cara skor dihitung",
-    "formula": "Skor dampak adalah jumlah empat komponen (maksimum 100), dihitung dari publikasi yang tercatat di Sciecola; satu DOI dihitung sekali per peneliti.",
-    "h": "h-index — bobot {{w}}, sebanding dengan h-index tertinggi di Sciecola.",
-    "c": "Sitasi — bobot {{w}}, skala logaritmik agar satu karya viral tidak mendominasi.",
-    "p": "Publikasi — bobot {{w}}, skala logaritmik.",
-    "k": "Jejaring — bobot {{w}}, jumlah rekan penulis ber-ORCID yang berbeda (logaritmik).",
-    "normalized": "Semua komponen dinormalkan terhadap seluruh peneliti Sciecola, bukan terhadap kelompok yang dipilih; skor seorang peneliti sama di peringkat global maupun kelompok, dan \"Global #\" menunjukkan posisinya di seluruh Sciecola.",
+    "title": "Cara Sangia Wizdam Score dihitung",
+    "formula": "Sangia Wizdam Score (0–100) = jumlah nilai empat pilar dikali bobotnya. Bobot diatur di Admin → Konfigurasi Sangia Wizdam Score.",
+    "academic": "Akademik — bobot {{w}}%: h-index, sitasi, dan jumlah karya (50 karya terbaru) dari publikasi tercatat di Sciecola.",
+    "social": "Sosial — bobot {{w}}%: liputan media, kutipan kebijakan, dan penyebaran, diisi peneliti di Profil Saya.",
+    "economic": "Ekonomi — bobot {{w}}%: adopsi industri, paten, alih teknologi, dan spin-off, diisi peneliti di Profil Saya.",
+    "sdg": "SDG — bobot {{w}}%: cakupan dan keyakinan klasifikasi SDG dari 50 karya terbaru.",
+    "sources": "Skor diambil dari hasil sangia-apis yang tersimpan setiap kali profil peneliti dihitung. Peneliti yang belum pernah dihitung mendapat perkiraan (≈) dengan rumus yang sama dari data Sciecola; bedanya hanya pada pilar SDG, yang memakai klasifikasi SDG tersimpan. Pilar tanpa data dihitung 0, sama seperti di sangia-apis.",
     "groups": "Negara peneliti diambil dari profilnya, atau dari negara institusinya bila kosong. Kode dan nama negara dinormalkan ke ISO 3166 agar masuk ke kelompok yang tepat.",
     "unplaced": "{{n}} peneliti belum memiliki data negara, sehingga hanya muncul di peringkat Global.",
     "verified": "Lencana biru = ORCID peneliti tertaut ke akun Sciecola dan dikonfirmasi lewat login ORCID (masuk dengan ORCID, atau \"Hubungkan ORCID\" di Pengaturan); ORCID yang diketik manual tidak diberi lencana. Profil yang dibuat privat oleh pemiliknya tidak diperingkat."
@@ -120,8 +124,7 @@
     "asia": "Asia",
     "europe": "Eropa",
     "africa": "Afrika",
-    "north-america": "Amerika Utara",
-    "south-america": "Amerika Selatan",
+    "america": "Amerika",
     "oceania": "Oseania"
   },
   "groups_desc": {
@@ -135,8 +138,7 @@
     "asia": "Benua Asia (UN M49), termasuk Turki & Siprus",
     "europe": "Benua Eropa, termasuk Rusia",
     "africa": "Benua Afrika",
-    "north-america": "Amerika Utara, Tengah & Karibia",
-    "south-america": "Benua Amerika Selatan",
+    "america": "Amerika Utara, Tengah, Karibia & Selatan",
     "oceania": "Australia, Selandia Baru & Pasifik"
   },
   "sdg_names": {
@@ -157,5 +159,9 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "source": {
+    "api": "Dihitung sangia-apis · {{d}}",
+    "estimate": "≈ Perkiraan dengan rumus yang sama (belum dihitung sangia-apis)"
   }
 }
