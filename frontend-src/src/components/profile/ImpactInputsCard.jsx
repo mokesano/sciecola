@@ -13,7 +13,7 @@ const PILLARS = {
 };
 const ENDPOINT = '/api/my_impact_inputs.php';
 
-const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false }) => {
+const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false, eyebrow = null, className = 'mb-8' }) => {
   const { t } = useTranslation('my_profile');
   const [data, setData]       = useState(null);   // respons GET .inputs
   const [form, setForm]       = useState({});     // key -> string
@@ -75,8 +75,9 @@ const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false }) => 
   const valueOf = (type, k) => data?.[type]?.[k]?.value;
 
   return (
-    <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-8">
+    <div className={`bg-white rounded-2xl border border-gray-200 shadow-sm p-6 ${className}`}>
       <div className="mb-4">
+        {eyebrow}
         <h2 className="text-lg font-bold text-gray-900">{t('impact_inputs.title')}</h2>
         <p className="text-sm text-gray-500 mt-1">{t('impact_inputs.subtitle')}</p>
       </div>

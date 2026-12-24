@@ -17,9 +17,9 @@ import useMediaQuery from '../hooks/useMediaQuery';
  * ID eksternal milik pemilik).
  *   Hero : identitas, ORCID (terverifikasi bila ditautkan lewat ORCID OAuth), Sangia Wizdam Score
  *          dengan empat pilar; baris angka dari profil.
- *   M-01 : ID eksternal (disimpan di user_external_ids).   M-02 : Pilar sosial & ekonomi (isian peneliti).
- *   M-03 : Fokus SDG dari karya yang sudah dianalisis.     M-04 : Publikasi per tahun & terbaru.
- *   M-05 : Kolaborator (tanpa peneliti sendiri).           M-06 : Sumber & status data.
+ *   Bagian (kode M-xx diberi berurutan; bagian tanpa data tidak dirender):
+ *     Biografi (ORCID) · Afiliasi & bidang riset (ORCID, Scopus, SINTA, kata kunci karya) · ID eksternal ·
+ *     Pilar sosial & ekonomi · Fokus SDG · Publikasi · Kolaborator · Sumber & status data.
  * Lebar isi = lebar navbar/footer (padding yang sama), bukan max-w-7xl.
  */
 
@@ -52,8 +52,6 @@ const STATUS_CLASS = {
   pending: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   not_set: 'bg-slate-50 text-slate-500 border-slate-200',
 };
-
-const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-[14px] text-slate-500">{children}</p>;
 
 /* ─── Sangia Wizdam Score (hero) ─────────────────────────────────────────── */
 
@@ -110,7 +108,7 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
       {missing.length > 0 && (
         <p className="mt-4 text-[13px] text-amber-200/90">
           {t('wizdam.missing', { p: missing.map((k) => t(`wizdam.parts.${k}`)).join(' & ') })}{' '}
-          <a href="#m-02" className="font-semibold underline decoration-amber-200/50 underline-offset-2 hover:text-amber-100">{t('wizdam.fill')}</a>
+          <a href="#pillars" className="font-semibold underline decoration-amber-200/50 underline-offset-2 hover:text-amber-100">{t('wizdam.fill')}</a>
         </p>
       )}
     </div>
@@ -170,6 +168,7 @@ const MyProfile = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [data, setData] = useState(null); // respons my_profile.php (profile, analysis, data_source)
+  const [sources, setSources] = useState([]); // Scopus / SINTA (my_profile.php?action=sources)
   const [externalIds, setExternalIds] = useState(
     EXTERNAL_ID_DEFS.map(d => ({ ...d, value: '', status: 'not_set', lastSync: '-', source: null }))
   );
@@ -225,6 +224,11 @@ const MyProfile = () => {
       })
       .catch(err => alive && setError(`${t('load_error_prefix')} ${err.message}`))
       .finally(() => alive && setLoading(false));
+    // Afiliasi & bidang riset dari Scopus/SINTA dimuat terpisah (bisa lambat; di-cache di server).
+    fetch(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}&action=sources`, { credentials: 'same-origin' })
+      .then(r => r.json())
+      .then(json => { if (alive && Array.isArray(json.sources)) setSources(json.sources); })
+      .catch(() => {});
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.orcid]);
@@ -273,6 +277,11 @@ const MyProfile = () => {
     try {
       await persistIds({ [editingId]: value });
       setEditingId(null); setEditValue('');
+      if (editingId === 'scopusId' || editingId === 'sintaId') {
+        // afiliasi & bidang riset dari ID yang baru disimpan
+        fetch(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}&action=sources`, { credentials: 'same-origin' })
+          .then(r => r.json()).then(json => { if (Array.isArray(json.sources)) setSources(json.sources); }).catch(() => {});
+      }
       showToast(value ? t('toasts.id_updated') : t('toasts.id_removed'));
     } catch (err) {
       showToast(`${t('toasts.id_save_error')} ${err.message}`, 'error');
@@ -346,9 +355,16 @@ const MyProfile = () => {
     { k: 'sdgs', v: profile.sdgsInvolved, suffix: '/17' },
     { k: 'collaborators', v: profile.collaboratorsCount },
   ];
-  const bio = profile.bio || (profile.univ
-    ? t('hero.default_bio', { first: profile.firstPublication || '—', works: fmt(profile.publications), univ: profile.univ })
-    : t('hero.default_bio_noaff', { first: profile.firstPublication || '—', works: fmt(profile.publications) }));
+  // Bagian yang punya data saja yang dirender; kode M-01, M-02, … mengikuti urutan tampil.
+  const bio = String(profile.bio ?? '').trim();
+  const affiliations = (profile.affiliations ?? []).filter((x) => x?.name);
+  const interests = (profile.researchInterests ?? []).map((x) => String(x).trim()).filter(Boolean);
+  const keywords = (profile.topKeywords ?? []).map((k) => k.text).filter(Boolean)
+    .filter((k) => !interests.some((i) => i.toLowerCase() === k.toLowerCase())).slice(0, 20);
+  const hasResearch = affiliations.length > 0 || interests.length > 0 || keywords.length > 0 || sources.length > 0;
+  const visible = [bio && 'bio', hasResearch && 'research', 'ids', 'pillars', sdgRows.length > 0 && 'sdg',
+    (trend.length > 0 || recent.length > 0) && 'pubs', collaborators.length > 0 && 'collab', 'data'].filter(Boolean);
+  const code = (k) => `M-${String(visible.indexOf(k) + 1).padStart(2, '0')}`;
 
   const hero = (
     <section className="relative overflow-hidden bg-[#050b16] pt-[60px] text-white">
@@ -365,7 +381,6 @@ const MyProfile = () => {
               {affiliation && <p className="mt-2 text-[15px] text-slate-300">{affiliation}</p>}
             </div>
           </div>
-          <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">{bio}</p>
           <div className="mt-6 flex flex-wrap gap-2 font-mono text-[12px]">
             <a href={`https://orcid.org/${user.orcid}`} target="_blank" rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-slate-200 hover:border-emerald-400/40">
@@ -415,9 +430,102 @@ const MyProfile = () => {
         </Panel>
       )}
 
-      {/* M-01 ID eksternal */}
+      {/* Biografi (ORCID) */}
+      {bio && (
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code={code('bio')}>{t('eyebrow.bio')}</Eyebrow>
+          <h2 className="text-xl font-semibold text-slate-900">{t('bio.title')}</h2>
+          <p className="mt-3 max-w-4xl whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{bio}</p>
+          <p className="mt-3 font-mono text-[11px] text-slate-400">{t('bio.source')}</p>
+        </Panel>
+      )}
+
+      {/* Afiliasi & bidang riset: ORCID, Scopus, SINTA, kata kunci karya — blok kosong tidak dirender */}
+      {hasResearch && (
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code={code('research')}>{t('eyebrow.research')}</Eyebrow>
+          <h2 className="text-xl font-semibold text-slate-900">{t('research.title')}</h2>
+          <p className="mt-1 text-[14px] text-slate-500">{t('research.lead')}</p>
+          <div className="mt-6 grid gap-6 lg:grid-cols-2">
+            {(affiliations.length > 0 || interests.length > 0) && (
+              <div className="rounded-xl border border-slate-200 p-5">
+                <p className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-emerald-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />ORCID
+                </p>
+                {affiliations.length > 0 && (
+                  <>
+                    <h3 className="text-[13px] font-semibold text-slate-900">{t('research.affiliations')}</h3>
+                    <ul className="mt-2 space-y-2">
+                      {affiliations.map((a, i) => (
+                        <li key={`${a.name}-${i}`} className="text-[14px]">
+                          <span className="font-medium text-slate-800">{a.name}</span>
+                          {a.is_current && <span className="ml-2 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">{t('research.current')}</span>}
+                          {(a.department || a.role) && <span className="block text-[13px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ')}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {interests.length > 0 && (
+                  <>
+                    <h3 className={`text-[13px] font-semibold text-slate-900 ${affiliations.length ? 'mt-5' : ''}`}>{t('research.interests')}</h3>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {interests.map((k) => <span key={k} className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] text-slate-700">{k}</span>)}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+            {sources.map((src) => (
+              <div key={src.source} className="rounded-xl border border-slate-200 p-5">
+                <p className="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em]">
+                  <span className={`flex items-center gap-2 ${src.source === 'sinta' ? 'text-amber-700' : 'text-orange-700'}`}>
+                    <span className={`h-2 w-2 rounded-full ${src.source === 'sinta' ? 'bg-amber-500' : 'bg-orange-500'}`} />{src.source === 'sinta' ? 'SINTA' : 'Scopus'} · {src.id}
+                  </span>
+                  {src.url && <a href={src.url} target="_blank" rel="noopener noreferrer" className="normal-case tracking-normal text-indigo-600 hover:text-indigo-700">{t('research.open')}</a>}
+                </p>
+                {src.affiliation && (
+                  <>
+                    <h3 className="text-[13px] font-semibold text-slate-900">{t('research.affiliation')}</h3>
+                    <p className="mt-1 text-[14px] text-slate-700">{src.affiliation}</p>
+                  </>
+                )}
+                {src.subjects?.length > 0 && (
+                  <>
+                    <h3 className={`text-[13px] font-semibold text-slate-900 ${src.affiliation ? 'mt-4' : ''}`}>{t('research.subjects')}</h3>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {src.subjects.map((k) => <span key={k} className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[13px] text-slate-700">{k}</span>)}
+                    </div>
+                  </>
+                )}
+                {(Object.keys(src.metrics ?? {}).length > 0 || src.sinta_score != null) && (
+                  <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-3">
+                    {[['documents', src.metrics?.documents], ['citations', src.metrics?.citations], ['h_index', src.metrics?.h_index], ['sinta_score', src.sinta_score]]
+                      .filter(([, v]) => v != null).map(([k, v]) => (
+                        <div key={k}><dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`research.metric.${k}`)}</dt><dd className="font-mono text-[15px] font-semibold text-slate-900">{fmt(v)}</dd></div>
+                      ))}
+                  </dl>
+                )}
+              </div>
+            ))}
+            {keywords.length > 0 && (
+              <div className={`rounded-xl border border-slate-200 p-5 ${(sources.length + (affiliations.length || interests.length ? 1 : 0)) % 2 === 0 ? 'lg:col-span-2' : ''}`}>
+                <p className="mb-3 flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-700">
+                  <span className="h-2 w-2 rounded-full bg-indigo-500" />{t('research.keywords_source')}
+                </p>
+                <h3 className="text-[13px] font-semibold text-slate-900">{t('research.keywords')}</h3>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {keywords.map((k) => <span key={k} className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-2.5 py-1 text-[13px] text-indigo-800">{k}</span>)}
+                </div>
+              </div>
+            )}
+          </div>
+        </Panel>
+      )}
+
+      {/* ID eksternal */}
       <Panel className="p-6 sm:p-8">
-        <Eyebrow code="M-01">{t('eyebrow.ids')}</Eyebrow>
+        <Eyebrow code={code('ids')}>{t('eyebrow.ids')}</Eyebrow>
         <h2 className="text-xl font-semibold text-slate-900">{t('external_ids.title')}</h2>
         <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('external_ids.subtitle')}</p>
         {tableView ? (
@@ -511,19 +619,19 @@ const MyProfile = () => {
         )}
       </Panel>
 
-      {/* M-02 Pilar sosial & ekonomi */}
-      <div id="m-02" className="scroll-mt-24">
-        <ImpactInputsCard onSaved={() => showToast(t('toasts.inputs_saved'))} onRecalculate={handleRefresh} recalculating={refreshing} />
+      {/* Pilar sosial & ekonomi */}
+      <div id="pillars" className="scroll-mt-24">
+        <ImpactInputsCard onSaved={() => showToast(t('toasts.inputs_saved'))} onRecalculate={handleRefresh} recalculating={refreshing}
+          className="sm:p-8" eyebrow={<Eyebrow code={code('pillars')}>{t('eyebrow.pillars')}</Eyebrow>} />
       </div>
 
-      <div className="grid items-start gap-8 xl:grid-cols-2">
-        {/* M-03 Fokus SDG */}
+      {/* Fokus SDG */}
+      {sdgRows.length > 0 && (
         <Panel className="p-6 sm:p-8">
-          <Eyebrow code="M-03">{t('eyebrow.sdg')}</Eyebrow>
+          <Eyebrow code={code('sdg')}>{t('eyebrow.sdg')}</Eyebrow>
           <h2 className="text-xl font-semibold text-slate-900">{t('sdg.title')}</h2>
           <p className="mt-1 text-[14px] text-slate-500">{t('sdg.lead', { n: fmt(analyzed) })}</p>
-          {sdgRows.length === 0 ? <div className="mt-5"><Empty>{t('content.sdg_empty')}</Empty></div> : (
-            <ol className="mt-5 space-y-2">
+          <ol className="mt-5 grid gap-x-10 gap-y-2 lg:grid-cols-2">
               {sdgRows.map((s) => (
                 <li key={s.sdg} className="grid items-center gap-3" style={{ gridTemplateColumns: '32px minmax(0, 1fr) 92px' }}>
                   <span className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded font-mono text-[11px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[s.sdg] }}>
@@ -540,14 +648,15 @@ const MyProfile = () => {
                   </span>
                 </li>
               ))}
-            </ol>
-          )}
+          </ol>
           <p className="mt-4 text-[13px] text-slate-500">{t('sdg.note')}</p>
         </Panel>
+      )}
 
-        {/* M-04 Publikasi */}
+      {/* Publikasi */}
+      {(trend.length > 0 || recent.length > 0) && (
         <Panel className="p-6 sm:p-8">
-          <Eyebrow code="M-04">{t('eyebrow.pubs')}</Eyebrow>
+          <Eyebrow code={code('pubs')}>{t('eyebrow.pubs')}</Eyebrow>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-xl font-semibold text-slate-900">{t('pubs.title')}</h2>
@@ -565,10 +674,10 @@ const MyProfile = () => {
               ))}
             </div>
           )}
-          {recent.length === 0 ? <div className="mt-5"><Empty>{t('pubs.empty')}</Empty></div> : (
-            <ol className="mt-5 divide-y divide-slate-100">
+          {recent.length > 0 && (
+            <ol className="mt-6 grid gap-x-10 divide-y divide-slate-100 lg:grid-cols-2 lg:divide-y-0">
               {recent.map((a) => (
-                <li key={a.doi || a.id} className="py-2.5">
+                <li key={a.doi || a.id} className="py-2.5 lg:border-b lg:border-slate-100">
                   {a.doi ? (
                     <Link to={doiPath(a.doi)} className="line-clamp-2 text-[14px] font-semibold text-slate-900 hover:text-indigo-600"><RichText text={a.title} /></Link>
                   ) : <p className="line-clamp-2 text-[14px] font-semibold text-slate-900"><RichText text={a.title} /></p>}
@@ -580,14 +689,15 @@ const MyProfile = () => {
             </ol>
           )}
         </Panel>
-      </div>
+      )}
 
-      {/* M-05 Kolaborator */}
+      {/* Kolaborator */}
+      {collaborators.length > 0 && (
       <Panel className="p-6 sm:p-8">
-        <Eyebrow code="M-05">{t('eyebrow.collab')}</Eyebrow>
+        <Eyebrow code={code('collab')}>{t('eyebrow.collab')}</Eyebrow>
         <h2 className="text-xl font-semibold text-slate-900">{t('collab.title')}</h2>
         <p className="mt-1 text-[14px] text-slate-500">{t('collab.lead', { n: fmt(profile.collaboratorsCount) })}</p>
-        {collaborators.length === 0 ? <div className="mt-5"><Empty>{t('content.collab_empty')}</Empty></div> : (
+        {(
           <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {collaborators.map((c) => (
               <li key={`${c.name}-${c.orcid ?? ''}`} className="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
@@ -603,10 +713,11 @@ const MyProfile = () => {
           </ul>
         )}
       </Panel>
+      )}
 
-      {/* M-06 Sumber data */}
+      {/* Sumber data */}
       <Panel className="p-6 sm:p-8">
-        <Eyebrow code="M-06">{t('eyebrow.data')}</Eyebrow>
+        <Eyebrow code={code('data')}>{t('eyebrow.data')}</Eyebrow>
         <dl className="grid gap-4 text-[14px] sm:grid-cols-2 xl:grid-cols-4">
           {[
             ['source', data.data_source === 'database' ? t('data.from_db') : t('data.from_engine')],

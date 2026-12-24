@@ -204,7 +204,10 @@
     "sdg": "SDG focus",
     "pubs": "Publications",
     "collab": "Collaboration",
-    "data": "Data source"
+    "data": "Data source",
+    "bio": "Biography",
+    "research": "Affiliation & research",
+    "pillars": "Impact pillars"
   },
   "sdg": {
     "title": "SDG focus of your works",
@@ -238,5 +241,27 @@
     "partial": "SDG analysis covers {{a}} of {{b}} works so far.",
     "queued": "The rest is being processed in the queue and will appear automatically.",
     "note": "Your profile is built from ORCID and Sciecola’s SDG analysis. \"Refresh from ORCID\" re-fetches ORCID data and re-analyses your works; it can take up to a minute."
+  },
+  "bio": {
+    "title": "Biography",
+    "source": "Source: biography on your ORCID record"
+  },
+  "research": {
+    "title": "Affiliation & research areas",
+    "lead": "From ORCID, Scopus and SINTA (based on your external IDs) and your works’ keywords. Only sources with data are shown.",
+    "affiliations": "Affiliations",
+    "affiliation": "Affiliation",
+    "current": "current",
+    "interests": "Research interests (ORCID keywords)",
+    "subjects": "Research areas",
+    "open": "Open profile ↗",
+    "keywords_source": "Your works",
+    "keywords": "Research keywords",
+    "metric": {
+      "documents": "Documents",
+      "citations": "Citations",
+      "h_index": "h-index",
+      "sinta_score": "SINTA score"
+    }
   }
 }

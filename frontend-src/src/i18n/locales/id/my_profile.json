@@ -204,7 +204,10 @@
     "sdg": "Fokus SDG",
     "pubs": "Publikasi",
     "collab": "Kolaborasi",
-    "data": "Sumber data"
+    "data": "Sumber data",
+    "bio": "Biografi",
+    "research": "Afiliasi & riset",
+    "pillars": "Pilar dampak"
   },
   "sdg": {
     "title": "Fokus SDG karya Anda",
@@ -238,5 +241,27 @@
     "partial": "Analisis SDG baru mencakup {{a}} dari {{b}} karya.",
     "queued": "Sisanya sedang diproses di antrean dan akan tampil otomatis.",
     "note": "Profil disusun dari ORCID dan hasil analisis SDG Sciecola. Tombol \"Perbarui dari ORCID\" mengambil ulang data ORCID dan menganalisis ulang karya; prosesnya bisa memakan waktu hingga satu menit."
+  },
+  "bio": {
+    "title": "Biografi",
+    "source": "Sumber: biografi di profil ORCID"
+  },
+  "research": {
+    "title": "Afiliasi & bidang riset",
+    "lead": "Dari ORCID, Scopus, dan SINTA (berdasarkan ID eksternal Anda) serta kata kunci karya. Hanya sumber yang memiliki data yang ditampilkan.",
+    "affiliations": "Afiliasi",
+    "affiliation": "Afiliasi",
+    "current": "saat ini",
+    "interests": "Minat riset (kata kunci ORCID)",
+    "subjects": "Bidang riset",
+    "open": "Buka profil ↗",
+    "keywords_source": "Karya Anda",
+    "keywords": "Kata kunci riset",
+    "metric": {
+      "documents": "Dokumen",
+      "citations": "Sitasi",
+      "h_index": "Indeks-h",
+      "sinta_score": "Skor SINTA"
+    }
   }
 }

@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $action = $body['action'] ?? $_GET['action'] ?? 'get';
 // Membaca profil (data publik ORCID) boleh untuk ORCID mana pun; mengubah hanya untuk
 // ORCID milik akun yang login. Nilai orcid dari permintaan tidak dipercaya untuk update.
-$orcid  = in_array($action, ['update', 'external_ids'], true)
+$orcid  = in_array($action, ['update', 'external_ids', 'sources'], true)
     ? \Sciecola\Auth\UserAuth::requireOrcid()
     : trim($body['orcid'] ?? $_GET['orcid'] ?? '');
 
@@ -112,6 +112,23 @@ switch ($action) {
         file_put_contents($overlayFile, json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 
         echo json_encode(['status' => 'success', 'updated' => array_keys($fields)]);
+        break;
+
+    case 'sources':
+        // Afiliasi & bidang riset dari Scopus/SINTA (sangia-apis, di-cache 7 hari) untuk Profil Saya.
+        // Dipanggil terpisah setelah profil tampil agar halaman tidak menunggu situs luar.
+        $pdo = \Sciecola\Database\Db::pdo();
+        if ($pdo === null) {
+            echo json_encode(['status' => 'success', 'sources' => []]);
+            break;
+        }
+        @set_time_limit(100);
+        try {
+            echo json_encode(['status' => 'success', 'sources' => \Sciecola\Researcher\ResearcherSources::forOrcid($pdo, $orcid)], JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (Throwable $e) {
+            error_log('[my_profile] sources: ' . $e->getMessage());
+            echo json_encode(['status' => 'success', 'sources' => []]);
+        }
         break;
 
     case 'external_ids':
