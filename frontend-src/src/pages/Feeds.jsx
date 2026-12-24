@@ -2,21 +2,20 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
-import { Heart, LayoutGrid, List, MessageCircle, Rss } from 'lucide-react';
+import { Heart, LayoutGrid, List, MessageCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import RichText from '../components/shared/RichText';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
-import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Reveal, at } from '../components/shared/Viz';
 import useMediaQuery from '../hooks/useMediaQuery';
 
 /**
  * Feed komunitas (GET/POST /api/feeds.php): kiriman, suka, komentar.
  * FeedStream dipakai di Beranda pengguna (/) dan di halaman /feeds untuk pengunjung.
- * Halaman /feeds: hero "denyut komunitas" (action=stats: 12 jendela 7 hari, 30 hari terakhir,
- * penulis paling aktif) + aliran kiriman publik dengan tampilan Kartu/Daftar.
- * Bagian tanpa data (statistik kosong, belum ada penulis) tidak dirender.
+ * Halaman /feeds berbentuk halaman feed, bukan halaman metrik: kepala halaman ringkas, aliran
+ * kiriman di tengah (Kartu/Daftar), kolom samping berisi ringkasan komunitas (action=stats:
+ * jumlah, 30 hari terakhir, aktivitas 12 minggu), penulis aktif, dan cara ikut serta.
+ * Kartu samping tanpa data tidak dirender.
  */
 const api = async (query = '', body = null) => {
   const res = await fetch(`/api/feeds.php${query}`, body ? {
@@ -248,39 +247,37 @@ export function FeedStream({ toolbar = false, guestPrompt = true }) {
 
 /* ─── Halaman /feeds (pengunjung) ─────────────────────────────────────────── */
 
-/** Kolom aktivitas 12 jendela 7 hari: kiriman (hijau) dan komentar (ungu). */
-const PulseChart = ({ weeks, t, fmtDate }) => {
+const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
+
+const Card = ({ title, children }) => (
+  <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <h2 className="mb-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500">{title}</h2>
+    {children}
+  </section>
+);
+
+/** Aktivitas 12 minggu: kolom kiriman (hijau) dan komentar (ungu) per minggu. */
+const WeekBars = ({ weeks, t, fmtDate }) => {
   const [hover, setHover] = useState(null);
   const max = Math.max(1, ...weeks.map((w) => Math.max(w.posts, w.comments)));
-  const W = 480; const H = 180; const B = 22; const T = 8;
-  const step = W / weeks.length;
-  const bw = Math.min(14, step * 0.32);
-  const y = (v) => T + (H - T - B) * (1 - v / max);
   const h = hover !== null ? weeks[hover] : null;
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('pulse.aria')} onMouseLeave={() => setHover(null)}>
-        <line x1="0" x2={W} y1={y(0)} y2={y(0)} stroke="rgba(148,163,184,0.25)" />
-        {weeks.map((w, i) => {
-          const cx = i * step + step / 2;
-          return (
-            <g key={w.start} onMouseEnter={() => setHover(i)}>
-              <rect x={i * step} y={T} width={step} height={H - T - B} fill={hover === i ? 'rgba(255,255,255,0.04)' : 'transparent'} />
-              <rect x={cx - bw - 1} y={y(w.posts)} width={bw} height={y(0) - y(w.posts)} rx="2" fill="#34d399" />
-              <rect x={cx + 1} y={y(w.comments)} width={bw} height={y(0) - y(w.comments)} rx="2" fill="#a78bfa" />
-              {(i % 3 === 0 || i === weeks.length - 1) && <text x={cx} y={H - 6} textAnchor="middle" fontSize="10" className="fill-slate-500 font-mono">{fmtDate(w.start)}</text>}
-            </g>
-          );
-        })}
-      </svg>
-      {h && (
-        <div className="pointer-events-none absolute top-0 z-10 w-max -translate-x-1/2 rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl"
-          style={{ left: `${((hover + 0.5) / weeks.length) * 100}%` }}>
-          <p className="font-semibold text-white">{t('pulse.week', { d: fmtDate(h.start) })}</p>
-          <p className="text-emerald-300">{t('pulse.tip_posts', { n: h.posts })}</p>
-          <p className="text-violet-300">{t('pulse.tip_comments', { n: h.comments })}</p>
-        </div>
-      )}
+    <div>
+      <div className="flex h-20 items-end gap-1" onMouseLeave={() => setHover(null)} role="img" aria-label={t('pulse.aria')}>
+        {weeks.map((w, i) => (
+          <div key={w.start} className={`flex h-full flex-1 items-end justify-center gap-px rounded ${hover === i ? 'bg-slate-100' : ''}`} onMouseEnter={() => setHover(i)}>
+            <span className="w-1/2 rounded-t-sm bg-emerald-400" style={{ height: `${(w.posts / max) * 100}%`, minHeight: w.posts ? 2 : 0 }} />
+            <span className="w-1/2 rounded-t-sm bg-violet-400" style={{ height: `${(w.comments / max) * 100}%`, minHeight: w.comments ? 2 : 0 }} />
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 min-h-[18px] font-mono text-[11px] text-slate-500">
+        {h ? t('pulse.hover', { d: fmtDate(h.start), p: h.posts, c: h.comments }) : t('pulse.range', { from: fmtDate(weeks[0].start) })}
+      </p>
+      <div className="mt-1 flex gap-4 font-mono text-[11px] text-slate-500">
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-emerald-400" />{t('pulse.posts')}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-violet-400" />{t('pulse.comments')}</span>
+      </div>
     </div>
   );
 };
@@ -290,12 +287,13 @@ const Feeds = () => {
   const locale = String(i18n?.language || 'id').startsWith('en') ? 'en-US' : 'id-ID';
   const fmt = (n) => Number(n ?? 0).toLocaleString(locale);
   const fmtDate = (d) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const [stats, setStats] = useState(null);
-  const wide = useMediaQuery('(min-width: 1024px)');
   const stamp = (ts) => {
     const d = new Date(`${String(ts).replace(' ', 'T')}Z`);
     return Number.isNaN(d.getTime()) ? ts : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
   };
+  const xl = useMediaQuery('(min-width: 1280px)');
+  const lg = useMediaQuery('(min-width: 1024px)');
+  const [stats, setStats] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -305,114 +303,103 @@ const Feeds = () => {
 
   const active = stats && stats.posts > 0;
   const recent = active && stats.weeks.some((w) => w.posts || w.comments);
-  const readout = active ? [
-    { k: 'posts', v: stats.posts },
-    { k: 'authors', v: stats.authors },
-    { k: 'comments', v: stats.comments },
-    { k: 'likes', v: stats.likes },
-    { k: 'last30', v: stats.last30.posts },
-  ] : [];
+
+  const community = active && (
+    <Card title={t('side.community')}>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        {['posts', 'authors', 'comments', 'likes'].map((k) => (
+          <div key={k} title={t(`stats_desc.${k}`)}>
+            <dt className="text-[13px] text-slate-500">{t(`stats.${k}`)}</dt>
+            <dd className="font-mono text-[18px] font-semibold text-slate-900">{fmt(stats[k])}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-4 border-t border-slate-100 pt-3 text-[13px] leading-snug text-slate-600">
+        {t('pulse.last30', { p: fmt(stats.last30.posts), a: fmt(stats.last30.authors), c: fmt(stats.last30.comments) })}
+      </p>
+      {recent && <div className="mt-4"><WeekBars weeks={stats.weeks} t={t} fmtDate={fmtDate} /></div>}
+    </Card>
+  );
+
+  const contributors = active && stats.contributors.length > 0 && (
+    <Card title={t('side.contributors')}>
+      <ol className="space-y-3">
+        {stats.contributors.map((c, i) => (
+          <li key={`${c.orcid || c.name}-${i}`} className="flex items-center gap-3">
+            <InitialsAvatar name={c.name} seed={c.orcid || c.name} className="h-9 w-9 shrink-0 rounded-full" textClassName="text-[12px]" />
+            <div className="min-w-0 flex-1">
+              {c.orcid ? <Link to={`/orcid/${c.orcid}`} className="block truncate text-[14px] font-medium text-slate-900 hover:text-indigo-700">{c.name}</Link>
+                : <p className="truncate text-[14px] font-medium text-slate-900">{c.name}</p>}
+              <p className="text-[12px] text-slate-500">{t('contributors.line', { p: fmt(c.posts), l: fmt(c.likes), c: fmt(c.comments) })}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+
+  const join = (
+    <Card title={t('side.join')}>
+      <p className="text-[14px] leading-snug text-slate-700">{t('join.lead')}</p>
+      <ol className="mt-4 space-y-3">
+        {['signin', 'share', 'respond'].map((k, i) => (
+          <li key={k} className="flex gap-3">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 font-mono text-[11px] font-semibold text-slate-700">{i + 1}</span>
+            <p className="text-[14px] leading-snug text-slate-600"><span className="font-medium text-slate-900">{t(`join.${k}.title`)}.</span> {t(`join.${k}.body`)}</p>
+          </li>
+        ))}
+      </ol>
+      <div className="mt-5 flex gap-2">
+        <Link to="/login?next=/feeds" className="inline-flex flex-1 items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-slate-800">{t('join.login')}</Link>
+        <Link to="/register" className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-200 px-4 py-2.5 text-[14px] font-semibold text-slate-700 hover:border-slate-300">{t('join.register')}</Link>
+      </div>
+      <p className="mt-4 text-[12px] leading-snug text-slate-500">{t('join.note')}</p>
+    </Card>
+  );
+
+  const header = (
+    <header className="mb-6">
+      <nav className="mb-3 flex items-center gap-2 text-[14px] text-slate-500">
+        <Link to="/" className="hover:text-indigo-700">{t('breadcrumb.home')}</Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-slate-800">{t('breadcrumb.current')}</span>
+      </nav>
+      <h1 className="text-2xl font-semibold text-slate-900">{t('page.title')}</h1>
+      <p className="mt-1 text-[15px] text-slate-600">
+        {t('page.lead')}
+        {active && stats.latest_at && <span className="text-slate-500"> {t('page.latest', { d: stamp(stats.latest_at) })}</span>}
+      </p>
+    </header>
+  );
+
+  const stream = (
+    <div className="min-w-0">
+      {header}
+      <FeedStream toolbar guestPrompt={!lg} />
+    </div>
+  );
 
   return (
-    <main className="w-full bg-slate-50/50 pb-16">
-      {/* ── Hero: denyut komunitas ── */}
-      <section className="relative overflow-hidden bg-[#04110f] pt-[60px] text-white">
-        <div className="pointer-events-none absolute inset-0"
-          style={{ background: 'radial-gradient(ellipse at 80% 30%, rgba(52,211,153,0.14), transparent 55%), radial-gradient(ellipse at 0% 100%, rgba(167,139,250,0.14), transparent 45%)' }} />
-        <div className={`relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:items-center lg:px-8 lg:py-14 ${recent ? 'lg:grid-cols-[1fr_1fr]' : ''}`}>
-          <div className="min-w-0">
-            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
-              <Link to="/" className="hover:text-emerald-300">{t('breadcrumb.home')}</Link>
-              <span className="text-slate-700">/</span>
-              <span className="text-slate-300">{t('breadcrumb.current')}</span>
-            </nav>
-            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[13px] font-medium text-emerald-200">
-              <Rss className="h-4 w-4" /> {t('hero.kicker')}
-            </p>
-            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/login?next=/feeds" className="inline-flex h-11 items-center rounded-xl bg-white px-5 text-[14px] font-semibold text-slate-900 hover:bg-emerald-50">{t('hero.login')}</Link>
-              <Link to="/register" className="inline-flex h-11 items-center rounded-xl border border-white/15 px-5 text-[14px] font-semibold text-slate-200 hover:border-emerald-400/50 hover:text-white">{t('hero.register')}</Link>
-            </div>
-            {active && stats.latest_at && <p className="mt-4 text-[13px] text-slate-500">{t('hero.latest', { d: stamp(stats.latest_at) })}</p>}
+    <main className="w-full bg-slate-50/60 pb-16 pt-[68px]">
+      <div className={`${CONTAINER} pt-8`}>
+        {xl ? (
+          <div className="grid items-start gap-8" style={{ gridTemplateColumns: '260px minmax(0, 1fr) 300px' }}>
+            <aside className="sticky top-24 space-y-6">{community}</aside>
+            {stream}
+            <aside className="sticky top-24 space-y-6">{join}{contributors}</aside>
           </div>
-          {recent && (
-            <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-6">
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('pulse.title')}</p>
-                <p className="font-mono text-[11px] text-slate-500">{t('pulse.range')}</p>
-              </div>
-              <PulseChart weeks={stats.weeks} t={t} fmtDate={fmtDate} />
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" />{t('pulse.posts')}</span>
-                <span className="inline-flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-sm bg-violet-400" />{t('pulse.comments')}</span>
-              </div>
-              <p className="mt-4 border-t border-white/10 pt-4 text-[14px] text-slate-300">
-                {t('pulse.last30', { p: fmt(stats.last30.posts), a: fmt(stats.last30.authors), c: fmt(stats.last30.comments) })}
-              </p>
-            </div>
-          )}
-        </div>
-        {active && (
-          <div className="relative border-t border-white/10">
-            <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-5 sm:px-6 lg:px-8">
-              {readout.map((r, i) => (
-                <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 sm:border-l sm:pl-5 sm:first:border-l-0 sm:first:pl-0" style={at(i * 70, 500)} title={t(`stats_desc.${r.k}`)}>
-                  <p className="font-mono text-[24px] font-semibold leading-none text-white"><CountUp value={r.v} format={fmt} /></p>
-                  <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
-                </div>
-              ))}
-            </Reveal>
+        ) : lg ? (
+          <div className="grid items-start gap-8" style={{ gridTemplateColumns: 'minmax(0, 1fr) 300px' }}>
+            {stream}
+            <aside className="space-y-6">{join}{community}{contributors}</aside>
+          </div>
+        ) : (
+          <div className="space-y-6">
+            {stream}
+            {community}
+            {contributors}
           </div>
         )}
-      </section>
-
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 pt-10 sm:px-6 lg:px-8" style={wide ? { gridTemplateColumns: 'minmax(0, 1fr) 320px' } : undefined}>
-        <section className="min-w-0">
-          <Eyebrow code="F-01">{t('eyebrow.stream')}</Eyebrow>
-          <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('stream.title')}</h2>
-          <p className="mb-5 text-[15px] text-slate-600">{t('stream.lead')}</p>
-          <FeedStream toolbar guestPrompt={false} />
-        </section>
-
-        <aside className="space-y-6">
-          {active && stats.contributors.length > 0 && (
-            <Panel className="p-6">
-              <Eyebrow code="F-02">{t('eyebrow.contributors')}</Eyebrow>
-              <h2 className="mb-4 text-lg font-semibold text-slate-900">{t('contributors.title')}</h2>
-              <ol className="space-y-3">
-                {stats.contributors.map((c, i) => (
-                  <li key={`${c.orcid || c.name}-${i}`} className="flex items-center gap-3">
-                    <InitialsAvatar name={c.name} seed={c.orcid || c.name} className="h-9 w-9 shrink-0 rounded-full" textClassName="text-[12px]" />
-                    <div className="min-w-0 flex-1">
-                      {c.orcid ? <Link to={`/orcid/${c.orcid}`} className="block truncate text-[14px] font-medium text-slate-900 hover:text-indigo-700">{c.name}</Link>
-                        : <p className="truncate text-[14px] font-medium text-slate-900">{c.name}</p>}
-                      <p className="font-mono text-[11px] text-slate-500">{t('contributors.line', { p: fmt(c.posts), l: fmt(c.likes), c: fmt(c.comments) })}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </Panel>
-          )}
-          <Panel className="p-6">
-            <Eyebrow code={active && stats.contributors.length > 0 ? 'F-03' : 'F-02'}>{t('eyebrow.join')}</Eyebrow>
-            <h2 className="mb-4 text-lg font-semibold text-slate-900">{t('join.title')}</h2>
-            <ol className="space-y-4">
-              {['signin', 'share', 'respond'].map((k, i) => (
-                <li key={k} className="flex gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-900 font-mono text-[12px] font-semibold text-emerald-300">{i + 1}</span>
-                  <div>
-                    <p className="text-[14px] font-semibold text-slate-900">{t(`join.${k}.title`)}</p>
-                    <p className="text-[14px] leading-snug text-slate-600">{t(`join.${k}.body`)}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <Link to="/login?next=/feeds" className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-slate-800">{t('hero.login')}</Link>
-            <p className="mt-4 text-[13px] leading-snug text-slate-500">{t('join.note')}</p>
-          </Panel>
-        </aside>
       </div>
     </main>
   );

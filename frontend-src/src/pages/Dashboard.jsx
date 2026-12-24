@@ -1,354 +1,307 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, AreaChart, Area
-} from 'recharts';
 import RichText from '../components/shared/RichText';
 import DashboardNav from '../components/dashboard/DashboardNav';
+import useMediaQuery from '../hooks/useMediaQuery';
+import { doiPath } from '../utils/doi';
 
-const Chevron = () => (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-  </svg>
+/*
+ * Dasbor pengguna (/dashboard) — halaman kerja pribadi, bukan halaman metrik publik:
+ * kepala halaman ringkas (tanpa hero), lalu
+ *   · Perlu perhatian : notifikasi & pesan belum dibaca, analisis karya yang masih berjalan,
+ *                       ORCID/biografi/ID eksternal yang belum diisi
+ *   · Ringkasan       : karya, sitasi, indeks-h, i10, Sangia Wizdam Score, SDG tersentuh
+ *   · Karya per tahun · Fokus SDG · Karya terbaru · Aktivitas 30 hari
+ * Sumber: my_profile.php (ResearcherProfileService + ID eksternal pemilik), notifications.php?count=1,
+ * messages.php?action=conversations, my_activity.php?range=30days. Bagian tanpa data tidak dirender.
+ * Versi lama menampilkan "dibaca/diunduh", performa jurnal, peta, dan pemilih tanggal yang tidak
+ * berisi data atau tidak berfungsi.
+ */
+
+const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
+const SDG_COLORS = {
+  1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d', 5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942', 9: '#fd6925',
+  10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e', 13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d', 17: '#19486a',
+};
+
+const getJson = async (url) => {
+  const r = await fetch(url, { credentials: 'same-origin' });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.status !== 'success') throw new Error(j.message || `HTTP ${r.status}`);
+  return j;
+};
+
+const Card = ({ title, action, children, className = '' }) => (
+  <section className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>
+    <div className="mb-4 flex items-baseline justify-between gap-3">
+      <h2 className="text-[16px] font-semibold text-slate-900">{title}</h2>
+      {action}
+    </div>
+    {children}
+  </section>
 );
 
-const Dashboard = () => {
-  const { t } = useTranslation('dashboard_page');
-  const [dateRange, setDateRange] = useState('current');
+const More = ({ to, children }) => (
+  <Link to={to} className="inline-flex shrink-0 items-center gap-1 text-[14px] font-medium text-indigo-700 hover:underline">
+    {children} <ArrowUpRight className="h-4 w-4" />
+  </Link>
+);
 
-  // Semua angka diambil dari profil peneliti yang sedang masuk (ResearcherProfileService:
-  // database dulu, lalu mesin SDG). Dulu seluruh dasbor berisi angka contoh yang sama
-  // untuk setiap pengguna.
+const SdgDot = ({ n }) => (
+  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[n] }}>{n}</span>
+);
+
+/** Kolom karya per tahun (maks. 15 tahun terakhir). */
+const YearColumns = ({ rows, t }) => {
+  const [hover, setHover] = useState(null);
+  const max = Math.max(1, ...rows.map((r) => r.count));
+  const h = hover !== null ? rows[hover] : null;
+  return (
+    <div>
+      <div className="flex h-52 items-end gap-1.5" onMouseLeave={() => setHover(null)} role="img" aria-label={t('years.aria')}>
+        {rows.map((r, i) => (
+          <div key={r.year} className="flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)}>
+            <div className={`rounded-t-md ${hover === i ? 'bg-indigo-600' : 'bg-indigo-400'}`} style={{ height: `${(r.count / max) * 100}%`, minHeight: r.count ? 3 : 0 }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex gap-1.5 font-mono text-[10px] text-slate-400">
+        {rows.map((r, i) => (
+          <span key={r.year} className="min-w-0 flex-1 text-center">{rows.length <= 8 || i % 2 === rows.length % 2 || i === rows.length - 1 ? String(r.year).slice(-2) : ''}</span>
+        ))}
+      </div>
+      <p className="mt-2 min-h-[20px] text-[13px] text-slate-500">
+        {h ? t('years.hover', { y: h.year, n: h.count }) : t('years.range', { from: rows[0].year, to: rows[rows.length - 1].year })}
+      </p>
+    </div>
+  );
+};
+
+const greetingKey = () => {
+  const h = new Date().getHours();
+  return h < 11 ? 'morning' : h < 15 ? 'day' : h < 18 ? 'afternoon' : 'evening';
+};
+
+const Dashboard = () => {
+  const { t, i18n } = useTranslation('dashboard_page');
   const { user } = useAuth();
-  const [profile, setProfile]       = useState(null);
-  const [activities, setActivities] = useState([]);
-  const [loadError, setLoadError]   = useState(null);
+  const locale = String(i18n?.language || 'id').startsWith('en') ? 'en-US' : 'id-ID';
+  const fmt = (n) => Number(n ?? 0).toLocaleString(locale);
+  const fmt2 = (n) => Number(n ?? 0).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const xl = useMediaQuery('(min-width: 1280px)');
+
+  const [data, setData] = useState(null);       // my_profile.php
+  const [profileState, setProfileState] = useState('loading'); // loading | ok | error | no-orcid
+  const [unreadNotif, setUnreadNotif] = useState(0);
+  const [unreadMsg, setUnreadMsg] = useState(0);
+  const [activity, setActivity] = useState([]);
 
   useEffect(() => {
-    if (!user?.orcid) {
-      setLoadError('Tautkan ORCID Anda di Profil Saya untuk melihat statistik dasbor.');
-      return;
-    }
-    setLoadError(null);
-    fetch(`/api/researcher_profile.php?orcid=${encodeURIComponent(user.orcid)}`)
-      .then(r => r.json())
-      .then(json => {
-        if (json.status === 'success' && json.profile) setProfile(json.profile);
-        else setLoadError(json.message || 'Profil belum tersedia.');
-      })
-      .catch(() => setLoadError('Gagal memuat data dasbor.'));
-    fetch(`/api/my_activity.php?orcid=${encodeURIComponent(user.orcid)}&page_size=3`)
-      .then(r => r.json())
-      .then(json => { if (json.status === 'success' && Array.isArray(json.data)) setActivities(json.data.slice(0, 3)); })
-      .catch(() => {});
+    let alive = true;
+    getJson('/api/notifications.php?count=1').then((j) => alive && setUnreadNotif(Number(j.unread_count) || 0)).catch(() => {});
+    getJson('/api/messages.php?action=conversations')
+      .then((j) => alive && setUnreadMsg((j.conversations || []).reduce((a, c) => a + (Number(c.unread) || 0), 0))).catch(() => {});
+    getJson('/api/my_activity.php?range=30days&limit=6&sort=newest')
+      .then((j) => alive && setActivity((j.data || j.activities || []).slice(0, 6))).catch(() => {});
+    if (!user?.orcid) { setProfileState('no-orcid'); return () => { alive = false; }; }
+    setProfileState('loading');
+    getJson(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}`)
+      .then((j) => { if (alive) { setData(j); setProfileState(j.profile ? 'ok' : 'error'); } })
+      .catch(() => alive && setProfileState('error'));
+    return () => { alive = false; };
   }, [user?.orcid]);
 
-  const pubs  = profile?.publications ?? 0;
-  const cites = profile?.citations ?? 0;
-  // reads/downloads belum dilacak → ditampilkan "—"; persentase pertumbuhan tidak tersedia.
-  const stats = { articles: pubs, citations: cites, reads: null, downloads: null,
-                  articleGrowth: null, citationGrowth: null, readGrowth: null, downloadGrowth: null };
+  const p = data?.profile;
+  const analysis = data?.analysis;
+  const ids = data?.externalIds;
+  const years = useMemo(() => (p?.publicationTrend || []).map((r) => ({ year: Number(r.year), count: Number(r.count) || 0 })).slice(-15), [p]);
+  const sdgs = (p?.sdgFocus || []).slice(0, 6);
+  const recent = (p?.recentPublications || []).slice(0, 5);
+  const wizdam = p?.sangiaWizdamScore?.composite;
 
-  // Publikasi per tahun (dari tren publikasi peneliti)
-  const publicationsPerMonth = (profile?.publicationTrend || []).map(p => ({ month: p.year, count: p.count }));
+  const tiles = p ? [
+    { k: 'works', v: p.publications, to: '/dashboard/my-articles' },
+    { k: 'citations', v: p.citations },
+    { k: 'h_index', v: p.hIndex },
+    { k: 'i10', v: p.i10Index },
+    { k: 'wizdam', v: typeof wizdam === 'number' ? fmt2(wizdam) : null, raw: true, to: '/dashboard/my-profile' },
+    { k: 'sdgs', v: p.sdgsInvolved ? `${p.sdgsInvolved}/17` : null, raw: true },
+  ].filter((x) => x.v !== null && x.v !== undefined) : [];
 
-  const sdgFocus = profile?.sdgFocus || [];
-  const sdgContribution = sdgFocus.slice(0, 6).map(s => ({ name: s.name, value: s.percentage, color: s.color }));
+  const hasExternal = ids && Object.values(ids).some((v) => (typeof v === 'object' && v !== null ? v.value : v));
+  const todo = [
+    unreadNotif > 0 && { k: 'notif', to: '/dashboard/notifications', text: t('todo.notif', { n: fmt(unreadNotif) }) },
+    unreadMsg > 0 && { k: 'msg', to: '/dashboard/messages', text: t('todo.msg', { n: fmt(unreadMsg) }) },
+    profileState === 'no-orcid' && { k: 'orcid', to: '/dashboard/settings', text: t('todo.orcid') },
+    analysis && analysis.complete === false && { k: 'analysis', to: '/dashboard/my-profile', text: t('todo.analysis', { a: fmt(analysis.analyzed), n: fmt(analysis.total) }) },
+    p && !p.bio && { k: 'bio', to: '/dashboard/my-profile', text: t('todo.bio') },
+    p && ids && !hasExternal && !p.scopusId && { k: 'ids', to: '/dashboard/my-profile', text: t('todo.ids') },
+  ].filter(Boolean);
 
-  const popularArticles = [...(profile?.recentPublications || [])]
-    .sort((a, b) => (b.citations || 0) - (a.citations || 0))
-    .slice(0, 3)
-    .map(a => ({ title: a.title, journal: [a.journal, a.year || null].filter(Boolean).join(', '), citations: a.citations || 0, downloads: null }));
-
-  const recentActivities = activities.map(a => ({
-    text: a.title || a.type || '',
-    time: a.timestamp ? new Date(a.timestamp).toLocaleString('id-ID') : '',
-    avatar: null,
-  }));
-
-  const articleDistribution = sdgFocus.slice(0, 6).map(s => ({ sdg: s.name, count: s.count, percentage: s.percentage }));
-
-  const citationTrend = (profile?.citationTrend || []).map(c => ({ year: c.year, count: c.citations }));
-
-  const journalPerformance = {
-    acceptanceRate: null, avgReviewTime: null, avgPublishTime: null,
-    citationsPerArticle: pubs > 0 ? (cites / pubs).toFixed(1) : null,
-    hIndex: profile?.hIndex ?? null,
+  const firstName = String(user?.name || p?.name || '').split(/\s+/)[0];
+  const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const when = (ts) => {
+    const d = new Date(ts);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   };
-  const dash = (v, suffix = '') => (v === null || v === undefined ? '—' : `${v}${suffix}`);
 
-  const CustomTooltip = ({ active, payload, label }) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-white p-3 border border-gray-200 rounded-lg shadow-lg">
-          <p className="text-[15px] font-semibold text-gray-900">{label}</p>
-          <p className="text-[15px] text-indigo-600">{payload[0].name}: {payload[0].value}</p>
+  const body = (
+    <div className="min-w-0 space-y-6">
+      {/* Kepala halaman ringkas */}
+      <header>
+        <nav className="mb-3 flex items-center gap-2 text-[14px] text-slate-500">
+          <Link to="/" className="hover:text-indigo-700">{t('breadcrumb.home')}</Link>
+          <span aria-hidden="true">/</span>
+          <span className="text-slate-800">{t('breadcrumb.current')}</span>
+        </nav>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{firstName ? t(`greeting.${greetingKey()}`, { name: firstName }) : t('title')}</h1>
+            <p className="mt-1 text-[15px] text-slate-500">
+              {today}
+              {user?.orcid && <> · <a href={`https://orcid.org/${user.orcid}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[13px] text-slate-600 hover:text-indigo-700">ORCID {user.orcid}</a></>}
+            </p>
+          </div>
+          {user?.orcid && (
+            <div className="flex gap-2">
+              <Link to={`/orcid/${user.orcid}`} className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-[14px] font-medium text-slate-700 hover:border-slate-300">{t('actions.public')}</Link>
+              <Link to="/dashboard/my-profile" className="rounded-xl bg-slate-900 px-4 py-2 text-[14px] font-medium text-white hover:bg-slate-800">{t('actions.manage')}</Link>
+            </div>
+          )}
         </div>
-      );
-    }
-    return null;
-  };
+      </header>
 
-  const statCards = [
-    { key: 'articles',  value: stats.articles.toLocaleString(),    growth: stats.articleGrowth,  bg: 'bg-indigo-50 text-indigo-600', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
-    { key: 'citations', value: stats.citations.toLocaleString(),   growth: stats.citationGrowth, bg: 'bg-purple-50 text-purple-600', icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
-    { key: 'reads',     value: dash(stats.reads),                  growth: stats.readGrowth,     bg: 'bg-blue-50 text-blue-600',     icon: 'M15 12a3 3 0 11-6 0 3 3 0 016 0z' },
-    { key: 'downloads', value: dash(stats.downloads),              growth: stats.downloadGrowth, bg: 'bg-green-50 text-green-600',   icon: 'M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' },
-  ];
+      {/* Perlu perhatian */}
+      {todo.length > 0 && (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 sm:p-5">
+          <h2 className="mb-3 text-[14px] font-semibold text-amber-900">{t('todo.title')}</h2>
+          <ul className="flex flex-wrap gap-2">
+            {todo.map((x) => (
+              <li key={x.k}>
+                <Link to={x.to} className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-white px-3 py-1.5 text-[14px] text-amber-900 hover:border-amber-400">
+                  {x.text} <ArrowUpRight className="h-3.5 w-3.5" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
+      {profileState === 'loading' && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-[15px] text-slate-500">{t('loading')}</div>
+      )}
+      {profileState === 'error' && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-[15px] text-rose-700">{t('error')}</div>
+      )}
+
+      {/* Ringkasan */}
+      {tiles.length > 0 && (
+        <section aria-label={t('tiles.label')} className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+          {tiles.map((x) => {
+            const inner = (
+              <>
+                <p className="text-[13px] text-slate-500" title={t(`tiles_desc.${x.k}`)}>{t(`tiles.${x.k}`)}</p>
+                <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900">{x.raw ? x.v : fmt(x.v)}</p>
+              </>
+            );
+            return x.to
+              ? <Link key={x.k} to={x.to} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-indigo-300">{inner}</Link>
+              : <div key={x.k} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">{inner}</div>;
+          })}
+        </section>
+      )}
+
+      {/* Karya per tahun + fokus SDG */}
+      {(years.length > 0 || sdgs.length > 0) && (
+        <div className={`grid grid-cols-1 gap-6 ${years.length > 0 && sdgs.length > 0 ? 'lg:grid-cols-2' : ''}`}>
+          {years.length > 0 && (
+            <Card title={t('years.title')} action={<More to="/dashboard/my-statistics">{t('years.more')}</More>}>
+              <YearColumns rows={years} t={t} />
+            </Card>
+          )}
+          {sdgs.length > 0 && (
+            <Card title={t('sdgs.title')} action={<More to="/dashboard/my-profile">{t('sdgs.more')}</More>}>
+              <ul className="space-y-3">
+                {sdgs.map((s) => (
+                  <li key={s.sdg}>
+                    <div className="mb-1 flex items-center justify-between gap-3 text-[14px]">
+                      <span className="flex min-w-0 items-center gap-2"><SdgDot n={s.sdg} /><span className="truncate text-slate-800">{t(`sdg_names.${s.sdg}`, { defaultValue: s.name })}</span></span>
+                      <span className="shrink-0 font-mono text-[12px] text-slate-500">{t('sdgs.line', { n: fmt(s.count), p: s.percentage })}</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentage)}%`, backgroundColor: SDG_COLORS[s.sdg] }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-4 text-[12px] text-slate-500">{t('sdgs.note')}</p>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {/* Karya terbaru + aktivitas */}
+      {(recent.length > 0 || activity.length > 0) && (
+        <div className="grid grid-cols-1 gap-6" style={xl && recent.length > 0 && activity.length > 0 ? { gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)' } : undefined}>
+          {recent.length > 0 && (
+            <Card title={t('recent.title')} action={<More to="/dashboard/my-articles">{t('recent.more')}</More>}>
+              <ul className="divide-y divide-slate-100">
+                {recent.map((w, i) => (
+                  <li key={w.doi || i} className="py-3 first:pt-0 last:pb-0">
+                    {w.doi
+                      ? <Link to={doiPath(w.doi)} className="line-clamp-2 text-[15px] font-medium text-slate-900 hover:text-indigo-700"><RichText text={w.title} /></Link>
+                      : <p className="line-clamp-2 text-[15px] font-medium text-slate-900"><RichText text={w.title} /></p>}
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-500">
+                      {[w.journal, w.year || null].filter(Boolean).length > 0 && <span className="min-w-0 truncate">{[w.journal, w.year || null].filter(Boolean).join(' · ')}</span>}
+                      <span>{t('recent.citations', { n: fmt(w.citations) })}</span>
+                      {(w.sdgs || []).length > 0 && <span className="flex gap-1">{w.sdgs.slice(0, 4).map((n) => <SdgDot key={n} n={n} />)}</span>}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {activity.length > 0 && (
+            <Card title={t('activity.title')} action={<More to="/dashboard/my-activity">{t('activity.more')}</More>}>
+              <ul className="space-y-3">
+                {activity.map((a, i) => (
+                  <li key={a.id || i} className="flex gap-3">
+                    <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-400" aria-hidden="true" />
+                    <div className="min-w-0">
+                      <p className="text-[14px] text-slate-800">
+                        <span className="font-medium">{t(`activity.types.${a.type}`, { defaultValue: a.type })}</span>
+                        {a.title && <> · <span className="text-slate-600">{a.title}</span></>}
+                      </p>
+                      <p className="text-[12px] text-slate-400">{when(a.timestamp)}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </div>
+      )}
+    </div>
+  );
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Sidebar */}
-        <aside className="lg:col-span-1">
-          <DashboardNav className="lg:sticky lg:top-24" />
-        </aside>
-
-        {/* Main Content */}
-        <main className="lg:col-span-3 space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-            <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
-            <select
-              value={dateRange}
-              onChange={(e) => setDateRange(e.target.value)}
-              className="px-4 py-2 bg-white border border-gray-200 rounded-lg text-[15px] font-medium text-gray-700 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            >
-              <option value="current">{t('range.current')}</option>
-              <option value="prev">{t('range.prev')}</option>
-            </select>
+    <main className="w-full bg-slate-50/50 pb-16 pt-[68px]">
+      <div className={`${CONTAINER} pt-8`}>
+        {wide ? (
+          <div className="grid items-start gap-8" style={{ gridTemplateColumns: '250px minmax(0, 1fr)' }}>
+            <aside><DashboardNav className="sticky top-24" /></aside>
+            {body}
           </div>
-
-          {/* Stats Cards */}
-          {loadError && (
-            <div className="p-4 rounded-xl border border-amber-200 bg-amber-50 text-amber-800 text-[15px]">{loadError}</div>
-          )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {statCards.map((s) => (
-              <div key={s.key} className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className={`w-10 h-10 ${s.bg} rounded-lg flex items-center justify-center`}>
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={s.icon} />
-                    </svg>
-                  </div>
-                  <span className="text-[15px] text-gray-600">{t(`stats.${s.key}`)}</span>
-                </div>
-                <p className="text-2xl font-bold text-gray-900">{s.value}</p>
-                {s.growth !== null && <p className="text-sm font-medium text-green-600 mt-1">{t('stats.growth', { pct: s.growth })}</p>}
-              </div>
-            ))}
+        ) : (
+          <div className="space-y-6">
+            <DashboardNav compact />
+            {body}
           </div>
-
-          {/* Charts Row 1 */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.pub_per_month')}</h3>
-              <ResponsiveContainer width="100%" height={250}>
-                <BarChart data={publicationsPerMonth}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="month" stroke="#6b7280" fontSize={12} />
-                  <YAxis stroke="#6b7280" fontSize={12} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="count" fill="#6366f1" radius={[4, 4, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.sdg_contrib')}</h3>
-              <div className="flex flex-col sm:flex-row items-center gap-6">
-                <ResponsiveContainer width="100%" height={200}>
-                  <PieChart>
-                    <Pie data={sdgContribution} cx="50%" cy="50%" innerRadius={60} outerRadius={80} paddingAngle={5} dataKey="value">
-                      {sdgContribution.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                    <text x="50%" y="50%" textAnchor="middle" dominantBaseline="middle" className="text-2xl font-bold fill-gray-900">
-                      {stats.articles}
-                    </text>
-                    <text x="50%" y="60%" textAnchor="middle" dominantBaseline="middle" className="text-sm fill-gray-500">
-                      {t('sections.articles')}
-                    </text>
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="flex-grow space-y-2">
-                  {sdgContribution.map((sdg, idx) => (
-                    <div key={idx} className="flex items-center gap-2 text-[15px]">
-                      <div className="w-3 h-3 rounded-full" style={{ backgroundColor: sdg.color }} />
-                      <span className="text-gray-600">{sdg.name}</span>
-                      <span className="font-semibold text-gray-900">({sdg.value}%)</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Articles & Activity */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.top_articles')}</h3>
-              <div className="space-y-4">
-                {popularArticles.map((article, idx) => (
-                  <div key={idx} className="pb-4 border-b border-gray-100 last:border-0 last:pb-0">
-                    <h4 className="font-semibold text-gray-900 text-[15px] mb-1"><RichText text={article.title} /></h4>
-                    <p className="text-sm text-gray-500 mb-2">{article.journal}</p>
-                    <div className="flex gap-4 text-[15px]">
-                      <span className="text-gray-600">{t('article_meta.citations')}: <span className="font-semibold text-gray-900">{article.citations}</span></span>
-                      <span className="text-gray-600">{t('article_meta.downloads')}: <span className="font-semibold text-gray-900">{dash(article.downloads)}</span></span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Link to="/dashboard/my-articles" className="inline-flex items-center gap-1 text-[15px] text-indigo-600 font-medium hover:text-indigo-700 mt-4">
-                {t('sections.see_all')} <Chevron />
-              </Link>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.recent')}</h3>
-              <div className="space-y-4">
-                {recentActivities.map((activity, idx) => (
-                  <div key={idx} className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-indigo-100 flex-shrink-0" aria-hidden="true" />
-                    <div className="flex-grow">
-                      <p className="text-[15px] text-gray-900">{activity.text}</p>
-                      <p className="text-sm text-gray-500 mt-1">{activity.time}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Link to="/dashboard/my-activity" className="inline-flex items-center gap-1 text-[15px] text-indigo-600 font-medium hover:text-indigo-700 mt-4">
-                {t('sections.see_all_activity')} <Chevron />
-              </Link>
-            </div>
-          </div>
-
-          {/* Map & Distribution */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.author_map')}</h3>
-              <div className="bg-gray-50 rounded-lg p-8 h-64 flex items-center justify-center">
-                <div className="text-gray-400 text-center">
-                  <svg className="w-16 h-16 mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <p className="text-[15px]">{t('sections.map_placeholder')}</p>
-                </div>
-              </div>
-              <div className="flex items-center justify-center gap-4 mt-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-indigo-200 rounded"></div>
-                  <span className="text-gray-600">{t('sections.map_high')}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 bg-indigo-50 rounded"></div>
-                  <span className="text-gray-600">{t('sections.map_low')}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.sdg_dist')}</h3>
-              <div className="space-y-3">
-                {articleDistribution.map((item, idx) => (
-                  <div key={idx}>
-                    <div className="flex justify-between text-[15px] mb-1">
-                      <span className="text-gray-600">{item.sdg}</span>
-                      <span className="text-gray-900 font-medium">{item.count} ({item.percentage}%)</span>
-                    </div>
-                    <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                      <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${item.percentage}%` }}></div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-              <Link to="/sdgs" className="inline-flex items-center gap-1 text-[15px] text-indigo-600 font-medium hover:text-indigo-700 mt-4">
-                {t('sections.see_all_sdgs')} <Chevron />
-              </Link>
-            </div>
-          </div>
-
-          {/* Citation Trend & Journal Performance */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-bold text-gray-900">{t('sections.citation_trend')}</h3>
-                <select className="text-[15px] border border-gray-300 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
-                  <option>{t('trend_range.all')}</option>
-                  <option>{t('trend_range.5y')}</option>
-                </select>
-              </div>
-              <ResponsiveContainer width="100%" height={250}>
-                <AreaChart data={citationTrend}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="year" stroke="#6b7280" fontSize={12} />
-                  <YAxis stroke="#6b7280" fontSize={12} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="count" stroke="#6366f1" fill="#6366f1" fillOpacity={0.2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-
-            <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">{t('sections.journal_perf')}</h3>
-              <div className="space-y-4">
-                {[
-                  { key: 'acceptance',    value: dash(journalPerformance.acceptanceRate, '%'), icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
-                  { key: 'review_time',   value: dash(journalPerformance.avgReviewTime, ` ${t('journal.days')}`), icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
-                  { key: 'publish_time',  value: dash(journalPerformance.avgPublishTime, ` ${t('journal.days')}`), icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
-                  { key: 'citations_per', value: dash(journalPerformance.citationsPerArticle), icon: 'M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z' },
-                  { key: 'hindex',        value: dash(journalPerformance.hIndex), icon: 'M13 7h8m0 0v8m0-8l-8 8-4-4-6 6', last: true },
-                ].map(row => (
-                  <div key={row.key} className={`flex justify-between items-center py-2 ${row.last ? '' : 'border-b border-gray-100'}`}>
-                    <div className="flex items-center gap-2">
-                      <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={row.icon} />
-                      </svg>
-                      <span className="text-[15px] text-gray-600">{t(`journal.${row.key}`)}</span>
-                    </div>
-                    <span className="text-[15px] font-bold text-indigo-600">{row.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* CTA Banner */}
-          <div className="bg-gradient-to-r from-indigo-600 to-purple-700 rounded-2xl p-6 text-white shadow-lg flex flex-col lg:flex-row items-center justify-between gap-6">
-            <div>
-              <h3 className="text-xl font-bold mb-2">{t('cta.title')}</h3>
-              <p className="text-indigo-100 text-[15px]">{t('cta.subtitle')}</p>
-            </div>
-            <div className="flex gap-3 w-full lg:w-auto">
-              <input
-                type="text"
-                placeholder={t('cta.input_ph')}
-                className="flex-grow lg:w-80 px-4 py-2.5 rounded-xl text-gray-900 focus:ring-2 focus:ring-white focus:outline-none text-[15px]"
-              />
-              <button className="px-6 py-2.5 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors whitespace-nowrap flex items-center gap-2 text-[15px]">
-                {t('cta.button')}
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </main>
+        )}
       </div>
     </main>
   );

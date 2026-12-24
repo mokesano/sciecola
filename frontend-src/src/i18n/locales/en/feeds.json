@@ -3,72 +3,63 @@
     "home": "Home",
     "current": "Community Feed"
   },
-  "hero": {
-    "kicker": "Community space",
-    "title": "Research news from the Sciecola community",
-    "subtitle": "Researchers share findings, new publications and collaboration calls here. Visitors can read public posts; sign in to share and respond.",
-    "login": "Sign in to share",
-    "register": "Create an account",
-    "latest": "Latest post: {{d}}"
+  "page": {
+    "title": "Community Feed",
+    "lead": "Research news, new publications and collaboration calls from Sciecola users.",
+    "latest": "Last post {{d}}."
+  },
+  "side": {
+    "community": "Community",
+    "contributors": "Most active authors",
+    "join": "Join in"
   },
   "pulse": {
-    "title": "Community pulse",
-    "range": "Last 12 weeks",
-    "aria": "Chart of posts and comments per week over the last 12 weeks",
+    "aria": "Posts and comments per week over the last 12 weeks",
     "posts": "posts",
     "comments": "comments",
-    "week": "Week starting {{d}}",
-    "tip_posts": "{{n}} posts",
-    "tip_comments": "{{n}} comments",
+    "range": "12 weeks since {{from}}",
+    "hover": "Week of {{d}}: {{p}} posts, {{c}} comments",
     "last30": "Last 30 days: {{p}} posts from {{a}} authors, {{c}} comments."
   },
   "stats": {
     "posts": "Posts",
     "authors": "Authors",
     "comments": "Comments",
-    "likes": "Likes",
-    "last30": "Posts, 30 days"
+    "likes": "Likes"
   },
   "stats_desc": {
     "posts": "Posts you can see (visitors: public posts).",
     "authors": "Distinct users who wrote those posts.",
     "comments": "Comments on those posts.",
-    "likes": "Likes on those posts.",
-    "last30": "Posts in the last 30 days."
-  },
-  "eyebrow": {
-    "stream": "Post stream",
-    "contributors": "Active authors",
-    "join": "Join in"
+    "likes": "Likes on those posts."
   },
   "stream": {
-    "title": "Latest posts",
-    "lead": "Pinned posts come first, then newest first.",
     "count": "Showing {{n}} of {{total}} posts"
   },
   "contributors": {
-    "title": "Most active sharers",
     "line": "{{p}} posts · {{l}} likes · {{c}} comments"
+  },
+  "join": {
+    "lead": "Sign in to post, like and comment.",
+    "signin": {
+      "title": "Sign in",
+      "body": "Connect ORCID so your name links to your researcher profile."
+    },
+    "share": {
+      "title": "Share news",
+      "body": "Choose public or registered users only."
+    },
+    "respond": {
+      "title": "Respond",
+      "body": "Authors are notified of likes and comments."
+    },
+    "login": "Sign in",
+    "register": "Create an account",
+    "note": "Visitors only see public posts."
   },
   "view": {
     "label": "View",
     "grid": "Cards",
     "list": "List"
-  },
-  "join": {
-    "title": "How to take part",
-    "signin": {
-      "title": "Sign in with a Sciecola account",
-      "body": "Connect ORCID so your name links to your researcher profile."
-    },
-    "share": {
-      "title": "Share news",
-      "body": "Post findings, new publications or collaboration calls; choose public or registered users only."
-    },
-    "respond": {
-      "title": "Respond",
-      "body": "Like and comment on posts; authors are notified."
-    },
-    "note": "Visitors only see public posts. Posts for registered users appear after signing in."
   }
 }

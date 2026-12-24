@@ -3,72 +3,63 @@
     "home": "Beranda",
     "current": "Feed Komunitas"
   },
-  "hero": {
-    "kicker": "Ruang komunitas",
-    "title": "Kabar riset dari komunitas Sciecola",
-    "subtitle": "Peneliti berbagi temuan, publikasi baru, dan ajakan kolaborasi di sini. Pengunjung bisa membaca kiriman publik; masuk untuk ikut berbagi dan menanggapi.",
-    "login": "Masuk untuk berbagi",
-    "register": "Buat akun",
-    "latest": "Kiriman terbaru: {{d}}"
+  "page": {
+    "title": "Feed Komunitas",
+    "lead": "Kabar riset, publikasi baru, dan ajakan kolaborasi dari pengguna Sciecola.",
+    "latest": "Kiriman terakhir {{d}}."
+  },
+  "side": {
+    "community": "Komunitas",
+    "contributors": "Penulis paling aktif",
+    "join": "Ikut berbagi"
   },
   "pulse": {
-    "title": "Denyut komunitas",
-    "range": "12 minggu terakhir",
-    "aria": "Grafik kiriman dan komentar per minggu selama 12 minggu terakhir",
+    "aria": "Kiriman dan komentar per minggu selama 12 minggu terakhir",
     "posts": "kiriman",
     "comments": "komentar",
-    "week": "Minggu mulai {{d}}",
-    "tip_posts": "{{n}} kiriman",
-    "tip_comments": "{{n}} komentar",
+    "range": "12 minggu sejak {{from}}",
+    "hover": "Minggu {{d}}: {{p}} kiriman, {{c}} komentar",
     "last30": "30 hari terakhir: {{p}} kiriman dari {{a}} penulis, {{c}} komentar."
   },
   "stats": {
     "posts": "Kiriman",
     "authors": "Penulis",
     "comments": "Komentar",
-    "likes": "Suka",
-    "last30": "Kiriman 30 hari"
+    "likes": "Suka"
   },
   "stats_desc": {
     "posts": "Kiriman yang dapat Anda lihat (pengunjung: kiriman publik).",
     "authors": "Pengguna berbeda yang menulis kiriman tersebut.",
     "comments": "Komentar pada kiriman tersebut.",
-    "likes": "Jumlah suka pada kiriman tersebut.",
-    "last30": "Kiriman dalam 30 hari terakhir."
-  },
-  "eyebrow": {
-    "stream": "Aliran kiriman",
-    "contributors": "Penulis aktif",
-    "join": "Bergabung"
+    "likes": "Jumlah suka pada kiriman tersebut."
   },
   "stream": {
-    "title": "Kiriman terbaru",
-    "lead": "Kiriman yang disematkan tampil paling atas, lalu urut dari yang terbaru.",
     "count": "Menampilkan {{n}} dari {{total}} kiriman"
   },
   "contributors": {
-    "title": "Paling aktif berbagi",
     "line": "{{p}} kiriman · {{l}} suka · {{c}} komentar"
+  },
+  "join": {
+    "lead": "Masuk untuk membuat kiriman, menyukai, dan berkomentar.",
+    "signin": {
+      "title": "Masuk",
+      "body": "Hubungkan ORCID agar nama Anda tertaut ke profil peneliti."
+    },
+    "share": {
+      "title": "Bagikan kabar",
+      "body": "Pilih publik atau hanya pengguna terdaftar."
+    },
+    "respond": {
+      "title": "Beri tanggapan",
+      "body": "Penulis mendapat notifikasi atas suka dan komentar."
+    },
+    "login": "Masuk",
+    "register": "Buat akun",
+    "note": "Pengunjung hanya melihat kiriman publik."
   },
   "view": {
     "label": "Tampilan",
     "grid": "Kartu",
     "list": "Daftar"
-  },
-  "join": {
-    "title": "Cara ikut serta",
-    "signin": {
-      "title": "Masuk dengan akun Sciecola",
-      "body": "Hubungkan ORCID agar nama Anda tertaut ke profil peneliti."
-    },
-    "share": {
-      "title": "Bagikan kabar",
-      "body": "Tulis temuan, publikasi baru, atau ajakan kolaborasi; pilih publik atau hanya pengguna terdaftar."
-    },
-    "respond": {
-      "title": "Beri tanggapan",
-      "body": "Sukai dan komentari kiriman; penulis mendapat notifikasi."
-    },
-    "note": "Pengunjung hanya melihat kiriman publik. Kiriman khusus pengguna terdaftar tampil setelah masuk."
   }
 }

@@ -4,6 +4,78 @@
     "current": "Dashboard"
   },
   "title": "Dashboard",
+  "greeting": {
+    "morning": "Good morning, {{name}}",
+    "day": "Good afternoon, {{name}}",
+    "afternoon": "Good afternoon, {{name}}",
+    "evening": "Good evening, {{name}}"
+  },
+  "actions": {
+    "public": "Public profile",
+    "manage": "Manage profile"
+  },
+  "todo": {
+    "title": "Needs attention",
+    "notif": "{{n}} unread notifications",
+    "msg": "{{n}} unread messages",
+    "orcid": "Link ORCID to see your research statistics",
+    "analysis": "Work analysis in progress: {{a}} of {{n}}",
+    "bio": "Add a biography",
+    "ids": "Add Scopus/SINTA IDs"
+  },
+  "tiles": {
+    "label": "Research summary",
+    "works": "Works",
+    "citations": "Citations",
+    "h_index": "h-index",
+    "i10": "i10-index",
+    "wizdam": "Wizdam Score",
+    "sdgs": "SDGs touched"
+  },
+  "tiles_desc": {
+    "works": "Works listed on your ORCID profile.",
+    "citations": "Total citations of all works.",
+    "h_index": "h works each cited at least h times.",
+    "i10": "Works with at least 10 citations.",
+    "wizdam": "Sangia Wizdam Score (0–100).",
+    "sdgs": "Number of SDGs appearing in your works."
+  },
+  "years": {
+    "title": "Works per year",
+    "more": "Statistics",
+    "aria": "Chart of works per publication year",
+    "hover": "{{y}}: {{n}} works",
+    "range": "{{from}}–{{to}}"
+  },
+  "sdgs": {
+    "title": "SDG focus",
+    "more": "Profile",
+    "line": "{{n}} works · {{p}}%",
+    "note": "Share of all SDG tags across your works."
+  },
+  "recent": {
+    "title": "Latest works",
+    "more": "All articles",
+    "citations": "{{n}} citations"
+  },
+  "activity": {
+    "title": "Activity in the last 30 days",
+    "more": "All activity",
+    "types": {
+      "viewed": "Viewed",
+      "saved": "Saved",
+      "downloaded": "Downloaded",
+      "searched": "Searched",
+      "analyzed": "Analysed",
+      "shared": "Shared",
+      "commented": "Commented",
+      "exported": "Exported",
+      "updated": "Updated",
+      "collaborated": "Collaborated"
+    }
+  },
+  "loading": "Loading research profile…",
+  "error": "Research profile could not be loaded. Try reloading the page.",
   "sidebar": {
     "profile": "Profile",
     "profile_role": "Researcher",
@@ -23,54 +95,23 @@
     "aria": "User dashboard navigation",
     "section": "My space"
   },
-  "range": {
-    "current": "01 Jan 2024 - 31 Dec 2024",
-    "prev": "01 Jan 2023 - 31 Dec 2023"
-  },
-  "stats": {
-    "articles": "My Articles",
-    "citations": "Total Citations",
-    "reads": "Reads",
-    "downloads": "Downloads",
-    "growth": "↑ {{pct}}% vs last year"
-  },
-  "sections": {
-    "pub_per_month": "Publications per Year",
-    "sdg_contrib": "SDG Contribution",
-    "articles": "Articles",
-    "top_articles": "Top Articles",
-    "recent": "Recent Activity",
-    "author_map": "Author Contribution Map",
-    "map_placeholder": "World Map Visualization",
-    "map_high": "High Contribution",
-    "map_low": "Low Contribution",
-    "sdg_dist": "Article Distribution by SDG",
-    "citation_trend": "Citation Trend",
-    "journal_perf": "Journal Performance",
-    "see_all": "See all",
-    "see_all_activity": "See all activity",
-    "see_all_sdgs": "See all SDGs"
-  },
-  "trend_range": {
-    "all": "All Years",
-    "5y": "Last 5 Years"
-  },
-  "article_meta": {
-    "citations": "Citations",
-    "downloads": "Downloads"
-  },
-  "journal": {
-    "acceptance": "Acceptance Rate",
-    "review_time": "Avg. Review Time",
-    "publish_time": "Avg. Publish Time",
-    "citations_per": "Citations per Article",
-    "hindex": "H-Index",
-    "days": "days"
-  },
-  "cta": {
-    "title": "Want a deeper analysis of your articles?",
-    "subtitle": "Enter a DOI or ORCID to get instant SDG classification and analysis.",
-    "input_ph": "Enter DOI or ORCID",
-    "button": "Analyze Now"
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   }
 }

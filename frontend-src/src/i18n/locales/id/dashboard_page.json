@@ -4,6 +4,78 @@
     "current": "Dashboard"
   },
   "title": "Dashboard",
+  "greeting": {
+    "morning": "Selamat pagi, {{name}}",
+    "day": "Selamat siang, {{name}}",
+    "afternoon": "Selamat sore, {{name}}",
+    "evening": "Selamat malam, {{name}}"
+  },
+  "actions": {
+    "public": "Profil publik",
+    "manage": "Kelola profil"
+  },
+  "todo": {
+    "title": "Perlu perhatian",
+    "notif": "{{n}} notifikasi belum dibaca",
+    "msg": "{{n}} pesan belum dibaca",
+    "orcid": "Tautkan ORCID untuk melihat statistik riset Anda",
+    "analysis": "Analisis karya berjalan: {{a}} dari {{n}}",
+    "bio": "Tambahkan biografi",
+    "ids": "Tambahkan ID Scopus/SINTA"
+  },
+  "tiles": {
+    "label": "Ringkasan riset",
+    "works": "Karya",
+    "citations": "Sitasi",
+    "h_index": "Indeks-h",
+    "i10": "Indeks i10",
+    "wizdam": "Wizdam Score",
+    "sdgs": "SDG tersentuh"
+  },
+  "tiles_desc": {
+    "works": "Karya tercatat di profil ORCID Anda.",
+    "citations": "Jumlah sitasi seluruh karya.",
+    "h_index": "h karya yang masing-masing disitasi minimal h kali.",
+    "i10": "Karya dengan minimal 10 sitasi.",
+    "wizdam": "Sangia Wizdam Score (0–100).",
+    "sdgs": "Jumlah SDG yang muncul pada karya Anda."
+  },
+  "years": {
+    "title": "Karya per tahun",
+    "more": "Statistik",
+    "aria": "Grafik jumlah karya per tahun terbit",
+    "hover": "{{y}}: {{n}} karya",
+    "range": "{{from}}–{{to}}"
+  },
+  "sdgs": {
+    "title": "Fokus SDG",
+    "more": "Profil",
+    "line": "{{n}} karya · {{p}}%",
+    "note": "Persentase dari seluruh penandaan SDG pada karya Anda."
+  },
+  "recent": {
+    "title": "Karya terbaru",
+    "more": "Semua artikel",
+    "citations": "{{n}} sitasi"
+  },
+  "activity": {
+    "title": "Aktivitas 30 hari terakhir",
+    "more": "Semua aktivitas",
+    "types": {
+      "viewed": "Melihat",
+      "saved": "Menyimpan",
+      "downloaded": "Mengunduh",
+      "searched": "Mencari",
+      "analyzed": "Menganalisis",
+      "shared": "Membagikan",
+      "commented": "Berkomentar",
+      "exported": "Mengekspor",
+      "updated": "Memperbarui",
+      "collaborated": "Berkolaborasi"
+    }
+  },
+  "loading": "Memuat profil riset…",
+  "error": "Profil riset belum dapat dimuat. Coba muat ulang halaman.",
   "sidebar": {
     "profile": "Profil",
     "profile_role": "Peneliti",
@@ -23,54 +95,23 @@
     "aria": "Navigasi dasbor pengguna",
     "section": "Ruang saya"
   },
-  "range": {
-    "current": "01 Jan 2024 - 31 Des 2024",
-    "prev": "01 Jan 2023 - 31 Des 2023"
-  },
-  "stats": {
-    "articles": "Artikel Saya",
-    "citations": "Total Sitasi",
-    "reads": "Dibaca",
-    "downloads": "Diunduh",
-    "growth": "↑ {{pct}}% dari tahun lalu"
-  },
-  "sections": {
-    "pub_per_month": "Publikasi per Tahun",
-    "sdg_contrib": "SDGs Kontribusi",
-    "articles": "Artikel",
-    "top_articles": "Artikel Terpopuler",
-    "recent": "Aktivitas Terbaru",
-    "author_map": "Peta Kontribusi Penulis",
-    "map_placeholder": "World Map Visualization",
-    "map_high": "Kontribusi Tinggi",
-    "map_low": "Kontribusi Rendah",
-    "sdg_dist": "Distribusi Artikel per SDGs",
-    "citation_trend": "Tren Sitasi",
-    "journal_perf": "Performa Jurnal",
-    "see_all": "Lihat semua",
-    "see_all_activity": "Lihat semua aktivitas",
-    "see_all_sdgs": "Lihat semua SDGs"
-  },
-  "trend_range": {
-    "all": "Semua Tahun",
-    "5y": "5 Tahun Terakhir"
-  },
-  "article_meta": {
-    "citations": "Sitasi",
-    "downloads": "Diunduh"
-  },
-  "journal": {
-    "acceptance": "Acceptance Rate",
-    "review_time": "Waktu Review Rata-rata",
-    "publish_time": "Waktu Terbit Rata-rata",
-    "citations_per": "Tingkat Sitasi per Artikel",
-    "hindex": "H-Index",
-    "days": "Hari"
-  },
-  "cta": {
-    "title": "Ingin menganalisis artikel Anda lebih dalam?",
-    "subtitle": "Masukkan DOI atau ORCID untuk mendapatkan analisis dan klasifikasi SDGs secara instan.",
-    "input_ph": "Masukkan DOI atau ORCID",
-    "button": "Analisis Sekarang"
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   }
 }
