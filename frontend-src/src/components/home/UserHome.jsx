@@ -7,13 +7,16 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import InitialsAvatar from '../shared/InitialsAvatar';
-import { FeedStream } from '../../pages/Feeds';
+import { FeedStream, FeedCommunityCard, FeedContributorsCard, useFeedStats } from '../../pages/Feeds';
 import PartnerShowcase from '../premium/PartnerShowcase';
 import { doiPath } from '../../utils/doi';
+import useMediaQuery from '../../hooks/useMediaQuery';
+import { HBars } from '../shared/Viz';
 
 /**
  * Beranda pengguna yang masuk: kartu sambutan dengan angka pribadi, feed komunitas,
- * dan ringkasan platform. Semua angka berasal dari API:
+ * dan ringkasan platform. Feed memakai komponen yang sama dengan /feeds (Kartu/Daftar, kartu
+ * Komunitas dan Penulis paling aktif). Semua angka berasal dari API:
  *  - /api/researcher_profile.php  → publikasi, sitasi, h-index (bila ORCID tertaut)
  *  - /api/notifications.php       → notifikasi belum dibaca
  *  - /api/messages.php            → pesan belum dibaca
@@ -88,6 +91,11 @@ export default function UserHome() {
   const [unreadNotif, setUnreadNotif] = useState(null);
   const [unreadMsg, setUnreadMsg] = useState(null);
   const [platform, setPlatform] = useState(null);
+  const feedStats = useFeedStats(); // ringkasan feed, sama dengan kolom samping /feeds
+  // Kolom dirender sesuai lebar layar (bukan disembunyikan dengan CSS). Lebar kolom memakai
+  // style karena kelas Tailwind bernilai bebas yang memuat koma tidak terbentuk.
+  const lg = useMediaQuery('(min-width: 1024px)');
+  const xl = useMediaQuery('(min-width: 1280px)');
 
   useEffect(() => {
     let alive = true;
@@ -131,10 +139,11 @@ export default function UserHome() {
 
   return (
     <main className="pt-[76px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      <div className="grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)_300px] gap-6">
+      <div className="grid grid-cols-1 gap-6"
+        style={xl ? { gridTemplateColumns: '240px minmax(0, 1fr) 300px' } : lg ? { gridTemplateColumns: '240px minmax(0, 1fr)' } : undefined}>
 
         {/* ── Kolom kiri: identitas & navigasi akun ─────────────────────── */}
-        <aside className="hidden lg:block">
+        {lg && <aside>
           <div className="sticky top-[84px] space-y-4">
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 text-center">
               <InitialsAvatar src={user?.avatar} name={user?.name || 'U'} seed={user?.orcid || user?.email}
@@ -166,7 +175,7 @@ export default function UserHome() {
               ))}
             </nav>
           </div>
-        </aside>
+        </aside>}
 
         {/* ── Kolom tengah: kartu sambutan + feed ───────────────────────── */}
         <section className="min-w-0">
@@ -206,11 +215,11 @@ export default function UserHome() {
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-gray-900">{t('user_home.feed_title')}</h2>
           </div>
-          <FeedStream />
+          <FeedStream toolbar />
         </section>
 
         {/* ── Kolom kanan: ringkasan platform & pencarian cepat ─────────── */}
-        <aside className="hidden xl:block">
+        {xl && <aside>
           <div className="sticky top-[84px] space-y-4">
             <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
               <div className="flex items-center justify-between mb-3">
@@ -230,29 +239,21 @@ export default function UserHome() {
               {topSdgs.length > 0 && (
                 <div className="mt-4">
                   <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 mb-2">{t('hero_panel.top_sdgs')}</p>
-                  <ul className="space-y-2">
-                    {topSdgs.map((s) => (
-                      <li key={s.sdg}>
-                        <div className="flex justify-between text-sm">
-                          <span className="text-gray-700 truncate">SDG {s.sdg} · {s.name}</span>
-                          <span className="text-gray-500 tabular-nums">{s.percentage}%</span>
-                        </div>
-                        <div className="h-1.5 rounded-full bg-gray-100 mt-1 overflow-hidden">
-                          <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentage)}%`, backgroundColor: s.color }} />
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                  <HBars max={100} labelWidth={120} rowHeight={28}
+                    data={topSdgs.map((s) => ({ key: s.sdg, label: `SDG ${s.sdg} · ${s.name}`, value: s.percentage, color: s.color, display: `${s.percentage}%` }))}
+                    renderTip={(d) => <span>{d.label}: {d.display}</span>} />
                 </div>
               )}
               <Link to="/analytics" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:underline">
                 {t('user_home.platform.cta')} <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
+            <FeedCommunityCard stats={feedStats} />
+            <FeedContributorsCard stats={feedStats} />
             <QuickLookup t={t} />
             <PartnerShowcase variant="sidebar" />
           </div>
-        </aside>
+        </aside>}
       </div>
     </main>
   );

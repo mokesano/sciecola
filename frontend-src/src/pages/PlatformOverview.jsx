@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import DataHero from '../components/layout/DataHero';
-import { Lollipop, Reveal, Segmented, StackedColumns, Waffle } from '../components/shared/Viz';
+import { Lollipop, Reveal, Segmented, StackedColumns, Donut } from '../components/shared/Viz';
 import { doiPath } from '../utils/doi';
 import RichText from '../components/shared/RichText';
 
@@ -237,7 +237,7 @@ const PlatformOverview = () => {
         <Panel className="p-6 sm:p-8">
           <SectionHead code="O-02" eyebrow={t('eyebrow.sdg')} title={t('sdg.title')} to="/sdgs" linkLabel={t('action.details')} />
           <PanelState state={sdgs} empty={sdgItems.length === 0} t={t}>
-            <Waffle
+            <Donut
               items={sdgItems}
               formatValue={fmt}
               renderTip={(it, share) => (

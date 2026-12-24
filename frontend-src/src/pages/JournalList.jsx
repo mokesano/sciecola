@@ -5,7 +5,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Crosshair, LayoutGrid, List, Loader
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import JournalOrbit from '../components/journals/JournalOrbit';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
-import { CountUp, Lollipop, Reveal, Waffle, at } from '../components/shared/Viz';
+import { CountUp, Lollipop, Reveal, Donut, at } from '../components/shared/Viz';
 import Pagination from '../components/shared/Pagination';
 import usePaginationParams from '../hooks/usePaginationParams';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -458,7 +458,7 @@ const JournalList = () => {
             {sdgCounts.length === 0
               ? <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{overviewLoading ? t('directory.loading') : t('composition.empty')}</p>
               : (
-                <Waffle
+                <Donut
                   items={sdgCounts.slice(0, 8).map(({ n, c }) => ({ key: n, label: `SDG ${n}`, value: c, color: SDG_COLORS[n] }))
                     .concat(sdgCounts.length > 8 ? [{ key: 'other', label: t('composition.other'), value: sdgCounts.slice(8).reduce((a, b) => a + b.c, 0), color: '#cbd5e1' }] : [])}
                   formatValue={fmt}

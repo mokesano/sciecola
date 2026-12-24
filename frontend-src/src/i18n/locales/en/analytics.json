@@ -116,7 +116,8 @@
   },
   "pairs": {
     "title": "SDGs that appear together",
-    "lead": "{{n}} works ({{p}}% of SDG-mapped works) touch two or more SDGs, {{avg}} SDGs per work on average. Most frequent pairs:"
+    "lead": "{{n}} works ({{p}}% of SDG-mapped works) touch two or more SDGs, {{avg}} SDGs per work on average. Most frequent pairs:",
+    "tip": "{{n}} works ({{p}}% of SDG-mapped works)"
   },
   "citations": {
     "title": "Citations per work",
@@ -127,7 +128,8 @@
     "h": "h-index",
     "h_hint": "h works each cited at least h times",
     "tip": "{{n}} works ({{p}}%)",
-    "axis": "Citations per work"
+    "axis": "Citations per work",
+    "bucket": "{{b}} citations"
   },
   "journals": {
     "title": "Journals with the most works",

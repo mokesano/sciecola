@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, LayoutGrid, List, Orbit, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/Viz';
+import { Columns, CountUp, HBars, Lollipop, Reveal, Segmented, Sparkline, at, reduceMotion } from '../components/shared/Viz';
+import { Bar, BarChart, Pie, PieChart, ResponsiveContainer, Scatter, ScatterChart, Sector, Tooltip, XAxis, YAxis } from 'recharts';
 import RichText from '../components/shared/RichText';
 import { countryFlag } from '../components/rankings/countryFlag';
 import { countryName } from '../utils/countryName';
@@ -36,83 +37,82 @@ const SORTS = ['articles', 'growth', 'cpp', 'confidence'];
 
 /* ─── Roda SDG (hero) ─────────────────────────────────────────────────────── */
 
-const polar = (cx, cy, r, deg) => {
-  const a = ((deg - 90) * Math.PI) / 180;
-  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-};
-const sector = (cx, cy, r1, r2, a0, a1) => {
-  const [x1, y1] = polar(cx, cy, r2, a0);
-  const [x2, y2] = polar(cx, cy, r2, a1);
-  const [x3, y3] = polar(cx, cy, r1, a1);
-  const [x4, y4] = polar(cx, cy, r1, a0);
-  const large = a1 - a0 > 180 ? 1 : 0;
-  return `M${x1},${y1} A${r2},${r2} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${r1},${r1} 0 ${large} 0 ${x4},${y4} Z`;
+/**
+ * Roda 17 SDG (Recharts PieChart): 17 juring sama besar; panjang juring = jumlah artikel (skala akar).
+ * Juring latar = lintasan penuh; cincin putus-putus = 25/50/75/100% artikel SDG terbanyak.
+ */
+const IN_R = 0.39;   // jari-jari dalam (bagian dari jari-jari maksimum)
+const OUT_R = 0.88;  // jari-jari luar lintasan penuh
+const WheelSector = ({ payload, cx, cy, innerRadius, outerRadius, startAngle, endAngle, focus, max }) => {
+  const s = payload;
+  const len = s.articles > 0 ? Math.max(0.03, Math.sqrt(s.articles / max)) : 0;
+  const on = focus === s.sdg;
+  const dim = focus != null && !on;
+  const r = innerRadius + (outerRadius - innerRadius) * len;
+  return (
+    <g>
+      <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={outerRadius} startAngle={startAngle} endAngle={endAngle}
+        fill={on ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)'} />
+      {len > 0 && <Sector cx={cx} cy={cy} innerRadius={innerRadius} outerRadius={r} startAngle={startAngle} endAngle={endAngle}
+        fill={SDG_COLORS[s.sdg]} fillOpacity={dim ? 0.35 : 1} />}
+      {on && len > 0 && <Sector cx={cx} cy={cy} innerRadius={r} outerRadius={r + 3} startAngle={startAngle} endAngle={endAngle} fill="#fff" fillOpacity={0.85} />}
+    </g>
+  );
 };
 
 const SdgWheel = ({ sdgs, selected, onSelect, labels, fmt, fmt1 }) => {
   const [hover, setHover] = useState(null);
-  const S = 520;
-  const C = S / 2;
-  const R0 = 96;
-  const L = 128;
   const max = Math.max(1, ...sdgs.map((s) => s.articles));
-  const step = 360 / 17;
-  const focus = sdgs.find((s) => s.sdg === (hover ?? selected)) ?? null;
+  const focusId = hover ?? selected;
+  const focus = sdgs.find((s) => s.sdg === focusId) ?? null;
+  const data = sdgs.map((s) => ({ ...s, one: 1 }));
   const total = labels.total;
-
+  const pct = (f) => `${Math.round(f * 100)}%`;
   return (
     <div className="relative mx-auto w-full max-w-[520px] select-none" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${S} ${S}`} className="block h-auto w-full overflow-visible" role="img" aria-label={labels.aria}>
-        <defs>
-          <radialGradient id="sw-core" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="rgba(34,211,238,0.18)" /><stop offset="100%" stopColor="rgba(34,211,238,0)" />
-          </radialGradient>
-        </defs>
-        {/* cincin panduan: 25%, 50%, 75%, 100% artikel SDG terbanyak (skala akar) */}
-        {[0.25, 0.5, 0.75, 1].map((f) => (
-          <circle key={f} cx={C} cy={C} r={R0 + 6 + L * Math.sqrt(f)} fill="none" stroke="rgba(148,163,184,0.12)" strokeDasharray={f === 1 ? '0' : '2 5'} />
-        ))}
-        <circle cx={C} cy={C} r={R0 - 6} fill="url(#sw-core)" stroke="rgba(148,163,184,0.18)" />
-        {sdgs.map((s, i) => {
-          const a0 = i * step + 1.1;
-          const a1 = (i + 1) * step - 1.1;
-          const len = s.articles > 0 ? Math.max(4, L * Math.sqrt(s.articles / max)) : 0;
-          const on = (hover ?? selected) === s.sdg;
-          const dim = (hover ?? selected) != null && !on;
-          const [lx, ly] = polar(C, C, R0 + L + 34, (a0 + a1) / 2);
-          return (
-            <g key={s.sdg} className="cursor-pointer" onMouseEnter={() => setHover(s.sdg)} onClick={() => onSelect(s.sdg)}>
-              {/* lintasan penuh (sasaran sorot) */}
-              <path d={sector(C, C, R0 + 6, R0 + 6 + L, a0, a1)} fill={on ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.025)'} />
-              {len > 0 && (
-                <path d={sector(C, C, R0 + 6, R0 + 6 + len, a0, a1)} fill={SDG_COLORS[s.sdg]} className="sw-bar"
-                  opacity={dim ? 0.35 : 1} style={{ '--sw-d': `${i * 45}ms` }} />
-              )}
-              {on && len > 0 && <path d={sector(C, C, R0 + 6 + len, R0 + 9 + len, a0, a1)} fill="#ffffff" opacity="0.85" />}
-              <text x={lx} y={ly + 4} textAnchor="middle" className="font-mono text-[13px] font-semibold"
-                fill={on ? '#ffffff' : s.articles > 0 ? 'rgba(203,213,225,0.85)' : 'rgba(100,116,139,0.6)'}>{s.sdg}</text>
-            </g>
-          );
-        })}
+      <div className="relative aspect-square w-full" role="img" aria-label={labels.aria}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            {/* cincin panduan */}
+            {[0.25, 0.5, 0.75, 1].map((f) => (
+              <Pie key={f} data={[{ v: 1 }]} dataKey="v" innerRadius={pct(IN_R + (OUT_R - IN_R) * Math.sqrt(f))} outerRadius={pct(IN_R + (OUT_R - IN_R) * Math.sqrt(f) + 0.003)}
+                fill="rgba(148,163,184,0.18)" stroke="none" isAnimationActive={false} />
+            ))}
+            <Pie data={data} dataKey="one" nameKey="sdg" startAngle={90} endAngle={-270} paddingAngle={2.2}
+              innerRadius={pct(IN_R)} outerRadius={pct(OUT_R)} stroke="none" isAnimationActive={false}
+              shape={(p) => <WheelSector {...p} focus={focusId} max={max} />}
+              onMouseEnter={(d) => setHover(d.sdg ?? d.payload?.sdg)} onClick={(d) => onSelect(d.sdg ?? d.payload?.sdg)}
+              labelLine={false}
+              label={({ cx, cy, midAngle, outerRadius, payload }) => {
+                const a = (-midAngle * Math.PI) / 180;
+                const r = outerRadius + 26;
+                const on = focusId === payload.sdg;
+                return (
+                  <text x={cx + r * Math.cos(a)} y={cy + r * Math.sin(a) + 4} textAnchor="middle" fontSize={13} fontWeight={600}
+                    fontFamily="ui-monospace, monospace" fill={on ? '#ffffff' : payload.articles > 0 ? 'rgba(203,213,225,0.85)' : 'rgba(100,116,139,0.6)'}>
+                    {payload.sdg}
+                  </text>
+                );
+              }} />
+          </PieChart>
+        </ResponsiveContainer>
         {/* pusat */}
-        <foreignObject x={C - (R0 - 14)} y={C - (R0 - 14)} width={(R0 - 14) * 2} height={(R0 - 14) * 2}>
-          <div className="flex h-full w-full flex-col items-center justify-center text-center">
-            {focus ? (
-              <>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em]" style={{ color: SDG_COLORS[focus.sdg] }}>SDG {focus.sdg}</p>
-                <p className="mt-1 font-mono text-[26px] font-semibold leading-none text-white">{fmt(focus.articles)}</p>
-                <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.articles}</p>
-                <p className="mt-1.5 font-mono text-[11px] text-slate-300">{fmt1(focus.share)}%</p>
-              </>
-            ) : (
-              <>
-                <p className="font-mono text-[28px] font-semibold leading-none text-white">{fmt(total)}</p>
-                <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.center}</p>
-              </>
-            )}
-          </div>
-        </foreignObject>
-      </svg>
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          {focus ? (
+            <>
+              <p className="font-mono text-[11px] uppercase tracking-[0.16em]" style={{ color: SDG_COLORS[focus.sdg] }}>SDG {focus.sdg}</p>
+              <p className="mt-1 font-mono text-[26px] font-semibold leading-none text-white">{fmt(focus.articles)}</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.articles}</p>
+              <p className="mt-1.5 font-mono text-[11px] text-slate-300">{fmt1(focus.share)}%</p>
+            </>
+          ) : (
+            <>
+              <p className="font-mono text-[28px] font-semibold leading-none text-white">{fmt(total)}</p>
+              <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{labels.center}</p>
+            </>
+          )}
+        </div>
+      </div>
       <div className="mt-2 min-h-[44px] rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 font-mono text-[12px] text-slate-300">
         {focus ? (
           <p className="flex flex-wrap gap-x-4 gap-y-0.5">
@@ -121,11 +121,6 @@ const SdgWheel = ({ sdgs, selected, onSelect, labels, fmt, fmt1 }) => {
           </p>
         ) : <p className="text-[11px] text-slate-400">{labels.hint}</p>}
       </div>
-      <style>{`
-        @keyframes sw-in { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: scale(1); } }
-        .sw-bar { transform-origin: ${C}px ${C}px; animation: sw-in 800ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--sw-d); transition: opacity 200ms; }
-        @media (prefers-reduced-motion: reduce) { .sw-bar { animation: none; } }
-      `}</style>
     </div>
   );
 };
@@ -138,19 +133,6 @@ const SdgIcon = ({ n, className = 'h-10 w-10' }) => (
     <img src={`/assets/sdgs/icons/sdg-${n}.svg`} alt="" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
   </span>
 );
-
-const Spark = ({ values, color, className = 'h-8 w-full' }) => {
-  const max = Math.max(1, ...values);
-  const w = 100;
-  const h = 28;
-  const pts = values.map((v, i) => `${(i / Math.max(1, values.length - 1)) * w},${h - (v / max) * (h - 2) - 1}`).join(' ');
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={className} aria-hidden="true">
-      <polyline points={`0,${h} ${pts} ${w},${h}`} fill={`${color}22`} stroke="none" />
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-};
 
 const Growth = ({ v, t, fmt1 }) => {
   if (v == null) return <span className="font-mono text-[12px] text-slate-400" title={t('growth.none')}>—</span>;
@@ -177,41 +159,46 @@ const Empty = ({ children }) => <p className="rounded-xl border border-dashed bo
 
 /* ─── Matriks keterkaitan SDG ─────────────────────────────────────────────── */
 
+/** Sel matriks (Recharts Scatter): persegi selebar satu kolom sumbu. */
+const MatrixCell = ({ cx, cy, payload, step, hover, maxOff }) => {
+  const sz = Math.max(4, step - 3);
+  const { i, j, v } = payload;
+  const diag = i === j;
+  const k = !diag && maxOff > 0 ? Math.sqrt(v / maxOff) : 0;
+  const fill = diag ? (v > 0 ? SDG_COLORS[i + 1] : '#f1f5f9') : v > 0 ? `rgba(79,70,229,${0.12 + 0.88 * k})` : '#f8fafc';
+  const on = hover && hover[0] === i && hover[1] === j;
+  return <rect x={cx - sz / 2} y={cy - sz / 2} width={sz} height={sz} rx={3} fill={fill} opacity={diag && v === 0 ? 0.5 : 1}
+    stroke={on ? '#0f172a' : 'none'} strokeWidth={on ? 2 : 0} />;
+};
+
+/** Matriks keterkaitan 17 × 17 SDG (Recharts ScatterChart sebagai peta panas). */
 const CoMatrix = ({ matrix, sdgs, onSelect, selected, labels, fmt, fmt1 }) => {
   const [hover, setHover] = useState(null); // [i, j]
   let maxOff = 0;
   matrix.forEach((row, i) => row.forEach((v, j) => { if (i !== j && v > maxOff) maxOff = v; }));
+  const cells = useMemo(() => matrix.flatMap((row, i) => row.map((v, j) => ({ i, j, v, x: j + 1, y: i + 1 }))), [matrix]);
   const hv = hover ? { a: hover[0] + 1, b: hover[1] + 1, n: matrix[hover[0]][hover[1]] } : null;
+  const ticks = Array.from({ length: 17 }, (_, i) => i + 1);
+  // lebar satu sel = lebar area plot / 17 (margin kiri 4 + sumbu Y 24, kanan 6)
+  const [width, setWidth] = useState(0);
+  const step = width ? (width - 34) / 17 : 18;
+  const tick = (axis) => ({ x, y, payload }) => (
+    <text x={x} y={y} dy={axis === 'x' ? -2 : 4} textAnchor={axis === 'x' ? 'middle' : 'end'} fontSize={10} fontWeight={600} fontFamily="ui-monospace, monospace"
+      fill={selected === payload.value ? '#0f172a' : '#94a3b8'} style={{ cursor: 'pointer' }} onClick={() => onSelect(payload.value)}>{payload.value}</text>
+  );
   return (
     <div className="select-none" onMouseLeave={() => setHover(null)}>
-      <div className="overflow-x-auto">
-        <div className="inline-grid min-w-full gap-[3px]" style={{ gridTemplateColumns: '28px repeat(17, minmax(18px, 1fr))' }}>
-          <span />
-          {sdgs.map((s) => (
-            <button key={`c${s.sdg}`} type="button" onClick={() => onSelect(s.sdg)}
-              className={`pb-1 text-center font-mono text-[10px] font-semibold ${selected === s.sdg ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>{s.sdg}</button>
-          ))}
-          {matrix.map((row, i) => (
-            <React.Fragment key={`r${i}`}>
-              <button type="button" onClick={() => onSelect(i + 1)}
-                className={`pr-1 text-right font-mono text-[10px] font-semibold ${selected === i + 1 ? 'text-slate-900' : 'text-slate-400 hover:text-slate-700'}`}>{i + 1}</button>
-              {row.map((v, j) => {
-                const diag = i === j;
-                const on = hover && (hover[0] === i || hover[1] === j);
-                const k = !diag && maxOff > 0 ? Math.sqrt(v / maxOff) : 0;
-                return (
-                  <span key={j} onMouseEnter={() => setHover([i, j])}
-                    className="aspect-square rounded-[3px] transition-[outline] duration-100"
-                    style={{
-                      backgroundColor: diag ? (v > 0 ? SDG_COLORS[i + 1] : '#f1f5f9') : v > 0 ? `rgba(79,70,229,${0.12 + 0.88 * k})` : '#f8fafc',
-                      outline: hover && hover[0] === i && hover[1] === j ? '2px solid #0f172a' : on ? '1px solid rgba(15,23,42,0.12)' : 'none',
-                      opacity: diag && v === 0 ? 0.5 : 1,
-                    }} />
-                );
-              })}
-            </React.Fragment>
-          ))}
-        </div>
+      <div className="mx-auto aspect-square w-full max-w-[620px]">
+        <ResponsiveContainer width="100%" height="100%" onResize={(w) => setWidth(w)}>
+          <ScatterChart margin={{ top: 18, right: 6, bottom: 6, left: 4 }}>
+            <XAxis type="number" dataKey="x" domain={[0.5, 17.5]} ticks={ticks} orientation="top" interval={0} tickLine={false} axisLine={false} tick={tick('x')} />
+            <YAxis type="number" dataKey="y" domain={[0.5, 17.5]} ticks={ticks} reversed interval={0} tickLine={false} axisLine={false} width={24} tick={tick('y')} />
+            <Scatter data={cells} isAnimationActive={false}
+              shape={(p) => <MatrixCell {...p} step={step} hover={hover} maxOff={maxOff} />}
+              onMouseEnter={(d) => { const c = d.payload ?? d; setHover([c.i, c.j]); }}
+              onClick={(d) => onSelect((d.payload ?? d).i + 1)} />
+          </ScatterChart>
+        </ResponsiveContainer>
       </div>
       <div className="mt-4 min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 font-mono text-[12px] text-slate-300">
         {hv ? (
@@ -226,26 +213,27 @@ const CoMatrix = ({ matrix, sdgs, onSelect, selected, labels, fmt, fmt1 }) => {
 
 /* ─── Lima pilar per tahun ────────────────────────────────────────────────── */
 
+/** Lima pilar per tahun (Recharts BarChart bertumpuk); tinggi kolom = total artikel tahun itu. */
 const PillarColumns = ({ years, labels, fmt, height = 240 }) => {
   const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...years.map((y) => y.total));
   const hv = hover != null ? years[hover] : null;
+  const data = years.map((y) => ({ ...y, tick: years.length > 9 ? `'${String(y.year).slice(2)}` : String(y.year) }));
   return (
     <div className="select-none" onMouseLeave={() => setHover(null)}>
-      <div className="flex items-end gap-1.5 sm:gap-2" style={{ height }}>
-        {years.map((y, i) => {
-          const sum = PILLARS.reduce((a, p) => a + y[p.id], 0) || 1;
-          const h = (y.total / max) * (height - 22);
-          return (
-            <div key={y.year} className="flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)}>
-              <div className="viz-grow-y flex w-full flex-col-reverse overflow-hidden rounded-t-md" style={{ height: h, opacity: hover != null && hover !== i ? 0.45 : 1, ...at(i * 50, 700) }}>
-                {PILLARS.map((p) => <span key={p.id} style={{ height: `${(y[p.id] / sum) * 100}%`, backgroundColor: p.color }} />)}
-              </div>
-              <span className={`mt-1.5 text-center font-mono text-[10px] ${y.partial ? 'text-amber-600' : 'text-slate-400'}`}>{years.length > 9 ? `'${String(y.year).slice(2)}` : y.year}</span>
-            </div>
-          );
-        })}
-      </div>
+      <ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barCategoryGap="14%"
+          onMouseMove={(st) => setHover(Number.isInteger(st?.activeTooltipIndex) ? st.activeTooltipIndex : (st?.activeTooltipIndex != null ? Number(st.activeTooltipIndex) : null))}>
+          <XAxis dataKey="tick" tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval={0}
+            tick={({ x, y, payload, index }) => (
+              <text x={x} y={y + 12} textAnchor="middle" fontSize={10} fontFamily="ui-monospace, monospace" fill={years[index]?.partial ? '#d97706' : '#94a3b8'}>{payload.value}</text>
+            )} />
+          <YAxis hide allowDecimals={false} />
+          <Tooltip cursor={{ fill: 'rgba(148,163,184,0.12)' }} content={() => null} />
+          {PILLARS.map((p, k) => (
+            <Bar key={p.id} dataKey={p.id} stackId="p" fill={p.color} radius={k === PILLARS.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={!reduceMotion()} />
+          ))}
+        </BarChart>
+      </ResponsiveContainer>
       <div className="mt-3 min-h-[44px] rounded-xl bg-slate-900 px-4 py-2.5 font-mono text-[12px] text-slate-300">
         {hv ? (
           <p className="flex flex-wrap gap-x-4 gap-y-0.5">
@@ -463,7 +451,7 @@ const SdgsCluster = () => {
                       </div>
                       <Growth v={x.growth} t={t} fmt1={fmt1} />
                     </div>
-                    <div className="mt-3"><Spark values={x.yearly.map((y) => y.articles)} color={SDG_COLORS[x.sdg]} /></div>
+                    <div className="mt-3"><Sparkline values={x.yearly.map((y) => y.articles)} color={SDG_COLORS[x.sdg]} height={32} /></div>
                     <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
                       {[['cpp', fmt2(x.cpp)], ['confidence', x.confidence != null ? `${Math.round(x.confidence * 100)}%` : '—'], ['researchers', fmt(x.researchers)]].map(([k, v]) => (
                         <div key={k}><dt className="truncate font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt><dd className="font-mono text-[13px] font-semibold text-slate-800">{v}</dd></div>
@@ -549,18 +537,9 @@ const SdgsCluster = () => {
                 <div className="mt-8 grid gap-8 lg:grid-cols-[1.3fr_1fr]">
                   <div>
                     <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.trend')}</p>
-                    <div className="flex h-44 items-end gap-1.5">
-                      {sel.yearly.map((y, i) => {
-                        const mx = Math.max(1, ...sel.yearly.map((z) => z.articles));
-                        return (
-                          <div key={y.year} className="group flex h-full min-w-0 flex-1 flex-col justify-end" title={`${y.year}: ${fmt(y.articles)}`}>
-                            <span className="mb-1 text-center font-mono text-[10px] text-slate-500 opacity-0 transition-opacity group-hover:opacity-100">{fmt(y.articles)}</span>
-                            <div className="viz-grow-y rounded-t-md" style={{ height: `${(y.articles / mx) * 100}%`, minHeight: y.articles ? 2 : 0, backgroundColor: SDG_COLORS[sel.sdg], opacity: y.year === now ? 0.55 : 1, ...at(i * 40, 600) }} />
-                            <span className={`mt-1.5 text-center font-mono text-[10px] ${y.year === now ? 'text-amber-600' : 'text-slate-400'}`}>{`'${String(y.year).slice(2)}`}</span>
-                          </div>
-                        );
-                      })}
-                    </div>
+                    <Columns height={176} color={SDG_COLORS[sel.sdg]}
+                      data={sel.yearly.map((y) => ({ key: y.year, label: `'${String(y.year).slice(2)}`, value: y.articles, partial: y.year === now }))}
+                      renderTip={(d) => <span>{d.key}: {fmt(d.value)}</span>} />
                     <p className="mt-2 text-[12px] text-slate-400">{t('detail.partial', { y: now })}</p>
 
                     <p className="mb-3 mt-8 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('detail.works')}</p>
@@ -629,17 +608,11 @@ const SdgsCluster = () => {
             <p className="mb-5 text-[14px] text-slate-500">{t('pillars_panel.lead')}</p>
             {data && (
               <>
-                <div className="mb-6 space-y-2.5">
-                  {data.pillars.map((p) => {
-                    const c = PILLARS.find((x) => x.id === p.id)?.color;
-                    return (
-                      <div key={p.id} className="grid grid-cols-[7.5rem_1fr_7.5rem] items-center gap-3 text-[13px]">
-                        <span className="truncate font-medium text-slate-700" title={t(`pillars_desc.${p.id}`)}>{t(`pillars.${p.id}`)} <span className="font-mono text-[10px] text-slate-400">{p.sdgs.length > 1 ? `${p.sdgs[0]}…${p.sdgs[p.sdgs.length - 1]}` : p.sdgs[0]}</span></span>
-                        <span className="h-2 rounded-full bg-slate-100"><span className="viz-grow-x block h-full rounded-full" style={{ width: `${Math.min(100, p.share)}%`, backgroundColor: c }} /></span>
-                        <span className="whitespace-nowrap text-right font-mono text-slate-800">{fmt1(p.share)}% <span className="text-slate-400">· {fmt(p.articles)}</span></span>
-                      </div>
-                    );
-                  })}
+                <div className="mb-6">
+                  <HBars max={100} labelWidth={150}
+                    data={data.pillars.map((p) => ({ key: p.id, label: `${t(`pillars.${p.id}`)} (${p.sdgs.length > 1 ? `${p.sdgs[0]}–${p.sdgs[p.sdgs.length - 1]}` : p.sdgs[0]})`,
+                      value: Math.min(100, p.share), color: PILLARS.find((x) => x.id === p.id)?.color, display: `${fmt1(p.share)}% · ${fmt(p.articles)}`, id: p.id }))}
+                    renderTip={(d) => <span>{t(`pillars_desc.${d.id}`)}: {d.display}</span>} />
                 </div>
                 {data.yearly.length === 0 ? <Empty>{t('pillars_panel.empty')}</Empty> : (
                   <PillarColumns years={data.yearly} fmt={fmt}

@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Globe2, LayoutGrid, List, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Reveal, Segmented, at } from '../components/shared/Viz';
+import { CountUp, HBars, Reveal, Segmented, at } from '../components/shared/Viz';
+import { ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { countryFlag } from '../components/rankings/countryFlag';
 import { countryName } from '../utils/countryName';
 import useMediaQuery from '../hooks/useMediaQuery';
@@ -138,6 +139,62 @@ const ViewToggle = ({ view, setView, t }) => (
 );
 
 const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-[14px] text-slate-500">{children}</p>;
+
+/* ─── Matriks negara × SDG (Recharts ScatterChart sebagai peta panas) ─────── */
+
+const HEAT_ROW = 40;
+const HEAT_LABEL = 168;
+const CountrySdgHeat = ({ rows, onSelect, cname, fmt, fmt1, t }) => {
+  const [width, setWidth] = useState(0);
+  const cells = useMemo(() => rows.flatMap((row, r) => {
+    const rmax = Math.max(1, ...row.shares);
+    return row.shares.map((v, i) => ({ x: i + 1, y: r, v, k: v / rmax, iso: row.iso }));
+  }), [rows]);
+  const step = width ? (width - HEAT_LABEL) / 17 : 34;
+  const tickX = ({ x, y, payload }) => {
+    const n = payload.value;
+    return (
+      <g>
+        <title>{t(`sdg_names.${n}`)}</title>
+        <rect x={x - 14} y={y - 30} width={28} height={28} rx={4} fill={SDG_COLORS[n]} />
+        <text x={x} y={y - 12} textAnchor="middle" fontSize={10} fontWeight={700} fill="#fff" fontFamily="ui-monospace, monospace">{n}</text>
+      </g>
+    );
+  };
+  const tickY = ({ x, y, payload }) => {
+    const row = rows[payload.value];
+    if (!row) return null;
+    return (
+      <g cursor="pointer" onClick={() => onSelect(row.iso)}>
+        <text x={x - HEAT_LABEL + 8} y={y - 2} fontSize={12} fontWeight={500} fill="#334155">{countryFlag(row.iso)} {cname(row.iso)}</text>
+        <text x={x - HEAT_LABEL + 8} y={y + 12} fontSize={10} fill="#94a3b8" fontFamily="ui-monospace, monospace">{t('matrix.works', { n: fmt(row.works) })}</text>
+      </g>
+    );
+  };
+  return (
+    <ResponsiveContainer width="100%" height={rows.length * HEAT_ROW + 40} onResize={(w) => setWidth(w)}>
+      <ScatterChart margin={{ top: 36, right: 0, bottom: 0, left: 0 }}>
+        <XAxis type="number" dataKey="x" domain={[0.5, 17.5]} ticks={Array.from({ length: 17 }, (_, i) => i + 1)} interval={0} orientation="top" tickLine={false} axisLine={false} tick={tickX} />
+        <YAxis type="number" dataKey="y" domain={[-0.5, rows.length - 0.5]} reversed ticks={rows.map((_, i) => i)} interval={0} width={HEAT_LABEL} tickLine={false} axisLine={false} tick={tickY} />
+        <Tooltip cursor={false} wrapperStyle={{ outline: 'none', zIndex: 30 }} content={({ active, payload }) => {
+          const c = active && payload?.[0]?.payload;
+          return c ? <div className="rounded-xl border border-white/10 bg-slate-950/95 px-3 py-2 text-[12px] text-slate-200 shadow-xl">{cname(c.iso)} · SDG {c.x}: {fmt1(c.v)}%</div> : null;
+        }} />
+        <Scatter data={cells} isAnimationActive={false}
+          shape={({ cx, cy, payload: c }) => {
+            const w = Math.max(6, step - 3); const h = HEAT_ROW - 4;
+            return (
+              <g>
+                <rect x={cx - w / 2} y={cy - h / 2} width={w} height={h} rx={4}
+                  fill={c.v > 0 ? SDG_COLORS[c.x] : '#f1f5f9'} fillOpacity={c.v > 0 ? 0.08 + c.k * 0.84 : 1} />
+                {c.v > 0 && <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={10} fontFamily="ui-monospace, monospace" fill={c.k > 0.55 ? '#fff' : '#334155'}>{Math.round(c.v)}</text>}
+              </g>
+            );
+          }} />
+      </ScatterChart>
+    </ResponsiveContainer>
+  );
+};
 
 /* ─── Halaman ────────────────────────────────────────────────────────────── */
 
@@ -474,22 +531,11 @@ const ResearcherDistribution = () => {
             <Eyebrow code="D-03">{t('eyebrow.continents')}</Eyebrow>
             <h2 className="text-xl font-semibold text-slate-900">{t('continents_panel.title')}</h2>
             <p className="mt-1 text-[14px] text-slate-500">{t('continents_panel.lead')}</p>
-            <ul className="mt-6 space-y-4">
-              {(data?.continents ?? []).map((c) => (
-                <li key={c.id}>
-                  <button type="button" onClick={() => setContinent((cur) => (cur === c.id ? '' : c.id))} className="w-full text-left" aria-pressed={continent === c.id}>
-                    <span className="flex items-baseline justify-between gap-3">
-                      <span className="text-[14px] font-semibold text-slate-900">{t(`continents.${c.id}`)}</span>
-                      <span className="font-mono text-[12px] text-slate-500">{t('continents_panel.meta', { r: fmt(c.researchers), c: fmt(c.countries) })}</span>
-                    </span>
-                    <span className="mt-1.5 flex items-center gap-3">
-                      <span className="h-2 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full" style={{ width: `${c.share}%`, backgroundColor: CONTINENT_COLOR[c.id] }} /></span>
-                      <span className="w-12 text-right font-mono text-[13px] font-semibold text-slate-900">{fmt1(c.share)}%</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-6">
+              <HBars max={100} labelWidth={110} activeKey={continent} onSelect={(row) => setContinent((cur) => (cur === row.key ? '' : row.key))}
+                data={(data?.continents ?? []).map((c) => ({ key: c.id, label: t(`continents.${c.id}`), value: c.share, color: CONTINENT_COLOR[c.id], display: `${fmt1(c.share)}%`, row: c }))}
+                renderTip={(d) => <span>{d.label}: {t('continents_panel.meta', { r: fmt(d.row.researchers), c: fmt(d.row.countries) })} · {d.display}</span>} />
+            </div>
             <p className="mt-4 text-[13px] text-slate-500">{t('continents_panel.note')}</p>
           </Panel>
 
@@ -499,23 +545,11 @@ const ResearcherDistribution = () => {
             <h2 className="text-xl font-semibold text-slate-900">{t('links.title')}</h2>
             <p className="mt-1 text-[14px] text-slate-500">{t('links.lead', { n: fmt(s?.intl_works), p: fmt1(s?.intl_share) })}</p>
             {(data?.links ?? []).length === 0 ? <div className="mt-6"><Empty>{t('links.empty')}</Empty></div> : (
-              <ol className="mt-5 grid gap-x-8 gap-y-1 sm:grid-cols-2">
-                {data.links.slice(0, 16).map((l, i) => {
-                  const lmax = data.links[0].works || 1;
-                  return (
-                    <li key={`${l.a}-${l.b}`} className="py-1.5">
-                      <span className="flex items-baseline justify-between gap-3 text-[13px]">
-                        <span className="truncate font-medium text-slate-800">
-                          <span className="mr-1 font-mono text-[11px] text-slate-400">{i + 1}</span>
-                          {countryFlag(l.a)} {cname(l.a)} <span className="text-slate-400">↔</span> {countryFlag(l.b)} {cname(l.b)}
-                        </span>
-                        <span className="shrink-0 font-mono font-semibold text-slate-900">{fmt(l.works)}</span>
-                      </span>
-                      <span className="mt-1 block h-1 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(l.works / lmax) * 100}%` }} /></span>
-                    </li>
-                  );
-                })}
-              </ol>
+              <div className="mt-5">
+                <HBars labelWidth={wide ? 260 : 170} color="#fbbf24" rowHeight={30}
+                  data={data.links.slice(0, 16).map((l, i) => ({ key: `${l.a}-${l.b}`, label: `${i + 1}. ${countryFlag(l.a)} ${cname(l.a)} ↔ ${countryFlag(l.b)} ${cname(l.b)}`, value: l.works, display: fmt(l.works) }))}
+                  renderTip={(d) => <span>{d.label}: {t('links.tip', { n: d.display })}</span>} />
+              </div>
             )}
           </Panel>
         </div>
@@ -527,36 +561,9 @@ const ResearcherDistribution = () => {
             <h2 className="text-xl font-semibold text-slate-900">{t('matrix.title')}</h2>
             <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('matrix.lead')}</p>
             <div className="mt-6 overflow-x-auto">
-              <table className="w-full border-separate text-[12px]" style={{ borderSpacing: 3 }}>
-                <thead>
-                  <tr>
-                    <th className="w-40" />
-                    {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => (
-                      <th key={n} className="p-0" title={t(`sdg_names.${n}`)}><SdgIcon n={n} className="mx-auto h-7 w-7" /></th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.matrix.map((row) => {
-                    const rmax = Math.max(1, ...row.shares);
-                    return (
-                      <tr key={row.iso}>
-                        <th className="whitespace-nowrap pr-2 text-left font-medium text-slate-700">
-                          <button type="button" onClick={() => choose(row.iso)} className="hover:text-indigo-600">{countryFlag(row.iso)} {cname(row.iso)}</button>
-                          <span className="block font-mono text-[10px] font-normal text-slate-400">{t('matrix.works', { n: fmt(row.works) })}</span>
-                        </th>
-                        {row.shares.map((v, i) => (
-                          <td key={i} className="h-9 min-w-[34px] rounded text-center font-mono text-[10px]"
-                            title={`${cname(row.iso)} · SDG ${i + 1}: ${fmt1(v)}%`}
-                            style={{ backgroundColor: v > 0 ? `${SDG_COLORS[i + 1]}${Math.round(20 + (v / rmax) * 215).toString(16).padStart(2, '0')}` : '#f1f5f9', color: v / rmax > 0.55 ? '#fff' : '#334155' }}>
-                            {v > 0 ? Math.round(v) : ''}
-                          </td>
-                        ))}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="min-w-[760px]">
+                <CountrySdgHeat rows={data.matrix} onSelect={choose} cname={cname} fmt={fmt} fmt1={fmt1} t={t} />
+              </div>
             </div>
             <p className="mt-4 text-[13px] text-slate-500">{t('matrix.note')}</p>
           </Panel>

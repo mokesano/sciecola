@@ -43,7 +43,7 @@
   "sdg": {
     "title": "Share of mappings per SDG",
     "tip": "{{n}} articles",
-    "note": "One square = 1% of all SDG mappings. One article can be mapped to more than one SDG."
+    "note": "The ring shows each SDG's share of all SDG mappings. One article can be mapped to more than one SDG."
   },
   "researchers": {
     "title": "Highest-impact researchers",

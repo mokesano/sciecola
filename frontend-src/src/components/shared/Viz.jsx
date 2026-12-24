@@ -1,21 +1,27 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import {
+  Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, PolarAngleAxis,
+  RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts';
 
 /*
- * Perangkat visualisasi data (React + Tailwind, tanpa library grafik).
+ * Perangkat visualisasi data. Semua grafik memakai Recharts (library grafik React yang sudah
+ * menjadi dependensi proyek); bagian lain adalah utilitas tampilan.
  *
- *  - StackedColumns : deret waktu dua bagian dari satu total, mode Persentase / Total.
- *                     Kolom luar = total (transisi tinggi 600 ms), batang dalam = bagian
- *                     utama (transisi skala 900 ms, jeda 250 ms) — seperti grafik
- *                     Agents/Humans di mintlify.com/data.
- *  - Waffle         : pangsa dari keseluruhan, 100 kotak (1 kotak = 1%).
- *  - Lollipop       : perbandingan antarkategori: lintasan + penanda nilai.
- *  - SignalField    : kanvas garis sinyal untuk hero; bergerak halus, menggunung di
- *                     dekat kursor, dan melonjak membentuk gelombang saat diklik.
+ *  Grafik (Recharts):
+ *  - StackedColumns : deret waktu dua bagian dari satu total, mode Persentase / Total (BarChart bertumpuk).
+ *  - Donut          : pangsa dari keseluruhan (PieChart berlubang) + legenda.
+ *  - Lollipop       : perbandingan antarkategori (BarChart horizontal berbentuk lollipop).
+ *  - Columns        : kolom sederhana per kategori/tahun (BarChart).
+ *  - HBars          : batang horizontal berlabel (BarChart layout vertical).
+ *  - Sparkline      : garis tren kecil (AreaChart).
+ *  - Gauge          : cincin nilai (RadialBarChart).
+ *  - ChartTip       : tooltip gelap seragam untuk grafik Recharts di halaman.
  *
- * Semua animasi berhenti pada prefers-reduced-motion dan menunggu sampai terlihat.
+ *  Utilitas: useInView, Reveal, CountUp, Segmented, SignalField (kanvas dekoratif hero).
+ * Animasi berhenti pada prefers-reduced-motion.
  */
 
-const EASE = 'cubic-bezier(0.19, 1, 0.22, 1)';
 
 export const reduceMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -78,155 +84,85 @@ export const Segmented = ({ options, value, onChange, label }) => (
   </div>
 );
 
-/** Tooltip gelap dengan panah, diletakkan relatif terhadap wadahnya. */
-const Tip = ({ x, y, side = 'top', children }) => (
-  <div className="pointer-events-none absolute z-20 w-max max-w-[260px] rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl shadow-black/30 backdrop-blur"
-    style={{ left: x, top: y, transform: side === 'top' ? 'translate(-50%, calc(-100% - 10px))' : 'translate(12px, -50%)' }}>
-    {children}
-  </div>
-);
+/* ─── Grafik (Recharts) ──────────────────────────────────────────────────── */
+
+const TIP_BOX = 'w-max max-w-[260px] rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl shadow-black/30';
+const AXIS_TICK = { fontSize: 11, fill: '#64748b', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace' };
+
+/** Isi tooltip Recharts dari fungsi render(payload baris). */
+const tipContent = (render) => ({ active, payload }) => (active && payload?.length && render
+  ? <div className={TIP_BOX}>{render(payload[0].payload, payload)}</div> : null);
+
+/** Tooltip gelap seragam untuk semua grafik Recharts di aplikasi. render(row, payload) → isi. */
+export const ChartTip = (render) => <Tooltip cursor={{ fill: 'rgba(148,163,184,0.12)' }} content={tipContent(render)} wrapperStyle={{ outline: 'none', zIndex: 30 }} />;
 
 /* ─── StackedColumns ─────────────────────────────────────────────────────── */
 
 /**
+ * Deret waktu dua bagian dari satu total (Recharts BarChart bertumpuk).
  * cols: [{ key, label, a, b, partial? }]  a = bagian utama, b = sisanya (total = a + b)
- * mode: 'pct' | 'total'
- * colors: { a, track }  ·  renderTip(col) → isi tooltip
+ * mode: 'pct' (stackOffset expand) | 'total'
+ * colors: { a, track }  ·  renderTip(col) → isi tooltip  ·  partial = kolom tahun berjalan (diarsir)
  */
 export const StackedColumns = ({ cols, mode, height = 320, colors = { a: '#06b6d4', track: '#e2e8f0' }, renderTip, hatchLabel }) => {
-  const [ref, seen] = useInView();
-  const [focus, setFocus] = useState(null);
-  const maxTotal = Math.max(1, ...cols.map((c) => (c.a || 0) + (c.b || 0)));
-  const animate = !reduceMotion();
-
+  const id = useId().replace(/:/g, '');
+  const data = cols.map((c) => ({ ...c, a: c.a || 0, b: c.b || 0, tick: `${c.label}${c.partial ? '*' : ''}` }));
   return (
-    <div ref={ref} className="relative" onMouseLeave={() => setFocus(null)}>
-      <div className="grid items-end gap-1.5 sm:gap-4" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
-        {cols.map((c, i) => {
-          const total = (c.a || 0) + (c.b || 0);
-          const trackH = mode === 'pct' ? (total > 0 ? 100 : 0) : (total / maxTotal) * 100;
-          const share = total > 0 ? (c.a / total) * 100 : 0;
-          const dim = focus != null && focus !== c.key;
-          return (
-            <div key={c.key} className="relative w-full cursor-default" style={{ height }}
-              onMouseEnter={() => setFocus(c.key)} onFocus={() => setFocus(c.key)} onBlur={() => setFocus(null)} tabIndex={0}
-              aria-label={`${c.label}`}>
-              <div className="absolute inset-x-0 bottom-0 overflow-hidden rounded-t-[3px]"
-                style={{
-                  height: `${seen ? trackH : 0}%`, backgroundColor: colors.track,
-                  transition: animate ? `height 600ms ${EASE} ${i * 45}ms, opacity 200ms` : 'none',
-                  opacity: dim ? 0.35 : 1,
-                  backgroundImage: c.partial ? 'repeating-linear-gradient(135deg, rgba(100,116,139,.35) 0 1px, transparent 1px 7px)' : undefined,
-                }}>
-                <div aria-hidden="true" className="absolute inset-x-0 bottom-0 origin-bottom"
-                  style={{
-                    height: `${share}%`, minHeight: c.a > 0 ? 3 : 0, backgroundColor: colors.a,
-                    transform: `scaleY(${seen ? 1 : 0})`,
-                    transition: animate ? `transform 900ms ${EASE} ${250 + i * 45}ms, height 900ms ${EASE} 120ms` : 'none',
-                  }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 h-px w-full bg-slate-200" />
-      <div className="mt-2 grid gap-1.5 sm:gap-4" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
-        {cols.map((c) => (
-          <span key={c.key} className={`text-center font-mono text-[11px] uppercase tracking-[0.06em] transition-colors ${
-            focus === c.key ? 'text-slate-900' : 'text-slate-500'}`}>
-            {c.label}{c.partial ? '*' : ''}
-          </span>
-        ))}
-      </div>
-      {cols.some((c) => c.partial) && hatchLabel && (
-        <p className="mt-3 font-mono text-[11px] text-slate-400">* {hatchLabel}</p>
-      )}
-
-      {focus != null && renderTip && (() => {
-        const i = cols.findIndex((c) => c.key === focus);
-        const c = cols[i];
-        const total = (c.a || 0) + (c.b || 0);
-        const trackH = mode === 'pct' ? 100 : (total / maxTotal) * 100;
-        const x = `${((i + 0.5) / cols.length) * 100}%`;
-        const y = height * (1 - trackH / 100) + Math.min(40, height * trackH / 200);
-        return <Tip x={x} y={Math.max(0, y)}>{renderTip(c)}</Tip>;
-      })()}
+    <div>
+      <ResponsiveContainer width="100%" height={height}>
+        <BarChart data={data} stackOffset={mode === 'pct' ? 'expand' : 'none'} margin={{ top: 8, right: 4, left: 4, bottom: 0 }} barCategoryGap="18%">
+          <defs>
+            <pattern id={`hatch-${id}`} width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="7" height="7" fill={colors.track} />
+              <line x1="0" y1="0" x2="0" y2="7" stroke="rgba(100,116,139,.45)" strokeWidth="1.5" />
+            </pattern>
+          </defs>
+          <CartesianGrid vertical={false} stroke="#eef2f7" />
+          <XAxis dataKey="tick" tick={AXIS_TICK} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval="preserveStartEnd" />
+          <YAxis hide domain={mode === 'pct' ? [0, 1] : [0, 'auto']} />
+          {ChartTip(renderTip)}
+          <Bar dataKey="a" stackId="s" fill={colors.a} isAnimationActive={!reduceMotion()} />
+          <Bar dataKey="b" stackId="s" fill={colors.track} radius={[3, 3, 0, 0]} isAnimationActive={!reduceMotion()}>
+            {data.map((c) => <Cell key={c.key} fill={c.partial ? `url(#hatch-${id})` : colors.track} />)}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+      {cols.some((c) => c.partial) && hatchLabel && <p className="mt-2 font-mono text-[11px] text-slate-400">* {hatchLabel}</p>}
     </div>
   );
 };
 
-/* ─── Waffle ─────────────────────────────────────────────────────────────── */
-
-/** Bagi `cells` kotak ke tiap item menurut proporsinya (sisa terbesar), total pas = cells. */
-const allocate = (items, cells) => {
-  const sum = items.reduce((a, b) => a + (b.value || 0), 0);
-  if (sum <= 0) return items.map(() => 0);
-  const raw = items.map((it) => (it.value / sum) * cells);
-  const base = raw.map(Math.floor);
-  let left = cells - base.reduce((a, b) => a + b, 0);
-  raw.map((r, i) => [r - Math.floor(r), i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (left > 0) { base[i] += 1; left -= 1; } });
-  return base;
-};
+/* ─── Donut ──────────────────────────────────────────────────────────────── */
 
 /**
- * items: [{ key, label, value, color }] — urut dari terbesar.
- * renderTip(item, share) → isi tooltip. Legenda di sampingnya ikut menyorot.
+ * Pangsa dari keseluruhan (Recharts PieChart berlubang) + legenda yang ikut menyorot.
+ * items: [{ key, label, value, color }] — urut dari terbesar.  renderTip(item, share) → isi tooltip.
  */
-export const Waffle = ({ items, renderTip, formatValue = String, cols = 10, rows = 10 }) => {
-  const [ref, seen] = useInView();
+export const Donut = ({ items, renderTip, formatValue = String, size = 260 }) => {
   const [focus, setFocus] = useState(null);
-  const [tip, setTip] = useState(null);
-  const cells = cols * rows;
-  const counts = allocate(items, cells);
   const sum = items.reduce((a, b) => a + (b.value || 0), 0);
-  const owner = [];
-  counts.forEach((n, i) => { for (let k = 0; k < n; k += 1) owner.push(i); });
-  const animate = !reduceMotion();
-
   return (
-    <div ref={ref} className="grid items-start gap-8 md:grid-cols-[360px_1fr]" onMouseLeave={() => { setFocus(null); setTip(null); }}>
-      <div className="relative w-full max-w-[360px]">
-        <div className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-          {Array.from({ length: cells }, (_, idx) => {
-            const oi = owner[idx];
-            const it = items[oi];
-            const dim = focus != null && focus !== oi;
-            return (
-              <div key={idx} className="aspect-square rounded-[3px]"
-                onMouseEnter={(e) => {
-                  if (it == null) return;
-                  setFocus(oi);
-                  const box = e.currentTarget.parentElement.getBoundingClientRect();
-                  const r = e.currentTarget.getBoundingClientRect();
-                  setTip({ x: r.left - box.left + r.width / 2, y: r.top - box.top });
-                }}
-                style={{
-                  backgroundColor: it ? it.color : '#f1f5f9',
-                  opacity: seen ? (dim ? 0.18 : 1) : 0,
-                  transform: seen ? 'scale(1)' : 'scale(.4)',
-                  transition: animate
-                    ? `opacity 400ms ${EASE} ${seen && focus == null ? idx * 7 : 0}ms, transform 500ms ${EASE} ${idx * 7}ms`
-                    : 'none',
-                }} />
-            );
-          })}
-        </div>
-        {focus != null && tip && renderTip && (
-          <Tip x={tip.x} y={tip.y}>{renderTip(items[focus], sum ? items[focus].value / sum : 0)}</Tip>
-        )}
+    <div className="grid items-center gap-8 md:grid-cols-2" onMouseLeave={() => setFocus(null)}>
+      <div className="mx-auto w-full" style={{ maxWidth: size, height: size }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={items} dataKey="value" nameKey="label" innerRadius="58%" outerRadius="96%" paddingAngle={1} stroke="#fff" strokeWidth={2}
+              isAnimationActive={!reduceMotion()} onMouseEnter={(_, i) => setFocus(i)}>
+              {items.map((it, i) => <Cell key={it.key} fill={it.color} fillOpacity={focus === null || focus === i ? 1 : 0.25} />)}
+            </Pie>
+            <Tooltip wrapperStyle={{ outline: 'none', zIndex: 30 }} content={tipContent((it) => (renderTip ? renderTip(it, sum ? it.value / sum : 0) : it.label))} />
+          </PieChart>
+        </ResponsiveContainer>
       </div>
-
       <ul className="space-y-1">
         {items.map((it, i) => (
           <li key={it.key}>
-            <button type="button" onMouseEnter={() => { setFocus(i); setTip(null); }} onFocus={() => setFocus(i)} onBlur={() => setFocus(null)}
-              className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-opacity ${
-                focus != null && focus !== i ? 'opacity-40' : ''} hover:bg-slate-50`}>
+            <button type="button" onMouseEnter={() => setFocus(i)} onFocus={() => setFocus(i)} onBlur={() => setFocus(null)}
+              className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-opacity ${focus != null && focus !== i ? 'opacity-40' : ''} hover:bg-slate-50`}>
               <span className="h-3 w-3 shrink-0 rounded-[3px]" style={{ backgroundColor: it.color }} />
               <span className="min-w-0 flex-1 truncate text-[14px] text-slate-700">{it.label}</span>
               <span className="font-mono text-[12px] text-slate-500">
-                <span className="font-semibold text-slate-900">{formatValue(it.value)}</span>
-                {' · '}{sum ? Math.round((it.value / sum) * 1000) / 10 : 0}%
+                <span className="font-semibold text-slate-900">{formatValue(it.value)}</span>{' · '}{sum ? Math.round((it.value / sum) * 1000) / 10 : 0}%
               </span>
             </button>
           </li>
@@ -238,54 +174,157 @@ export const Waffle = ({ items, renderTip, formatValue = String, cols = 10, rows
 
 /* ─── Lollipop ───────────────────────────────────────────────────────────── */
 
-/**
- * rows: [{ key, label, sub?, value, display?, color? }]   max: nilai skala penuh
- * color per baris (opsional) menimpa `color` bawaan, mis. warna resmi SDG.
- * label & sub boleh berupa elemen React (mis. <Link>).
- */
-export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
-  const [ref, seen] = useInView();
-  const [focus, setFocus] = useState(null);
-  const animate = !reduceMotion();
-  const top = Math.max(1e-9, max ?? Math.max(...rows.map((r) => r.value || 0)));
+const LOLLI_ROW = 52;
+
+/** Bentuk batang lollipop: lintasan tipis + penanda persegi di ujung nilai. */
+const LolliShape = ({ x, y, width, height, payload, background, focus }) => {
+  const cy = y + height / 2;
+  const c = payload.fill;
+  const on = focus === payload.key;
   return (
-    <ol ref={ref} className="space-y-5" onMouseLeave={() => setFocus(null)}>
-      {rows.map((r, i) => {
-        const pct = Math.max(0, Math.min(100, ((r.value || 0) / top) * 100));
-        const dim = focus != null && focus !== r.key;
-        const c = r.color ?? color;
-        return (
-          <li key={r.key} className="relative transition-opacity duration-200" style={{ opacity: dim ? 0.35 : 1 }}
-            onMouseEnter={() => setFocus(r.key)}>
-            <div className="flex items-baseline justify-between gap-3">
-              <div className="min-w-0">
-                <div className="truncate text-[15px] font-semibold text-slate-900">{r.label}</div>
-                {r.sub && <div className="truncate text-[13px] text-slate-500">{r.sub}</div>}
-              </div>
-            </div>
-            <div className="relative mt-3 h-4">
-              <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-slate-100" />
-              <div className="absolute left-0 top-1/2 h-[3px] -translate-y-1/2 origin-left rounded-full"
-                style={{ width: `${pct}%`, backgroundColor: c, opacity: 0.55,
-                  transform: `scaleX(${seen ? 1 : 0})`, transition: animate ? `transform 900ms ${EASE} ${150 + i * 80}ms` : 'none' }} />
-              <div className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2"
-                style={{ left: `${seen ? pct : 0}%`, transition: animate ? `left 900ms ${EASE} ${150 + i * 80}ms` : 'none' }}>
-                <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] font-semibold text-slate-700">
-                  {r.display ?? r.value}
-                </span>
-                <span className={`block h-3 w-3 rounded-[2px] ring-2 ring-white transition-transform ${focus === r.key ? 'scale-125' : ''}`}
-                  style={{ backgroundColor: c }} />
-              </div>
-            </div>
-            {focus === r.key && renderTip && (
-              <Tip x={`${Math.min(85, Math.max(15, pct))}%`} y={20}>{renderTip(r)}</Tip>
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <g>
+      {background && <line x1={background.x} x2={background.x + background.width} y1={cy} y2={cy} stroke="#f1f5f9" strokeWidth={3} strokeLinecap="round" />}
+      <line x1={x} x2={x + Math.max(0, width)} y1={cy} y2={cy} stroke={c} strokeOpacity={0.55} strokeWidth={3} strokeLinecap="round" />
+      <rect x={x + Math.max(0, width) - (on ? 7.5 : 6)} y={cy - (on ? 7.5 : 6)} width={on ? 15 : 12} height={on ? 15 : 12} rx={2} fill={c} stroke="#fff" strokeWidth={2} />
+    </g>
   );
 };
+
+/**
+ * Perbandingan antarkategori (Recharts BarChart horizontal dengan bentuk lollipop).
+ * rows: [{ key, label, sub?, value, display?, color? }]   max: nilai skala penuh
+ * Label & sub (boleh elemen React, mis. <Link>) ada di kolom HTML yang sejajar dengan baris grafik.
+ */
+export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
+  const [focus, setFocus] = useState(null);
+  const top = Math.max(1e-9, max ?? Math.max(...rows.map((r) => r.value || 0)));
+  const data = rows.map((r) => ({ ...r, value: Math.max(0, Math.min(top, r.value || 0)), raw: r.value, fill: r.color ?? color }));
+  return (
+    <div className="grid items-start gap-4" style={{ gridTemplateColumns: 'minmax(0, 0.9fr) minmax(0, 1.1fr)' }} onMouseLeave={() => setFocus(null)}>
+      <ol>
+        {rows.map((r) => (
+          <li key={r.key} className={`flex flex-col justify-center transition-opacity ${focus != null && focus !== r.key ? 'opacity-40' : ''}`} style={{ height: LOLLI_ROW }}
+            onMouseEnter={() => setFocus(r.key)}>
+            <div className="truncate text-[15px] font-semibold text-slate-900">{r.label}</div>
+            {r.sub && <div className="truncate text-[13px] text-slate-500">{r.sub}</div>}
+          </li>
+        ))}
+      </ol>
+      <ResponsiveContainer width="100%" height={rows.length * LOLLI_ROW}>
+        <BarChart data={data} layout="vertical" margin={{ top: 0, right: 56, left: 8, bottom: 0 }} barCategoryGap={0}
+          onMouseMove={(s) => s?.activePayload?.[0] && setFocus(s.activePayload[0].payload.key)}>
+          <XAxis type="number" hide domain={[0, top]} />
+          <YAxis type="category" dataKey="key" hide />
+          {renderTip ? ChartTip(renderTip) : null}
+          <Bar dataKey="value" isAnimationActive={!reduceMotion()} background={{ fill: 'transparent' }}
+            shape={(p) => <LolliShape {...p} focus={focus} />}>
+            <LabelList dataKey="display" position="right" offset={12} content={({ x, y, width, height, index }) => (
+              <text x={x + width + 12} y={y + height / 2 + 4} fontSize={11} fontWeight={600} fill="#334155" fontFamily="ui-monospace, monospace">
+                {data[index].display ?? data[index].raw}
+              </text>
+            )} />
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+/* ─── Grafik kecil yang dipakai ulang ────────────────────────────────────── */
+
+/** Garis tren kecil (Recharts AreaChart) tanpa sumbu. values: number[] */
+export const Sparkline = ({ values, color = '#6366f1', height = 28, width = '100%', className = '' }) => {
+  const id = useId().replace(/:/g, '');
+  const data = values.map((v, i) => ({ i, v }));
+  if (data.length < 2) return null;
+  return (
+    <div className={className} style={{ width, height }} aria-hidden="true">
+      <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={data} margin={{ top: 3, right: 3, left: 3, bottom: 3 }}>
+          <defs>
+            <linearGradient id={`sp-${id}`} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.25} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <YAxis hide domain={[0, 'dataMax']} />
+          <Area type="monotone" dataKey="v" stroke={color} strokeWidth={1.6} fill={`url(#sp-${id})`} dot={false} isAnimationActive={false} />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
+  );
+};
+
+/** Cincin nilai 0–max (Recharts RadialBarChart). children = isi di tengah. */
+export const Gauge = ({ value, max = 100, color = '#22d3ee', track = 'rgba(148,163,184,0.2)', size = 136, thickness = 10, children }) => (
+  <div className="relative shrink-0" style={{ width: size, height: size }}>
+    <ResponsiveContainer width="100%" height="100%">
+      <RadialBarChart data={[{ v: Math.max(0, Math.min(max, value || 0)) }]} innerRadius={size / 2 - thickness - 2} outerRadius={size / 2 - 2}
+        startAngle={90} endAngle={-270} barSize={thickness}>
+        <PolarAngleAxis type="number" domain={[0, max]} tick={false} />
+        <RadialBar dataKey="v" fill={color} background={{ fill: track }} cornerRadius={thickness / 2} isAnimationActive={!reduceMotion()} />
+      </RadialBarChart>
+    </ResponsiveContainer>
+    {children && <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>}
+  </div>
+);
+
+/**
+ * Kolom sederhana (Recharts BarChart). data: [{ key, label, value, color?, partial? }]
+ * renderTip(row) → isi tooltip · dark = warna sumbu untuk latar gelap.
+ */
+export const Columns = ({ data, height = 200, color = '#6366f1', renderTip, dark = false, showYAxis = false, format = (v) => v }) => {
+  const id = useId().replace(/:/g, '');
+  const tick = { ...AXIS_TICK, fill: dark ? '#94a3b8' : AXIS_TICK.fill };
+  return (
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 8, right: 4, left: showYAxis ? 0 : 4, bottom: 0 }} barCategoryGap="22%">
+        <defs>
+          <pattern id={`ph-${id}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width="6" height="6" fill={color} fillOpacity={0.35} />
+            <line x1="0" y1="0" x2="0" y2="6" stroke={color} strokeWidth="2" />
+          </pattern>
+        </defs>
+        <CartesianGrid vertical={false} stroke={dark ? 'rgba(148,163,184,0.15)' : '#eef2f7'} />
+        <XAxis dataKey="label" tick={tick} tickLine={false} axisLine={{ stroke: dark ? 'rgba(148,163,184,0.25)' : '#e2e8f0' }} interval="preserveStartEnd" minTickGap={4} />
+        <YAxis hide={!showYAxis} tick={tick} tickLine={false} axisLine={false} width={40} allowDecimals={false} tickFormatter={format} />
+        {renderTip ? ChartTip(renderTip) : null}
+        <Bar dataKey="value" radius={[4, 4, 0, 0]} isAnimationActive={!reduceMotion()}>
+          {data.map((d) => <Cell key={d.key} fill={d.partial ? `url(#ph-${id})` : (d.color ?? color)} />)}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+};
+
+/**
+ * Batang horizontal berlabel (Recharts BarChart layout vertical).
+ * data: [{ key, label, value, color?, display? }] · max: skala penuh (bawaan nilai terbesar)
+ * onSelect(row) opsional (klik batang) · activeKey menyorot satu baris, lainnya meredup.
+ */
+export const HBars = ({ data, max, color = '#6366f1', rowHeight = 34, labelWidth = 170, renderTip, onSelect, activeKey }) => (
+  <ResponsiveContainer width="100%" height={Math.max(1, data.length) * rowHeight + 8}>
+    <BarChart data={data} layout="vertical" margin={{ top: 4, right: 104, left: 0, bottom: 4 }} barCategoryGap="32%">
+      <XAxis type="number" hide domain={[0, max ?? 'dataMax']} />
+      <YAxis type="category" dataKey="label" width={labelWidth} tickLine={false} axisLine={false} interval={0}
+        tick={({ x, y, payload }) => {
+          const v = String(payload.value);
+          const n = Math.floor(labelWidth / 7.4);
+          return (
+            <text x={x - 6} y={y} dy={4} textAnchor="end" fontSize={13} fill="#334155">
+              <title>{v}</title>{v.length > n ? `${v.slice(0, n - 1)}…` : v}
+            </text>
+          );
+        }} />
+      {renderTip ? ChartTip(renderTip) : null}
+      <Bar dataKey="value" radius={[0, 4, 4, 0]} background={{ fill: '#f1f5f9', radius: 4 }} isAnimationActive={!reduceMotion()}
+        cursor={onSelect ? 'pointer' : undefined} onClick={onSelect ? (d) => onSelect(d?.payload ?? d) : undefined}>
+        {data.map((d) => <Cell key={d.key} fill={d.color ?? color} fillOpacity={activeKey != null && activeKey !== '' && activeKey !== d.key ? 0.35 : 1} />)}
+        <LabelList dataKey="display" position="right" offset={8} style={{ fontSize: 11, fill: '#475569', fontFamily: 'ui-monospace, monospace' }} />
+      </Bar>
+    </BarChart>
+  </ResponsiveContainer>
+);
 
 /* ─── SignalField ────────────────────────────────────────────────────────── */
 

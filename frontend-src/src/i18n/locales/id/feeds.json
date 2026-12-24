@@ -18,8 +18,10 @@
     "posts": "kiriman",
     "comments": "komentar",
     "range": "12 minggu sejak {{from}}",
-    "hover": "Minggu {{d}}: {{p}} kiriman, {{c}} komentar",
-    "last30": "30 hari terakhir: {{p}} kiriman dari {{a}} penulis, {{c}} komentar."
+    "last30": "30 hari terakhir: {{p}} kiriman dari {{a}} penulis, {{c}} komentar.",
+    "week_of": "Minggu mulai {{d}}",
+    "tip_posts": "{{n}} kiriman",
+    "tip_comments": "{{n}} komentar"
   },
   "stats": {
     "posts": "Kiriman",

@@ -43,7 +43,7 @@
   "sdg": {
     "title": "Pangsa pemetaan per SDG",
     "tip": "{{n}} artikel",
-    "note": "Satu kotak = 1% dari seluruh pemetaan SDG. Satu artikel dapat dipetakan ke lebih dari satu SDG."
+    "note": "Lingkaran menunjukkan porsi tiap SDG dari seluruh pemetaan SDG. Satu artikel dapat dipetakan ke lebih dari satu SDG."
   },
   "researchers": {
     "title": "Peneliti dengan dampak tertinggi",

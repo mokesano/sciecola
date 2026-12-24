@@ -7,6 +7,7 @@ import RichText from '../components/shared/RichText';
 import DashboardNav from '../components/dashboard/DashboardNav';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { doiPath } from '../utils/doi';
+import { Columns, HBars } from '../components/shared/Viz';
 
 /*
  * Dasbor pengguna (/dashboard) — halaman kerja pribadi, bukan halaman metrik publik:
@@ -14,7 +15,7 @@ import { doiPath } from '../utils/doi';
  *   · Perlu perhatian : notifikasi & pesan belum dibaca, analisis karya yang masih berjalan,
  *                       ORCID/biografi/ID eksternal yang belum diisi
  *   · Ringkasan       : karya, sitasi, indeks-h, i10, Sangia Wizdam Score, SDG tersentuh
- *   · Karya per tahun · Fokus SDG · Karya terbaru · Aktivitas 30 hari
+ *   · Karya per tahun & Fokus SDG (Recharts, lewat Columns/HBars di Viz.jsx) · Karya terbaru · Aktivitas 30 hari
  * Sumber: my_profile.php (ResearcherProfileService + ID eksternal pemilik), notifications.php?count=1,
  * messages.php?action=conversations, my_activity.php?range=30days. Bagian tanpa data tidak dirender.
  * Versi lama menampilkan "dibaca/diunduh", performa jurnal, peta, dan pemilih tanggal yang tidak
@@ -53,32 +54,6 @@ const More = ({ to, children }) => (
 const SdgDot = ({ n }) => (
   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded px-1 font-mono text-[10px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[n] }}>{n}</span>
 );
-
-/** Kolom karya per tahun (maks. 15 tahun terakhir). */
-const YearColumns = ({ rows, t }) => {
-  const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...rows.map((r) => r.count));
-  const h = hover !== null ? rows[hover] : null;
-  return (
-    <div>
-      <div className="flex h-52 items-end gap-1.5" onMouseLeave={() => setHover(null)} role="img" aria-label={t('years.aria')}>
-        {rows.map((r, i) => (
-          <div key={r.year} className="flex h-full min-w-0 flex-1 flex-col justify-end" onMouseEnter={() => setHover(i)}>
-            <div className={`rounded-t-md ${hover === i ? 'bg-indigo-600' : 'bg-indigo-400'}`} style={{ height: `${(r.count / max) * 100}%`, minHeight: r.count ? 3 : 0 }} />
-          </div>
-        ))}
-      </div>
-      <div className="mt-2 flex gap-1.5 font-mono text-[10px] text-slate-400">
-        {rows.map((r, i) => (
-          <span key={r.year} className="min-w-0 flex-1 text-center">{rows.length <= 8 || i % 2 === rows.length % 2 || i === rows.length - 1 ? String(r.year).slice(-2) : ''}</span>
-        ))}
-      </div>
-      <p className="mt-2 min-h-[20px] text-[13px] text-slate-500">
-        {h ? t('years.hover', { y: h.year, n: h.count }) : t('years.range', { from: rows[0].year, to: rows[rows.length - 1].year })}
-      </p>
-    </div>
-  );
-};
 
 const greetingKey = () => {
   const h = new Date().getHours();
@@ -220,24 +195,19 @@ const Dashboard = () => {
         <div className={`grid grid-cols-1 gap-6 ${years.length > 0 && sdgs.length > 0 ? 'lg:grid-cols-2' : ''}`}>
           {years.length > 0 && (
             <Card title={t('years.title')} action={<More to="/dashboard/my-statistics">{t('years.more')}</More>}>
-              <YearColumns rows={years} t={t} />
+              <div role="img" aria-label={t('years.aria')}>
+                <Columns data={years.map((r) => ({ key: r.year, label: String(r.year), value: r.count, partial: r.year === new Date().getFullYear() }))}
+                  height={210} color="#6366f1" showYAxis format={fmt}
+                  renderTip={(d) => <span>{t('years.hover', { y: d.key, n: fmt(d.value) })}</span>} />
+              </div>
+              <p className="mt-2 text-[13px] text-slate-500">{t('years.range', { from: years[0].year, to: years[years.length - 1].year })}</p>
             </Card>
           )}
           {sdgs.length > 0 && (
             <Card title={t('sdgs.title')} action={<More to="/dashboard/my-profile">{t('sdgs.more')}</More>}>
-              <ul className="space-y-3">
-                {sdgs.map((s) => (
-                  <li key={s.sdg}>
-                    <div className="mb-1 flex items-center justify-between gap-3 text-[14px]">
-                      <span className="flex min-w-0 items-center gap-2"><SdgDot n={s.sdg} /><span className="truncate text-slate-800">{t(`sdg_names.${s.sdg}`, { defaultValue: s.name })}</span></span>
-                      <span className="shrink-0 font-mono text-[12px] text-slate-500">{t('sdgs.line', { n: fmt(s.count), p: s.percentage })}</span>
-                    </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full" style={{ width: `${Math.min(100, s.percentage)}%`, backgroundColor: SDG_COLORS[s.sdg] }} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <HBars labelWidth={wide ? 175 : 140}
+                data={sdgs.map((x) => ({ key: x.sdg, label: `${x.sdg}. ${t(`sdg_names.${x.sdg}`, { defaultValue: x.name })}`, value: x.percentage, color: SDG_COLORS[x.sdg], display: t('sdgs.line', { n: fmt(x.count), p: x.percentage }) }))}
+                renderTip={(d) => <span>{d.label}: {d.display}</span>} />
               <p className="mt-4 text-[12px] text-slate-500">{t('sdgs.note')}</p>
             </Card>
           )}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BadgeCheck, ExternalLink, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Reveal, at } from '../components/shared/Viz';
+import { Columns, CountUp, Gauge, HBars, Reveal, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import DashboardNav from '../components/dashboard/DashboardNav';
@@ -66,8 +66,6 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
   }
   const est = w.source === 'estimate';
   const v = Math.max(0, Math.min(100, Number(w.composite) || 0));
-  const r = 54;
-  const len = 2 * Math.PI * r;
   const when = w.calculatedAt ? new Date(String(w.calculatedAt).replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null;
   const missing = (w.missing ?? []).filter((k) => k === 'social' || k === 'economic');
   return (
@@ -77,16 +75,10 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
         <p className="text-right text-[12px] text-slate-400">{est ? t('wizdam.estimate') : t('wizdam.api', { d: when ?? '—' })}</p>
       </div>
       <div className="mt-4 flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-        <div className="relative h-[136px] w-[136px] shrink-0">
-          <svg viewBox="0 0 136 136" className="absolute inset-0 -rotate-90" aria-hidden>
-            <circle cx="68" cy="68" r={r} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth="10" />
-            <circle cx="68" cy="68" r={r} fill="none" stroke="#22d3ee" strokeWidth="10" strokeLinecap="round" strokeDasharray={`${(v / 100) * len} ${len}`} />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-[27px] font-semibold leading-none text-white">{fmt2(w.composite)}</span>
-            <span className="mt-1 font-mono text-[10px] text-slate-500">{est ? t('wizdam.approx') : '/ 100'}</span>
-          </div>
-        </div>
+        <Gauge value={v} max={100} color="#22d3ee" track="rgba(148,163,184,0.18)" size={136} thickness={10}>
+          <span className="font-mono text-[27px] font-semibold leading-none text-white">{fmt2(w.composite)}</span>
+          <span className="mt-1 font-mono text-[10px] text-slate-500">{est ? t('wizdam.approx') : '/ 100'}</span>
+        </Gauge>
         <dl className="grid w-full grid-cols-2 gap-2">
           {PILLARS.map((p) => {
             const val = pillarValue(w.pillars?.[p.k]);
@@ -99,7 +91,6 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
                   {wt != null && <span className="ml-auto normal-case tracking-normal text-slate-500">×{wt}%</span>}
                 </dt>
                 <dd className="mt-1 font-mono text-[17px] font-semibold text-white">{miss ? <span className="text-amber-300">—</span> : val != null ? fmt2(val) : '—'}</dd>
-                <span className="mt-1.5 block h-1 rounded-full bg-white/10"><span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, val ?? 0))}%`, backgroundColor: p.color }} /></span>
               </div>
             );
           })}
@@ -300,7 +291,6 @@ const MyProfile = () => {
   })), [profile, analyzed]);
   const sdgMax = Math.max(1, ...sdgRows.map((s) => s.count));
   const trend = profile?.publicationTrend ?? [];
-  const trendMax = Math.max(1, ...trend.map((y) => y.count));
   const recent = useMemo(() => [...(profile?.recentPublications ?? [])]
     .sort((a, b) => (b.year || 0) - (a.year || 0) || (b.citations || 0) - (a.citations || 0)).slice(0, 6), [profile]);
   const collaborators = (profile?.collaborators ?? []).slice(0, 9);
@@ -631,24 +621,12 @@ const MyProfile = () => {
           <Eyebrow code={code('sdg')}>{t('eyebrow.sdg')}</Eyebrow>
           <h2 className="text-xl font-semibold text-slate-900">{t('sdg.title')}</h2>
           <p className="mt-1 text-[14px] text-slate-500">{t('sdg.lead', { n: fmt(analyzed) })}</p>
-          <ol className="mt-5 grid gap-x-10 gap-y-2 lg:grid-cols-2">
-              {sdgRows.map((s) => (
-                <li key={s.sdg} className="grid items-center gap-3" style={{ gridTemplateColumns: '32px minmax(0, 1fr) 92px' }}>
-                  <span className="relative inline-flex h-8 w-8 items-center justify-center overflow-hidden rounded font-mono text-[11px] font-bold text-white" style={{ backgroundColor: SDG_COLORS[s.sdg] }}>
-                    {s.sdg}
-                    <img src={`/assets/sdgs/icons/sdg-${s.sdg}.svg`} alt="" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold text-slate-800">{ts(`sdg_names.${s.sdg}`)}</span>
-                    <span className="mt-1 block h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full" style={{ width: `${(s.count / sdgMax) * 100}%`, backgroundColor: SDG_COLORS[s.sdg] }} /></span>
-                  </span>
-                  <span className="text-right font-mono text-[13px]">
-                    <span className="font-semibold text-slate-900">{fmt(s.count)}</span>
-                    <span className="block text-[11px] text-slate-400">{s.share != null ? t('sdg.share', { p: fmt1(s.share) }) : ''}</span>
-                  </span>
-                </li>
-              ))}
-          </ol>
+          <div className="mt-5">
+            <HBars max={sdgMax} labelWidth={tableView ? 260 : 150}
+              data={sdgRows.map((s) => ({ key: s.sdg, label: `${s.sdg}. ${ts(`sdg_names.${s.sdg}`)}`, value: s.count, color: SDG_COLORS[s.sdg],
+                display: s.share != null ? `${fmt(s.count)} · ${t('sdg.share', { p: fmt1(s.share) })}` : fmt(s.count) }))}
+              renderTip={(d) => <span>{d.label}: {d.display}</span>} />
+          </div>
           <p className="mt-4 text-[13px] text-slate-500">{t('sdg.note')}</p>
         </Panel>
       )}
@@ -665,13 +643,10 @@ const MyProfile = () => {
             <Link to="/dashboard/my-articles" className="text-[14px] font-semibold text-indigo-600 hover:text-indigo-700">{t('content.manage_articles')}</Link>
           </div>
           {trend.length > 0 && (
-            <div className="mt-6 flex h-32 items-end gap-1 overflow-x-auto">
-              {trend.map((y) => (
-                <div key={y.year} className="group relative flex h-full min-w-[16px] flex-1 flex-col items-center justify-end" title={t('pubs.tip', { y: y.year, n: y.count })}>
-                  <span className="w-full rounded-t bg-slate-800 transition-colors group-hover:bg-cyan-600" style={{ height: `${Math.max(3, (y.count / trendMax) * 100)}%` }} />
-                  <span className="mt-1 font-mono text-[9px] text-slate-400">{String(y.year).slice(2)}</span>
-                </div>
-              ))}
+            <div className="mt-6">
+              <Columns height={180} color="#1e293b" showYAxis format={fmt}
+                data={trend.map((y) => ({ key: y.year, label: String(y.year), value: y.count, partial: Number(y.year) === new Date().getFullYear() }))}
+                renderTip={(d) => <span>{t('pubs.tip', { y: d.key, n: d.value })}</span>} />
             </div>
           )}
           {recent.length > 0 && (

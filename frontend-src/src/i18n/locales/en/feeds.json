@@ -18,8 +18,10 @@
     "posts": "posts",
     "comments": "comments",
     "range": "12 weeks since {{from}}",
-    "hover": "Week of {{d}}: {{p}} posts, {{c}} comments",
-    "last30": "Last 30 days: {{p}} posts from {{a}} authors, {{c}} comments."
+    "last30": "Last 30 days: {{p}} posts from {{a}} authors, {{c}} comments.",
+    "week_of": "Week starting {{d}}",
+    "tip_posts": "{{n}} posts",
+    "tip_comments": "{{n}} comments"
   },
   "stats": {
     "posts": "Posts",

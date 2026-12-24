@@ -161,12 +161,13 @@ const MainLayout = () => {
   );
 };
 
-// Feed komunitas: pengguna yang masuk melihatnya di Beranda (/), jadi /feeds hanya
-// untuk pengunjung (kiriman publik) agar tidak ada dua halaman feed.
+// Feed komunitas: terbuka untuk pengunjung (kiriman publik) dan pengguna yang masuk (kiriman
+// publik + khusus pengguna terdaftar, dengan form kiriman). Beranda pengguna (/) juga memuat
+// aliran feed yang sama (components/home/UserHome).
 const FeedsRoute = () => {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   if (loading) return null;
-  return user ? <Navigate to="/" replace /> : <Feeds />;
+  return <Feeds />;
 };
 
 // Halaman yang bisa disembunyikan dari pengunjung lewat Admin → Konten.

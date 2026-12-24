@@ -8,11 +8,13 @@ import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoa
 import RichText from '../components/shared/RichText';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from 'recharts';
+import { ChartTip } from '../components/shared/Viz';
 
 /**
  * Feed komunitas (GET/POST /api/feeds.php): kiriman, suka, komentar.
  * FeedStream dipakai di Beranda pengguna (/) dan di halaman /feeds untuk pengunjung.
- * Halaman /feeds berbentuk halaman feed, bukan halaman metrik: kepala halaman ringkas, aliran
+ * Halaman /feeds (pengunjung dan pengguna yang masuk) berbentuk halaman feed, bukan halaman metrik: kepala halaman ringkas, aliran
  * kiriman di tengah (Kartu/Daftar), kolom samping berisi ringkasan komunitas (action=stats:
  * jumlah, 30 hari terakhir, aktivitas 12 minggu), penulis aktif, dan cara ikut serta.
  * Kartu samping tanpa data tidak dirender.
@@ -256,24 +258,27 @@ const Card = ({ title, children }) => (
   </section>
 );
 
-/** Aktivitas 12 minggu: kolom kiriman (hijau) dan komentar (ungu) per minggu. */
+/** Aktivitas 12 minggu (Recharts BarChart): kiriman (hijau) dan komentar (ungu) per minggu. */
 const WeekBars = ({ weeks, t, fmtDate }) => {
-  const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...weeks.map((w) => Math.max(w.posts, w.comments)));
-  const h = hover !== null ? weeks[hover] : null;
+  const data = weeks.map((w) => ({ ...w, label: fmtDate(w.start) }));
   return (
-    <div>
-      <div className="flex h-20 items-end gap-1" onMouseLeave={() => setHover(null)} role="img" aria-label={t('pulse.aria')}>
-        {weeks.map((w, i) => (
-          <div key={w.start} className={`flex h-full flex-1 items-end justify-center gap-px rounded ${hover === i ? 'bg-slate-100' : ''}`} onMouseEnter={() => setHover(i)}>
-            <span className="w-1/2 rounded-t-sm bg-emerald-400" style={{ height: `${(w.posts / max) * 100}%`, minHeight: w.posts ? 2 : 0 }} />
-            <span className="w-1/2 rounded-t-sm bg-violet-400" style={{ height: `${(w.comments / max) * 100}%`, minHeight: w.comments ? 2 : 0 }} />
-          </div>
-        ))}
-      </div>
-      <p className="mt-2 min-h-[18px] font-mono text-[11px] text-slate-500">
-        {h ? t('pulse.hover', { d: fmtDate(h.start), p: h.posts, c: h.comments }) : t('pulse.range', { from: fmtDate(weeks[0].start) })}
-      </p>
+    <div role="img" aria-label={t('pulse.aria')}>
+      <ResponsiveContainer width="100%" height={110}>
+        <BarChart data={data} margin={{ top: 4, right: 0, left: 0, bottom: 0 }} barGap={1} barCategoryGap="18%">
+          <XAxis dataKey="label" hide />
+          <YAxis hide allowDecimals={false} />
+          {ChartTip((w) => (
+            <>
+              <p className="font-semibold text-white">{t('pulse.week_of', { d: w.label })}</p>
+              <p className="text-emerald-300">{t('pulse.tip_posts', { n: w.posts })}</p>
+              <p className="text-violet-300">{t('pulse.tip_comments', { n: w.comments })}</p>
+            </>
+          ))}
+          <Bar dataKey="posts" fill="#34d399" radius={[2, 2, 0, 0]} />
+          <Bar dataKey="comments" fill="#a78bfa" radius={[2, 2, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+      <p className="mt-2 font-mono text-[11px] text-slate-500">{t('pulse.range', { from: fmtDate(weeks[0].start) })}</p>
       <div className="mt-1 flex gap-4 font-mono text-[11px] text-slate-500">
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-emerald-400" />{t('pulse.posts')}</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-sm bg-violet-400" />{t('pulse.comments')}</span>
@@ -282,7 +287,8 @@ const WeekBars = ({ weeks, t, fmtDate }) => {
   );
 };
 
-const Feeds = () => {
+/** Format angka & tanggal sesuai bahasa aktif (dipakai kartu samping feed). */
+const useFeedFormat = () => {
   const { t, i18n } = useTranslation('feeds');
   const locale = String(i18n?.language || 'id').startsWith('en') ? 'en-US' : 'id-ID';
   const fmt = (n) => Number(n ?? 0).toLocaleString(locale);
@@ -291,20 +297,26 @@ const Feeds = () => {
     const d = new Date(`${String(ts).replace(' ', 'T')}Z`);
     return Number.isNaN(d.getTime()) ? ts : d.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
   };
-  const xl = useMediaQuery('(min-width: 1280px)');
-  const lg = useMediaQuery('(min-width: 1024px)');
-  const [stats, setStats] = useState(null);
+  return { t, fmt, fmtDate, stamp };
+};
 
+/** Ringkasan feed (GET /api/feeds.php?action=stats); null bila gagal atau belum dimuat. */
+export function useFeedStats() {
+  const [stats, setStats] = useState(null);
   useEffect(() => {
     let alive = true;
     api('?action=stats').then((d) => { if (alive) setStats(d.stats); }).catch(() => {});
     return () => { alive = false; };
   }, []);
+  return stats;
+}
 
-  const active = stats && stats.posts > 0;
-  const recent = active && stats.weeks.some((w) => w.posts || w.comments);
-
-  const community = active && (
+/** Kartu "Komunitas": jumlah kiriman/penulis/komentar/suka, 30 hari, aktivitas 12 minggu. Tidak dirender tanpa kiriman. */
+export function FeedCommunityCard({ stats }) {
+  const { t, fmt, fmtDate } = useFeedFormat();
+  if (!stats || stats.posts <= 0) return null;
+  const recent = stats.weeks.some((w) => w.posts || w.comments);
+  return (
     <Card title={t('side.community')}>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         {['posts', 'authors', 'comments', 'likes'].map((k) => (
@@ -320,8 +332,13 @@ const Feeds = () => {
       {recent && <div className="mt-4"><WeekBars weeks={stats.weeks} t={t} fmtDate={fmtDate} /></div>}
     </Card>
   );
+}
 
-  const contributors = active && stats.contributors.length > 0 && (
+/** Kartu "Penulis paling aktif". Tidak dirender tanpa data. */
+export function FeedContributorsCard({ stats }) {
+  const { t, fmt } = useFeedFormat();
+  if (!stats || !stats.contributors?.length) return null;
+  return (
     <Card title={t('side.contributors')}>
       <ol className="space-y-3">
         {stats.contributors.map((c, i) => (
@@ -337,8 +354,19 @@ const Feeds = () => {
       </ol>
     </Card>
   );
+}
 
-  const join = (
+const Feeds = () => {
+  const { t, stamp } = useFeedFormat();
+  const { user } = useAuth();
+  const xl = useMediaQuery('(min-width: 1280px)');
+  const lg = useMediaQuery('(min-width: 1024px)');
+  const stats = useFeedStats();
+  const active = stats && stats.posts > 0;
+  const community = <FeedCommunityCard stats={stats} />;
+  const contributors = <FeedContributorsCard stats={stats} />;
+
+  const join = !user && (
     <Card title={t('side.join')}>
       <p className="text-[14px] leading-snug text-slate-700">{t('join.lead')}</p>
       <ol className="mt-4 space-y-3">

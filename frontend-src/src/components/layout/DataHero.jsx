@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, Database } from 'lucide-react';
-import { CountUp, Reveal, SignalField, at } from '../shared/Viz';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { CountUp, Reveal, SignalField, Sparkline, at } from '../shared/Viz';
 
 /**
  * Hero untuk halaman data dinamis (hasil analisis), berbeda dari MetricHero yang dipakai
@@ -22,28 +23,6 @@ import { CountUp, Reveal, SignalField, at } from '../shared/Viz';
  *  - actions                                         elemen opsional di kanan judul
  * Isi hanya dengan data yang benar-benar diketahui.
  */
-
-const Sparkline = ({ values }) => {
-  if (!values || values.length < 2) return null;
-  const w = 96; const h = 28; const max = Math.max(...values); const min = Math.min(...values);
-  const span = max - min || 1;
-  const pts = values.map((v, i) => [(i / (values.length - 1)) * w, h - 3 - ((v - min) / span) * (h - 6)]);
-  const line = pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-7 w-24" aria-hidden="true">
-      <defs>
-        <linearGradient id="dh-spark" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#22d3ee" stopOpacity=".35" />
-          <stop offset="1" stopColor="#22d3ee" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,${h} ${line} ${w},${h}`} fill="url(#dh-spark)" className="viz-fade" style={at(500, 700)} />
-      <polyline points={line} fill="none" stroke="#22d3ee" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round"
-        className="viz-draw" style={at(200, 1100)} />
-      <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r="2.2" fill="#22d3ee" className="viz-pop" style={at(1200, 400)} />
-    </svg>
-  );
-};
 
 const StatusDot = ({ state }) => (
   state === 'live' ? (
@@ -70,7 +49,7 @@ const KpiTile = ({ k }) => {
         <span className="font-mono text-[28px] font-semibold leading-none tracking-tight text-white">
           {typeof k.raw === 'number' ? <CountUp value={k.raw} format={k.format} /> : k.value}
         </span>
-        <Sparkline values={k.series} />
+        <Sparkline values={k.series} color="#22d3ee" width={96} height={28} />
       </div>
       {k.seriesLabel && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{k.seriesLabel}</p>}
     </>
@@ -151,12 +130,20 @@ const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status =
         {spectrum && total > 0 ? (
           <Reveal className="py-6">
             <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500">{spectrum.title}</p>
-            <div className="flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-white/5">
-              {spectrum.items.map((it, i) => (
-                <span key={it.key} title={`${it.label}: ${it.value}`} className="viz-grow-x"
-                  style={{ width: `${(it.value / total) * 100}%`, backgroundColor: it.color, ...at(300 + i * 60, 800) }} />
-              ))}
-            </div>
+            {/* satu batang bertumpuk 100% (Recharts) */}
+            <ResponsiveContainer width="100%" height={12}>
+              <BarChart layout="vertical" data={[Object.fromEntries(spectrum.items.map((it) => [it.key, it.value]))]} stackOffset="expand"
+                margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
+                <XAxis type="number" hide domain={[0, 1]} />
+                <YAxis type="category" hide />
+                <Tooltip cursor={false} wrapperStyle={{ outline: 'none', zIndex: 30 }} content={({ active, payload }) => (active && payload?.length ? (
+                  <div className="w-max rounded-xl border border-white/10 bg-slate-950/95 px-3 py-2 text-[12px] text-slate-200 shadow-xl">
+                    {payload.map((p) => { const it = spectrum.items.find((x) => String(x.key) === String(p.dataKey)); return <p key={p.dataKey}>{it?.label}: {it?.value}</p>; })}
+                  </div>
+                ) : null)} />
+                {spectrum.items.map((it) => <Bar key={it.key} dataKey={String(it.key)} stackId="s" fill={it.color} />)}
+              </BarChart>
+            </ResponsiveContainer>
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-slate-400">
               {spectrum.items.slice(0, 6).map((it) => (
                 <span key={it.key} className="flex items-center gap-1.5">

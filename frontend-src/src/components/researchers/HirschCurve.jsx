@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
+import { Bar, CartesianGrid, Cell, ComposedChart, Line, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { plainText } from '../shared/RichText';
 
 /*
- * Kurva Hirsch (hero profil peneliti): sitasi setiap karya, diurutkan dari yang paling banyak
+ * Kurva Hirsch (hero profil peneliti, Recharts ComposedChart): sitasi setiap karya, diurutkan dari yang paling banyak
  * disitasi (sumbu x = peringkat karya, sumbu y = sitasi, skala akar agar ekor tetap terbaca).
  *   - batang cyan   = karya ke-1…h (inti h-index: h karya dengan ≥ h sitasi)
  *   - garis diagonal sitasi = peringkat; h-index ada di titik potongnya
@@ -12,8 +13,6 @@ import { plainText } from '../shared/RichText';
  * curve: [{ rank, citations, year, title, doi }] terurut menurun.
  * tone: 'dark' (latar gelap) atau 'light' (di dalam Panel putih halaman yang sudah di-rebranding).
  */
-
-const PAD = { l: 40, r: 12, t: 18, b: 30 };
 
 const TONES = {
   dark: {
@@ -34,104 +33,62 @@ const TONES = {
   },
 };
 
+/** Kurva Hirsch (Recharts ComposedChart): sumbu tegak = √sitasi, dilabeli dengan nilai sitasi aslinya. */
 const HirschCurve = ({ curve, h, fmt, labels, onOpen, height = 340, tone = 'dark' }) => {
   const P = TONES[tone] ?? TONES.dark;
-  const boxRef = useRef(null);
-  const [w, setW] = useState(600);
   const [hover, setHover] = useState(null);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return undefined;
-    const ro = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width))));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
+  const uid = useId().replace(/:/g, '');
   const m = useMemo(() => {
     const n = curve.length;
     const max = Math.max(1, ...curve.map((c) => c.citations), h + 1, 10);
-    const top = Math.sqrt(max);
-    const iw = w - PAD.l - PAD.r;
-    const ih = height - PAD.t - PAD.b;
-    const bw = iw / Math.max(n, 1);
-    const sy = (v) => PAD.t + ih - (Math.sqrt(Math.max(0, v)) / top) * ih;
-    const sx = (rank) => PAD.l + (rank - 1) * bw; // tepi kiri batang ke-rank
-    const yt = [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].filter((v) => v <= max);
-    // diagonal sitasi = peringkat (dalam skala akar ia melengkung)
-    const diag = [];
-    for (let r = 0; r <= Math.min(n, Math.ceil(max)); r += Math.max(1, Math.ceil(n / 60))) diag.push([PAD.l + r * bw, sy(r)]);
-    return { n, max, bw, sy, sx, ih, iw, yt, diag };
-  }, [curve, h, w, height]);
+    const data = curve.map((c) => ({ ...c, sc: Math.sqrt(Math.max(0, c.citations)), diag: c.rank <= Math.ceil(max) ? Math.sqrt(c.rank) : null }));
+    const yt = [0, 1, 5, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000].filter((v) => v <= max).map(Math.sqrt);
+    return { n, max, data, yt };
+  }, [curve, h]);
 
   if (!curve.length) return <p className="py-24 text-center text-slate-500">{labels.empty}</p>;
 
   const hv = hover != null ? curve[hover] : null;
-  const gap = m.bw > 6 ? 1.5 : m.bw > 3 ? 0.75 : 0;
   const xTicks = [1, h, m.n].filter((v, i, a) => v >= 1 && a.indexOf(v) === i);
+  const tickFill = tone === 'light' ? '#94a3b8' : '#64748b';
+  const axisFill = tone === 'light' ? '#64748b' : '#94a3b8';
+  const tick = { fontSize: 10, fill: tickFill, fontFamily: 'ui-monospace, monospace' };
+  const anim = !(typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const back = (v) => Math.round(v * v);
 
   return (
-    <div ref={boxRef} className="relative w-full select-none">
-      <svg width={w} height={height} role="img" aria-label={labels.aria} className="block overflow-visible"
-        onMouseLeave={() => setHover(null)}>
-        <defs>
-          <linearGradient id="hc-core" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={P.core[0]} /><stop offset="100%" stopColor={P.core[1]} />
-          </linearGradient>
-        </defs>
-        {m.yt.map((v) => (
-          <g key={v}>
-            <line x1={PAD.l} x2={w - PAD.r} y1={m.sy(v)} y2={m.sy(v)} stroke={P.grid} />
-            <text x={PAD.l - 8} y={m.sy(v) + 3} textAnchor="end" className={`${P.tick} font-mono text-[10px]`}>{v >= 1000 ? `${v / 1000}k` : v}</text>
-          </g>
-        ))}
-
-        {/* area h: kotak h karya × h sitasi */}
-        {h > 0 && (
-          <rect x={PAD.l} y={m.sy(h)} width={h * m.bw} height={PAD.t + m.ih - m.sy(h)}
-            fill={P.hFill} stroke={P.hStroke} strokeDasharray="3 4" />
-        )}
-
-        {/* batang */}
-        {curve.map((c, i) => {
-          const core = c.rank <= h;
-          const on = hover === i;
-          const y = m.sy(c.citations);
-          return (
-            <rect key={c.rank} className="hc-bar" x={m.sx(c.rank) + gap / 2} y={y} width={Math.max(0.8, m.bw - gap)} height={Math.max(c.citations > 0 ? 1.5 : 0, PAD.t + m.ih - y)}
-              rx={m.bw > 8 ? 1.5 : 0}
-              fill={core ? 'url(#hc-core)' : c.citations >= 10 ? P.tailHi : P.tailLo}
-              opacity={hover != null && !on ? 0.45 : 1}
-              style={{ '--hc-d': `${Math.min(i, 80) * 12}ms` }}
-              onMouseEnter={() => setHover(i)} />
-          );
-        })}
-        {/* sasaran sorot selebar kolom (batang 0 sitasi pun bisa disorot) */}
-        {curve.map((c, i) => (
-          <rect key={`t${c.rank}`} x={m.sx(c.rank)} y={PAD.t} width={m.bw} height={m.ih} fill="transparent"
-            className={c.doi ? 'cursor-pointer' : ''} onMouseEnter={() => setHover(i)}
-            onClick={() => c.doi && onOpen?.(c)} />
-        ))}
-
-        {/* ambang i10 */}
-        <line x1={PAD.l} x2={w - PAD.r} y1={m.sy(10)} y2={m.sy(10)} stroke={P.i10} strokeDasharray="5 5" />
-        <text x={w - PAD.r} y={m.sy(10) - 5} textAnchor="end" className={`${P.i10Text} font-mono text-[10px] uppercase tracking-[0.12em]`}>{labels.i10_line}</text>
-
-        {/* diagonal & titik potong h */}
-        <polyline points={m.diag.map((p) => p.join(',')).join(' ')} fill="none" stroke={P.diag} strokeWidth="1.2" />
-        {h > 0 && (
-          <g>
-            <circle cx={PAD.l + h * m.bw} cy={m.sy(h)} r="4.5" fill={P.dot} stroke={P.dotRing} strokeWidth="1.5" />
-            <text x={PAD.l + h * m.bw + 8} y={m.sy(h) - 8} className={`${P.hText} font-mono text-[12px] font-semibold`}>h = {h}</text>
-          </g>
-        )}
-
-        {xTicks.map((v) => (
-          <text key={`x${v}`} x={m.sx(v) + m.bw / 2} y={height - 12} textAnchor="middle" className={`${P.tick} font-mono text-[10px]`}>#{v}</text>
-        ))}
-        <text x={w - PAD.r} y={height - 1} textAnchor="end" className={`${P.axis} font-mono text-[10px] uppercase tracking-[0.14em]`}>{labels.x_axis}</text>
-        <text x={PAD.l} y={PAD.t - 6} className={`${P.axis} font-mono text-[10px] uppercase tracking-[0.14em]`}>{labels.y_axis}</text>
-      </svg>
+    <div className="relative w-full select-none" onMouseLeave={() => setHover(null)}>
+      <p className="pl-10 font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: axisFill }}>{labels.y_axis}</p>
+      <div role="img" aria-label={labels.aria}>
+        <ResponsiveContainer width="100%" height={height - 30}>
+          <ComposedChart data={m.data} margin={{ top: 18, right: 12, bottom: 6, left: 0 }} barCategoryGap={m.n > 120 ? 0 : '12%'}
+            onMouseMove={(st) => setHover(st?.activeTooltipIndex != null ? Number(st.activeTooltipIndex) : null)}
+            onClick={(st) => { const c = st?.activeTooltipIndex != null ? curve[Number(st.activeTooltipIndex)] : null; if (c?.doi) onOpen?.(c); }}>
+            <defs>
+              <linearGradient id={`hc-core-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={P.core[0]} /><stop offset="100%" stopColor={P.core[1]} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke={P.grid} />
+            <XAxis dataKey="rank" ticks={xTicks} interval={0} tickFormatter={(v) => `#${v}`} tick={tick} tickLine={false} axisLine={false} />
+            <YAxis domain={[0, Math.sqrt(m.max)]} ticks={m.yt} tickFormatter={(v) => { const n = back(v); return n >= 1000 ? `${n / 1000}k` : n; }}
+              tick={tick} tickLine={false} axisLine={false} width={40} />
+            <Tooltip cursor={{ fill: tone === 'light' ? 'rgba(15,23,42,0.04)' : 'rgba(255,255,255,0.04)' }} content={() => null} />
+            {h > 0 && <ReferenceArea x1={1} x2={h} y1={0} y2={Math.sqrt(h)} fill={P.hFill} stroke={P.hStroke} strokeDasharray="3 4" ifOverflow="extendDomain" />}
+            <Bar dataKey="sc" isAnimationActive={anim} radius={m.n < 60 ? [1.5, 1.5, 0, 0] : 0} minPointSize={(v) => (v > 0 ? 1.5 : 0)}>
+              {m.data.map((c, i) => (
+                <Cell key={c.rank} cursor={c.doi ? 'pointer' : 'default'} fillOpacity={hover != null && hover !== i ? 0.45 : 1}
+                  fill={c.rank <= h ? `url(#hc-core-${uid})` : c.citations >= 10 ? P.tailHi : P.tailLo} />
+              ))}
+            </Bar>
+            <ReferenceLine y={Math.sqrt(10)} stroke={P.i10} strokeDasharray="5 5"
+              label={{ value: labels.i10_line, position: 'insideTopRight', fill: tone === 'light' ? '#d97706' : 'rgba(253,230,138,0.8)', fontSize: 10, fontFamily: 'ui-monospace, monospace' }} />
+            <Line dataKey="diag" stroke={P.diag} strokeWidth={1.2} dot={false} activeDot={false} isAnimationActive={false} connectNulls />
+            {h > 0 && <ReferenceDot x={h} y={Math.sqrt(h)} r={4.5} fill={P.dot} stroke={P.dotRing} strokeWidth={1.5}
+              label={{ value: `h = ${h}`, position: 'right', offset: 8, fill: tone === 'light' ? '#0e7490' : '#a5f3fc', fontSize: 12, fontWeight: 600, fontFamily: 'ui-monospace, monospace' }} />}
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
 
       <div className={`pointer-events-none absolute right-3 top-7 max-w-[62%] rounded-xl border px-3 py-2 text-right backdrop-blur ${P.tip}`}>
         {hv ? (
@@ -143,18 +100,13 @@ const HirschCurve = ({ curve, h, fmt, labels, onOpen, height = 340, tone = 'dark
         ) : <p className={`font-mono text-[11px] ${P.tipMuted}`}>{labels.hint}</p>}
       </div>
 
+      <p className="text-right font-mono text-[10px] uppercase tracking-[0.14em]" style={{ color: axisFill }}>{labels.x_axis}</p>
       <div className={`mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[10px] uppercase tracking-[0.12em] ${P.legend}`}>
         <span className="flex items-center gap-1.5"><span className={`inline-block h-2.5 w-2.5 rounded-sm ${P.swCore}`} />{labels.legend_core}</span>
         <span className="flex items-center gap-1.5"><span className={`inline-block h-2.5 w-2.5 rounded-sm ${P.swTail}`} />{labels.legend_tail}</span>
         <span className="flex items-center gap-1.5"><span className={`inline-block h-px w-5 ${P.swDiag}`} />{labels.legend_diag}</span>
         <span className="flex items-center gap-1.5"><span className={`inline-block h-px w-5 border-t border-dashed ${P.swI10}`} />{labels.legend_i10}</span>
       </div>
-
-      <style>{`
-        @keyframes hc-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-        .hc-bar { transform-box: fill-box; transform-origin: bottom; animation: hc-in 700ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--hc-d); transition: opacity 180ms; }
-        @media (prefers-reduced-motion: reduce) { .hc-bar { animation: none; } }
-      `}</style>
     </div>
   );
 };

@@ -11,6 +11,7 @@ import { PARTS as WIZDAM_PARTS } from '../components/rankings/ImpactDecompositio
 import VerifiedBadge from '../components/researchers/VerifiedBadge';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
 import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../components/shared/Viz';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import RichText from '../components/shared/RichText';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { LookupLoader } from '../components/shared/GitLoader';
@@ -175,11 +176,17 @@ const WizdamCard = ({ w, t, locale, fmt2, author = false, className = 'mt-6 max-
         </div>
         <p className="max-w-[16rem] text-right text-[12px] leading-snug text-slate-400">{est ? t('wizdam.source_estimate') : t('wizdam.source_api', { d: when ?? '—' })}</p>
       </div>
-      <span className="mt-4 block h-2.5 overflow-hidden rounded-full bg-white/10">
-        <span className="viz-grow-x flex h-full" style={{ width: `${Math.min(100, Number(w.composite) || 0)}%` }}>
-          {parts.map((p) => <span key={p.k} className="h-full" style={{ width: `${w.composite > 0 ? (p.contrib / w.composite) * 100 : 0}%`, backgroundColor: p.color }} />)}
-        </span>
-      </span>
+      {/* komposisi skor: kontribusi berbobot tiap pilar pada skala 0–100 (Recharts) */}
+      <div className="mt-4">
+        <ResponsiveContainer width="100%" height={12}>
+          <BarChart layout="vertical" data={[Object.fromEntries(parts.map((p) => [p.k, Math.max(0, p.contrib || 0)]))]} margin={{ top: 0, right: 0, bottom: 0, left: 0 }} barCategoryGap={0}>
+            <XAxis type="number" hide domain={[0, 100]} />
+            <YAxis type="category" hide />
+            {parts.map((p, i) => <Bar key={p.k} dataKey={p.k} stackId="w" fill={p.color} background={i === 0 ? { fill: 'rgba(255,255,255,0.10)', radius: 6 } : undefined}
+              radius={i === 0 ? [6, 0, 0, 6] : i === parts.length - 1 ? [0, 6, 6, 0] : 0} />)}
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
       <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {parts.map((p) => (
           <div key={p.k} className="rounded-lg bg-white/[0.04] px-3 py-2">
@@ -550,31 +557,25 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
 
 /* ─── profil akun tanpa ORCID (/sangiaid/…) ────────────────────────────────── */
 
+/** Kiriman & komentar per bulan, 12 bulan (Recharts BarChart bertumpuk). */
 const ActivityStrip = ({ activity, t, locale }) => {
   const [hover, setHover] = useState(null);
-  const max = Math.max(1, ...activity.map((m) => m.posts + m.comments));
   const label = (k) => new Date(`${k}-01T00:00:00`).toLocaleDateString(locale, { month: 'short' });
   const hv = hover != null ? activity[hover] : null;
+  const data = activity.map((m) => ({ ...m, tick: label(m.month) }));
   return (
     <div className="relative" onMouseLeave={() => setHover(null)}>
-      <div className="grid h-[220px] grid-cols-12 items-end gap-1.5 sm:gap-2.5">
-        {activity.map((m, i) => {
-          const total = m.posts + m.comments;
-          const hp = (m.posts / max) * 100;
-          const hc = (m.comments / max) * 100;
-          return (
-            <div key={m.month} className="flex h-full cursor-default flex-col justify-end" onMouseEnter={() => setHover(i)}
-              style={{ opacity: hover != null && hover !== i ? 0.45 : 1, transition: 'opacity 180ms' }}>
-              {total === 0 && <div className="h-[3px] rounded-full bg-white/10" />}
-              <div className="as-bar rounded-t-[3px] bg-emerald-400/80" style={{ height: `${hc}%`, '--as-d': `${i * 40}ms` }} />
-              <div className="as-bar bg-violet-400" style={{ height: `${hp}%`, '--as-d': `${i * 40}ms` }} />
-            </div>
-          );
-        })}
-      </div>
-      <div className="mt-2 grid grid-cols-12 gap-1.5 sm:gap-2.5">
-        {activity.map((m, i) => <span key={m.month} className={`text-center font-mono text-[10px] uppercase ${hover === i ? 'text-white' : 'text-slate-500'}`}>{label(m.month)}</span>)}
-      </div>
+      <ResponsiveContainer width="100%" height={240}>
+        <BarChart data={data} margin={{ top: 44, right: 0, left: 0, bottom: 0 }} barCategoryGap="20%"
+          onMouseMove={(st) => setHover(st?.activeTooltipIndex != null ? Number(st.activeTooltipIndex) : null)}>
+          <XAxis dataKey="tick" tickLine={false} axisLine={{ stroke: 'rgba(255,255,255,0.1)' }} interval={0}
+            tick={{ fontSize: 10, fill: '#64748b', fontFamily: 'ui-monospace, monospace' }} />
+          <YAxis hide allowDecimals={false} />
+          <Tooltip cursor={{ fill: 'rgba(255,255,255,0.05)' }} content={() => null} />
+          <Bar dataKey="posts" stackId="a" fill="#a78bfa" />
+          <Bar dataKey="comments" stackId="a" fill="rgba(52,211,153,0.8)" radius={[3, 3, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
       <div className="pointer-events-none absolute left-2 top-1 rounded-xl border border-white/10 bg-slate-950/85 px-3 py-2 backdrop-blur">
         {hv ? (
           <p className="font-mono text-[12px] text-slate-200">{new Date(`${hv.month}-01T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' })} · {t('account.strip_readout', { p: hv.posts, c: hv.comments })}</p>
@@ -584,11 +585,6 @@ const ActivityStrip = ({ activity, t, locale }) => {
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-violet-400" />{t('account.legend_posts')}</span>
         <span className="flex items-center gap-1.5"><span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-400" />{t('account.legend_comments')}</span>
       </div>
-      <style>{`
-        @keyframes as-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-        .as-bar { transform-origin: bottom; animation: as-in 650ms cubic-bezier(.22,1,.36,1) both; animation-delay: var(--as-d); }
-        @media (prefers-reduced-motion: reduce) { .as-bar { animation: none; } }
-      `}</style>
     </div>
   );
 };

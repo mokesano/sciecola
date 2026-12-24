@@ -116,7 +116,8 @@
   },
   "pairs": {
     "title": "SDG yang muncul bersama",
-    "lead": "{{n}} karya ({{p}}% dari karya ber-SDG) menyentuh dua SDG atau lebih, rata-rata {{avg}} SDG per karya. Pasangan yang paling sering muncul bersama:"
+    "lead": "{{n}} karya ({{p}}% dari karya ber-SDG) menyentuh dua SDG atau lebih, rata-rata {{avg}} SDG per karya. Pasangan yang paling sering muncul bersama:",
+    "tip": "{{n}} karya ({{p}}% dari karya ber-SDG)"
   },
   "citations": {
     "title": "Sebaran sitasi per karya",
@@ -127,7 +128,8 @@
     "h": "Indeks-h",
     "h_hint": "h karya yang masing-masing disitasi minimal h kali",
     "tip": "{{n}} karya ({{p}}%)",
-    "axis": "Jumlah sitasi per karya"
+    "axis": "Jumlah sitasi per karya",
+    "bucket": "{{b}} sitasi"
   },
   "journals": {
     "title": "Jurnal dengan karya terbanyak",

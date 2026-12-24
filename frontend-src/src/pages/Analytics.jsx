@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Activity, ArrowUpRight, BarChart3, Download, LayoutGrid, List } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Reveal, at } from '../components/shared/Viz';
+import { ChartTip, Columns, CountUp, HBars, Reveal, Sparkline, at } from '../components/shared/Viz';
+import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, Cell, ResponsiveContainer, XAxis, YAxis } from 'recharts';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import { countryFlag } from '../components/rankings/countryFlag';
 import { countryName } from '../utils/countryName';
@@ -11,7 +12,8 @@ import useMediaQuery from '../hooks/useMediaQuery';
 
 /*
  * Dasbor Analitik (/analytics) — api/wrapper/analytics.php.
- *   Hero : kolom karya per tahun (bagian berwarna = karya ber-SDG), tahun berjalan bergaris putus.
+ *   Grafik memakai Recharts (langsung atau lewat Columns/HBars/Sparkline di components/shared/Viz).
+ *   Hero : kolom karya per tahun (bagian berwarna = karya ber-SDG), tahun berjalan diarsir.
  *   Bagian (bernomor A-xx sesuai yang tampil; bagian tanpa data tidak dirender):
  *     tren tahunan · portofolio SDG (Kartu/Daftar) · keterkaitan SDG · sebaran sitasi ·
  *     jurnal · peneliti · institusi (Kartu/Daftar) · jenis dokumen · kelengkapan data ·
@@ -97,27 +99,12 @@ const Growth = ({ g, fmt1, className = '' }) => {
   );
 };
 
-const Bar = ({ pct, color = '#06b6d4', className = 'h-1.5' }) => (
+/** Meter porsi kecil di dalam kartu/baris (bukan grafik). */
+const Meter = ({ pct, color = '#06b6d4', className = 'h-1.5' }) => (
   <div className={`w-full overflow-hidden rounded-full bg-slate-100 ${className}`}>
     <div className="h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, pct ?? 0))}%`, backgroundColor: color }} />
   </div>
 );
-
-const Spark = ({ values, color, partialLast }) => {
-  const max = Math.max(1, ...values);
-  if (values.length < 2) return null;
-  const W = 96; const H = 28;
-  const pts = values.map((v, i) => [i * (W / (values.length - 1)), H - 3 - (v / max) * (H - 6)]);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
-  const last = pts[pts.length - 1];
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-7 w-24 shrink-0" aria-hidden="true">
-      <path d={`${d}L${W},${H}L0,${H}Z`} fill={color} opacity="0.12" />
-      <path d={d} fill="none" stroke={color} strokeWidth="1.6" strokeLinejoin="round" strokeDasharray={partialLast ? undefined : undefined} />
-      <circle cx={last[0]} cy={last[1]} r="2.4" fill={partialLast ? '#fff' : color} stroke={color} strokeWidth="1.4" />
-    </svg>
-  );
-};
 
 const Stat = ({ label, value, hint }) => (
   <div className="min-w-0" title={hint}>
@@ -126,109 +113,82 @@ const Stat = ({ label, value, hint }) => (
   </div>
 );
 
-/* ─── Hero: kolom karya per tahun ────────────────────────────────────────── */
+/* ─── Hero: kolom karya per tahun (Recharts) ─────────────────────────────── */
 
 const HeroColumns = ({ yearly, t, fmt, fmt1, compact }) => {
-  const [hover, setHover] = useState(null);
   if (!yearly.length) return <p className="py-24 text-center text-slate-500">{t('hero.no_years')}</p>;
-  const W = compact ? 360 : 640; const H = compact ? 220 : 250; const L = compact ? 34 : 40; const B = 26; const T = 10;
-  const max = Math.max(1, ...yearly.map((y) => y.works));
-  const step = (W - L) / yearly.length;
-  const bw = Math.max(4, Math.min(36, step * 0.62));
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(max * f));
-  const every = Math.ceil(yearly.length / (compact ? 6 : 12));
-  const y = (v) => T + (H - T - B) * (1 - v / max);
-  const h = hover !== null ? yearly[hover] : null;
+  const data = yearly.map((d) => ({ ...d, other: Math.max(0, d.works - d.sdg_works), tick: `${d.year}${d.partial ? '*' : ''}` }));
+  const tick = { fontSize: 10, fill: '#94a3b8', fontFamily: 'ui-monospace, monospace' };
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('hero.chart_aria')} onMouseLeave={() => setHover(null)}>
-        {ticks.map((v, i) => (
-          <g key={i}>
-            <line x1={L} x2={W} y1={y(v)} y2={y(v)} stroke="rgba(148,163,184,0.15)" />
-            <text x={L - 8} y={y(v) + 3} textAnchor="end" className="fill-slate-500 font-mono" fontSize="10">{fmt(v)}</text>
-          </g>
-        ))}
-        {yearly.map((d, i) => {
-          const x = L + i * step + (step - bw) / 2;
-          const top = y(d.works);
-          const mid = y(d.sdg_works);
-          return (
-            <g key={d.year} onMouseEnter={() => setHover(i)} className="cursor-default">
-              <rect x={L + i * step} y={T} width={step} height={H - T - B} fill="transparent" />
-              <rect x={x} y={top} width={bw} height={Math.max(0, y(0) - top)} rx="2" fill="rgba(148,163,184,0.28)"
-                stroke={d.partial ? 'rgba(226,232,240,0.7)' : 'none'} strokeDasharray={d.partial ? '3 3' : undefined} />
-              <rect x={x} y={mid} width={bw} height={Math.max(0, y(0) - mid)} rx="2" fill="#22d3ee" opacity={hover === null || hover === i ? (d.partial ? 0.55 : 0.95) : 0.35} />
-              {(i % every === 0 || i === yearly.length - 1) && (
-                <text x={x + bw / 2} y={H - 8} textAnchor="middle" className="fill-slate-400 font-mono" fontSize="10">{d.year}{d.partial ? '*' : ''}</text>
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {h && (
-        <div className="pointer-events-none absolute top-2 z-10 w-max max-w-[240px] -translate-x-1/2 rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl"
-          style={{ left: `${((L + (hover + 0.5) * step) / W) * 100}%` }}>
-          <p className="font-semibold text-white">{h.year}{h.partial ? ` · ${t('hero.partial')}` : ''}</p>
-          <p>{t('hero.tip_works', { n: fmt(h.works) })}</p>
-          <p className="text-cyan-300">{t('hero.tip_sdg', { n: fmt(h.sdg_works), p: h.works ? fmt1((h.sdg_works / h.works) * 100) : '0' })}</p>
-          <p>{t('hero.tip_researchers', { n: fmt(h.researchers) })}</p>
-          <p>{t('hero.tip_citations', { n: fmt(h.citations) })}</p>
-        </div>
-      )}
+    <div role="img" aria-label={t('hero.chart_aria')}>
+      <ResponsiveContainer width="100%" height={compact ? 220 : 250}>
+        <BarChart data={data} margin={{ top: 8, right: 4, left: 0, bottom: 0 }} barCategoryGap="28%">
+          <defs>
+            <pattern id="anx-partial" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+              <rect width="6" height="6" fill="#22d3ee" fillOpacity={0.35} />
+              <line x1="0" y1="0" x2="0" y2="6" stroke="#22d3ee" strokeWidth="2" />
+            </pattern>
+          </defs>
+          <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.15)" />
+          <XAxis dataKey="tick" tick={tick} tickLine={false} axisLine={{ stroke: 'rgba(148,163,184,0.25)' }} interval="preserveStartEnd" minTickGap={6} />
+          <YAxis tick={tick} tickLine={false} axisLine={false} width={38} allowDecimals={false} tickFormatter={fmt} />
+          {ChartTip((h) => (
+            <>
+              <p className="font-semibold text-white">{h.year}{h.partial ? ` · ${t('hero.partial')}` : ''}</p>
+              <p>{t('hero.tip_works', { n: fmt(h.works) })}</p>
+              <p className="text-cyan-300">{t('hero.tip_sdg', { n: fmt(h.sdg_works), p: h.works ? fmt1((h.sdg_works / h.works) * 100) : '0' })}</p>
+              <p>{t('hero.tip_researchers', { n: fmt(h.researchers) })}</p>
+              <p>{t('hero.tip_citations', { n: fmt(h.citations) })}</p>
+            </>
+          ))}
+          <RBar dataKey="sdg_works" stackId="w" fill="#22d3ee">
+            {data.map((d) => <Cell key={d.year} fill={d.partial ? 'url(#anx-partial)' : '#22d3ee'} />)}
+          </RBar>
+          <RBar dataKey="other" stackId="w" fill="rgba(148,163,184,0.35)" radius={[3, 3, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   );
 };
 
-/* ─── Grafik tren ────────────────────────────────────────────────────────── */
+/* ─── Grafik tren (Recharts) ─────────────────────────────────────────────── */
 
 const TrendChart = ({ rows, metric, t, fmt, fmt1, compact }) => {
-  const [hover, setHover] = useState(null);
-  const val = (r) => (metric === 'cited_share' ? (r.works ? (r.cited / r.works) * 100 : 0) : r[metric]);
-  const W = compact ? 400 : 1100; const H = compact ? 240 : 300; const L = compact ? 44 : 56; const R = 16; const T = 16; const B = 30;
-  const vals = rows.map(val);
-  const max = metric === 'cited_share' ? 100 : Math.max(1, ...vals);
-  const x = (i) => L + (rows.length === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (rows.length - 1));
-  const y = (v) => T + (H - T - B) * (1 - v / max);
-  const show = (v) => (metric === 'cited_share' ? `${fmt1(v)}%` : fmt(Math.round(v)));
-  const solid = rows.map((r, i) => [x(i), y(vals[i]), r]).filter((p) => !p[2].partial);
-  const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join('');
-  const lastFull = solid[solid.length - 1];
-  const partial = rows.length && rows[rows.length - 1].partial ? [x(rows.length - 1), y(vals[rows.length - 1])] : null;
-  const every = Math.ceil(rows.length / (compact ? 5 : 14));
+  const pct = metric === 'cited_share';
+  const data = rows.map((r) => {
+    const v = pct ? (r.works ? (r.cited / r.works) * 100 : 0) : r[metric];
+    return { ...r, tick: `${r.year}${r.partial ? '*' : ''}`, full: r.partial ? null : v, part: v };
+  });
+  // Garis putus-putus hanya menyambung tahun penuh terakhir ke tahun berjalan.
+  const lastFull = data.map((d) => d.full !== null).lastIndexOf(true);
+  data.forEach((d, i) => { if (!(d.partial || i === lastFull)) d.part = null; });
+  const show = (v) => (pct ? `${fmt1(v)}%` : fmt(Math.round(v)));
+  const tick = { fontSize: 11, fill: '#64748b', fontFamily: 'ui-monospace, monospace' };
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t(`trend.metrics.${metric}`)} onMouseLeave={() => setHover(null)}>
+    <ResponsiveContainer width="100%" height={compact ? 240 : 300}>
+      <AreaChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 0 }}>
         <defs>
           <linearGradient id="anx-area" x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor="#6366f1" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#6366f1" stopOpacity="0" />
+            <stop offset="0%" stopColor="#6366f1" stopOpacity={0.22} />
+            <stop offset="100%" stopColor="#6366f1" stopOpacity={0} />
           </linearGradient>
         </defs>
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-          <g key={f}>
-            <line x1={L} x2={W - R} y1={y(max * f)} y2={y(max * f)} stroke="#e2e8f0" />
-            <text x={L - 8} y={y(max * f) + 3} textAnchor="end" fontSize="11" className="fill-slate-400 font-mono">{show(max * f)}</text>
-          </g>
+        <CartesianGrid vertical={false} stroke="#e2e8f0" />
+        <XAxis dataKey="tick" tick={tick} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval="preserveStartEnd" minTickGap={8} />
+        <YAxis tick={tick} tickLine={false} axisLine={false} width={48} domain={pct ? [0, 100] : [0, 'auto']} tickFormatter={show} />
+        {ChartTip((r) => (
+          <>
+            <p className="font-semibold text-white">{r.year}{r.partial ? ` · ${t('hero.partial')}` : ''}</p>
+            <p>{t(`trend.metrics.${metric}`)}: <span className="font-mono">{show(pct ? (r.works ? (r.cited / r.works) * 100 : 0) : r[metric])}</span></p>
+          </>
         ))}
-        {solid.length > 1 && <path d={`${line(solid)}L${solid[solid.length - 1][0]},${y(0)}L${solid[0][0]},${y(0)}Z`} fill="url(#anx-area)" />}
-        {solid.length > 1 && <path d={line(solid)} fill="none" stroke="#6366f1" strokeWidth="2.2" strokeLinejoin="round" />}
-        {partial && lastFull && <path d={`M${lastFull[0]},${lastFull[1]}L${partial[0]},${partial[1]}`} fill="none" stroke="#6366f1" strokeWidth="2" strokeDasharray="5 4" />}
-        {rows.map((r, i) => (
-          <g key={r.year} onMouseEnter={() => setHover(i)}>
-            <rect x={x(i) - (W - L - R) / Math.max(1, rows.length) / 2} y={T} width={(W - L - R) / Math.max(1, rows.length)} height={H - T - B} fill="transparent" />
-            <circle cx={x(i)} cy={y(vals[i])} r={hover === i ? 5 : 3.5} fill={r.partial ? '#fff' : '#6366f1'} stroke="#6366f1" strokeWidth="2" />
-            {(i % every === 0 || i === rows.length - 1) && <text x={x(i)} y={H - 9} textAnchor="middle" fontSize="11" className="fill-slate-500 font-mono">{r.year}{r.partial ? '*' : ''}</text>}
-          </g>
-        ))}
-      </svg>
-      {hover !== null && (
-        <div className="pointer-events-none absolute top-0 z-10 w-max -translate-x-1/2 rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl"
-          style={{ left: `${(x(hover) / W) * 100}%` }}>
-          <p className="font-semibold text-white">{rows[hover].year}{rows[hover].partial ? ` · ${t('hero.partial')}` : ''}</p>
-          <p>{t(`trend.metrics.${metric}`)}: <span className="font-mono">{show(vals[hover])}</span></p>
-        </div>
-      )}
-    </div>
+        <Area type="monotone" dataKey="full" stroke="#6366f1" strokeWidth={2.2} fill="url(#anx-area)" connectNulls={false}
+          dot={{ r: 3.5, fill: '#6366f1', strokeWidth: 0 }} activeDot={{ r: 5 }} />
+        <Area type="monotone" dataKey="part" stroke="#6366f1" strokeWidth={2} strokeDasharray="5 4" fill="none" connectNulls
+          dot={(p) => (p.payload.partial ? <circle key={p.index} cx={p.cx} cy={p.cy} r={4} fill="#fff" stroke="#6366f1" strokeWidth={2} /> : <g key={p.index} />)}
+          activeDot={false} legendType="none" />
+      </AreaChart>
+    </ResponsiveContainer>
   );
 };
 
@@ -280,9 +240,7 @@ const Analytics = () => {
   }, [data, sdgSort]);
   const sdgMax = Math.max(1, ...sdgs.map((x) => x.share ?? 0));
   const knownTypes = (data?.doc_types ?? []).filter((d) => d.type !== 'unknown');
-  const citeMax = Math.max(1, ...(data?.citations ?? []).map((b) => b.works));
-  const pairMax = Math.max(1, ...(data?.pairs ?? []).map((p) => p.works));
-
+  
   const scopeLabel = period
     ? (period.years ? t('period.scope_years', { n: period.years, from: period.from, to: period.to }) : (period.from ? t('period.scope_all', { from: period.from, to: period.to }) : t('period.all')))
     : '';
@@ -466,9 +424,9 @@ const Analytics = () => {
                         <p className="font-mono text-[22px] font-semibold leading-none text-slate-900">{fmt(x.works)}</p>
                         <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{t('sdgs.works_share', { p: fmt1(x.share) })}</p>
                       </div>
-                      <Spark values={x.series} color={SDG_COLORS[x.sdg]} partialLast={period?.partial} />
+                      <Sparkline values={x.series} color={SDG_COLORS[x.sdg]} width={96} height={28} className="shrink-0" />
                     </div>
-                    <Bar pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} className="mt-3 h-1.5" />
+                    <Meter pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} className="mt-3 h-1.5" />
                     <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
                       <Stat label={t('cols.cpp')} value={x.cpp === null ? '—' : fmt2(x.cpp)} hint={t('cols.cpp_hint')} />
                       <Stat label={t('cols.researchers')} value={fmt(x.researchers)} />
@@ -491,12 +449,12 @@ const Analytics = () => {
                 {sdgs.map((x) => (wide ? (
                   <div key={x.sdg} className="grid items-center gap-4 py-3" style={{ gridTemplateColumns: '2.2fr 1.4fr 0.7fr 0.7fr 0.7fr 0.8fr 110px 0.7fr' }}>
                     <span className="flex min-w-0 items-center gap-3"><SdgIcon n={x.sdg} /><span className="truncate text-[14px] font-medium text-slate-900">{x.sdg}. {t(`sdg_names.${x.sdg}`)}</span></span>
-                    <span className="flex items-center gap-2"><Bar pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} /><span className="w-12 shrink-0 text-right font-mono text-[12px] text-slate-600">{fmt1(x.share)}%</span></span>
+                    <span className="flex items-center gap-2"><Meter pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} /><span className="w-12 shrink-0 text-right font-mono text-[12px] text-slate-600">{fmt1(x.share)}%</span></span>
                     <span className="text-right font-mono text-[14px] font-semibold text-slate-900">{fmt(x.works)}</span>
                     <span className="text-right font-mono text-[13px] text-slate-700">{x.cpp === null ? '—' : fmt2(x.cpp)}</span>
                     <span className="text-right font-mono text-[13px] text-slate-700">{x.cited_share === null ? '—' : `${fmt1(x.cited_share)}%`}</span>
                     <span className="text-right font-mono text-[13px] text-slate-700">{fmt(x.researchers)}</span>
-                    <Spark values={x.series} color={SDG_COLORS[x.sdg]} partialLast={period?.partial} />
+                    <Sparkline values={x.series} color={SDG_COLORS[x.sdg]} width={96} height={28} className="shrink-0" />
                     <span className="text-right"><Growth g={x.growth} fmt1={fmt1} /></span>
                   </div>
                 ) : (
@@ -504,7 +462,7 @@ const Analytics = () => {
                     <SdgIcon n={x.sdg} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[14px] font-medium text-slate-900">{t(`sdg_names.${x.sdg}`)}</span>
-                      <span className="mt-1 flex items-center gap-2"><Bar pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} /><span className="shrink-0 font-mono text-[11px] text-slate-500">{fmt1(x.share)}%</span></span>
+                      <span className="mt-1 flex items-center gap-2"><Meter pct={((x.share ?? 0) / sdgMax) * 100} color={SDG_COLORS[x.sdg]} /><span className="shrink-0 font-mono text-[11px] text-slate-500">{fmt1(x.share)}%</span></span>
                     </span>
                     <span className="text-right"><span className="block font-mono text-[14px] font-semibold text-slate-900">{fmt(x.works)}</span><Growth g={x.growth} fmt1={fmt1} /></span>
                   </div>
@@ -522,19 +480,9 @@ const Analytics = () => {
               <Panel className="p-6 sm:p-8">
                 <Head code={code('pairs')} eyebrow={t('eyebrow.pairs')} title={t('pairs.title')}
                   lead={t('pairs.lead', { n: fmt(data.multi.works), p: fmt1(data.multi.share), avg: fmt2(data.multi.avg) })} />
-                <ol className="space-y-3">
-                  {data.pairs.map((p, i) => (
-                    <li key={`${p.a}-${p.b}`} className="flex items-center gap-3">
-                      <span className="w-5 shrink-0 text-right font-mono text-[11px] text-slate-400">{i + 1}</span>
-                      <span className="flex shrink-0 items-center gap-1"><SdgIcon n={p.a} className="h-6 w-6" /><SdgIcon n={p.b} className="h-6 w-6" /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] text-slate-700" title={`${t(`sdg_names.${p.a}`)} + ${t(`sdg_names.${p.b}`)}`}>{t(`sdg_short.${p.a}`)} + {t(`sdg_short.${p.b}`)}</span>
-                        <Bar pct={(p.works / pairMax) * 100} color="#6366f1" className="mt-1 h-1" />
-                      </span>
-                      <span className="w-16 shrink-0 text-right font-mono text-[13px] font-semibold text-slate-900">{fmt(p.works)}</span>
-                    </li>
-                  ))}
-                </ol>
+                <HBars labelWidth={sm ? 220 : 150} color="#6366f1"
+                  data={data.pairs.map((p) => ({ key: `${p.a}-${p.b}`, label: `${p.a}+${p.b} · ${t(`sdg_short.${p.a}`)} + ${t(`sdg_short.${p.b}`)}`, value: p.works, display: fmt(p.works), row: p }))}
+                  renderTip={(d) => <span>{t(`sdg_names.${d.row.a}`)} + {t(`sdg_names.${d.row.b}`)}: {t('pairs.tip', { n: fmt(d.value), p: fmt1(d.row.share) })}</span>} />
               </Panel>
             )}
             {has('citations') && (
@@ -546,15 +494,9 @@ const Analytics = () => {
                   <Stat label={t('citations.cited')} value={s.cited_share === null ? '—' : `${fmt1(s.cited_share)}%`} />
                   <Stat label={t('citations.h')} value={s.h_index ?? '—'} hint={t('citations.h_hint')} />
                 </div>
-                <div className="flex h-48 items-end gap-2 sm:gap-3">
-                  {data.citations.map((b) => (
-                    <div key={b.from} className="flex h-full min-w-0 flex-1 flex-col justify-end" title={t('citations.tip', { n: fmt(b.works), p: fmt1(b.share) })}>
-                      <span className="mb-1 text-center font-mono text-[11px] text-slate-600">{fmt1(b.share)}%</span>
-                      <div className="rounded-t-md bg-gradient-to-t from-indigo-600 to-cyan-400" style={{ height: `${(b.works / citeMax) * 78}%`, minHeight: b.works ? 3 : 0 }} />
-                      <span className="mt-2 text-center font-mono text-[11px] text-slate-500">{b.to === null ? `≥${b.from}` : b.from === b.to ? b.from : `${b.from}–${b.to}`}</span>
-                    </div>
-                  ))}
-                </div>
+                <Columns height={200} color="#6366f1" showYAxis format={fmt}
+                  data={data.citations.map((b) => ({ key: b.from, label: b.to === null ? `≥${b.from}` : b.from === b.to ? String(b.from) : `${b.from}–${b.to}`, value: b.works, row: b }))}
+                  renderTip={(d) => <span>{t('citations.bucket', { b: d.label })}: {t('citations.tip', { n: fmt(d.value), p: fmt1(d.row.share) })}</span>} />
                 <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('citations.axis')}</p>
               </Panel>
             )}
@@ -584,7 +526,7 @@ const Analytics = () => {
                       <Stat label={t('cols.citations')} value={fmt(j.citations)} />
                       <Stat label={t('cols.cpp')} value={j.cpp === null ? '—' : fmt2(j.cpp)} />
                     </div>
-                    {j.sdg_share !== null && <div className="mt-3"><p className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{t('cols.sdg_share')} · {fmt1(j.sdg_share)}%</p><Bar pct={j.sdg_share} color="#22d3ee" /></div>}
+                    {j.sdg_share !== null && <div className="mt-3"><p className="mb-1 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">{t('cols.sdg_share')} · {fmt1(j.sdg_share)}%</p><Meter pct={j.sdg_share} color="#22d3ee" /></div>}
                   </div>
                 ))}
               </div>
@@ -736,33 +678,17 @@ const Analytics = () => {
             {has('types') && (
               <Panel className="p-6 sm:p-8">
                 <Head code={code('types')} eyebrow={t('eyebrow.types')} title={t('types.title')} lead={t('types.lead')} />
-                <ul className="space-y-3">
-                  {data.doc_types.map((d) => (
-                    <li key={d.type}>
-                      <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
-                        <span className="text-slate-800">{t(`types.names.${d.type}`, { defaultValue: d.type })}</span>
-                        <span className="font-mono text-[12px] text-slate-500">{fmt(d.works)} · {fmt1(d.share)}%</span>
-                      </div>
-                      <Bar pct={d.share} color={d.type === 'unknown' ? '#cbd5e1' : '#6366f1'} />
-                    </li>
-                  ))}
-                </ul>
+                <HBars max={100} labelWidth={sm ? 170 : 120}
+                  data={data.doc_types.map((d) => ({ key: d.type, label: t(`types.names.${d.type}`, { defaultValue: d.type }), value: d.share ?? 0, color: d.type === 'unknown' ? '#cbd5e1' : '#6366f1', display: `${fmt(d.works)} · ${fmt1(d.share)}%` }))}
+                  renderTip={(d) => <span>{d.label}: {d.display}</span>} />
               </Panel>
             )}
             {has('complete') && (
               <Panel className="p-6 sm:p-8">
                 <Head code={code('complete')} eyebrow={t('eyebrow.complete')} title={t('complete.title')} lead={t('complete.lead', { n: fmt(s.corpus) })} />
-                <ul className="space-y-3">
-                  {data.completeness.map((c) => (
-                    <li key={c.key} title={t(`complete.desc.${c.key}`)}>
-                      <div className="mb-1 flex items-baseline justify-between gap-3 text-[14px]">
-                        <span className="text-slate-800">{t(`complete.items.${c.key}`)}</span>
-                        <span className="font-mono text-[12px] text-slate-500">{fmt(c.works)} · {fmt1(c.share)}%</span>
-                      </div>
-                      <Bar pct={c.share} color={c.share >= 90 ? '#10b981' : c.share >= 50 ? '#f59e0b' : '#f43f5e'} />
-                    </li>
-                  ))}
-                </ul>
+                <HBars max={100} labelWidth={sm ? 170 : 120}
+                  data={data.completeness.map((c) => ({ key: c.key, label: t(`complete.items.${c.key}`), value: c.share ?? 0, color: c.share >= 90 ? '#10b981' : c.share >= 50 ? '#f59e0b' : '#f43f5e', display: `${fmt(c.works)} · ${fmt1(c.share)}%` }))}
+                  renderTip={(d) => <span>{t(`complete.desc.${d.key}`)} {d.display}</span>} />
               </Panel>
             )}
           </div>

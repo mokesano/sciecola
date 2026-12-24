@@ -121,7 +121,8 @@
     "title": "Cross-country collaboration",
     "lead": "{{n}} works ({{p}}%) were written with ORCID authors from ≥ 2 countries. Country pairs with the most shared works:",
     "works": "{{n}} works",
-    "empty": "No cross-country works in this scope yet."
+    "empty": "No cross-country works in this scope yet.",
+    "tip": "{{n}} joint works"
   },
   "matrix": {
     "title": "SDG focus by country",

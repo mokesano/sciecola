@@ -121,7 +121,8 @@
     "title": "Kolaborasi antarnegara",
     "lead": "{{n}} karya ({{p}}%) ditulis bersama penulis ber-ORCID dari ≥ 2 negara. Pasangan negara dengan karya bersama terbanyak:",
     "works": "{{n}} karya",
-    "empty": "Belum ada karya lintas negara pada cakupan ini."
+    "empty": "Belum ada karya lintas negara pada cakupan ini.",
+    "tip": "{{n}} karya bersama"
   },
   "matrix": {
     "title": "Fokus SDG per negara",

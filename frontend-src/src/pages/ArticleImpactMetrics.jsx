@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, Gauge, LayoutGrid, List, Search, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import { CountUp, Reveal, Segmented, at } from '../components/shared/Viz';
+import { ChartTip, CountUp, Gauge as RingGauge, Reveal, Segmented, at } from '../components/shared/Viz';
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceArea, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import Pagination from '../components/shared/Pagination';
 import RichText from '../components/shared/RichText';
 import usePaginationParams, { useOnChange } from '../hooks/usePaginationParams';
@@ -40,68 +41,58 @@ const jitter = (i) => {
   return x - Math.floor(x) - 0.5;
 };
 
+/** Sumbu tegak: log10(sitasi + 1); karya tanpa sitasi ada di pita bawah (nilai negatif). */
+const LOG_ZERO = -0.45;
+const yValue = (c, i) => (c === 0 ? LOG_ZERO + jitter(i + 7) * 0.5 : Math.log10(c + 1) + jitter(i + 3) * 0.03);
+
+/** Peta dampak (Recharts ScatterChart): tahun terbit × sitasi (skala log), warna = kelas dampak. */
 const ImpactMap = ({ points, labels, fmt, fmt1 }) => {
-  const [hover, setHover] = useState(null);
-  const W = 640;
-  const H = 360;
-  const pad = { l: 44, r: 14, t: 16, b: 34 };
+  const series = useMemo(() => {
+    const by = Object.fromEntries(CLASSES.map((k) => [k, []]));
+    points.forEach((p, i) => { (by[p.k] ?? by.lower).push({ ...p, x: p.y + jitter(i) * 0.8, yv: yValue(p.c, i) }); });
+    // kelas rendah digambar lebih dulu, top 1% paling atas
+    return [...CLASSES].reverse().map((k) => ({ k, data: by[k] }));
+  }, [points]);
   const years = points.map((p) => p.y);
   const y0 = years.length ? Math.min(...years) : 2015;
   const y1 = years.length ? Math.max(...years) : 2026;
   const maxC = Math.max(1, ...points.map((p) => p.c));
-  const logMax = Math.log10(maxC + 1);
-  const band = 26; // pita "tanpa sitasi" di dasar
-  const xOf = (y, i) => pad.l + ((y - y0 + 0.5 + jitter(i) * 0.8) / (y1 - y0 + 1)) * (W - pad.l - pad.r);
-  // sitasi berupa bilangan bulat: sedikit geser tegak agar titik bernilai sama tidak menjadi satu garis
-  const yOf = (c, i) => (c === 0
-    ? H - pad.b - band / 2 + jitter(i + 7) * (band - 8)
-    : H - pad.b - band - (Math.log10(c + 1) / logMax) * (H - pad.t - pad.b - band) + (i >= 0 ? jitter(i + 3) * 6 : 0));
-  const ticks = [1, 10, 100, 1000, 10000].filter((v) => v <= maxC * 1.05);
-  const yearTicks = [];
-  const stepY = Math.max(1, Math.ceil((y1 - y0 + 1) / 8));
-  for (let y = y0; y <= y1; y += stepY) yearTicks.push(y);
-  // titik kelas rendah digambar lebih dulu, top 1% paling atas
-  const order = useMemo(() => points.map((p, i) => [p, i]).sort((a, b) => CLASSES.indexOf(b[0].k) - CLASSES.indexOf(a[0].k)), [points]);
-  const h = hover !== null ? points[hover] : null;
-
+  const cTicks = [0, 1, 10, 100, 1000, 10000].filter((v) => v <= maxC * 1.05);
+  const tick = { fontSize: 10, fill: '#64748b', fontFamily: 'ui-monospace, monospace' };
+  const radius = (k) => (k === 'top1' ? 3.6 : k === 'top10' ? 2.8 : 2.1);
   return (
-    <div className="relative" onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="img" aria-label={labels.aria}>
-        <rect x={pad.l} y={H - pad.b - band} width={W - pad.l - pad.r} height={band} fill="rgba(148,163,184,0.06)" />
-        <text x={pad.l - 8} y={H - pad.b - band / 2 + 4} textAnchor="end" className="fill-slate-500 font-mono text-[10px]">0</text>
-        {ticks.map((v) => {
-          const y = yOf(v, -1);
-          return (
-            <g key={v}>
-              <line x1={pad.l} x2={W - pad.r} y1={y} y2={y} stroke="rgba(148,163,184,0.14)" strokeDasharray="2 4" />
-              <text x={pad.l - 8} y={y + 4} textAnchor="end" className="fill-slate-500 font-mono text-[10px]">{fmt(v)}</text>
-            </g>
-          );
-        })}
-        {yearTicks.map((y) => (
-          <text key={y} x={xOf(y, -1) - jitter(-1) * 0.8 * ((W - pad.l - pad.r) / (y1 - y0 + 1))} y={H - 12} textAnchor="middle" className="fill-slate-500 font-mono text-[10px]">{y}</text>
-        ))}
-        {order.map(([p, i]) => {
-          const on = hover === i;
-          const big = p.k === 'top1';
-          return (
-            <circle key={i} cx={xOf(p.y, i)} cy={yOf(p.c, i)} r={on ? 5.5 : big ? 3.6 : p.k === 'top10' ? 2.8 : 2.1}
-              fill={CLASS_DARK[p.k]} fillOpacity={big ? 0.95 : p.k === 'uncited' ? 0.55 : 0.8}
-              stroke={on ? '#fff' : big ? 'rgba(251,191,36,0.35)' : 'none'} strokeWidth={on ? 1.5 : big ? 4 : 0}
-              onMouseEnter={() => setHover(i)} className="cursor-crosshair" />
-          );
-        })}
-      </svg>
-      {h && (
-        <div className="pointer-events-none absolute z-20 w-max max-w-[280px] rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl"
-          style={{ left: `${Math.min(80, Math.max(20, (xOf(h.y, hover) / W) * 100))}%`, top: `${(yOf(h.c, hover) / H) * 100}%`, transform: 'translate(-50%, calc(-100% - 12px))' }}>
-          {h.t && <p className="mb-1 line-clamp-2 font-semibold text-white"><RichText text={h.t} /></p>}
-          <p className="font-mono text-[12px] text-slate-400">{labels.readout(h)}</p>
-          <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px]" style={{ color: CLASS_DARK[h.k] }}>
-            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CLASS_DARK[h.k] }} /> {labels.cls(h.k)} · P{fmt1(h.p)}
-          </p>
-        </div>
-      )}
+    <div role="img" aria-label={labels.aria}>
+      <ResponsiveContainer width="100%" height={360}>
+        <ScatterChart margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
+          <CartesianGrid stroke="rgba(148,163,184,0.14)" strokeDasharray="2 4" vertical={false} />
+          <ReferenceArea y1={LOG_ZERO - 0.3} y2={LOG_ZERO + 0.3} fill="rgba(148,163,184,0.06)" strokeOpacity={0} />
+          <XAxis type="number" dataKey="x" domain={[y0 - 0.6, y1 + 0.6]} tick={tick} tickLine={false} axisLine={false}
+            ticks={Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i).filter((y, i, a) => a.length <= 9 || i % Math.ceil(a.length / 8) === 0)}
+            tickFormatter={(v) => String(Math.round(v))} />
+          <YAxis type="number" dataKey="yv" domain={[LOG_ZERO - 0.3, Math.log10(maxC + 1) + 0.1]} tick={tick} tickLine={false} axisLine={false} width={44}
+            ticks={cTicks.map((v) => (v === 0 ? LOG_ZERO : Math.log10(v + 1)))} tickFormatter={(v) => (v < 0 ? '0' : fmt(Math.round(10 ** v - 1)))} />
+          <Tooltip cursor={false} wrapperStyle={{ outline: 'none', zIndex: 30 }} content={({ active, payload }) => {
+            const h = active && payload?.[0]?.payload;
+            if (!h) return null;
+            return (
+              <div className="w-max max-w-[280px] rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl">
+                {h.t && <p className="mb-1 line-clamp-2 font-semibold text-white"><RichText text={h.t} /></p>}
+                <p className="font-mono text-[12px] text-slate-400">{labels.readout(h)}</p>
+                <p className="mt-1 inline-flex items-center gap-1.5 font-mono text-[11px]" style={{ color: CLASS_DARK[h.k] }}>
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CLASS_DARK[h.k] }} /> {labels.cls(h.k)} · P{fmt1(h.p)}
+                </p>
+              </div>
+            );
+          }} />
+          {series.map(({ k, data }) => (
+            <Scatter key={k} data={data} fill={CLASS_DARK[k]} isAnimationActive={false}
+              shape={({ cx, cy }) => (
+                <circle cx={cx} cy={cy} r={radius(k)} fill={CLASS_DARK[k]} fillOpacity={k === 'top1' ? 0.95 : k === 'uncited' ? 0.55 : 0.8}
+                  stroke={k === 'top1' ? 'rgba(251,191,36,0.35)' : 'none'} strokeWidth={k === 'top1' ? 4 : 0} />
+              )} />
+          ))}
+        </ScatterChart>
+      </ResponsiveContainer>
     </div>
   );
 };
@@ -126,23 +117,16 @@ const ViewToggle = ({ view, setView, t }) => (
   </div>
 );
 
-/** Cincin indeks dampak 0–100. */
+/** Cincin indeks dampak 0–100 (Recharts RadialBarChart lewat Gauge). */
 const Ring = ({ value, cls, size = 52, dark = false, fmt = (x) => x.toFixed(1) }) => {
-  const r = size / 2 - 4;
-  const len = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(100, value ?? 0));
   return (
-    <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
-      <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={dark ? '#1e293b' : '#e2e8f0'} strokeWidth={size > 80 ? 7 : 4} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={CLASS_COLOR[cls] ?? '#94a3b8'} strokeWidth={size > 80 ? 7 : 4} strokeLinecap="round"
-          strokeDasharray={`${(v / 100) * len} ${len}`} />
-      </svg>
+    <RingGauge value={v} max={100} size={size} thickness={size > 80 ? 7 : 4} color={CLASS_COLOR[cls] ?? '#94a3b8'} track={dark ? '#1e293b' : '#e2e8f0'}>
       {/* satu desimal: 99,7 tidak dibulatkan menjadi 100 */}
       <span className={`font-mono font-semibold ${dark ? 'text-white' : 'text-slate-900'} ${size > 80 ? 'text-[28px]' : size > 46 ? 'text-[12px]' : 'text-[11px]'}`}>
         {Number.isInteger(v) ? v : fmt(v)}
       </span>
-    </span>
+    </RingGauge>
   );
 };
 
@@ -250,7 +234,6 @@ const ArticleImpactMetrics = () => {
   }, [data, sdgSort]);
   const sdgMax = Math.max(1e-9, ...sdgRows.map((r) => r[sdgSort] ?? 0));
   const byYear = data?.by_year ?? [];
-  const yearMax = Math.max(1, ...byYear.map((y) => y.articles));
   const classes = data?.classes ?? [];
 
   const periodLabel = (p) => (p === 0 ? t('period.all') : t('period.since', { from: now - p + 1 }));
@@ -587,19 +570,24 @@ const ArticleImpactMetrics = () => {
             <p className="mt-1 text-[14px] text-slate-500">{t('cohorts.lead')}</p>
             {byYear.length === 0 ? <div className="mt-6"><Empty>{t('empty.filtered')}</Empty></div> : (
               <>
-                <div className="mt-8 flex h-52 items-end gap-1 overflow-x-auto pb-1">
-                  {byYear.map((y) => (
-                    <div key={y.year} className="group relative flex h-full min-w-[22px] flex-1 flex-col items-center justify-end">
-                      <span className="mb-1 font-mono text-[10px] font-semibold text-cyan-700">{fmt1(y.pp10)}%</span>
-                      <span className={`w-full rounded-t-md ${y.partial ? 'bg-slate-300' : 'bg-slate-800'} transition-colors group-hover:bg-cyan-600`}
-                        style={{ height: `${Math.max(2, (y.articles / yearMax) * 78)}%` }} />
-                      <span className="mt-1.5 font-mono text-[10px] text-slate-500">{String(y.year).slice(2)}</span>
-                      <span className="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max rounded-lg bg-slate-950 px-3 py-2 text-[12px] text-slate-200 shadow-xl group-hover:block">
-                        <b className="text-white">{y.year}{y.partial ? ` · ${t('cohorts.partial')}` : ''}</b><br />
-                        {t('cohorts.tip', { a: fmt(y.articles), c: fmt(y.citations), m: fmt1(y.median), p: fmt1(y.pp10), v: fmt2(y.velocity) })}
-                      </span>
-                    </div>
-                  ))}
+                <div className="mt-6">
+                  <ResponsiveContainer width="100%" height={230}>
+                    <BarChart data={byYear.map((y) => ({ ...y, tick: `${y.year}${y.partial ? '*' : ''}` }))} margin={{ top: 22, right: 4, left: 0, bottom: 0 }} barCategoryGap="18%">
+                      <CartesianGrid vertical={false} stroke="#eef2f7" />
+                      <XAxis dataKey="tick" tick={{ fontSize: 10, fill: '#64748b', fontFamily: 'ui-monospace, monospace' }} tickLine={false} axisLine={{ stroke: '#e2e8f0' }} interval="preserveStartEnd" minTickGap={4} />
+                      <YAxis hide allowDecimals={false} />
+                      {ChartTip((y) => (
+                        <>
+                          <b className="text-white">{y.year}{y.partial ? ` · ${t('cohorts.partial')}` : ''}</b><br />
+                          {t('cohorts.tip', { a: fmt(y.articles), c: fmt(y.citations), m: fmt1(y.median), p: fmt1(y.pp10), v: fmt2(y.velocity) })}
+                        </>
+                      ))}
+                      <Bar dataKey="articles" radius={[4, 4, 0, 0]}>
+                        {byYear.map((y) => <Cell key={y.year} fill={y.partial ? '#cbd5e1' : '#1e293b'} />)}
+                        <LabelList dataKey="pp10" position="top" formatter={(v) => `${fmt1(v)}%`} style={{ fontSize: 10, fontWeight: 600, fill: '#0e7490', fontFamily: 'ui-monospace, monospace' }} />
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
                 <p className="mt-4 text-[13px] text-slate-500">{t('cohorts.legend')}</p>
               </>
