@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
+import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import { adminFetch } from '../utils/adminFetch';
@@ -11,10 +12,56 @@ import NewsletterAdmin from '../components/admin/NewsletterAdmin';
 import SponsorApplicationsAdmin from '../components/admin/SponsorApplicationsAdmin';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
+/** Bagian halaman Admin, sekaligus segmen alamat /admin/{bagian}. */
+const ADMIN_SECTIONS = ['dashboard', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
+  'payments', 'opportunity-curation', 'ui-customization', 'system', 'crawl-queue', 'cache-migration', 'audit'];
+
+const MAX_ATTEMPTS = 3;
+
+/** Lama waktu: "45 dtk", "12 mnt 5 dtk", "1 j 20 mnt". */
+const fmtDur = (sec) => {
+  if (sec === null || sec === undefined || Number.isNaN(sec)) return '—';
+  const s = Math.max(0, Math.round(sec));
+  if (s < 60) return `${s} dtk`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} mnt${s % 60 ? ` ${s % 60} dtk` : ''}`;
+  const h = Math.floor(m / 60);
+  return `${h} j${m % 60 ? ` ${m % 60} mnt` : ''}`;
+};
+
+/** Waktu log: jam saja untuk hari ini, tanggal + jam untuk hari lain. */
+const fmtLogTime = (at) => {
+  const d = at ? new Date(at) : new Date();
+  if (Number.isNaN(d.getTime())) return String(at);
+  const today = new Date().toDateString() === d.toDateString();
+  return today ? d.toLocaleTimeString('id-ID') : d.toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'medium' });
+};
+
+/** Satu baris Activity Log dari satu putaran (respons process atau riwayat server). */
+const crawlLine = (id, ev, job = null) => {
+  const took = ev.ms ? ` (putaran ${fmtDur(ev.ms / 1000)})` : '';
+  const pos = ev.total ? `${Number(ev.offset ?? 0).toLocaleString('id-ID')}/${Number(ev.total).toLocaleString('id-ID')} karya (${Math.floor(((ev.offset ?? 0) / ev.total) * 100)}%)` : '';
+  if (ev.status === 'failed') return { type: 'error', msg: `${id}: gagal setelah ${ev.attempts} percobaan — ${ev.error}.${took}` };
+  if (ev.error) return { type: 'error', msg: `${id}: percobaan ${ev.attempts}/${MAX_ATTEMPTS} gagal, akan dicoba lagi — ${ev.error}.${took}` };
+  if (ev.status === 'completed') {
+    const total = job?.work_ms ? ` Total waktu kerja ${fmtDur(job.work_ms / 1000)} dalam ${job.rounds} putaran.` : '';
+    return { type: 'success', msg: `${id}: SELESAI — ${ev.result?.publications ?? 0} karya, ${ev.result?.sdg_rows ?? 0} baris SDG tersimpan.${took}${total}` };
+  }
+  const eta = job?.eta_seconds ? ` Perkiraan sisa ±${fmtDur(job.eta_seconds)}.` : '';
+  return { type: 'info', msg: `${id}: berlanjut ${pos}${ev.advanced ? `, +${ev.advanced} karya` : ''}${took} — belum selesai.${eta}` };
+};
+
 const Admin = () => {
   const { t } = useTranslation('admin');
   const navigate = useNavigate();
-  const [activeSection, setActiveSection] = useState('dashboard');
+  // Tab aktif tercermin di alamat (/admin/crawl-queue) dan judul tab browser, sehingga bisa
+  // dibagikan, dimuat ulang, dan dibedakan oleh pelacak halaman. /admin = Dashboard.
+  const { section: sectionParam } = useParams();
+  const activeSection = ADMIN_SECTIONS.includes(sectionParam) ? sectionParam : 'dashboard';
+  const setActiveSection = (id) => navigate(id === 'dashboard' ? '/admin' : `/admin/${id}`);
+  useEffect(() => {
+    if (sectionParam && !ADMIN_SECTIONS.includes(sectionParam)) navigate('/admin', { replace: true });
+  }, [sectionParam, navigate]);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
   const [confirmModal, setConfirmModal] = useState({ show: false, action: null, target: null });
@@ -174,8 +221,9 @@ const Admin = () => {
   const crawlStopRef = useRef(false);
   const [crawlRunning, setCrawlRunning] = useState(false);
 
-  const pushCrawlLog = (msg, type = 'info') =>
-    setCrawlLog(prev => [{ time: new Date().toLocaleTimeString('id-ID'), msg, type }, ...prev.slice(0, 49)]);
+  // at: waktu server (ISO) bila ada; tampil sebagai jam (dan tanggal bila bukan hari ini)
+  const pushCrawlLog = (msg, type = 'info', at = null) =>
+    setCrawlLog(prev => [{ time: fmtLogTime(at), msg, type }, ...prev.slice(0, 99)]);
 
   const crawlApi = async (action, payload = null) => {
     const isGet = action === 'status' || action === 'list';
@@ -195,6 +243,12 @@ const Admin = () => {
       const [s, l] = await Promise.all([crawlApi('status'), crawlApi('list')]);
       setCrawlStatus(s);
       setCrawlQueue(l.jobs || []);
+      // Activity Log diisi dari riwayat putaran yang tersimpan di server, sehingga tetap ada
+      // setelah halaman dimuat ulang (dulu log hanya ada di memori browser).
+      const events = (l.jobs || []).flatMap(j => (j.history || []).map(ev => ({ j, ev })))
+        .sort((a, b) => String(b.ev.at).localeCompare(String(a.ev.at))).slice(0, 100)
+        .map(({ j, ev }) => ({ time: fmtLogTime(ev.at), ...crawlLine(j.identifier, ev) }));
+      if (events.length) setCrawlLog(prev => (prev.length ? prev : events));
       if (!silent) pushCrawlLog('Status antrian diperbarui');
     } catch (e) {
       pushCrawlLog(`Gagal memuat antrian: ${e.message}`, 'error');
@@ -207,11 +261,17 @@ const Admin = () => {
     try {
       while (!crawlStopRef.current) {
         const d = await crawlApi('process');
-        pushCrawlLog(d.message, 'success');
+        // Satu baris per pekerjaan per putaran, dengan status yang tegas (selesai / berlanjut /
+        // gagal) dan isi antrean di baris yang sama. Dulu "1 pekerjaan diproses, 0 selesai"
+        // dicatat terpisah dan terbaca seolah satu pekerjaan sudah selesai.
+        const queue = `Antrean: ${d.running ?? 0} berjalan, ${d.pending ?? 0} menunggu.`;
+        if (d.jobs.length === 0) pushCrawlLog(`Tidak ada pekerjaan untuk diproses. ${queue}`);
         d.jobs.forEach(j => {
-          if (j.error) pushCrawlLog(`${j.identifier}: ${j.error}`, 'error');
-          else if (j.status === 'completed') pushCrawlLog(`${j.identifier} selesai — ${j.result?.publications ?? 0} karya, ${j.result?.sdg_rows ?? 0} baris SDG`, 'success');
-          else if (j.progress) pushCrawlLog(`${j.identifier}: ${j.progress.offset}/${j.progress.total} karya`, 'info');
+          const { msg, type } = crawlLine(j.identifier, {
+            status: j.status, error: j.error, attempts: j.attempts, offset: j.progress?.offset, total: j.progress?.total,
+            advanced: j.advanced, ms: j.round_ms, result: j.result,
+          }, j);
+          pushCrawlLog(`${msg} ${queue}`, type, j.at);
         });
         await refreshCrawl(true);
         if (d.done || d.jobs.length === 0) break;
@@ -354,6 +414,8 @@ const Admin = () => {
     if (activeSection === 'user-management') loadUsers();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSection, isAdmin]);
+
+  usePageTitleDetail(activeSection === 'dashboard' ? '' : t(`tabs.${activeSection}`));
 
   // Navigation Items
   const navItems = [
@@ -709,7 +771,7 @@ const Admin = () => {
           : s === 'running' ? 'bg-indigo-100 text-indigo-700'
           : 'bg-amber-100 text-amber-700';
         return (
-          <div className="space-y-6">
+          <div className="space-y-6" translate="no">
             <SectionHeader
               title={t('crawl.title')}
               description={t('crawl.description')}
@@ -816,6 +878,7 @@ const Admin = () => {
                         <th className="px-4 py-3 text-left font-medium">{t('crawl.status')}</th>
                         <th className="px-4 py-3 text-left font-medium">{t('crawl.progress')}</th>
                         <th className="px-4 py-3 text-left font-medium">{t('crawl.added')}</th>
+                        <th className="px-4 py-3 text-left font-medium">{t('crawl.timing')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
@@ -828,10 +891,22 @@ const Admin = () => {
                             {item.error && <p className="text-xs text-red-600 mt-1 max-w-xs truncate" title={item.error}>{item.error}</p>}
                           </td>
                           <td className="px-4 py-3 text-sm text-gray-600">
-                            {item.progress ? `${item.progress.offset}/${item.progress.total} karya` : '—'}
-                            {item.result && <span className="block text-xs text-gray-500">{item.result.publications} tersimpan · {item.result.sdg_rows} SDG</span>}
+                            <span className="block">{item.progress ? `${item.progress.offset}/${item.progress.total} karya` : '—'}</span>
+                            {item.result && <span className="block text-xs text-gray-500">{`${item.result.publications} tersimpan · ${item.result.sdg_rows} SDG`}</span>}
                           </td>
                           <td className="px-4 py-3 text-gray-500 text-sm">{item.created_at ? new Date(item.created_at).toLocaleString('id-ID') : '—'}</td>
+                          <td className="px-4 py-3 text-gray-600 text-sm whitespace-nowrap">
+                            {item.started_at ? (
+                              <>
+                                <span className="block">{`${t('crawl.time.started')} ${new Date(item.started_at).toLocaleString('id-ID')}`}</span>
+                                {item.completed_at && <span className="block text-green-700">{`${t('crawl.time.completed')} ${new Date(item.completed_at).toLocaleString('id-ID')}`}</span>}
+                                {item.failed_at && <span className="block text-red-600">{`${t('crawl.time.failed')} ${new Date(item.failed_at).toLocaleString('id-ID')}`}</span>}
+                                {!item.completed_at && !item.failed_at && item.updated_at && <span className="block text-gray-500">{`${t('crawl.time.last')} ${new Date(item.updated_at).toLocaleString('id-ID')}`}</span>}
+                                <span className="block text-xs text-gray-500">{t('crawl.time.work', { d: fmtDur((item.work_ms ?? 0) / 1000), n: item.rounds ?? 0 })}</span>
+                                {item.eta_seconds ? <span className="block text-xs text-indigo-600">{t('crawl.time.eta', { d: fmtDur(item.eta_seconds) })}</span> : null}
+                              </>
+                            ) : <span className="text-gray-400">{t('crawl.time.not_started')}</span>}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -845,7 +920,7 @@ const Admin = () => {
                 <div className="space-y-2 max-h-64 overflow-y-auto font-mono text-sm">
                   {crawlLog.map((entry, idx) => (
                     <div key={idx} className={`flex gap-3 ${entry.type === 'error' ? 'text-red-600' : entry.type === 'success' ? 'text-green-600' : 'text-gray-600'}`}>
-                      <span className="text-gray-400 shrink-0">[{entry.time}]</span>
+                      <span className="text-gray-400 shrink-0">{`[${entry.time}]`}</span>
                       <span>{entry.msg}</span>
                     </div>
                   ))}
@@ -864,7 +939,7 @@ const Admin = () => {
         const busy = cacheLoading || cacheRunning || issnRunning;
         const typeLabels = { orcid_init: 'ORCID init', orcid_profile: 'Profil ORCID', orcid_batch: 'Batch ORCID', article: 'Artikel', unknown: 'Lainnya' };
         return (
-          <div className="space-y-6">
+          <div className="space-y-6" translate="no">
             <SectionHeader
               title={t('cache.section')}
               description={t('cache.description')}
@@ -1002,7 +1077,7 @@ const Admin = () => {
                 <div className="space-y-2 max-h-64 overflow-y-auto font-mono text-sm">
                   {cacheLog.map((entry, idx) => (
                     <div key={idx} className={`flex gap-3 ${entry.type === 'error' ? 'text-red-600' : entry.type === 'success' ? 'text-green-600' : 'text-gray-600'}`}>
-                      <span className="text-gray-400 shrink-0">[{entry.time}]</span>
+                      <span className="text-gray-400 shrink-0">{`[${entry.time}]`}</span>
                       <span>{entry.msg}</span>
                     </div>
                   ))}

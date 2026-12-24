@@ -47,12 +47,18 @@
     "exit_pages": "Halaman Keluar",
     "browsers": "Browser",
     "platforms": "Perangkat",
-    "os": "Sistem Operasi"
+    "os": "Sistem Operasi",
+    "page_types": "Jenis halaman"
   },
   "pages": {
     "views": "tampilan",
     "avg_time": "rata-rata lama tampil",
-    "bounce": "Bounce {{value}}%"
+    "bounce": "Bounce {{value}}%",
+    "path": "Alamat halaman",
+    "views_range": "Rentang ini",
+    "all_time": "Semua waktu",
+    "avg_short": "Rata-rata",
+    "distinct": "{{count}} halaman berbeda"
   },
   "source": {
     "direct": "Langsung",
@@ -120,6 +126,14 @@
       "target": "Alamat / Akun",
       "location": "Lokasi",
       "hits": "Jumlah"
+    },
+    "top_ips_subtitle": "Alamat IP dengan kejadian keamanan terbanyak pada rentang waktu ini.",
+    "ip_table": {
+      "ip": "IP",
+      "hits": "Jumlah",
+      "events": "Kejadian",
+      "location": "Lokasi",
+      "last_seen": "Terakhir terlihat"
     }
   }
 }

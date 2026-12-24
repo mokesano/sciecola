@@ -13,6 +13,31 @@ if (window.location.hash.startsWith('#/')) {
   window.history.replaceState(null, '', window.location.hash.slice(1) || '/');
 }
 
+// Pengaman DOM: penerjemah browser (Google/Firefox Translate) dan sebagian ekstensi membungkus
+// teks halaman dengan elemen sendiri. Saat React kemudian memperbarui teks itu, removeChild /
+// insertBefore memakai node yang induknya sudah berubah → "NotFoundError: The node to be
+// removed is not a child of this node" dan halaman jatuh ke ErrorBoundary. Pada kasus itu saja
+// operasi diteruskan dengan aman (dicatat di konsol) alih-alih melempar galat. Lihat
+// https://github.com/facebook/react/issues/11538
+if (typeof Node === 'function' && Node.prototype) {
+  const removeChild = Node.prototype.removeChild;
+  Node.prototype.removeChild = function patchedRemoveChild(child) {
+    if (child.parentNode !== this) {
+      console.warn('[dom-guard] removeChild dilewati: node bukan anak elemen ini (kemungkinan diubah penerjemah/ekstensi browser).');
+      return child;
+    }
+    return removeChild.call(this, child);
+  };
+  const insertBefore = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function patchedInsertBefore(newNode, referenceNode) {
+    if (referenceNode && referenceNode.parentNode !== this) {
+      console.warn('[dom-guard] insertBefore: node acuan bukan anak elemen ini; disisipkan di akhir.');
+      return this.appendChild(newNode);
+    }
+    return insertBefore.call(this, newNode, referenceNode);
+  };
+}
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

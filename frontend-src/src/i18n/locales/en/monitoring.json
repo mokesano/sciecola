@@ -49,12 +49,18 @@
     "exit_pages": "Exit Pages",
     "browsers": "Browsers",
     "platforms": "Devices",
-    "os": "Operating Systems"
+    "os": "Operating Systems",
+    "page_types": "Page types"
   },
   "pages": {
     "views": "views",
     "avg_time": "avg. time on page",
-    "bounce": "Bounce {{value}}%"
+    "bounce": "Bounce {{value}}%",
+    "path": "Page address",
+    "views_range": "This range",
+    "all_time": "All time",
+    "avg_short": "Average",
+    "distinct": "{{count}} distinct pages"
   },
   "source": {
     "direct": "Direct",
@@ -123,6 +129,14 @@
       "target": "Path / Account",
       "location": "Location",
       "hits": "Count"
+    },
+    "top_ips_subtitle": "IP addresses with the most security events in this time range.",
+    "ip_table": {
+      "ip": "IP",
+      "hits": "Count",
+      "events": "Events",
+      "location": "Location",
+      "last_seen": "Last seen"
     }
   }
 }

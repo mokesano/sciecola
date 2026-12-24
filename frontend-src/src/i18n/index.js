@@ -326,4 +326,14 @@ i18n
     interpolation: { escapeValue: false },
   });
 
+// <html lang> mengikuti bahasa antarmuka. Dulu selalu "id" (includes/sciecolaUI.php): saat
+// antarmuka berbahasa Inggris, browser menganggap halaman berbahasa Indonesia, menawarkan atau
+// otomatis menerjemahkan, lalu terjemahan itu mengubah DOM yang dikelola React (NotFoundError:
+// removeChild) — terutama di bagian yang sering diperbarui seperti Crawl Queue.
+const syncHtmlLang = (lng) => {
+  if (typeof document !== 'undefined' && lng) document.documentElement.lang = String(lng).slice(0, 2);
+};
+syncHtmlLang(i18n.language);
+i18n.on('languageChanged', syncHtmlLang);
+
 export default i18n;

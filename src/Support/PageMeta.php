@@ -170,7 +170,7 @@ final class PageMeta
         ['#^/admin/data-management/?$#', 'admin_data'],
         ['#^/admin/landing-content/?$#', 'admin_landing'],
         ['#^/admin/teams/?$#', 'admin_teams'],
-        ['#^/admin/?$#', 'admin'],
+        ['#^/admin(/[^/]+)?/?$#', 'admin'],
         ['#^/login/?$#', 'login'],
         ['#^/register/?$#', 'register'],
         ['#^/(auth/)?verify-email/?$#', 'verify_email'],
@@ -187,6 +187,14 @@ final class PageMeta
         'article_profile'     => '{name} — pemetaan SDG, sitasi, dan metrik artikel di Sciecola.',
         'journal_profile'     => 'Profil jurnal {name} di Sciecola: artikel, sitasi, metrik jurnal, dan sebaran SDG.',
         'institution_profile' => 'Profil institusi {name} di Sciecola: peneliti, publikasi, sitasi, dan fokus SDG.',
+    ];
+
+    /** Nama tab Admin untuk judul /admin/{bagian} (sama dengan admin.json → tabs). */
+    private const ADMIN_SECTIONS = [
+        'impact-config' => 'Konfigurasi Sangia Wizdam Score', 'api-security' => 'API & Keamanan',
+        'user-management' => 'Pengguna', 'content-moderation' => 'Konten', 'premium' => 'Premium',
+        'payments' => 'Pembayaran', 'opportunity-curation' => 'Kurasi Peluang', 'ui-customization' => 'Tampilan',
+        'system' => 'Sistem', 'crawl-queue' => 'Crawl Queue', 'cache-migration' => 'Cache & DB', 'audit' => 'Audit Log',
     ];
 
     public static function key(string $path): string
@@ -209,8 +217,11 @@ final class PageMeta
             return ['title' => self::HOME_TITLE, 'description' => self::DEFAULT_DESCRIPTION, 'key' => $key];
         }
         $name = null;
+        if ($key === 'admin' && preg_match('#^/admin/([^/]+)#', $path, $m)) {
+            $name = self::ADMIN_SECTIONS[$m[1]] ?? null;
+        }
         try {
-            $name = self::entityName($key, $path);
+            $name ??= self::entityName($key, $path);
         } catch (Throwable $e) {
             error_log('[PageMeta] ' . $e->getMessage());
         }

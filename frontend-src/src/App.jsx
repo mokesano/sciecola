@@ -305,6 +305,8 @@ function App() {
               <Route path="/admin/data-management" element={<RequireAdmin><AdminPanel /></RequireAdmin>} />
               <Route path="/admin/landing-content" element={<RequireAdmin><AdminLandingContent /></RequireAdmin>} />
               <Route path="/admin/teams" element={<RequireAdmin><AdminTeams /></RequireAdmin>} />
+              {/* Tab halaman Admin: /admin/crawl-queue, /admin/audit, … (rute statis di atas didahulukan) */}
+              <Route path="/admin/:section" element={<RequireAdmin><Admin /></RequireAdmin>} />
             </Route>
 
             {/* ============================================== */}

@@ -195,7 +195,17 @@
     "process_desc": "Pekerjaan ORCID/DOI dijalankan dengan mesin SDG lokal dan hasilnya langsung disimpan ke database. ORCID dengan banyak karya diproses bertahap dan dilanjutkan otomatis.",
     "stop": "Hentikan",
     "clear_finished": "Bersihkan yang Selesai",
-    "progress": "Progres"
+    "progress": "Progres",
+    "timing": "Waktu tugas",
+    "time": {
+      "started": "Mulai",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "last": "Terakhir diproses",
+      "work": "Waktu kerja {{d}} · {{n}} putaran",
+      "eta": "Perkiraan sisa ±{{d}}",
+      "not_started": "Belum dimulai"
+    }
   },
   "cache": {
     "section": "Cache & Migrasi Basis Data",

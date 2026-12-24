@@ -6,6 +6,9 @@ import 'leaflet/dist/leaflet.css';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
 import { adminFetch } from '../utils/adminFetch';
 
+// kolom daftar halaman: alamat | tampilan (rentang) | semua waktu | rata-rata lama tampil
+const PAGE_COLS = { gridTemplateColumns: 'minmax(0, 1fr) 64px 72px 64px' };
+
 /**
  * Admin → Monitoring: kunjungan nyata.
  * Data dari /api/monitoring.php, yang menghitung baris kunjungan halaman yang dikirim
@@ -18,7 +21,7 @@ const EMPTY = {
   timeline: [],
   geoData: [],
   trafficSources: { sources: [], utm: [], referrers: [] },
-  pagesData: { topPages: [], entryPages: [], exitPages: [] },
+  pagesData: { topPages: [], pageTypes: [], entryPages: [], exitPages: [] },
   systemData: { browsers: [], platforms: [], os: [] },
   activity: [],
   security: { summary: { byType: {} }, geoData: [], topIps: [], recent: [] },
@@ -396,20 +399,40 @@ const Monitoring = () => {
             <h3 className="font-bold text-gray-900 mb-4">{t('panel.by_pages')}</h3>
             <div className="space-y-4">
               <div>
-                <div className="flex justify-between text-sm text-gray-500 mb-2">
-                  <h4 className="text-[15px] font-semibold text-gray-700">{t('sections.top_pages')}</h4>
-                  <span>{t('pages.views')} · {t('pages.avg_time')}</span>
+                <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.top_pages')}</h4>
+                {/* Alamat lengkap (/orcid/0000-…, /doi/10.…): setiap profil & artikel terhitung sendiri */}
+                <div className="grid gap-x-3 px-2 pb-1 text-xs text-gray-500" style={PAGE_COLS}>
+                  <span>{t('pages.path')}</span>
+                  <span className="text-right">{t('pages.views_range')}</span>
+                  <span className="text-right">{t('pages.all_time')}</span>
+                  <span className="text-right">{t('pages.avg_short')}</span>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {d.pagesData.topPages.length === 0 && <EmptyRow text={t('empty')} />}
-                  {d.pagesData.topPages.slice(0, 6).map((p) => (
-                    <div key={p.path} className="flex justify-between items-center text-[15px] p-2 bg-gray-50 rounded">
-                      <span className="text-gray-700 truncate flex-1 font-mono text-sm">{p.path}</span>
-                      <span className="text-gray-900 font-medium ml-4">{p.views.toLocaleString(locale)}</span>
-                      <span className="text-gray-500 text-sm ml-3 w-16 text-right">{fmtDuration(p.avgTime)}</span>
+                  {d.pagesData.topPages.slice(0, 10).map((p) => (
+                    <div key={p.path} style={PAGE_COLS} className="grid gap-x-3 items-center text-[15px] p-2 bg-gray-50 rounded">
+                      <a href={p.path} target="_blank" rel="noopener noreferrer" title={p.path}
+                        className="text-gray-700 hover:text-indigo-600 truncate font-mono text-sm">{p.path}</a>
+                      <span className="text-gray-900 font-medium text-right tabular-nums">{p.views.toLocaleString(locale)}</span>
+                      <span className="text-gray-600 text-right tabular-nums">{(p.allTime ?? p.views).toLocaleString(locale)}</span>
+                      <span className="text-gray-500 text-sm text-right">{fmtDuration(p.avgTime)}</span>
                     </div>
                   ))}
                 </div>
+                {(d.pagesData.pageTypes ?? []).length > 0 && (
+                  <div className="mt-4">
+                    <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.page_types')}</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {d.pagesData.pageTypes.map((g) => (
+                        <span key={g.pattern} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1 text-sm">
+                          <span className="font-mono text-gray-700">{g.pattern}</span>
+                          <span className="font-medium text-gray-900 tabular-nums">{g.views.toLocaleString(locale)}</span>
+                          {g.pattern.includes(':') && <span className="text-xs text-gray-500">{t('pages.distinct', { count: g.pages })}</span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -481,28 +504,8 @@ const Monitoring = () => {
               </div>
             ))}
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 border-t border-gray-100">
-            <div className="p-5 lg:border-r border-gray-100">
-              <h3 className="font-semibold text-gray-900 mb-3">{t('security.top_ips')}</h3>
-              <div className="space-y-3">
-                {sec.topIps.length === 0 && <EmptyRow text={t('security.empty')} />}
-                {sec.topIps.map((x) => (
-                  <div key={x.ip} className="text-[15px]">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-2 font-mono text-sm text-gray-900">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR[x.severity] }} />
-                        {x.ip}
-                      </span>
-                      <span className="text-gray-900 font-medium">{x.hits}×</span>
-                    </div>
-                    <p className="text-xs text-gray-500">
-                      {x.location || '—'} · {Object.keys(x.types).map(typeLabel).join(', ')}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div className="lg:col-span-2 overflow-x-auto">
+          <div className="border-t border-gray-100">
+            <div className="overflow-x-auto">
               <table className="w-full text-[15px]">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
@@ -535,6 +538,52 @@ const Monitoring = () => {
                 </tbody>
               </table>
             </div>
+          </div>
+        </div>
+
+        {/* IP teraktif — bagian tersendiri agar tabel kejadian keamanan tampil selebar halaman */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+          <div className="p-5 border-b border-gray-100">
+            <h2 className="text-lg font-bold text-gray-900">{t('security.top_ips')}</h2>
+            <p className="text-[15px] text-gray-600 mt-1">{t('security.top_ips_subtitle')}</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-[15px]">
+              <thead className="bg-gray-50 text-gray-600">
+                <tr>
+                  {['ip', 'hits', 'events', 'location', 'last_seen'].map((c) => (
+                    <th key={c} className={`px-4 py-3 font-medium ${c === 'hits' ? 'text-right' : 'text-left'}`}>{t(`security.ip_table.${c}`)}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {sec.topIps.length === 0 && (
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">{t('security.empty')}</td></tr>
+                )}
+                {sec.topIps.map((x) => (
+                  <tr key={x.ip} className="hover:bg-gray-50">
+                    <td className="px-4 py-3">
+                      <span className="inline-flex items-center gap-2 font-mono text-sm text-gray-900">
+                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR[x.severity] }} />
+                        {x.ip}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right text-gray-900 font-medium tabular-nums">{x.hits.toLocaleString(locale)}×</td>
+                    <td className="px-4 py-3">
+                      <div className="flex flex-wrap gap-1">
+                        {Object.entries(x.types).map(([type, n]) => (
+                          <span key={type} className={`px-2 py-0.5 rounded text-xs font-medium ${SEVERITY_OF[type] === 'danger' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                            {typeLabel(type)} · {n}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-gray-700">{x.location || '—'}</td>
+                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">{x.last_seen ? new Date(x.last_seen).toLocaleString(locale) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
 

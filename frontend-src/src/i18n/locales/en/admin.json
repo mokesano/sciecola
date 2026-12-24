@@ -195,7 +195,17 @@
     "process_desc": "ORCID/DOI jobs run through the local SDG engine and the results are saved straight to the database. ORCIDs with many works are processed in steps and resume automatically.",
     "stop": "Stop",
     "clear_finished": "Clear Finished",
-    "progress": "Progress"
+    "progress": "Progress",
+    "timing": "Task time",
+    "time": {
+      "started": "Started",
+      "completed": "Finished",
+      "failed": "Failed",
+      "last": "Last processed",
+      "work": "Work time {{d}} · {{n}} rounds",
+      "eta": "About {{d}} left",
+      "not_started": "Not started"
+    }
   },
   "cache": {
     "section": "Cache & Database Migration",

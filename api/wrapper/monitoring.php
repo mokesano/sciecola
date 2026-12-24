@@ -90,7 +90,7 @@ try {
         'timeline'       => mon_timeline($rows, $from, $now, $range),
         'geoData'        => mon_geo($rows),
         'trafficSources' => mon_sources($rows),
-        'pagesData'      => mon_pages($rows),
+        'pagesData'      => mon_pages($pdo, $rows),
         'systemData'     => [
             'browsers'  => mon_share($rows, 'browser'),
             'platforms' => mon_share($rows, 'device_type'),
@@ -313,11 +313,29 @@ function mon_sources(array $rows): array
     ];
 }
 
-function mon_pages(array $rows): array
+/**
+ * Halaman per alamat lengkap (/orcid/0000-0002-…, /doi/10.…), bukan pola (/orcid/:id), agar
+ * setiap profil/artikel terlihat kunjungannya. Pola tetap diringkas di pageTypes.
+ * allTime = semua kunjungan yang pernah tercatat di access_logs untuk alamat itu.
+ */
+function mon_pages(PDO $pdo, array $rows): array
 {
+    $types = [];
+    foreach ($rows as $r) {
+        $g = mon_group_path((string) $r['page_path']);
+        $types[$g] ??= ['views' => 0, 'pages' => []];
+        $types[$g]['views']++;
+        $types[$g]['pages'][(string) $r['page_path']] = true;
+    }
+    uasort($types, static fn ($a, $b) => $b['views'] <=> $a['views']);
+    $pageTypes = [];
+    foreach (array_slice($types, 0, 10, true) as $g => $x) {
+        $pageTypes[] = ['pattern' => (string) $g, 'views' => $x['views'], 'pages' => count($x['pages'])];
+    }
+
     $pages = [];
     foreach ($rows as $r) {
-        $p = mon_group_path((string) $r['page_path']);
+        $p = (string) $r['page_path'];
         $pages[$p] ??= ['views' => 0, 'dur' => 0, 'measured' => 0];
         $pages[$p]['views']++;
         if ($r['session_duration'] !== null) {
@@ -326,11 +344,21 @@ function mon_pages(array $rows): array
         }
     }
     uasort($pages, static fn ($a, $b) => $b['views'] <=> $a['views']);
+    $topPaths = array_map('strval', array_keys(array_slice($pages, 0, 15, true)));
+    $allTime = [];
+    if ($topPaths) {
+        $st = $pdo->prepare('SELECT page_path, COUNT(*) FROM access_logs WHERE visit_type = ? AND is_bot = 0 AND page_path IN ('
+            . implode(',', array_fill(0, count($topPaths), '?')) . ') GROUP BY page_path');
+        $st->execute([VisitTracker::TYPE, ...$topPaths]);
+        $allTime = array_map('intval', $st->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
     $top = [];
-    foreach (array_slice($pages, 0, 10, true) as $p => $x) {
+    foreach ($topPaths as $p) {
+        $x = $pages[$p];
         $top[] = [
-            'path'    => (string) $p,
+            'path'    => $p,
             'views'   => $x['views'],
+            'allTime' => $allTime[$p] ?? $x['views'],
             'avgTime' => $x['measured'] ? (int) round($x['dur'] / $x['measured']) : null, // detik
         ];
     }
@@ -338,11 +366,11 @@ function mon_pages(array $rows): array
     $entry = [];
     $exit  = [];
     foreach (mon_sessions($rows) as $s) {
-        $e = mon_group_path((string) $s['first']['page_path']);
+        $e = (string) $s['first']['page_path'];
         $entry[$e] ??= ['views' => 0, 'bounces' => 0];
         $entry[$e]['views']++;
         if ($s['views'] === 1) $entry[$e]['bounces']++;
-        $x = mon_group_path((string) $s['last']['page_path']);
+        $x = (string) $s['last']['page_path'];
         $exit[$x] = ($exit[$x] ?? 0) + 1;
     }
     uasort($entry, static fn ($a, $b) => $b['views'] <=> $a['views']);
@@ -363,7 +391,7 @@ function mon_pages(array $rows): array
     foreach (array_slice($exit, 0, 5, true) as $p => $n) {
         $exitOut[] = ['path' => (string) $p, 'views' => $n, 'percentage' => $tx ? (int) round($n / $tx * 100) : 0];
     }
-    return ['topPages' => $top, 'entryPages' => $entryOut, 'exitPages' => $exitOut];
+    return ['topPages' => $top, 'pageTypes' => $pageTypes, 'entryPages' => $entryOut, 'exitPages' => $exitOut];
 }
 
 function mon_activity(array $rows): array

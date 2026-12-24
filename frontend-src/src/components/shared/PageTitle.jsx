@@ -76,7 +76,7 @@ const ROUTES = [
   [/^\/admin\/data-management\/?$/, 'admin_data'],
   [/^\/admin\/landing-content\/?$/, 'admin_landing'],
   [/^\/admin\/teams\/?$/, 'admin_teams'],
-  [/^\/admin\/?$/, 'admin'],
+  [/^\/admin(\/[^/]+)?\/?$/, 'admin'], // /admin dan tab-nya (/admin/crawl-queue); nama tab lewat usePageTitleDetail
   [/^\/login\/?$/, 'login'],
   [/^\/register\/?$/, 'register'],
   [/^\/(auth\/)?verify-email\/?$/, 'verify_email'],

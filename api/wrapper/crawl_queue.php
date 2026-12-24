@@ -249,7 +249,10 @@ switch ($action) {
             }
             $job['status']     = 'running';
             $job['updated_at'] = date('c');
+            $job['started_at'] ??= date('c');
             cq_write($queue);
+            $before = (int) ($job['progress']['offset'] ?? 0);
+            $t0     = microtime(true);
 
             try {
                 cq_advance($job, $deadline);
@@ -259,13 +262,43 @@ switch ($action) {
                 $job['error']    = mb_substr($e->getMessage(), 0, 300);
                 $job['status']   = $job['attempts'] >= CQ_MAX_ATTEMPTS ? 'failed' : 'pending';
             }
-            $job['updated_at'] = date('c');
+            // Waktu tugas dicatat di berkas antrean (tidak hilang saat halaman dimuat ulang):
+            // mulai, selesai/gagal, lama kerja, jumlah putaran, dan riwayat 40 putaran terakhir.
+            $now   = date('c');
+            $ms    = (int) round((microtime(true) - $t0) * 1000);
+            $after = (int) ($job['progress']['offset'] ?? 0);
+            $adv   = max(0, $after - $before);
+            $job['updated_at'] = $now;
+            $job['rounds']     = (int) ($job['rounds'] ?? 0) + 1;
+            $job['work_ms']    = (int) ($job['work_ms'] ?? 0) + $ms;
+            $job['analyzed']   = (int) ($job['analyzed'] ?? 0) + $adv;
+            if ($job['status'] === 'completed') $job['completed_at'] = $now;
+            if ($job['status'] === 'failed') $job['failed_at'] = $now;
+            $total = (int) ($job['progress']['total'] ?? 0);
+            $rate  = $job['work_ms'] > 0 ? $job['analyzed'] / $job['work_ms'] : 0; // karya per milidetik kerja
+            $job['eta_seconds'] = in_array($job['status'], ['running', 'pending'], true) && $rate > 0 && $total > $after
+                ? (int) round(($total - $after) / $rate / 1000) : null;
+            $job['history'] = array_slice(array_merge((array) ($job['history'] ?? []), [[
+                'at' => $now, 'ms' => $ms, 'status' => $job['status'], 'offset' => $after, 'total' => $total,
+                'advanced' => $adv, 'error' => $job['error'], 'attempts' => (int) ($job['attempts'] ?? 0),
+                'result' => $job['status'] === 'completed' ? $job['result'] : null,
+            ]]), -40);
             cq_write($queue);
             $touched[] = [
                 'id'         => $job['id'],
                 'identifier' => $job['identifier'],
                 'status'     => $job['status'],
                 'progress'   => $job['progress'],
+                'advanced'   => $adv, // karya yang dianalisis putaran ini
+                'at'         => $now,
+                'round_ms'   => $ms,
+                'started_at' => $job['started_at'],
+                'completed_at' => $job['completed_at'] ?? null,
+                'work_ms'    => $job['work_ms'],
+                'rounds'     => $job['rounds'],
+                'eta_seconds' => $job['eta_seconds'],
+                'attempts'   => (int) ($job['attempts'] ?? 0),
+                'max_attempts' => CQ_MAX_ATTEMPTS,
                 'result'     => $job['result'],
                 'error'      => $job['error'],
             ];
@@ -275,9 +308,25 @@ switch ($action) {
         $counts    = cq_counts($queue);
         $remaining = $counts['pending'] + $counts['running'];
         $done      = count(array_filter($touched, static fn ($t) => $t['status'] === 'completed'));
+        $failed    = count(array_filter($touched, static fn ($t) => $t['status'] === 'failed'));
+        // "Diproses" dulu terbaca seolah selesai. Pesan kini membedakan pekerjaan yang dilanjutkan
+        // (belum tuntas), yang selesai, dan isi antrean (berjalan = sedang dikerjakan bertahap).
+        $parts = [];
+        if ($touched === []) {
+            $parts[] = 'Tidak ada pekerjaan yang diproses.';
+        } else {
+            $parts[] = $done > 0
+                ? sprintf('%d pekerjaan selesai pada putaran ini.', $done)
+                : 'Belum ada pekerjaan yang selesai pada putaran ini.';
+            $continued = count($touched) - $done - $failed;
+            if ($continued > 0) $parts[] = sprintf('%d pekerjaan dilanjutkan (belum tuntas).', $continued);
+            if ($failed > 0) $parts[] = sprintf('%d pekerjaan gagal.', $failed);
+        }
+        $parts[] = sprintf('Antrean: %d berjalan, %d menunggu, %d selesai, %d gagal.',
+            $counts['running'], $counts['pending'], $counts['completed'], $counts['failed']);
         cq_respond([
             'status'    => 'success',
-            'message'   => sprintf('%d pekerjaan diproses, %d selesai. Sisa %d di antrean.', count($touched), $done, $remaining),
+            'message'   => implode(' ', $parts),
             'jobs'      => $touched,
             'remaining' => $remaining,
             'done'      => $remaining === 0,
