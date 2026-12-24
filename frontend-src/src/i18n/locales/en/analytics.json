@@ -1,121 +1,282 @@
 {
   "breadcrumb": {
-    "home":    "Home",
-    "current": "Analytics"
+    "home": "Home",
+    "current": "Analytics Dashboard"
   },
-  "header": {
-    "title":    "Analytics",
-    "subtitle": "Explore data and visualizations to understand trends, impact, and research contributions toward SDG achievement."
+  "hero": {
+    "kicker": "Platform analytics dashboard",
+    "title": "Sciecola's research pulse in numbers",
+    "subtitle": "Growth in works, citations, researchers and SDG coverage across the Sciecola corpus, computed directly from the database. Choose a year range to compare periods.",
+    "chart_title": "Works per publication year",
+    "chart_aria": "Column chart of works per publication year; the coloured part is works mapped to SDGs",
+    "legend_sdg": "SDG-mapped works",
+    "legend_other": "not yet mapped",
+    "legend_partial": "current year",
+    "partial": "current year",
+    "no_years": "No dated works in this period yet.",
+    "tip_works": "{{n}} works",
+    "tip_sdg": "{{n}} SDG-mapped ({{p}}%)",
+    "tip_researchers": "{{n}} active researchers",
+    "tip_citations": "{{n}} citations"
   },
   "period": {
-    "label":    "Data Range",
-    "all_time": "All Time",
-    "years_3":  "Last 3 Years",
-    "years_5":  "Last 5 Years",
-    "years_10": "Last 10 Years",
-    "export":   "Export Report"
+    "label": "Year range",
+    "years": "{{n}} years",
+    "all": "All years",
+    "export": "Download CSV",
+    "scope_years": "{{n}} years · {{from}}–{{to}}",
+    "scope_all": "All years · {{from}}–{{to}}",
+    "partial_note": "{{year}} is still in progress, so its figures are incomplete."
   },
-  "tabs": {
-    "ringkasan":    "Overview",
-    "publikasi":    "Publications",
-    "sdgs":         "SDGs",
-    "peneliti":     "Researchers",
-    "institusi":    "Institutions",
-    "tren":         "Trends",
-    "perbandingan": "Comparison"
+  "stats": {
+    "works": "Works",
+    "citations": "Citations",
+    "cpp": "Citations/work",
+    "cited_share": "Cited",
+    "h_index": "Corpus h-index",
+    "sdg_share": "SDG-mapped",
+    "researchers": "Active researchers",
+    "journals": "Journals"
   },
-  "summary": {
-    "articles":     "Total Articles",
-    "researchers":  "Total Researchers",
-    "citations":    "Total Citations",
-    "hindex":       "Avg. H-Index",
-    "journals":     "Total Journals",
-    "institutions": "Total Institutions",
-    "change_suffix": "from previous period"
+  "stats_desc": {
+    "works": "Distinct DOIs published in this period.",
+    "citations": "Citations of works in this period (best count across sources).",
+    "cpp": "Citations divided by works. Shown when there are at least 5 works.",
+    "cited_share": "Share of works cited at least once.",
+    "h_index": "h works in this period each cited at least h times.",
+    "sdg_share": "Share of works mapped to at least one SDG.",
+    "researchers": "ORCID holders with at least one work in this period. Private profiles are excluded.",
+    "journals": "Distinct journals publishing works in this period."
   },
-  "pub_trend": {
-    "title":       "Publication Trend",
-    "per_year":    "Per Year",
-    "articles":    "Articles",
-    "researchers": "Researchers"
-  },
-  "sdg_dist": {
-    "title":        "SDG Distribution",
-    "publications": "Publications",
-    "percentage":   "Percentage",
-    "view_all":     "View all SDGs"
-  },
-  "top_journals": {
-    "title":           "Top Journals",
-    "by_publications": "By Publications",
-    "view_all":        "View all journals",
-    "articles":        "Articles",
-    "citescore":       "CiteScore",
-    "quartile":        "Quartile"
-  },
-  "doc_types": {
-    "title":               "Document Types",
-    "journal-article":     "Journal Article",
-    "review":              "Review",
-    "conference-paper":    "Conference Paper",
-    "proceedings-article": "Proceedings",
-    "book-chapter":        "Book Chapter",
-    "book":                "Book",
-    "posted-content":      "Preprint",
-    "other":               "Other",
-    "count":               "Count",
-    "percent":             "Percentage"
-  },
-  "cit_trend": {
-    "title":     "Citation Trend",
-    "citations": "Citations"
-  },
-  "top_researchers": {
-    "title":        "Top Researchers",
-    "by_citations": "By Citations",
-    "by_hindex":    "By H-Index",
-    "view_all":     "View all researchers",
-    "citations":    "Citations",
-    "hindex":       "H-Index",
-    "publications": "Publications",
-    "no_data": {
-      "title":    "No researcher data yet",
-      "subtitle": "Data will appear once researcher profiles are synced from ORCID."
-    }
-  },
-  "top_institutions": {
-    "title":       "Top Institutions",
+  "eyebrow": {
+    "trend": "Trend",
+    "sdgs": "SDG portfolio",
+    "pairs": "SDG links",
+    "citations": "Citations",
+    "journals": "Journals",
     "researchers": "Researchers",
-    "citations":   "Citations",
-    "view_all":    "View all institutions",
-    "no_data": {
-      "title":    "No institution data yet",
-      "subtitle": "Data will appear once researchers are linked to their institutions."
-    }
+    "institutions": "Institutions",
+    "types": "Document types",
+    "complete": "Data completeness",
+    "explore": "Deeper analysis",
+    "method": "Method"
   },
-  "comparison": {
-    "title":       "Year Comparison",
-    "articles":    "Articles",
+  "trend": {
+    "title": "Yearly trend",
+    "lead": "Choose a metric to see how it develops per publication year.",
+    "metric_label": "Trend metric",
+    "metrics": {
+      "works": "Works",
+      "citations": "Citations",
+      "researchers": "Active researchers",
+      "new_researchers": "New researchers",
+      "sdg_works": "SDG-mapped works",
+      "cited_share": "% cited"
+    },
+    "partial": "Hollow point and dashed line = {{year}}, which is still in progress.",
+    "citations_note": "Recent works naturally have fewer citations because they were published recently."
+  },
+  "growth": {
+    "works": "Works",
+    "researchers": "Active researchers",
+    "sdg_works": "SDG-mapped works",
+    "vs": "Year {{year}}, compared with {{n}} in {{prev}}"
+  },
+  "sdgs": {
+    "title": "SDG portfolio",
+    "lead": "{{n}} works ({{p}}%) are mapped to at least one SDG. A work can carry several SDGs.",
+    "sort_label": "Sort SDGs",
+    "sort": {
+      "works": "Works",
+      "cpp": "Citations/work",
+      "growth": "Growth",
+      "researchers": "Researchers"
+    },
+    "count": "{{n}} SDGs appear in this period",
+    "works_share": "{{p}}% of total",
+    "note": "Growth compares {{year}} with {{prev}}. The small line shows works per year."
+  },
+  "cols": {
+    "share": "Share",
+    "works": "Works",
+    "citations": "Citations",
+    "cpp": "Citations/work",
+    "cpp_hint": "Shown when there are at least 5 works",
+    "cited": "Cited",
     "researchers": "Researchers",
-    "prev_period": "Previous Period",
-    "curr_period": "Current Period",
-    "no_data": {
-      "title":    "Not enough data for comparison",
-      "subtitle": "At least 2 years of data are needed to display a comparison."
+    "trend": "Trend",
+    "growth": "Growth",
+    "journal": "Journal",
+    "rank": "Rank",
+    "sdg_share": "SDG-mapped",
+    "researcher": "Researcher",
+    "institution": "Institution",
+    "country": "Country",
+    "h": "h-index"
+  },
+  "pairs": {
+    "title": "SDGs that appear together",
+    "lead": "{{n}} works ({{p}}% of SDG-mapped works) touch two or more SDGs, {{avg}} SDGs per work on average. Most frequent pairs:"
+  },
+  "citations": {
+    "title": "Citations per work",
+    "lead": "How many works in this period are uncited, lightly cited or highly cited.",
+    "median": "Median citations",
+    "cpp": "Citations/work",
+    "cited": "Cited",
+    "h": "h-index",
+    "h_hint": "h works each cited at least h times",
+    "tip": "{{n}} works ({{p}}%)",
+    "axis": "Citations per work"
+  },
+  "journals": {
+    "title": "Journals with the most works",
+    "lead": "Works in this period appear in {{n}} journals.",
+    "count": "Top {{shown}} of {{n}} journals"
+  },
+  "researchers": {
+    "title": "Most cited researchers",
+    "lead": "Citations and works are counted from works in this period; {{n}} active researchers.",
+    "count": "Top {{shown}} of {{n}} researchers",
+    "more": "Leaderboard",
+    "note": "h-index and Sangia Wizdam Score are computed from all of a researcher's works, not just this period."
+  },
+  "institutions": {
+    "title": "Institutions with the most active researchers",
+    "lead": "Active researchers come from {{n}} institutions in {{c}} countries.",
+    "count": "Top {{shown}} of {{n}} institutions",
+    "note": "Institutions come from researcher profiles. A work shared by several researchers of one institution is counted once."
+  },
+  "types": {
+    "title": "Document types",
+    "lead": "Composition of works in this period by document type.",
+    "names": {
+      "journal-article": "Journal article",
+      "conference-paper": "Conference paper",
+      "review": "Review article",
+      "book-chapter": "Book chapter",
+      "book": "Book",
+      "preprint": "Preprint",
+      "dataset": "Dataset",
+      "dissertation": "Dissertation",
+      "report": "Report",
+      "unknown": "Unknown"
     }
   },
-  "empty": {
-    "no_data": {
-      "title":    "No data available yet",
-      "subtitle": "Analytics data will appear once publications are indexed in the database."
+  "complete": {
+    "title": "Data completeness",
+    "lead": "How complete the metadata of the {{n}} works in the whole corpus is. Low values mean related analyses do not yet cover every work.",
+    "items": {
+      "year": "Publication year",
+      "journal": "Journal",
+      "orcid": "ORCID author",
+      "sdg": "Mapped to an SDG",
+      "abstract": "Abstract",
+      "type": "Document type"
+    },
+    "desc": {
+      "year": "Works with a valid publication year.",
+      "journal": "Works linked to journal data.",
+      "orcid": "Works with at least one ORCID author.",
+      "sdg": "Works classified to at least one SDG.",
+      "abstract": "Works with a stored abstract.",
+      "type": "Works with a recorded document type."
     }
   },
-  "loading": "Loading analytics data...",
-  "retry":   "Try again",
-  "error":   "Failed to load data. Please try again.",
-  "cta": {
-    "title":    "Need more specific data?",
-    "subtitle": "Use filters to get analytics data tailored to your needs.",
-    "button":   "Explore Articles"
+  "explore": {
+    "title": "Deeper analysis",
+    "lead": "Pages that cover each side of the data in more detail.",
+    "items": {
+      "sdgs": {
+        "title": "SDG explorer",
+        "desc": "17 SDGs: works, citations and links between SDGs."
+      },
+      "impact": {
+        "title": "Article impact",
+        "desc": "Impact index per publication-year cohort and the most influential articles."
+      },
+      "distribution": {
+        "title": "Researcher distribution",
+        "desc": "Map of researchers by country, continent and international collaboration."
+      },
+      "leaderboard": {
+        "title": "Leaderboard",
+        "desc": "Researcher ranking by Sangia Wizdam Score."
+      },
+      "trends": {
+        "title": "Trend analysis",
+        "desc": "Rising topics and keywords."
+      },
+      "overview": {
+        "title": "Platform overview",
+        "desc": "Summary of every Sciecola module."
+      }
+    }
+  },
+  "method": {
+    "title": "How the numbers are computed",
+    "works": {
+      "title": "Works & citations",
+      "body": "Works = distinct DOIs in the publications table; the period uses the publication year (last N years including the current year). Citations are the best count across sources. Citations/work is shown when there are at least 5 works. Corpus h-index = h works each cited at least h times."
+    },
+    "people": {
+      "title": "Researchers & institutions",
+      "body": "Active researchers = ORCID holders who wrote at least one work in the period; private profiles are excluded. New researchers = researchers whose first work in the corpus was published that year. Institutions and countries come from researcher profiles."
+    },
+    "time": {
+      "title": "Time & SDGs",
+      "body": "The current year is incomplete, so growth compares the last two full years. SDG-mapped works = works with at least one SDG classification (any classifier version). A work can carry several SDGs, so per-SDG counts can exceed total works."
+    }
+  },
+  "csv": {
+    "yearly": "Per year",
+    "sdgs": "Per SDG"
+  },
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "empty": "No works in this period yet. Try a longer year range.",
+  "loading": "Loading analytics…",
+  "error": "Analytics could not be loaded.",
+  "retry": "Try again",
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  },
+  "sdg_short": {
+    "1": "Poverty",
+    "2": "Hunger",
+    "3": "Health",
+    "4": "Education",
+    "5": "Gender",
+    "6": "Clean water",
+    "7": "Energy",
+    "8": "Decent work",
+    "9": "Industry & innovation",
+    "10": "Inequality",
+    "11": "Sustainable cities",
+    "12": "Consumption & production",
+    "13": "Climate",
+    "14": "Oceans",
+    "15": "Land",
+    "16": "Peace & justice",
+    "17": "Partnerships"
   }
 }

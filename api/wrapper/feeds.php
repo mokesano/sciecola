@@ -13,6 +13,9 @@ declare(strict_types=1);
  *
  * GET  ?action=list&limit=20&offset=0      kiriman yang boleh dilihat pengunjung ini
  * GET  ?action=get&id=N                     satu kiriman + komentar
+ * GET  ?action=stats                        ringkasan feed yang boleh dilihat pengunjung ini:
+ *      jumlah kiriman, penulis, suka, komentar; aktivitas 30 hari; 12 jendela 7 hari
+ *      (kiriman & komentar); 5 penulis paling aktif. Dipakai hero halaman /feeds.
  * POST { action:"create", content, title?, visibility: public|registered }   (login)
  *      "registered" disimpan sebagai "internal".
  * POST { action:"like", post_id }           (login) — suka/batal suka
@@ -41,6 +44,8 @@ use Sciecola\Database\Db;
 
 const FEED_MAX_CONTENT = 5000;
 const FEED_MAX_COMMENT = 2000;
+/** Jumlah jendela 7 hari pada grafik aktivitas /feeds. */
+const FEED_WEEKS = 12;
 
 function feed_respond(array $data, int $code = 200): void
 {
@@ -75,6 +80,70 @@ function feed_post_row(array $r, ?array $user): array
     ];
 }
 
+/** Ringkasan kiriman yang terlihat (visibilitas $vis), semua waktu dalam UTC seperti created_at. */
+function feed_stats(PDO $pdo, array $vis): array
+{
+    $in  = implode(',', array_fill(0, count($vis), '?'));
+    $now = time();
+    $day = 86400;
+    $cut30 = gmdate('Y-m-d H:i:s', $now - 30 * $day);
+    $cutW  = gmdate('Y-m-d H:i:s', $now - FEED_WEEKS * 7 * $day);
+
+    $t = $pdo->prepare("SELECT COUNT(*), COUNT(DISTINCT author_id), COALESCE(SUM(likes_count), 0), COALESCE(SUM(comments_count), 0), MAX(created_at)
+                          FROM feed_posts WHERE is_deleted = 0 AND visibility IN ($in)");
+    $t->execute($vis);
+    [$posts, $authors, $likes, $comments, $latest] = $t->fetch(PDO::FETCH_NUM);
+
+    $weeks = [];
+    for ($i = FEED_WEEKS - 1; $i >= 0; $i--) {
+        $weeks[] = ['start' => gmdate('Y-m-d', $now - ($i + 1) * 7 * $day + $day), 'posts' => 0, 'comments' => 0];
+    }
+    $slot = static function (string $ts) use ($now, $day): ?int {
+        $age = $now - (int) strtotime($ts . ' UTC');
+        $i = FEED_WEEKS - 1 - intdiv(max(0, $age), 7 * $day);
+        return $i >= 0 ? $i : null;
+    };
+    $recent = ['posts' => 0, 'authors' => [], 'comments' => 0];
+    $p = $pdo->prepare("SELECT created_at, author_id FROM feed_posts WHERE is_deleted = 0 AND visibility IN ($in) AND created_at >= ?");
+    $p->execute(array_merge($vis, [$cutW]));
+    foreach ($p->fetchAll(PDO::FETCH_NUM) as [$ts, $a]) {
+        if (($i = $slot((string) $ts)) !== null) $weeks[$i]['posts']++;
+        if ((string) $ts >= $cut30) { $recent['posts']++; $recent['authors'][(int) $a] = true; }
+    }
+    $c = $pdo->prepare("SELECT c.created_at FROM feed_post_comments c JOIN feed_posts fp ON fp.id = c.post_id
+                         WHERE c.is_deleted = 0 AND fp.is_deleted = 0 AND fp.visibility IN ($in) AND c.created_at >= ?");
+    $c->execute(array_merge($vis, [$cutW]));
+    foreach ($c->fetchAll(PDO::FETCH_COLUMN) as $ts) {
+        if (($i = $slot((string) $ts)) !== null) $weeks[$i]['comments']++;
+        if ((string) $ts >= $cut30) $recent['comments']++;
+    }
+
+    $top = $pdo->prepare("SELECT fp.author_id, u.name, u.orcid, COUNT(*) AS posts, COALESCE(SUM(fp.likes_count), 0) AS likes,
+                                 COALESCE(SUM(fp.comments_count), 0) AS comments, MAX(fp.created_at) AS last_at
+                            FROM feed_posts fp LEFT JOIN user_accounts u ON u.id = fp.author_id
+                           WHERE fp.is_deleted = 0 AND fp.visibility IN ($in)
+                           GROUP BY fp.author_id, u.name, u.orcid
+                           ORDER BY posts DESC, likes DESC, last_at DESC LIMIT 5");
+    $top->execute($vis);
+
+    return [
+        'posts'       => (int) $posts,
+        'authors'     => (int) $authors,
+        'likes'       => (int) $likes,
+        'comments'    => (int) $comments,
+        'latest_at'   => $latest ?: null,
+        'last30'      => ['posts' => $recent['posts'], 'authors' => count($recent['authors']), 'comments' => $recent['comments']],
+        'weeks'       => $weeks,
+        'contributors'=> array_map(static fn ($r) => [
+            'name'     => $r['name'] ?: '—',
+            'orcid'    => $r['orcid'] ?: null,
+            'posts'    => (int) $r['posts'],
+            'likes'    => (int) $r['likes'],
+            'comments' => (int) $r['comments'],
+        ], $top->fetchAll(PDO::FETCH_ASSOC)),
+    ];
+}
+
 try {
     $pdo = Db::pdo();
     if (!$pdo) {
@@ -89,6 +158,10 @@ try {
         $in  = implode(',', array_fill(0, count($vis), '?'));
         $uid = $user ? (int) $user['id'] : 0;
         $action = (string) ($_GET['action'] ?? 'list');
+
+        if ($action === 'stats') {
+            feed_respond(['status' => 'success', 'stats' => feed_stats($pdo, $vis)]);
+        }
 
         if ($action === 'get') {
             $stmt = $pdo->prepare(

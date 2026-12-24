@@ -1,121 +1,282 @@
 {
   "breadcrumb": {
-    "home":    "Beranda",
-    "current": "Analytics"
+    "home": "Beranda",
+    "current": "Dasbor Analitik"
   },
-  "header": {
-    "title":    "Analytics",
-    "subtitle": "Jelajahi data dan visualisasi untuk memahami tren, dampak, dan kontribusi riset terhadap pencapaian SDGs."
+  "hero": {
+    "kicker": "Dasbor analitik platform",
+    "title": "Denyut riset Sciecola dalam angka",
+    "subtitle": "Pertumbuhan karya, sitasi, peneliti, dan cakupan SDG di seluruh korpus Sciecola, dihitung langsung dari database. Pilih rentang tahun untuk membandingkan periode.",
+    "chart_title": "Karya per tahun terbit",
+    "chart_aria": "Grafik kolom jumlah karya per tahun terbit; bagian berwarna adalah karya yang dipetakan ke SDG",
+    "legend_sdg": "karya ber-SDG",
+    "legend_other": "belum dipetakan",
+    "legend_partial": "tahun berjalan",
+    "partial": "tahun berjalan",
+    "no_years": "Belum ada karya bertahun terbit pada periode ini.",
+    "tip_works": "{{n}} karya",
+    "tip_sdg": "{{n}} ber-SDG ({{p}}%)",
+    "tip_researchers": "{{n}} peneliti aktif",
+    "tip_citations": "{{n}} sitasi"
   },
   "period": {
-    "label":    "Rentang Data",
-    "all_time": "Semua Waktu",
-    "years_3":  "3 Tahun Terakhir",
-    "years_5":  "5 Tahun Terakhir",
-    "years_10": "10 Tahun Terakhir",
-    "export":   "Ekspor Laporan"
+    "label": "Rentang tahun",
+    "years": "{{n}} tahun",
+    "all": "Semua tahun",
+    "export": "Unduh CSV",
+    "scope_years": "{{n}} tahun · {{from}}–{{to}}",
+    "scope_all": "Semua tahun · {{from}}–{{to}}",
+    "partial_note": "Tahun {{year}} masih berjalan, sehingga angkanya belum lengkap."
   },
-  "tabs": {
-    "ringkasan":    "Ringkasan",
-    "publikasi":    "Publikasi",
-    "sdgs":         "SDGs",
-    "peneliti":     "Peneliti",
-    "institusi":    "Institusi",
-    "tren":         "Tren",
-    "perbandingan": "Perbandingan"
+  "stats": {
+    "works": "Karya",
+    "citations": "Sitasi",
+    "cpp": "Sitasi/karya",
+    "cited_share": "Tersitasi",
+    "h_index": "Indeks-h korpus",
+    "sdg_share": "Karya ber-SDG",
+    "researchers": "Peneliti aktif",
+    "journals": "Jurnal"
   },
-  "summary": {
-    "articles":     "Total Artikel",
-    "researchers":  "Total Peneliti",
-    "citations":    "Total Sitasi",
-    "hindex":       "H-Index Rata-rata",
-    "journals":     "Total Jurnal",
-    "institutions": "Total Institusi",
-    "change_suffix": "dari periode lalu"
+  "stats_desc": {
+    "works": "DOI berbeda yang terbit pada periode ini.",
+    "citations": "Jumlah sitasi karya pada periode ini (sitasi terbaik dari beberapa sumber).",
+    "cpp": "Sitasi dibagi jumlah karya. Ditampilkan bila ada minimal 5 karya.",
+    "cited_share": "Persentase karya yang sudah disitasi minimal sekali.",
+    "h_index": "h karya pada periode ini yang masing-masing disitasi minimal h kali.",
+    "sdg_share": "Persentase karya yang dipetakan ke minimal satu SDG.",
+    "researchers": "Pemilik ORCID dengan minimal satu karya pada periode ini. Profil privat tidak dihitung.",
+    "journals": "Jurnal berbeda yang memuat karya pada periode ini."
   },
-  "pub_trend": {
-    "title":       "Tren Publikasi",
-    "per_year":    "Per Tahun",
-    "articles":    "Artikel",
-    "researchers": "Peneliti"
-  },
-  "sdg_dist": {
-    "title":       "Distribusi SDGs",
-    "publications": "Publikasi",
-    "percentage":  "Persentase",
-    "view_all":    "Lihat semua SDGs"
-  },
-  "top_journals": {
-    "title":          "Jurnal Teratas",
-    "by_publications": "Berdasarkan Publikasi",
-    "view_all":       "Lihat semua jurnal",
-    "articles":       "Artikel",
-    "citescore":      "CiteScore",
-    "quartile":       "Kuartil"
-  },
-  "doc_types": {
-    "title":               "Jenis Dokumen",
-    "journal-article":     "Artikel Jurnal",
-    "review":              "Review",
-    "conference-paper":    "Konferensi",
-    "proceedings-article": "Prosiding",
-    "book-chapter":        "Book Chapter",
-    "book":                "Buku",
-    "posted-content":      "Preprint",
-    "other":               "Lainnya",
-    "count":               "Jumlah",
-    "percent":             "Persentase"
-  },
-  "cit_trend": {
-    "title":     "Tren Sitasi",
-    "citations": "Sitasi"
-  },
-  "top_researchers": {
-    "title":          "Top Peneliti",
-    "by_citations":   "Berdasarkan Sitasi",
-    "by_hindex":      "Berdasarkan H-Index",
-    "view_all":       "Lihat semua peneliti",
-    "citations":      "Sitasi",
-    "hindex":         "H-Index",
-    "publications":   "Publikasi",
-    "no_data": {
-      "title":    "Data peneliti belum tersedia",
-      "subtitle": "Data akan muncul setelah profil peneliti disinkronisasi dari ORCID."
-    }
-  },
-  "top_institutions": {
-    "title":       "Institusi Teratas",
+  "eyebrow": {
+    "trend": "Tren",
+    "sdgs": "Portofolio SDG",
+    "pairs": "Keterkaitan SDG",
+    "citations": "Sitasi",
+    "journals": "Jurnal",
     "researchers": "Peneliti",
-    "citations":   "Sitasi",
-    "view_all":    "Lihat semua institusi",
-    "no_data": {
-      "title":    "Data institusi belum tersedia",
-      "subtitle": "Data akan muncul setelah peneliti dikaitkan dengan institusi mereka."
+    "institutions": "Institusi",
+    "types": "Jenis dokumen",
+    "complete": "Kelengkapan data",
+    "explore": "Analisis lanjutan",
+    "method": "Metode"
+  },
+  "trend": {
+    "title": "Tren tahunan",
+    "lead": "Pilih metrik untuk melihat perkembangannya per tahun terbit.",
+    "metric_label": "Metrik tren",
+    "metrics": {
+      "works": "Karya",
+      "citations": "Sitasi",
+      "researchers": "Peneliti aktif",
+      "new_researchers": "Peneliti baru",
+      "sdg_works": "Karya ber-SDG",
+      "cited_share": "% tersitasi"
+    },
+    "partial": "Titik berongga dan garis putus-putus = tahun {{year}} yang masih berjalan.",
+    "citations_note": "Karya terbaru wajar memiliki sitasi lebih sedikit karena belum lama terbit."
+  },
+  "growth": {
+    "works": "Karya",
+    "researchers": "Peneliti aktif",
+    "sdg_works": "Karya ber-SDG",
+    "vs": "Tahun {{year}}, dibanding {{n}} pada {{prev}}"
+  },
+  "sdgs": {
+    "title": "Portofolio SDG",
+    "lead": "{{n}} karya ({{p}}%) dipetakan ke minimal satu SDG. Satu karya bisa memuat beberapa SDG.",
+    "sort_label": "Urutkan SDG",
+    "sort": {
+      "works": "Karya",
+      "cpp": "Sitasi/karya",
+      "growth": "Pertumbuhan",
+      "researchers": "Peneliti"
+    },
+    "count": "{{n}} SDG muncul pada periode ini",
+    "works_share": "{{p}}% dari total",
+    "note": "Pertumbuhan membandingkan tahun {{year}} dengan {{prev}}. Garis kecil menunjukkan jumlah karya per tahun."
+  },
+  "cols": {
+    "share": "Porsi",
+    "works": "Karya",
+    "citations": "Sitasi",
+    "cpp": "Sitasi/karya",
+    "cpp_hint": "Ditampilkan bila ada minimal 5 karya",
+    "cited": "Tersitasi",
+    "researchers": "Peneliti",
+    "trend": "Tren",
+    "growth": "Pertumbuhan",
+    "journal": "Jurnal",
+    "rank": "Peringkat",
+    "sdg_share": "Ber-SDG",
+    "researcher": "Peneliti",
+    "institution": "Institusi",
+    "country": "Negara",
+    "h": "Indeks-h"
+  },
+  "pairs": {
+    "title": "SDG yang muncul bersama",
+    "lead": "{{n}} karya ({{p}}% dari karya ber-SDG) menyentuh dua SDG atau lebih, rata-rata {{avg}} SDG per karya. Pasangan yang paling sering muncul bersama:"
+  },
+  "citations": {
+    "title": "Sebaran sitasi per karya",
+    "lead": "Berapa banyak karya pada periode ini yang belum, sedikit, atau banyak disitasi.",
+    "median": "Median sitasi",
+    "cpp": "Sitasi/karya",
+    "cited": "Tersitasi",
+    "h": "Indeks-h",
+    "h_hint": "h karya yang masing-masing disitasi minimal h kali",
+    "tip": "{{n}} karya ({{p}}%)",
+    "axis": "Jumlah sitasi per karya"
+  },
+  "journals": {
+    "title": "Jurnal dengan karya terbanyak",
+    "lead": "Karya pada periode ini termuat di {{n}} jurnal.",
+    "count": "{{shown}} teratas dari {{n}} jurnal"
+  },
+  "researchers": {
+    "title": "Peneliti dengan sitasi terbanyak",
+    "lead": "Sitasi dan jumlah karya dihitung dari karya pada periode ini; {{n}} peneliti aktif.",
+    "count": "{{shown}} teratas dari {{n}} peneliti",
+    "more": "Papan peringkat",
+    "note": "Indeks-h dan Sangia Wizdam Score dihitung dari seluruh karya peneliti, bukan hanya periode ini."
+  },
+  "institutions": {
+    "title": "Institusi dengan peneliti aktif terbanyak",
+    "lead": "Peneliti aktif berasal dari {{n}} institusi di {{c}} negara.",
+    "count": "{{shown}} teratas dari {{n}} institusi",
+    "note": "Institusi diambil dari profil peneliti. Karya bersama beberapa peneliti satu institusi dihitung sekali."
+  },
+  "types": {
+    "title": "Jenis dokumen",
+    "lead": "Komposisi karya pada periode ini menurut jenis dokumen.",
+    "names": {
+      "journal-article": "Artikel jurnal",
+      "conference-paper": "Makalah konferensi",
+      "review": "Artikel ulasan",
+      "book-chapter": "Bab buku",
+      "book": "Buku",
+      "preprint": "Pracetak",
+      "dataset": "Dataset",
+      "dissertation": "Disertasi",
+      "report": "Laporan",
+      "unknown": "Tidak diketahui"
     }
   },
-  "comparison": {
-    "title":        "Perbandingan Tahun",
-    "articles":     "Artikel",
-    "researchers":  "Peneliti",
-    "prev_period":  "Periode Sebelumnya",
-    "curr_period":  "Periode Ini",
-    "no_data": {
-      "title":    "Data perbandingan belum cukup",
-      "subtitle": "Dibutuhkan data minimal 2 tahun untuk menampilkan perbandingan."
+  "complete": {
+    "title": "Kelengkapan data",
+    "lead": "Seberapa lengkap metadata {{n}} karya di seluruh korpus. Angka rendah berarti analisis terkait belum mencakup semua karya.",
+    "items": {
+      "year": "Tahun terbit",
+      "journal": "Jurnal",
+      "orcid": "Penulis ber-ORCID",
+      "sdg": "Dipetakan ke SDG",
+      "abstract": "Abstrak",
+      "type": "Jenis dokumen"
+    },
+    "desc": {
+      "year": "Karya dengan tahun terbit yang valid.",
+      "journal": "Karya yang terhubung ke data jurnal.",
+      "orcid": "Karya dengan minimal satu penulis ber-ORCID.",
+      "sdg": "Karya yang sudah diklasifikasikan ke minimal satu SDG.",
+      "abstract": "Karya dengan abstrak tersimpan.",
+      "type": "Karya dengan jenis dokumen tercatat."
     }
   },
-  "empty": {
-    "no_data": {
-      "title":    "Data belum tersedia",
-      "subtitle": "Data analytics akan muncul setelah publikasi terindeks di database."
+  "explore": {
+    "title": "Analisis lanjutan",
+    "lead": "Halaman yang membahas tiap sisi data lebih rinci.",
+    "items": {
+      "sdgs": {
+        "title": "Penjelajah SDG",
+        "desc": "17 SDG: karya, sitasi, dan keterkaitan antar-SDG."
+      },
+      "impact": {
+        "title": "Dampak artikel",
+        "desc": "Indeks dampak per angkatan tahun terbit dan artikel paling berpengaruh."
+      },
+      "distribution": {
+        "title": "Sebaran peneliti",
+        "desc": "Peta peneliti per negara, benua, dan kolaborasi antarnegara."
+      },
+      "leaderboard": {
+        "title": "Papan peringkat",
+        "desc": "Peringkat peneliti menurut Sangia Wizdam Score."
+      },
+      "trends": {
+        "title": "Analisis tren",
+        "desc": "Topik dan kata kunci yang sedang naik."
+      },
+      "overview": {
+        "title": "Ikhtisar platform",
+        "desc": "Ringkasan seluruh modul Sciecola."
+      }
     }
   },
-  "loading": "Memuat data analytics...",
-  "retry":   "Coba lagi",
-  "error":   "Gagal memuat data. Silakan coba lagi.",
-  "cta": {
-    "title":    "Butuh data lebih spesifik?",
-    "subtitle": "Gunakan filter untuk mendapatkan data analytics sesuai kebutuhan Anda.",
-    "button":   "Jelajahi Artikel"
+  "method": {
+    "title": "Cara angka dihitung",
+    "works": {
+      "title": "Karya & sitasi",
+      "body": "Karya = DOI berbeda di tabel publikasi; periode memakai tahun terbit (N tahun terakhir termasuk tahun berjalan). Sitasi adalah jumlah terbaik dari beberapa sumber. Sitasi/karya ditampilkan bila ada minimal 5 karya. Indeks-h korpus = h karya yang masing-masing disitasi minimal h kali."
+    },
+    "people": {
+      "title": "Peneliti & institusi",
+      "body": "Peneliti aktif = pemilik ORCID yang menulis minimal satu karya pada periode; profil privat tidak dihitung. Peneliti baru = peneliti yang karya pertamanya di korpus terbit pada tahun tersebut. Institusi dan negara diambil dari profil peneliti."
+    },
+    "time": {
+      "title": "Waktu & SDG",
+      "body": "Tahun berjalan belum lengkap, jadi pertumbuhan membandingkan dua tahun penuh terakhir. Karya ber-SDG = karya dengan minimal satu klasifikasi SDG (semua versi pengklasifikasi). Satu karya bisa memuat beberapa SDG, sehingga jumlah per SDG bisa melebihi total karya."
+    }
+  },
+  "csv": {
+    "yearly": "Per tahun",
+    "sdgs": "Per SDG"
+  },
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
+  },
+  "empty": "Belum ada karya pada periode ini. Coba rentang tahun yang lebih panjang.",
+  "loading": "Memuat data analitik…",
+  "error": "Data analitik belum dapat dimuat.",
+  "retry": "Coba lagi",
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "sdg_short": {
+    "1": "Kemiskinan",
+    "2": "Kelaparan",
+    "3": "Kesehatan",
+    "4": "Pendidikan",
+    "5": "Gender",
+    "6": "Air bersih",
+    "7": "Energi",
+    "8": "Pekerjaan layak",
+    "9": "Industri & inovasi",
+    "10": "Kesenjangan",
+    "11": "Kota berkelanjutan",
+    "12": "Konsumsi & produksi",
+    "13": "Iklim",
+    "14": "Laut",
+    "15": "Daratan",
+    "16": "Perdamaian & keadilan",
+    "17": "Kemitraan"
   }
 }
