@@ -9,7 +9,7 @@ declare(strict_types=1);
  * Distributed under the MIT License.
  * 
  * @ingroup api
- * @brief My Profile API – thin wrapper around researcher_profile.php
+ * @brief My Profile API – profil peneliti (ResearcherProfileService) + ID eksternal milik pemilik
  * Uses the ORCID stored in the request (from frontend AuthContext).
  * 
  * Endpoints:
@@ -53,49 +53,43 @@ if (!preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i', $orcid)) {
 switch ($action) {
 
     case 'get':
-        // Delegate to researcher_profile.php (cache-aware, full aggregation)
-        $apiFile = __DIR__ . '/researcher_profile.php';
-        if (!file_exists($apiFile)) {
-            http_response_code(503);
-            echo json_encode(['status' => 'error', 'message' => 'researcher_profile.php tidak ditemukan']);
-            exit;
+        // Dulu researcher_profile.php di-require di sini dan keluarannya ditangkap. Berkas itu
+        // mengakhiri skrip dengan exit (rp_respond), sehingga kode sesudah require tidak pernah
+        // jalan: ID eksternal yang tersimpan tidak ikut terkirim dan hilang setelah halaman dimuat
+        // ulang. Sekarang profil disusun langsung lewat layanan yang sama.
+        if ($denied = \Sciecola\Auth\ProfilePrivacy::denial($orcid)) {
+            http_response_code($denied[0]);
+            echo json_encode(['status' => 'error', 'code' => $denied[1], 'message' => $denied[2]], JSON_UNESCAPED_UNICODE);
+            break;
         }
-
-        // Capture researcher_profile.php output with GET orcid param
-        $origGet    = $_GET;
-        $origMethod = $_SERVER['REQUEST_METHOD'];
-        $_GET       = ['orcid' => $orcid];
-        $_SERVER['REQUEST_METHOD'] = 'GET';
-
+        @set_time_limit(90);
         ob_start();
-        try { require $apiFile; } catch (Throwable $t) { ob_end_clean(); }
-        $raw = ob_get_clean();
+        try {
+            $data = \Sciecola\Sdg\ResearcherProfileService::build($orcid, ['refresh' => ($_GET['refresh'] ?? '') === 'true']);
+            unset($data['works']);
+            if (isset($data['profile']) && is_array($data['profile'])) {
+                $data['profile'] = \Sciecola\Auth\ProfilePrivacy::filterProfile($orcid, $data['profile']);
+            }
+        } catch (Throwable $e) {
+            ob_end_clean();
+            $code = in_array($e->getCode(), [400, 404, 502], true) ? (int) $e->getCode() : 500;
+            http_response_code($code);
+            echo json_encode(['status' => 'error', 'message' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            break;
+        }
+        ob_end_clean();
 
-        $_GET = $origGet;
-        $_SERVER['REQUEST_METHOD'] = $origMethod;
-
-        // Extract first JSON from output
-        for ($i = 0, $l = strlen($raw ?? ''); $i < $l; $i++) {
-            if ($raw[$i] === '{' || $raw[$i] === '[') {
-                $data = json_decode(substr($raw, $i), true);
-                if (is_array($data)) {
-                    // ID eksternal yang diatur pemilik (Manajemen ID Eksternal) hanya untuk pemilik ORCID.
-                    $me = \Sciecola\Auth\UserAuth::current();
-                    if ($me && strtoupper((string) ($me['orcid'] ?? '')) === strtoupper($orcid)
-                        && ($pdo = \Sciecola\Database\Db::pdo()) !== null) {
-                        try {
-                            $data['externalIds'] = \Sciecola\Researcher\ExternalIds::forOrcid($pdo, $orcid);
-                        } catch (Throwable $e) {
-                            error_log('[my_profile] external ids: ' . $e->getMessage());
-                        }
-                    }
-                    echo json_encode($data, JSON_UNESCAPED_UNICODE);
-                    exit;
-                }
+        // ID eksternal yang diatur pemilik (Manajemen ID Eksternal) hanya untuk pemilik ORCID.
+        $me = \Sciecola\Auth\UserAuth::current();
+        if ($me && strtoupper((string) ($me['orcid'] ?? '')) === strtoupper($orcid)
+            && ($pdo = \Sciecola\Database\Db::pdo()) !== null) {
+            try {
+                $data['externalIds'] = \Sciecola\Researcher\ExternalIds::forOrcid($pdo, $orcid);
+            } catch (Throwable $e) {
+                error_log('[my_profile] external ids: ' . $e->getMessage());
             }
         }
-        http_response_code(502);
-        echo json_encode(['status' => 'error', 'message' => 'Gagal mengambil profil dari ORCID API']);
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         break;
 
     case 'update':

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
@@ -32,38 +32,44 @@ const MyProfile = () => {
     EXTERNAL_ID_DEFS.map(d => ({ ...d, value: '', status: 'not_set', lastSync: '-' }))
   );
 
+  // Profil hanya dimuat ulang bila ORCID berganti. Dulu efek ini juga bergantung pada
+  // user.name/updateUser: setelah nama diperbarui, profil dimuat ulang, halaman kembali ke
+  // tampilan "memuat" dan isian yang sedang diketik (ID eksternal, formulir dampak) hilang.
+  const userRef = useRef(user);
+  userRef.current = user;
+  const updateUserRef = useRef(updateUser);
+  updateUserRef.current = updateUser;
+  const orcidRef = useRef(null); // ID dari ORCID, dipakai saat ID simpanan dihapus
+
   useEffect(() => {
     if (!user?.orcid) { setLoading(false); return; }
-
+    let alive = true;
     setLoading(true);
     setError(null);
 
-    fetch(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}`)
+    fetch(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}`, { credentials: 'same-origin' })
       .then(r => r.json())
       .then(data => {
+        if (!alive) return;
         if (data.status === 'success' && data.profile) {
           const p = data.profile;
           setProfile(p);
+          orcidRef.current = { scopusId: p.scopusId || null, researcherId: p.researcherId || null };
+          setExternalIds(applyIds(data.externalIds || {}));
 
-          // ID yang disimpan pemilik (user_external_ids) didahulukan; sisanya dari ORCID.
-          const saved = data.externalIds || {};
-          setExternalIds(prev => prev.map(id => {
-            if (saved[id.key]?.value) return fromSaved(id, saved[id.key]);
-            if (id.key === 'scopusId'     && p.scopusId)     return { ...id, value: p.scopusId,     status: 'synced', lastSync: t('external_ids.via_orcid') };
-            if (id.key === 'researcherId' && p.researcherId) return { ...id, value: p.researcherId, status: 'synced', lastSync: t('external_ids.via_orcid') };
-            return id;
-          }));
-
-          if (p.name && (!user.name || user.name !== p.name)) {
-            updateUser({ name: p.name, avatar: p.avatar });
+          const u = userRef.current;
+          if (p.name && (!u?.name || u.name !== p.name)) {
+            updateUserRef.current({ name: p.name, avatar: p.avatar });
           }
         } else {
           setError(data.message || t('profile_not_found'));
         }
       })
-      .catch(err => setError(`${t('load_error_prefix')} ${err.message}`))
-      .finally(() => setLoading(false));
-  }, [user?.orcid, t, updateUser, user?.name]);
+      .catch(err => alive && setError(`${t('load_error_prefix')} ${err.message}`))
+      .finally(() => alive && setLoading(false));
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.orcid]);
 
   const fmtDate = (s) => {
     if (!s) return '-';
@@ -73,7 +79,20 @@ const MyProfile = () => {
   function fromSaved(id, row) {
     return row.status === 'synced'
       ? { ...id, value: row.value, status: 'synced',  lastSync: fmtDate(row.lastSync) }
-      : { ...id, value: row.value, status: 'pending', lastSync: t('external_ids.waiting') };
+      : { ...id, value: row.value, status: 'pending', lastSync: t('external_ids.saved_at', { at: fmtDate(row.updatedAt) }) };
+  }
+  /**
+   * Baris tabel dari satu sumber kebenaran: ID yang disimpan pemilik (user_external_ids)
+   * didahulukan; bila tidak ada, ID dari profil ORCID; bila tidak ada juga, "Belum diatur".
+   */
+  function applyIds(saved) {
+    const fromOrcid = orcidRef.current || {};
+    return EXTERNAL_ID_DEFS.map((d) => {
+      const base = { ...d, value: '', status: 'not_set', lastSync: '-', source: null };
+      if (saved[d.key]?.value) return { ...fromSaved(base, saved[d.key]), source: 'saved' };
+      if (fromOrcid[d.key]) return { ...base, value: fromOrcid[d.key], status: 'synced', lastSync: t('external_ids.via_orcid'), source: 'orcid' };
+      return base;
+    });
   }
 
   /** Simpan ke server (api/my_profile.php action=external_ids) lalu pakai jawaban server sebagai state. */
@@ -86,7 +105,7 @@ const MyProfile = () => {
     const json = await res.json().catch(() => null);
     if (!res.ok || json?.status !== 'success') throw new Error(json?.message || `HTTP ${res.status}`);
     const saved = json.externalIds || {};
-    setExternalIds(prev => prev.map(id => (saved[id.key]?.value ? fromSaved(id, saved[id.key]) : id)));
+    setExternalIds(applyIds(saved));
     return saved;
   };
 
@@ -108,7 +127,7 @@ const MyProfile = () => {
       ));
       // status tersinkron ikut disimpan agar tidak kembali "menunggu" setelah halaman dimuat ulang
       const current = externalIds.find(id => id.key === key);
-      if (current?.value) await persistIds({}, [key]).catch(() => {});
+      if (current?.source === 'saved') await persistIds({}, [key]).catch(() => {});
       const platform = externalIds.find(id => id.key === key)?.type ?? '';
       showToast(t('toasts.sync_success', { platform }));
     } catch {
@@ -134,6 +153,8 @@ const MyProfile = () => {
       const data = await res.json();
       if (data.status === 'success') {
         setProfile(data.profile);
+        orcidRef.current = { scopusId: data.profile?.scopusId || null, researcherId: data.profile?.researcherId || null };
+        if (data.externalIds) setExternalIds(applyIds(data.externalIds));
         showToast(t('toasts.analyze_done'));
       }
     } catch {
@@ -144,15 +165,22 @@ const MyProfile = () => {
   };
 
   const handleEditId = (idObj) => { setEditingId(idObj.key); setEditValue(idObj.value); };
+  const [savingId, setSavingId] = useState(false);
   const handleSaveId = async () => {
     const value = editValue.trim();
-    if (!value) { showToast(t('toasts.id_empty'), 'error'); return; }
+    const current = externalIds.find(id => id.key === editingId);
+    // kosong = hapus ID yang tersimpan (ID dari ORCID tidak bisa dihapus di sini)
+    if (!value && current?.source !== 'saved') { showToast(t('toasts.id_empty'), 'error'); return; }
+    if (value && value === current?.value && current?.source === 'saved') { setEditingId(null); setEditValue(''); return; }
+    setSavingId(true);
     try {
       await persistIds({ [editingId]: value });
       setEditingId(null); setEditValue('');
-      showToast(t('toasts.id_updated'));
+      showToast(value ? t('toasts.id_updated') : t('toasts.id_removed'));
     } catch (err) {
       showToast(`${t('toasts.id_save_error')} ${err.message}`, 'error');
+    } finally {
+      setSavingId(false);
     }
   };
 
@@ -345,8 +373,13 @@ const MyProfile = () => {
                   <td className="px-4 py-3 font-medium text-gray-900">{id.type}</td>
                   <td className="px-4 py-3">
                     {editingId === id.key ? (
-                      <input type="text" value={editValue} onChange={e => setEditValue(e.target.value)}
-                        className="px-3 py-1.5 border border-indigo-300 rounded-lg text-[15px] focus:ring-2 focus:ring-indigo-500 w-full max-w-xs" autoFocus />
+                      <>
+                        <input type="text" value={editValue} onChange={e => setEditValue(e.target.value)}
+                          onKeyDown={e => { if (e.key === 'Enter') handleSaveId(); if (e.key === 'Escape') setEditingId(null); }}
+                          placeholder={t(`external_ids.placeholder.${id.key}`)} disabled={savingId}
+                          className="px-3 py-1.5 border border-indigo-300 rounded-lg text-[15px] focus:ring-2 focus:ring-indigo-500 w-full max-w-xs" autoFocus />
+                        {id.source === 'saved' && <p className="mt-1 text-xs text-gray-500">{t('external_ids.clear_hint')}</p>}
+                      </>
                     ) : (
                       <span className={id.value ? 'font-mono text-gray-700' : 'text-gray-400 italic'}>
                         {id.value || t('external_ids.not_set')}
@@ -363,8 +396,8 @@ const MyProfile = () => {
                     <div className="flex justify-end gap-2">
                       {editingId === id.key ? (
                         <>
-                          <button onClick={() => setEditingId(null)} className="px-2 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded">{t('external_ids.cancel')}</button>
-                          <button onClick={handleSaveId} className="px-2 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700">{t('external_ids.save')}</button>
+                          <button onClick={() => setEditingId(null)} disabled={savingId} className="px-2 py-1 text-sm text-gray-600 hover:bg-gray-100 rounded">{t('external_ids.cancel')}</button>
+                          <button onClick={handleSaveId} disabled={savingId} className="px-2 py-1 text-sm bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-60">{savingId ? t('external_ids.saving') : t('external_ids.save')}</button>
                         </>
                       ) : (
                         <>

@@ -1,115 +1,197 @@
 {
   "breadcrumb": {
-    "home":      "Beranda",
-    "analytics": "Analytics",
-    "current":   "Dampak Artikel"
+    "home": "Beranda",
+    "analytics": "Analitik",
+    "current": "Dampak Artikel"
   },
-  "header": {
-    "title":    "Analisis Dampak Artikel",
-    "subtitle": "Analisis mendalam tentang dampak artikel berdasarkan tiga dimensi: akademik, sosial, dan praktis."
+  "hero": {
+    "kicker": "Indeks Dampak Artikel",
+    "title": "Dampak artikel, dibandingkan dengan angkatannya",
+    "subtitle": "Setiap artikel diberi indeks 0–100: persentil sitasinya di antara artikel yang terbit pada tahun yang sama. Artikel lama dan baru jadi bisa dibandingkan secara adil, per SDG, angkatan, dan akreditasi jurnal."
+  },
+  "period": {
+    "label": "Tahun terbit",
+    "all": "Semua tahun",
+    "since": "Sejak {{from}}"
   },
   "filter": {
-    "sdg_all":   "Semua SDGs",
-    "sdg_label": "SDG {{number}}",
-    "period": {
-      "all":      "Semua Waktu",
-      "year_1":   "1 Tahun Terakhir",
-      "years_3":  "3 Tahun Terakhir",
-      "years_5":  "5 Tahun Terakhir",
-      "years_10": "10 Tahun Terakhir"
-    },
-    "sort": {
-      "label":     "Urutkan",
-      "impact":    "Skor Dampak",
-      "citations": "Sitasi Tertinggi",
-      "year":      "Tahun Terbaru"
-    },
-    "reset": "Reset Filter"
+    "search": "Cari judul artikel…",
+    "sdg": "Filter SDG",
+    "sdg_all": "Semua SDG",
+    "reset": "Hapus semua filter"
   },
-  "explanation": {
-    "title":    "Tentang Skor Dampak Artikel",
-    "subtitle": "Skor dampak menggabungkan tiga dimensi pengukuran dampak penelitian.",
-    "dimensions": {
-      "academic": {
-        "title":  "Dampak Akademik",
-        "weight": "45%",
-        "desc":   "Mengukur sitasi, akreditasi SINTA jurnal, dan indikator dampak akademik lainnya."
-      },
-      "social": {
-        "title":  "Dampak Media Sosial",
-        "weight": "25%",
-        "desc":   "Mengukur penyebaran dan diskusi penelitian di media sosial, berita, dan blog."
-      },
-      "practical": {
-        "title":  "Dampak Penggunaan",
-        "weight": "30%",
-        "desc":   "Mengukur implementasi praktis, kebijakan publik, dan manfaat langsung pada masyarakat."
-      }
-    },
-    "data_note": "Saat ini hanya dimensi akademik yang dihitung dari database. Dimensi sosial dan praktis memerlukan integrasi sumber data eksternal (Altmetric, dsb.)."
+  "map": {
+    "title": "Peta dampak · tahun × sitasi",
+    "aria": "Peta dampak artikel: sumbu mendatar tahun terbit, sumbu tegak jumlah sitasi berskala logaritmik",
+    "count": "{{n}} titik dari {{total}} artikel",
+    "readout": "{{y}} · {{c}} sitasi",
+    "hint": "Sumbu tegak berskala logaritmik; pita bawah = artikel tanpa sitasi. Semua artikel 10% teratas ditampilkan, sisanya diambil merata."
+  },
+  "stats": {
+    "articles": "Artikel",
+    "citations": "Sitasi",
+    "median": "Median sitasi",
+    "h_index": "Indeks-h",
+    "pp10": "PP(top 10%)",
+    "cited": "Tersitasi",
+    "gini": "Gini sitasi",
+    "pp1": "PP(top 1%)",
+    "top10_share": "Sitasi oleh 10% teratas",
+    "cpp": "Sitasi/artikel",
+    "velocity": "Sitasi/tahun",
+    "impact": "Indeks rata-rata",
+    "max": "Sitasi tertinggi"
+  },
+  "stats_desc": {
+    "articles": "Jumlah artikel sesuai filter",
+    "citations": "Total sitasi artikel sesuai filter",
+    "median": "Nilai tengah sitasi per artikel",
+    "h_index": "h artikel memiliki ≥ h sitasi",
+    "pp10": "Persentase artikel yang masuk 10% teratas angkatannya (acuan: 10%)",
+    "cited": "Persentase artikel dengan ≥ 1 sitasi",
+    "gini": "0 = sitasi merata; mendekati 1 = terkumpul pada sedikit artikel"
+  },
+  "classes": {
+    "top1": "Top 1%",
+    "top10": "Top 2–10%",
+    "top25": "Top 11–25%",
+    "upper": "Top 26–50%",
+    "lower": "Paruh bawah",
+    "uncited": "Tanpa sitasi"
+  },
+  "classes_desc": {
+    "top1": "Persentil ≥ 99 di angkatannya",
+    "top10": "Persentil 90–99",
+    "top25": "Persentil 75–90",
+    "upper": "Persentil 50–75",
+    "lower": "Tersitasi, persentil < 50",
+    "uncited": "Belum ada sitasi tercatat"
+  },
+  "eyebrow": {
+    "ranking": "Peringkat artikel",
+    "detail": "Detail artikel",
+    "classes": "Kelas dampak",
+    "sdg": "Dampak per SDG",
+    "cohorts": "Angkatan tahun terbit",
+    "venue": "Akreditasi jurnal",
+    "method": "Metode"
+  },
+  "sort": {
+    "label": "Urutkan",
+    "impact": "Indeks dampak",
+    "citations": "Sitasi",
+    "velocity": "Sitasi/tahun",
+    "recent": "Terbaru"
+  },
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
+  },
+  "ranking": {
+    "title": "Artikel menurut dampak",
+    "lead": "Klik artikel untuk melihat posisinya di antara artikel seangkatan. Indeks tidak berubah oleh filter; filter hanya memilih artikel yang ditampilkan.",
+    "showing": "Menampilkan {{from}}–{{to}} dari {{total}} artikel · urut {{sort}}",
+    "none": "Tidak ada artikel"
+  },
+  "cols": {
+    "articles": "Artikel",
+    "citations": "Sitasi",
+    "velocity": "Sitasi/tahun",
+    "cohort_rank": "Di angkatan",
+    "rank": "Peringkat",
+    "median": "Median"
   },
   "detail": {
-    "title":        "Detail Artikel",
-    "authors":      "Penulis",
-    "journal":      "Jurnal",
-    "year":         "Tahun",
-    "sinta":        "Akreditasi SINTA",
-    "total_score":  "Skor Dampak Total",
-    "components":   "Komponen Dampak",
-    "profile":      "Profil Dampak",
-    "open_article": "Buka Artikel",
-    "close":        "Tutup"
+    "close": "Tutup detail",
+    "index": "Indeks dampak",
+    "beats": "Sitasinya melampaui {{p}}% artikel yang terbit pada {{y}}.",
+    "uncited": "Belum ada sitasi tercatat; indeks bernilai 0.",
+    "cohort": "Angkatan {{y}} · {{n}} artikel · skala log",
+    "median": "Median",
+    "p90": "P90",
+    "small_cohort": "Angkatan kecil (< 10 artikel): persentil kurang stabil.",
+    "open": "Buka profil artikel"
   },
-  "table": {
-    "title":   "Artikel dengan Dampak Tertinggi",
-    "columns": {
-      "title_authors": "Judul & Penulis",
-      "journal":       "Jurnal",
-      "year":          "Tahun",
-      "citations":     "Sitasi",
-      "academic":      "Akademik",
-      "social":        "Sosial",
-      "practical":     "Praktis",
-      "impact_score":  "Skor Dampak"
+  "classes_panel": {
+    "title": "Sebaran kelas dampak",
+    "lead": "Porsi artikel di setiap kelas persentil. Pada korpus penuh porsinya mendekati lebar kelas (1%, 9%, 15%, 25%).",
+    "lead_filtered": "Porsi artikel hasil filter di setiap kelas, dibandingkan dengan seluruh korpus. Hijau = lebih banyak artikel berdampak tinggi daripada korpus.",
+    "selection": "Hasil filter",
+    "corpus": "Seluruh korpus",
+    "class": "Kelas",
+    "share": "Porsi",
+    "vs": "Δ korpus (poin)"
+  },
+  "sdg_panel": {
+    "title": "Dampak per SDG",
+    "lead": "PP(top 10%) = persentase artikel SDG yang masuk 10% teratas angkatannya; acuan korpus 10%. Klik untuk memfilter peringkat.",
+    "meta": "{{a}} artikel · median {{m}}",
+    "filter_hint": "Klik untuk memfilter artikel menurut SDG ini",
+    "note": "Mengikuti filter tahun dan judul, tidak mengikuti filter SDG. Satu artikel bisa terpetakan ke beberapa SDG."
+  },
+  "sdg_sort": {
+    "pp10": "PP(top 10%)",
+    "impact": "Indeks rata-rata",
+    "cpp": "Sitasi/artikel",
+    "articles": "Artikel"
+  },
+  "cohorts": {
+    "title": "Artikel per tahun terbit",
+    "lead": "Tinggi batang = jumlah artikel; angka di atas = PP(top 10%) angkatan itu untuk hasil filter.",
+    "partial": "tahun berjalan",
+    "tip": "{{a}} artikel · {{c}} sitasi · median {{m}} · PP(top 10%) {{p}}% · {{v}} sitasi/tahun",
+    "legend": "Batang abu-abu muda = tahun berjalan (data belum lengkap)."
+  },
+  "venue": {
+    "title": "Dampak menurut akreditasi jurnal",
+    "lead": "Artikel hasil filter dikelompokkan menurut peringkat SINTA dan kuartil Scopus jurnal tempat terbit.",
+    "sinta": "Akreditasi SINTA",
+    "quartile": "Kuartil Scopus",
+    "grade": "Kelas",
+    "none": "Tanpa data"
+  },
+  "method": {
+    "title": "Cara indeks dihitung",
+    "index": {
+      "title": "Indeks Dampak Artikel",
+      "body": "Untuk setiap artikel: (jumlah artikel seangkatan dengan sitasi lebih rendah + ½ × jumlah artikel dengan sitasi sama) ÷ ukuran angkatan × 100. Angkatan = semua artikel di korpus Sciecola dengan tahun terbit yang sama. Artikel tanpa sitasi bernilai 0."
     },
-    "no_match": {
-      "title":    "Tidak ada artikel yang cocok",
-      "subtitle": "Coba ubah filter SDG atau rentang waktu."
+    "classes": {
+      "title": "Kelas & PP(top 10%)",
+      "body": "Kelas dibentuk dari persentil: ≥ 99, 90–99, 75–90, 50–75, di bawah 50, dan tanpa sitasi. PP(top 10%) adalah porsi artikel kelompok dengan persentil ≥ 90; angka di atas 10% berarti kelompok itu lebih sering menghasilkan artikel berdampak tinggi daripada rata-rata korpus."
     },
-    "no_data": {
-      "title":    "Data artikel belum tersedia",
-      "subtitle": "Belum ada artikel yang terindeks dengan data sitasi. Data akan muncul setelah administrator menjalankan crawl CrossRef/OpenAlex."
-    }
+    "other": {
+      "title": "Kecepatan, indeks-h, Gini",
+      "body": "Sitasi/tahun = sitasi ÷ (tahun ini − tahun terbit + 1); untuk artikel tahun berjalan angkanya masih bergerak cepat. Indeks-h dan Gini dihitung dari artikel hasil filter. Sitasi berasal dari jumlah terbaik yang tercatat di database (Crossref/OpenAlex)."
+    },
+    "corpus": "Korpus saat ini: {{n}} artikel."
   },
-  "pagination": {
-    "prev":     "Sebelumnya",
-    "next":     "Berikutnya",
-    "showing":  "Menampilkan {{from}}-{{to}} dari {{total}} artikel"
+  "empty": {
+    "filtered": "Tidak ada artikel yang cocok dengan filter ini.",
+    "corpus": "Belum ada artikel di database.",
+    "sdg": "Belum ada artikel terklasifikasi SDG."
   },
-  "by_sdg": {
-    "title":    "Rata-rata Dampak per SDG",
-    "subtitle": "Skor dampak akademik rata-rata untuk artikel di setiap SDG",
-    "no_data": {
-      "title":    "Belum ada data dampak per SDG",
-      "subtitle": "Data akan muncul setelah artikel terklasifikasi per SDG dengan data sitasi."
-    }
-  },
-  "by_sinta": {
-    "title":    "Dampak Berdasarkan Akreditasi SINTA",
-    "subtitle": "Perbandingan skor dampak rata-rata per peringkat SINTA jurnal (S1-S6)",
-    "articles": "artikel",
-    "no_data": {
-      "title":    "Belum ada data peringkat SINTA",
-      "subtitle": "Data akan muncul setelah jurnal terindeks dengan informasi akreditasi SINTA (S1-S6)."
-    }
-  },
-  "impact_dims": {
-    "academic":  "Dampak Akademik",
-    "social":    "Dampak Media Sosial",
-    "practical": "Dampak Penggunaan Praktis",
-    "total":     "Skor Dampak Total"
-  },
-  "loading": "Memuat data dampak artikel...",
-  "retry":   "Coba lagi",
-  "error":   "Gagal memuat data. Silakan coba lagi."
+  "loading": "Memuat data dampak…",
+  "error": "Data dampak artikel gagal dimuat.",
+  "retry": "Coba lagi",
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  }
 }

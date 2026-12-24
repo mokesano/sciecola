@@ -29,7 +29,7 @@
   },
   "external_ids": {
     "title": "External IDs Management",
-    "subtitle": "IDs synchronized from ORCID or set manually.",
+    "subtitle": "IDs from ORCID appear automatically. IDs you enter yourself are stored in your account and used to find your profile via Scopus, SINTA, or ResearcherID search.",
     "sync_all": "Sync All",
     "platform": "Platform",
     "value": "ID / Value",
@@ -43,11 +43,21 @@
     "sync": "Sync",
     "via_orcid": "Via ORCID",
     "just_now": "Just now",
-    "waiting": "Waiting for sync"
+    "waiting": "Waiting for sync",
+    "saved_at": "Saved {{at}}",
+    "clear_hint": "Clear the field and Save to remove this ID.",
+    "saving": "Saving…",
+    "placeholder": {
+      "scopusId": "e.g. 57190000001",
+      "researcherId": "e.g. A-1234-2020",
+      "loopId": "e.g. 123456",
+      "sintaId": "e.g. 6009471",
+      "scholarId": "12 characters, e.g. AbCdEfGhIjKl"
+    }
   },
   "status": {
     "synced": "Synced",
-    "pending": "Pending",
+    "pending": "Saved",
     "error": "Failed",
     "not_set": "Not Set"
   },
@@ -59,9 +69,10 @@
     "analyze_done": "Analysis complete! Profile refreshed from ORCID.",
     "analyze_error": "Analysis failed, please try again",
     "id_empty": "ID value cannot be empty",
-    "id_updated": "ID updated. Click Sync to fetch data.",
+    "id_updated": "ID saved.",
     "fill_first": "Fill in the ID value first",
-    "id_save_error": "Could not save the ID:"
+    "id_save_error": "Could not save the ID:",
+    "id_removed": "ID removed."
   },
   "tabs": {
     "ringkasan": "Overview",

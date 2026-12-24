@@ -29,7 +29,7 @@
   },
   "external_ids": {
     "title": "Manajemen ID Eksternal",
-    "subtitle": "ID yang telah tersinkronisasi dari ORCID atau diatur manual.",
+    "subtitle": "ID dari ORCID tampil otomatis. ID yang Anda isi sendiri disimpan di akun dan dipakai untuk menemukan profil Anda lewat pencarian Scopus, SINTA, atau ResearcherID.",
     "sync_all": "Sinkronisasi Semua",
     "platform": "Platform",
     "value": "ID / Nilai",
@@ -43,11 +43,21 @@
     "sync": "Sinkronisasi",
     "via_orcid": "Via ORCID",
     "just_now": "Baru saja",
-    "waiting": "Menunggu sinkronisasi"
+    "waiting": "Menunggu sinkronisasi",
+    "saved_at": "Disimpan {{at}}",
+    "clear_hint": "Kosongkan lalu Simpan untuk menghapus ID ini.",
+    "saving": "Menyimpan…",
+    "placeholder": {
+      "scopusId": "mis. 57190000001",
+      "researcherId": "mis. A-1234-2020",
+      "loopId": "mis. 123456",
+      "sintaId": "mis. 6009471",
+      "scholarId": "12 karakter, mis. AbCdEfGhIjKl"
+    }
   },
   "status": {
     "synced": "Tersinkron",
-    "pending": "Menunggu",
+    "pending": "Tersimpan",
     "error": "Gagal",
     "not_set": "Belum Diatur"
   },
@@ -59,9 +69,10 @@
     "analyze_done": "Analisis selesai! Data profil diperbarui dari ORCID.",
     "analyze_error": "Gagal menganalisis, coba lagi",
     "id_empty": "Nilai ID tidak boleh kosong",
-    "id_updated": "ID berhasil diperbarui. Klik Sinkronisasi untuk mengambil data.",
+    "id_updated": "ID tersimpan.",
     "fill_first": "Isi nilai ID terlebih dahulu",
-    "id_save_error": "ID gagal disimpan:"
+    "id_save_error": "ID gagal disimpan:",
+    "id_removed": "ID dihapus."
   },
   "tabs": {
     "ringkasan": "Ringkasan",

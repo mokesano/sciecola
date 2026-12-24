@@ -1,115 +1,197 @@
 {
   "breadcrumb": {
-    "home":      "Home",
+    "home": "Home",
     "analytics": "Analytics",
-    "current":   "Article Impact"
+    "current": "Article Impact"
   },
-  "header": {
-    "title":    "Article Impact Analysis",
-    "subtitle": "In-depth analysis of article impact across three dimensions: academic, social, and practical."
+  "hero": {
+    "kicker": "Article Impact Index",
+    "title": "Article impact, compared with its cohort",
+    "subtitle": "Every article gets a 0–100 index: its citation percentile among articles published in the same year. Old and new articles can then be compared fairly, by SDG, cohort and journal accreditation."
+  },
+  "period": {
+    "label": "Publication year",
+    "all": "All years",
+    "since": "Since {{from}}"
   },
   "filter": {
-    "sdg_all":   "All SDGs",
-    "sdg_label": "SDG {{number}}",
-    "period": {
-      "all":      "All Time",
-      "year_1":   "Last 1 Year",
-      "years_3":  "Last 3 Years",
-      "years_5":  "Last 5 Years",
-      "years_10": "Last 10 Years"
-    },
-    "sort": {
-      "label":     "Sort by",
-      "impact":    "Impact Score",
-      "citations": "Most Cited",
-      "year":      "Latest"
-    },
-    "reset": "Reset Filters"
+    "search": "Search article titles…",
+    "sdg": "SDG filter",
+    "sdg_all": "All SDGs",
+    "reset": "Clear all filters"
   },
-  "explanation": {
-    "title":    "About Article Impact Score",
-    "subtitle": "The impact score combines three dimensions of research impact measurement.",
-    "dimensions": {
-      "academic": {
-        "title":  "Academic Impact",
-        "weight": "45%",
-        "desc":   "Measures citations, SINTA accreditation, and other academic impact indicators."
-      },
-      "social": {
-        "title":  "Social Media Impact",
-        "weight": "25%",
-        "desc":   "Measures dissemination and discussion of research on social media, news, and blogs."
-      },
-      "practical": {
-        "title":  "Practical Impact",
-        "weight": "30%",
-        "desc":   "Measures practical implementation, public policy influence, and direct community benefit."
-      }
-    },
-    "data_note": "Currently only the academic dimension is computed from the database. Social and practical dimensions require integration with external data sources (Altmetric, etc.)."
+  "map": {
+    "title": "Impact map · year × citations",
+    "aria": "Article impact map: horizontal axis publication year, vertical axis citations on a logarithmic scale",
+    "count": "{{n}} points of {{total}} articles",
+    "readout": "{{y}} · {{c}} citations",
+    "hint": "Vertical axis is logarithmic; the bottom band holds uncited articles. Every top-10% article is shown; the rest are sampled evenly."
+  },
+  "stats": {
+    "articles": "Articles",
+    "citations": "Citations",
+    "median": "Median citations",
+    "h_index": "h-index",
+    "pp10": "PP(top 10%)",
+    "cited": "Cited",
+    "gini": "Citation Gini",
+    "pp1": "PP(top 1%)",
+    "top10_share": "Citations by top 10%",
+    "cpp": "Citations/article",
+    "velocity": "Citations/year",
+    "impact": "Mean index",
+    "max": "Most citations"
+  },
+  "stats_desc": {
+    "articles": "Articles matching the filters",
+    "citations": "Total citations of matching articles",
+    "median": "Middle value of citations per article",
+    "h_index": "h articles have ≥ h citations",
+    "pp10": "Share of articles in the top 10% of their cohort (baseline: 10%)",
+    "cited": "Share of articles with ≥ 1 citation",
+    "gini": "0 = citations evenly spread; near 1 = concentrated in few articles"
+  },
+  "classes": {
+    "top1": "Top 1%",
+    "top10": "Top 2–10%",
+    "top25": "Top 11–25%",
+    "upper": "Top 26–50%",
+    "lower": "Lower half",
+    "uncited": "Uncited"
+  },
+  "classes_desc": {
+    "top1": "Percentile ≥ 99 in its cohort",
+    "top10": "Percentile 90–99",
+    "top25": "Percentile 75–90",
+    "upper": "Percentile 50–75",
+    "lower": "Cited, percentile < 50",
+    "uncited": "No citations recorded yet"
+  },
+  "eyebrow": {
+    "ranking": "Article ranking",
+    "detail": "Article detail",
+    "classes": "Impact classes",
+    "sdg": "Impact by SDG",
+    "cohorts": "Publication cohorts",
+    "venue": "Journal accreditation",
+    "method": "Method"
+  },
+  "sort": {
+    "label": "Sort by",
+    "impact": "Impact index",
+    "citations": "Citations",
+    "velocity": "Citations/year",
+    "recent": "Most recent"
+  },
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "ranking": {
+    "title": "Articles by impact",
+    "lead": "Click an article to see where it stands among its cohort. The index does not change with filters; filters only choose which articles are shown.",
+    "showing": "Showing {{from}}–{{to}} of {{total}} articles · sorted by {{sort}}",
+    "none": "No articles"
+  },
+  "cols": {
+    "articles": "Articles",
+    "citations": "Citations",
+    "velocity": "Citations/yr",
+    "cohort_rank": "In cohort",
+    "rank": "Rank",
+    "median": "Median"
   },
   "detail": {
-    "title":        "Article Detail",
-    "authors":      "Authors",
-    "journal":      "Journal",
-    "year":         "Year",
-    "sinta":        "SINTA Accreditation",
-    "total_score":  "Total Impact Score",
-    "components":   "Impact Components",
-    "profile":      "Impact Profile",
-    "open_article": "Open Article",
-    "close":        "Close"
+    "close": "Close detail",
+    "index": "Impact index",
+    "beats": "Its citations exceed {{p}}% of articles published in {{y}}.",
+    "uncited": "No citations recorded yet; the index is 0.",
+    "cohort": "Cohort {{y}} · {{n}} articles · log scale",
+    "median": "Median",
+    "p90": "P90",
+    "small_cohort": "Small cohort (< 10 articles): the percentile is less stable.",
+    "open": "Open article profile"
   },
-  "table": {
-    "title":   "Articles with Highest Impact",
-    "columns": {
-      "title_authors": "Title & Authors",
-      "journal":       "Journal",
-      "year":          "Year",
-      "citations":     "Citations",
-      "academic":      "Academic",
-      "social":        "Social",
-      "practical":     "Practical",
-      "impact_score":  "Impact Score"
+  "classes_panel": {
+    "title": "Impact class distribution",
+    "lead": "Share of articles in each percentile class. Across the full corpus shares approach the class widths (1%, 9%, 15%, 25%).",
+    "lead_filtered": "Share of filtered articles in each class, compared with the whole corpus. Green = more high-impact articles than the corpus.",
+    "selection": "Filtered",
+    "corpus": "Whole corpus",
+    "class": "Class",
+    "share": "Share",
+    "vs": "Δ corpus (pts)"
+  },
+  "sdg_panel": {
+    "title": "Impact by SDG",
+    "lead": "PP(top 10%) = share of an SDG's articles in the top 10% of their cohort; corpus baseline 10%. Click to filter the ranking.",
+    "meta": "{{a}} articles · median {{m}}",
+    "filter_hint": "Click to filter articles by this SDG",
+    "note": "Follows the year and title filters, not the SDG filter. One article can map to several SDGs."
+  },
+  "sdg_sort": {
+    "pp10": "PP(top 10%)",
+    "impact": "Mean index",
+    "cpp": "Citations/article",
+    "articles": "Articles"
+  },
+  "cohorts": {
+    "title": "Articles by publication year",
+    "lead": "Bar height = number of articles; the figure above = that cohort's PP(top 10%) for the filtered set.",
+    "partial": "current year",
+    "tip": "{{a}} articles · {{c}} citations · median {{m}} · PP(top 10%) {{p}}% · {{v}} citations/yr",
+    "legend": "Light grey bar = current year (data still incomplete)."
+  },
+  "venue": {
+    "title": "Impact by journal accreditation",
+    "lead": "Filtered articles grouped by the SINTA grade and Scopus quartile of the journal they appeared in.",
+    "sinta": "SINTA accreditation",
+    "quartile": "Scopus quartile",
+    "grade": "Grade",
+    "none": "No data"
+  },
+  "method": {
+    "title": "How the index is computed",
+    "index": {
+      "title": "Article Impact Index",
+      "body": "For each article: (articles in the same cohort with fewer citations + ½ × articles with equal citations) ÷ cohort size × 100. Cohort = every article in the Sciecola corpus with the same publication year. Uncited articles score 0."
     },
-    "no_match": {
-      "title":    "No matching articles",
-      "subtitle": "Try changing the SDG filter or time range."
+    "classes": {
+      "title": "Classes & PP(top 10%)",
+      "body": "Classes come from percentiles: ≥ 99, 90–99, 75–90, 50–75, below 50, and uncited. PP(top 10%) is the share of a group's articles at percentile ≥ 90; above 10% means the group produces high-impact articles more often than the corpus average."
     },
-    "no_data": {
-      "title":    "No article data yet",
-      "subtitle": "No articles indexed with citation data yet. Data will appear once the administrator runs a CrossRef/OpenAlex crawl."
-    }
+    "other": {
+      "title": "Velocity, h-index, Gini",
+      "body": "Citations/year = citations ÷ (current year − publication year + 1); for current-year articles it still moves quickly. The h-index and Gini are computed from the filtered articles. Citations are the best count recorded in the database (Crossref/OpenAlex)."
+    },
+    "corpus": "Current corpus: {{n}} articles."
   },
-  "pagination": {
-    "prev":    "Previous",
-    "next":    "Next",
-    "showing": "Showing {{from}}-{{to}} of {{total}} articles"
+  "empty": {
+    "filtered": "No articles match these filters.",
+    "corpus": "No articles in the database yet.",
+    "sdg": "No SDG-classified articles yet."
   },
-  "by_sdg": {
-    "title":    "Average Impact per SDG",
-    "subtitle": "Average academic impact score for articles in each SDG",
-    "no_data": {
-      "title":    "No per-SDG impact data yet",
-      "subtitle": "Data will appear once articles are classified per SDG with citation data."
-    }
-  },
-  "by_sinta": {
-    "title":    "Impact by SINTA Accreditation",
-    "subtitle": "Comparison of average impact scores per SINTA grade (S1-S6)",
-    "articles": "articles",
-    "no_data": {
-      "title":    "No SINTA grade data yet",
-      "subtitle": "Data will appear once journals are indexed with SINTA accreditation information (S1-S6)."
-    }
-  },
-  "impact_dims": {
-    "academic":  "Academic Impact",
-    "social":    "Social Media Impact",
-    "practical": "Practical Impact",
-    "total":     "Total Impact Score"
-  },
-  "loading": "Loading article impact data...",
-  "retry":   "Try again",
-  "error":   "Failed to load data. Please try again."
+  "loading": "Loading impact data…",
+  "error": "Article impact data failed to load.",
+  "retry": "Try again",
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  }
 }
