@@ -120,7 +120,7 @@ function getStaticGroups(): array
                 ['label' => 'Beranda', 'to' => '/'],
                 ['label' => 'Dashboard', 'to' => '/dashboard'],
                 ['label' => 'Feeds', 'to' => '/feeds'],
-                ['label' => 'Statistik Saya', 'to' => '/my-statistics'],
+                ['label' => 'Statistik Saya', 'to' => '/dashboard/my-statistics'],
             ],
         ],
         [
@@ -143,8 +143,8 @@ function getStaticGroups(): array
                 ['label' => 'Project Management', 'to' => '/projects'],
                 ['label' => 'Research Matching', 'to' => '/research-matching'],
                 ['label' => 'Innovation Marketplace', 'to' => '/innovation-marketplace'],
-                ['label' => 'Messages', 'to' => '/messages'],
-                ['label' => 'Notifications', 'to' => '/notifications'],
+                ['label' => 'Messages', 'to' => '/dashboard/messages'],
+                ['label' => 'Notifications', 'to' => '/dashboard/notifications'],
             ],
         ],
         [

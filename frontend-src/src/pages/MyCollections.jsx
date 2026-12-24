@@ -146,7 +146,7 @@ const MyCollections = () => {
           </div>
           <h2 className="text-xl font-bold text-gray-900 mb-2">{t('auth_required.title')}</h2>
           <p className="text-gray-600 mb-6">{t('auth_required.subtitle')}</p>
-          <Link to="/settings" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 inline-flex items-center gap-2">
+          <Link to="/dashboard/settings" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 inline-flex items-center gap-2">
             {t('auth_required.button')}
           </Link>
         </div>
@@ -298,7 +298,7 @@ const MyCollections = () => {
                           <button className="p-1.5 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title={t('card.actions.share')} aria-label={t('card.actions.share')}>
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
                           </button>
-                          <Link to={`/collections/${col.id}/edit`} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title={t('card.actions.edit')} aria-label={t('card.actions.edit')}>
+                          <Link to={`/dashboard/collections/${col.id}/edit`} className="p-1.5 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title={t('card.actions.edit')} aria-label={t('card.actions.edit')}>
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                           </Link>
                           <button onClick={() => handleDelete(col.id)} className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors" title={t('card.actions.delete')} aria-label={t('card.actions.delete')}>
@@ -326,7 +326,7 @@ const MyCollections = () => {
                             {formatDate(col.updated_at)}
                           </span>
                         </div>
-                        <Link to={`/collections/${col.id}`} className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
+                        <Link to={`/dashboard/collections/${col.id}`} className="text-sm font-semibold text-indigo-600 hover:text-indigo-700 flex items-center gap-1">
                           {t('card.open')}
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"/></svg>
                         </Link>

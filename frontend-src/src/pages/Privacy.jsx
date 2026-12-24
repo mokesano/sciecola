@@ -117,7 +117,7 @@ const Privacy = () => {
           <div className="mt-12 pt-8 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <p className="text-m text-gray-500">{t('footer_note')}</p>
             <div className="flex gap-3">
-              <Link to="/settings#privacy" className="px-6 py-2.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm">
+              <Link to="/dashboard/settings#privacy" className="px-6 py-2.5 bg-indigo-600 text-white rounded-xl font-medium hover:bg-indigo-700 transition-colors shadow-sm">
                 {t('cta_settings')}
               </Link>
               <Link to="/contact" className="px-6 py-2.5 bg-white border border-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">

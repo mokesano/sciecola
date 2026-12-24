@@ -98,6 +98,7 @@ import AdminTeams from './pages/AdminTeams';
 import Feeds from './pages/Feeds';
 import PlatformOverview from './pages/PlatformOverview';
 import MyProfile from './pages/MyProfile';
+import LegacyRedirect from './components/shared/LegacyRedirect';
 import Dashboard from './pages/Dashboard';
 import Messages from './pages/Messages';
 import Notifications from './pages/Notifications';
@@ -283,20 +284,35 @@ function App() {
               <Route path="/platform-overview" element={<PlatformOverview />} />
               {/* Alamat lama → alamat baru */}
               <Route path="/sciecoladash" element={<Navigate to="/platform-overview" replace />} />
-              <Route path="/my-profile" element={<RequireAuth><MyProfile /></RequireAuth>} />
-              <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
-              <Route path="/messages" element={<RequireAuth><Messages /></RequireAuth>} />
-              <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
-              <Route path="/my-articles" element={<RequireAuth><MyArticles /></RequireAuth>} />
-              <Route path="/my-collections" element={<RequireAuth><MyCollections /></RequireAuth>} />
-              <Route path="/collections/:id" element={<RequireAuth><CollectionDetail /></RequireAuth>} />
-              <Route path="/my-statistics" element={<RequireAuth><MyStatistics /></RequireAuth>} />
-              <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
-              <Route path="/settings/change-password" element={<RequireAuth><ChangePassword /></RequireAuth>} />
+              {/* Halaman pengguna berinduk /dashboard (seperti /admin untuk halaman admin) */}
+              <Route path="/dashboard" element={<RequireAuth><Outlet /></RequireAuth>}>
+                <Route index element={<Dashboard />} />
+                <Route path="my-profile" element={<MyProfile />} />
+                <Route path="my-articles" element={<MyArticles />} />
+                <Route path="my-collections" element={<MyCollections />} />
+                <Route path="collections/:id" element={<CollectionDetail />} />
+                <Route path="my-statistics" element={<MyStatistics />} />
+                <Route path="messages" element={<Messages />} />
+                <Route path="notifications" element={<Notifications />} />
+                <Route path="my-activity" element={<MyActivity />} />
+                <Route path="log-history" element={<LogHistory />} />
+                <Route path="settings" element={<Settings />} />
+                <Route path="settings/change-password" element={<ChangePassword />} />
+              </Route>
+              {/* Alamat lama halaman pengguna → /dashboard/… (query & hash ikut) */}
+              <Route path="/my-profile" element={<LegacyRedirect to="/dashboard/my-profile" />} />
+              <Route path="/my-articles" element={<LegacyRedirect to="/dashboard/my-articles" />} />
+              <Route path="/my-collections" element={<LegacyRedirect to="/dashboard/my-collections" />} />
+              <Route path="/collections/:id" element={<LegacyRedirect to="/dashboard/collections/:id" />} />
+              <Route path="/my-statistics" element={<LegacyRedirect to="/dashboard/my-statistics" />} />
+              <Route path="/messages" element={<LegacyRedirect to="/dashboard/messages" />} />
+              <Route path="/notifications" element={<LegacyRedirect to="/dashboard/notifications" />} />
+              <Route path="/settings" element={<LegacyRedirect to="/dashboard/settings" />} />
+              <Route path="/settings/change-password" element={<LegacyRedirect to="/dashboard/settings/change-password" />} />
 
               {/* Rute Log History/Activity */}
-              <Route path="/my-activity" element={<RequireAuth><MyActivity /></RequireAuth>} />
-              <Route path="/log-history" element={<RequireAuth><LogHistory /></RequireAuth>} />
+              <Route path="/my-activity" element={<LegacyRedirect to="/dashboard/my-activity" />} />
+              <Route path="/log-history" element={<LegacyRedirect to="/dashboard/log-history" />} />
 
 
               {/* Rute Admin Panel Dashboard */}

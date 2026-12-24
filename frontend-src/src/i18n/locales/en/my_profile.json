@@ -16,7 +16,7 @@
   },
   "header": {
     "view_public": "View Public Profile",
-    "edit": "Edit Profile",
+    "edit": "Account settings",
     "location": "Location",
     "email": "Email",
     "orcid": "ORCID"
@@ -34,7 +34,7 @@
     "platform": "Platform",
     "value": "ID / Value",
     "status": "Status",
-    "last_sync": "Last Sync",
+    "last_sync": "Details",
     "actions": "Actions",
     "not_set": "Not set",
     "cancel": "Cancel",
@@ -53,13 +53,15 @@
       "loopId": "e.g. 123456",
       "sintaId": "e.g. 6009471",
       "scholarId": "12 characters, e.g. AbCdEfGhIjKl"
-    }
+    },
+    "add": "Add"
   },
   "status": {
     "synced": "Synced",
     "pending": "Saved",
     "error": "Failed",
-    "not_set": "Not Set"
+    "not_set": "Not Set",
+    "from_orcid": "From ORCID"
   },
   "toasts": {
     "sync_success": "{{platform}} data synced successfully",
@@ -72,7 +74,9 @@
     "id_updated": "ID saved.",
     "fill_first": "Fill in the ID value first",
     "id_save_error": "Could not save the ID:",
-    "id_removed": "ID removed."
+    "id_removed": "ID removed.",
+    "refresh_partial": "Data refreshed. Some works are still being analysed in the queue.",
+    "inputs_saved": "Social & economic impact data saved. Click \"Refresh from ORCID\" to recompute the score."
   },
   "tabs": {
     "ringkasan": "Overview",
@@ -86,7 +90,7 @@
     "sdg_focus": "SDG Focus",
     "sdg_empty": "No SDG data yet. Analysis required.",
     "publications_note": "Publications preview loaded from ORCID.",
-    "manage_articles": "Manage Articles →",
+    "manage_articles": "Manage articles →",
     "sdgs_note": "SDG visualization from ORCID analysis.",
     "see_stats": "See Statistics →",
     "collab_count": "{{count}} collaborations",
@@ -95,8 +99,8 @@
   "footer": {
     "data_note": "Data loaded directly from the ORCID API via a cache-first system.",
     "source": "Source: {{source}}",
-    "analyzing": "Analyzing from ORCID…",
-    "refresh": "Refresh & Compute Sangia Wizdam Score"
+    "analyzing": "Refreshing…",
+    "refresh": "Refresh from ORCID"
   },
   "impact_inputs": {
     "title": "Social & Economic Impact",
@@ -151,5 +155,88 @@
     "saving": "Saving…",
     "saved": "Saved. Click \"Refresh & Compute Sangia Wizdam Score\" to apply it to the score.",
     "save_error": "Save failed:"
+  },
+  "hero": {
+    "kicker": "Researcher profile · yours",
+    "default_bio": "{{works}} works on ORCID, active since {{first}}, affiliated with {{univ}}. Manage your external IDs and impact pillars on this page.",
+    "no_affiliation": "an affiliation not yet set on ORCID",
+    "verified": "verified",
+    "verified_hint": "ORCID confirmed through ORCID sign-in or linking",
+    "active_since": "Active since {{y}}",
+    "default_bio_noaff": "{{works}} works on ORCID, active since {{first}}. No affiliation set on ORCID yet. Manage your external IDs and impact pillars on this page."
+  },
+  "wizdam": {
+    "title": "Sangia Wizdam Score",
+    "none": "The score cannot be computed yet. Refresh from ORCID to compute it.",
+    "estimate": "≈ estimate from Sciecola data (not yet computed by sangia-apis)",
+    "estimate_short": "Estimate from Sciecola data",
+    "api": "Computed by sangia-apis · {{d}}",
+    "missing": "The {{p}} pillar is not filled in, so it counts as 0.",
+    "fill": "Fill it in →",
+    "parts": {
+      "academic": "Academic",
+      "social": "Social",
+      "economic": "Economic",
+      "sdg": "SDG"
+    },
+    "approx": "≈ estimate /100"
+  },
+  "readout": {
+    "works": "Works on ORCID",
+    "analyzed": "Works analysed",
+    "citations": "Citations",
+    "h_index": "h-index",
+    "i10": "i10-index",
+    "sdgs": "SDGs covered",
+    "collaborators": "Collaborators"
+  },
+  "readout_desc": {
+    "works": "Number of works on your ORCID record",
+    "analyzed": "Works whose SDGs Sciecola has analysed",
+    "citations": "Total citations of your works",
+    "h_index": "h works have ≥ h citations",
+    "i10": "Works with ≥ 10 citations",
+    "sdgs": "Number of SDGs appearing in your works",
+    "collaborators": "Distinct co-authors (excluding you)"
+  },
+  "eyebrow": {
+    "ids": "Identity",
+    "sdg": "SDG focus",
+    "pubs": "Publications",
+    "collab": "Collaboration",
+    "data": "Data source"
+  },
+  "sdg": {
+    "title": "SDG focus of your works",
+    "lead": "Works per SDG from {{n}} analysed works.",
+    "share": "{{p}}% of works",
+    "note": "A work can map to several SDGs, so the percentages can add up to more than 100%."
+  },
+  "pubs": {
+    "title": "Publications",
+    "lead": "Works per publication year and the six most recent works.",
+    "tip": "{{y}}: {{n}} works",
+    "empty": "No analysed works yet.",
+    "citations": "{{n}} citations"
+  },
+  "collab": {
+    "title": "Top collaborators",
+    "lead": "{{n}} distinct co-authors; sorted by number of shared works."
+  },
+  "data": {
+    "labels": {
+      "source": "Profile source",
+      "analysis": "SDG analysis",
+      "wizdam": "Sangia Wizdam Score",
+      "ids": "External IDs"
+    },
+    "from_db": "Sciecola database",
+    "from_engine": "Fetched directly from ORCID (SDG engine)",
+    "analysis_done": "Complete · {{a}} works",
+    "analysis_partial": "{{a}} of {{b}} works",
+    "ids": "{{n}} of {{total}} filled in",
+    "partial": "SDG analysis covers {{a}} of {{b}} works so far.",
+    "queued": "The rest is being processed in the queue and will appear automatically.",
+    "note": "Your profile is built from ORCID and Sciecola’s SDG analysis. \"Refresh from ORCID\" re-fetches ORCID data and re-analyses your works; it can take up to a minute."
   }
 }

@@ -25,13 +25,13 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleSt
 
 const NAV = [
   { to: '/dashboard',      key: 'dashboard',     Icon: LayoutDashboard },
-  { to: '/my-profile',     key: 'profile',       Icon: User },
-  { to: '/my-articles',    key: 'articles',      Icon: BookOpen },
-  { to: '/my-collections', key: 'collections',   Icon: Bookmark },
-  { to: '/my-statistics',  key: 'statistics',    Icon: BarChart3 },
-  { to: '/messages',       key: 'messages',      Icon: Mail },
-  { to: '/notifications',  key: 'notifications', Icon: Bell },
-  { to: '/settings',       key: 'settings',      Icon: Settings },
+  { to: '/dashboard/my-profile',     key: 'profile',       Icon: User },
+  { to: '/dashboard/my-articles',    key: 'articles',      Icon: BookOpen },
+  { to: '/dashboard/my-collections', key: 'collections',   Icon: Bookmark },
+  { to: '/dashboard/my-statistics',  key: 'statistics',    Icon: BarChart3 },
+  { to: '/dashboard/messages',       key: 'messages',      Icon: Mail },
+  { to: '/dashboard/notifications',  key: 'notifications', Icon: Bell },
+  { to: '/dashboard/settings',       key: 'settings',      Icon: Settings },
 ];
 
 function greetingKey() {
@@ -119,11 +119,11 @@ export default function UserHome() {
 
   const personal = profileState === 'ok' ? profile : null;
   const kpis = [
-    { key: 'publications', value: personal?.publications, to: '/my-articles' },
-    { key: 'citations',    value: personal?.citations,    to: '/my-statistics' },
-    { key: 'hindex',       value: personal?.hIndex,       to: '/my-statistics' },
-    { key: 'notifications', value: unreadNotif,           to: '/notifications' },
-    { key: 'messages',     value: unreadMsg,              to: '/messages' },
+    { key: 'publications', value: personal?.publications, to: '/dashboard/my-articles' },
+    { key: 'citations',    value: personal?.citations,    to: '/dashboard/my-statistics' },
+    { key: 'hindex',       value: personal?.hIndex,       to: '/dashboard/my-statistics' },
+    { key: 'notifications', value: unreadNotif,           to: '/dashboard/notifications' },
+    { key: 'messages',     value: unreadMsg,              to: '/dashboard/messages' },
   ];
   const firstName = (user?.name || '').trim().split(/\s+/)[0] || '';
   const summary = platform?.summary || {};
@@ -145,7 +145,7 @@ export default function UserHome() {
                   {user.orcid}
                 </Link>
               ) : (
-                <Link to="/settings" className="inline-flex items-center gap-1 mt-1 text-sm font-medium text-indigo-600 hover:underline">
+                <Link to="/dashboard/settings" className="inline-flex items-center gap-1 mt-1 text-sm font-medium text-indigo-600 hover:underline">
                   <Link2 className="w-3.5 h-3.5" /> {t('user_home.link_orcid')}
                 </Link>
               )}
@@ -194,7 +194,7 @@ export default function UserHome() {
               {profileState === 'no_orcid' && (
                 <p className="mt-4 text-sm text-slate-300">
                   {t('user_home.no_orcid')}{' '}
-                  <Link to="/settings" className="font-semibold text-orange-300 hover:underline">{t('user_home.link_orcid')}</Link>
+                  <Link to="/dashboard/settings" className="font-semibold text-orange-300 hover:underline">{t('user_home.link_orcid')}</Link>
                 </p>
               )}
               {profileState === 'error' && (

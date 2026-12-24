@@ -103,7 +103,7 @@ const RequestDialog = ({ researcher, onClose, t }) => {
               {state.phase === 'failed' && (
                 <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[14px] text-rose-700 ring-1 ring-rose-200">
                   {state.error === 'orcid'
-                    ? <>{t('request.orcid_needed')} <Link to="/settings" className="font-semibold underline">{t('request.settings')}</Link></>
+                    ? <>{t('request.orcid_needed')} <Link to="/dashboard/settings" className="font-semibold underline">{t('request.settings')}</Link></>
                     : state.error}
                 </p>
               )}
@@ -500,7 +500,7 @@ const CollaborationHub = () => {
               <p className="mt-2 max-w-xl text-slate-300">{t('cta.subtitle')}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/my-profile" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('cta.primary')}</Link>
+              <Link to="/dashboard/my-profile" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('cta.primary')}</Link>
               <Link to="/projects" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">{t('cta.secondary')}</Link>
             </div>
           </div>

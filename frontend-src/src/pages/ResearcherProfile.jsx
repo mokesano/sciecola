@@ -624,7 +624,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
             <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-slate-300">{t('account.summary')}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               {p.isOwner ? (
-                <Link to="/settings" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-emerald-50">
+                <Link to="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-emerald-50">
                   <Link2 className="h-4 w-4" /> {t('account.cta_link')}
                 </Link>
               ) : (

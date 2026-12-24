@@ -147,7 +147,7 @@ const TutorialOrcid = () => {
             <p className="text-indigo-100">{t('cta_body')}</p>
           </div>
           <Link
-            to="/my-activity"
+            to="/dashboard/my-activity"
             className="inline-flex items-center gap-2 px-6 py-3 bg-white text-indigo-600 rounded-xl font-semibold hover:bg-indigo-50 transition-colors shadow-lg"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

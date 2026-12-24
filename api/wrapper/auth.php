@@ -775,13 +775,13 @@ function actionOAuthCallback(): void
     $next = safeNext($data['next'] ?? null);
 
     if (!empty($_GET['error']) || empty($_GET['code'])) {
-        redirectTo($data['mode'] === 'link' ? '/settings' : '/login', ['oauth_error' => 'cancelled']);
+        redirectTo($data['mode'] === 'link' ? '/dashboard/settings' : '/login', ['oauth_error' => 'cancelled']);
     }
     try {
         $identity = OAuthClient::exchange($provider, (string) $_GET['code']);
     } catch (Throwable $e) {
         error_log('[auth] oauth ' . $provider . ': ' . $e->getMessage());
-        redirectTo($data['mode'] === 'link' ? '/settings' : '/login', ['oauth_error' => 'exchange_failed']);
+        redirectTo($data['mode'] === 'link' ? '/dashboard/settings' : '/login', ['oauth_error' => 'exchange_failed']);
     }
 
     // ── Penautan ke akun yang sedang login ──
@@ -797,7 +797,7 @@ function actionOAuthCallback(): void
             $err = ($other && (int) $other['id'] !== (int) $user['id']) ? 'taken' : null;
             if (!$err) store()->updateSecurity((int) $user['id'], ['google_sub' => $identity['id']]);
         }
-        redirectTo('/settings', $err ? ['oauth_error' => 'already_linked'] : ['linked' => $provider]);
+        redirectTo('/dashboard/settings', $err ? ['oauth_error' => 'already_linked'] : ['linked' => $provider]);
     }
 
     // ── Masuk ──

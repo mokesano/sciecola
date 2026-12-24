@@ -12,7 +12,7 @@ const buildFallback = (t) => ([
       { label: t('fallback_links.home'),        to: '/' },
       { label: t('fallback_links.dashboard'),   to: '/dashboard' },
       { label: t('fallback_links.feeds'),       to: '/feeds' },
-      { label: t('fallback_links.statistics'),  to: '/my-statistics' },
+      { label: t('fallback_links.statistics'),  to: '/dashboard/my-statistics' },
     ],
   },
 ]);

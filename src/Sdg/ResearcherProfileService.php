@@ -334,11 +334,16 @@ final class ResearcherProfileService
         ));
 
         // Collaborators (unique contributors, counted by co-occurrences)
+        // Peneliti sendiri tidak dihitung sebagai kolaborator (dulu selalu muncul di urutan pertama
+        // karena namanya ada di setiap karya). Dicocokkan lewat ORCID, atau nama bila ORCID kosong.
+        $selfName = mb_strtolower(trim((string) ($personal['name'] ?? '')));
         $collaboratorMap = [];
         foreach ($allWorks as $work) {
             foreach (($work['contributors'] ?? []) as $c) {
                 $name = trim($c['name'] ?? '');
                 if (empty($name)) continue;
+                $cOrcid = preg_match('/\d{4}-\d{4}-\d{4}-\d{3}[\dX]/i', (string) ($c['orcid'] ?? ''), $om) ? strtoupper($om[0]) : '';
+                if ($cOrcid === $orcid || ($cOrcid === '' && $selfName !== '' && mb_strtolower($name) === $selfName)) continue;
                 if (!isset($collaboratorMap[$name])) {
                     $collaboratorMap[$name] = ['count' => 0, 'orcid' => $c['orcid'] ?? null];
                 }

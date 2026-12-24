@@ -99,17 +99,17 @@ const MENU = [
 /* Menu akun: halaman pribadi yang sebelumnya tidak ada di navbar. */
 const ACCOUNT = [
   { key: 'space', items: [
-    { key: 'dashboard',   to: '/dashboard',      icon: 'overview' },
-    { key: 'profile',     to: '/my-profile',     icon: 'profile' },
-    { key: 'articles',    to: '/my-articles',    icon: 'articles' },
-    { key: 'collections', to: '/my-collections', icon: 'collections' },
-    { key: 'statistics',  to: '/my-statistics',  icon: 'statistics' },
+    { key: 'dashboard',   to: '/dashboard',      icon: 'overview', exact: true },
+    { key: 'profile',     to: '/dashboard/my-profile',     icon: 'profile' },
+    { key: 'articles',    to: '/dashboard/my-articles',    icon: 'articles' },
+    { key: 'collections', to: '/dashboard/my-collections', icon: 'collections' },
+    { key: 'statistics',  to: '/dashboard/my-statistics',  icon: 'statistics' },
   ]},
   { key: 'activity', items: [
-    { key: 'messages',      to: '/messages',      icon: 'messages' },
-    { key: 'notifications', to: '/notifications', icon: 'notifications' },
-    { key: 'activity',      to: '/my-activity',   icon: 'activity' },
-    { key: 'log',           to: '/log-history',   icon: 'log' },
+    { key: 'messages',      to: '/dashboard/messages',      icon: 'messages' },
+    { key: 'notifications', to: '/dashboard/notifications', icon: 'notifications' },
+    { key: 'activity',      to: '/dashboard/my-activity',   icon: 'activity' },
+    { key: 'log',           to: '/dashboard/log-history',   icon: 'log' },
   ]},
 ];
 
@@ -463,7 +463,7 @@ const Navbar = () => {
 
             {user ? (
               <>
-                <Link to="/notifications" className={`relative ${iconBtn}`} aria-label={t('account.items.notifications.title')}>
+                <Link to="/dashboard/notifications" className={`relative ${iconBtn}`} aria-label={t('account.items.notifications.title')}>
                   <Bell className="h-5 w-5" />
                   {unreadNotif > 0 && (
                     <span className="absolute -right-0.5 -top-0.5 min-w-[18px] rounded-full bg-rose-500 px-1 text-center text-[11px] font-bold leading-[18px] text-white">
@@ -513,7 +513,7 @@ const Navbar = () => {
                         ))}
                       </div>
                       <div className="flex flex-wrap items-center gap-1 border-t border-white/10 bg-white/[0.02] px-4 py-3">
-                        <Link to="/settings" className="group/item inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] text-slate-300 hover:bg-white/5 hover:text-white">
+                        <Link to="/dashboard/settings" className="group/item inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[14px] text-slate-300 hover:bg-white/5 hover:text-white">
                           <NavIcon name="settings" /> {t('auth.settings')}
                         </Link>
                         {user.role === 'admin' && (
@@ -607,8 +607,8 @@ const Navbar = () => {
                       <MenuItem key={it.to} to={it.to} icon={it.icon} title={t(`account.items.${it.key}.title`)}
                         active={itemOn(location.pathname, it)} onNavigate={() => setMenuOpen(false)} />
                     ))}
-                    <MenuItem to="/settings" icon="settings" title={t('auth.settings')}
-                      active={isOn(location.pathname, '/settings')} onNavigate={() => setMenuOpen(false)} />
+                    <MenuItem to="/dashboard/settings" icon="settings" title={t('auth.settings')}
+                      active={isOn(location.pathname, '/dashboard/settings')} onNavigate={() => setMenuOpen(false)} />
                     {user.role === 'admin' && (
                       <MenuItem to="/admin" icon="admin" title={t('auth.admin')}
                         active={isOn(location.pathname, '/admin')} onNavigate={() => setMenuOpen(false)} />

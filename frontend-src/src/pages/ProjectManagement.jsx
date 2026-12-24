@@ -212,7 +212,7 @@ function ProjectDetail({ id, initialTab, onClose, onChanged, t, locale }) {
           )}
           <div className="flex flex-wrap gap-2 pt-2">
             {!lead && p.lead_orcid && (
-              <button type="button" onClick={() => navigate(`/messages?to=${encodeURIComponent(p.lead_orcid)}`)}
+              <button type="button" onClick={() => navigate(`/dashboard/messages?to=${encodeURIComponent(p.lead_orcid)}`)}
                 className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-white transition-colors hover:bg-indigo-600">
                 <MessageSquare className="h-4 w-4" /> {t('detail.contact_lead')}
               </button>
@@ -359,7 +359,7 @@ const ProjectManagement = () => {
 
   const requireOrcid = () => {
     if (!user) { navigate(`/login?next=${encodeURIComponent('/projects')}`); return false; }
-    if (!user.orcid) { toast(t('toast.need_orcid')); navigate('/settings'); return false; }
+    if (!user.orcid) { toast(t('toast.need_orcid')); navigate('/dashboard/settings'); return false; }
     return true;
   };
 
@@ -702,7 +702,7 @@ const ProjectManagement = () => {
                           </button>
                         )}
                         {!project.can_edit && project.lead_orcid && (
-                          <button type="button" onClick={stop(() => (user ? navigate(`/messages?to=${encodeURIComponent(project.lead_orcid)}`) : requireOrcid()))}
+                          <button type="button" onClick={stop(() => (user ? navigate(`/dashboard/messages?to=${encodeURIComponent(project.lead_orcid)}`) : requireOrcid()))}
                             className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-white/10 hover:text-cyan-300" title={t('detail.contact_lead')}>
                             <MessageSquare className="h-4 w-4" />
                           </button>

@@ -178,7 +178,7 @@ const ChangePassword = () => {
       <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
         <Link to="/"         className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
         <span className="text-gray-400">›</span>
-        <Link to="/settings" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.settings')}</Link>
+        <Link to="/dashboard/settings" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.settings')}</Link>
         <span className="text-gray-400">›</span>
         <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
       </nav>
@@ -240,7 +240,7 @@ const ChangePassword = () => {
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
             <button
               type="button"
-              onClick={() => navigate('/settings')}
+              onClick={() => navigate('/dashboard/settings')}
               className="px-5 py-2.5 text-gray-700 rounded-xl text-[15px] font-medium hover:bg-gray-100 transition-colors">
               {t('actions.cancel')}
             </button>

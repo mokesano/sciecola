@@ -16,7 +16,7 @@
   },
   "header": {
     "view_public": "Lihat Profil Publik",
-    "edit": "Edit Profil",
+    "edit": "Pengaturan akun",
     "location": "Lokasi",
     "email": "Email",
     "orcid": "ORCID"
@@ -34,7 +34,7 @@
     "platform": "Platform",
     "value": "ID / Nilai",
     "status": "Status",
-    "last_sync": "Terakhir Sync",
+    "last_sync": "Keterangan",
     "actions": "Aksi",
     "not_set": "Belum diatur",
     "cancel": "Batal",
@@ -53,13 +53,15 @@
       "loopId": "mis. 123456",
       "sintaId": "mis. 6009471",
       "scholarId": "12 karakter, mis. AbCdEfGhIjKl"
-    }
+    },
+    "add": "Isi"
   },
   "status": {
     "synced": "Tersinkron",
     "pending": "Tersimpan",
     "error": "Gagal",
-    "not_set": "Belum Diatur"
+    "not_set": "Belum Diatur",
+    "from_orcid": "Dari ORCID"
   },
   "toasts": {
     "sync_success": "Data {{platform}} berhasil disinkronisasi",
@@ -72,7 +74,9 @@
     "id_updated": "ID tersimpan.",
     "fill_first": "Isi nilai ID terlebih dahulu",
     "id_save_error": "ID gagal disimpan:",
-    "id_removed": "ID dihapus."
+    "id_removed": "ID dihapus.",
+    "refresh_partial": "Data diperbarui. Sebagian karya masih dianalisis di antrean.",
+    "inputs_saved": "Data dampak sosial & ekonomi tersimpan. Klik \"Perbarui dari ORCID\" untuk menghitung ulang skor."
   },
   "tabs": {
     "ringkasan": "Ringkasan",
@@ -86,7 +90,7 @@
     "sdg_focus": "SDG Fokus",
     "sdg_empty": "Belum ada data SDG. Analisis diperlukan.",
     "publications_note": "Preview publikasi dimuat dari ORCID.",
-    "manage_articles": "Kelola Artikel →",
+    "manage_articles": "Kelola artikel →",
     "sdgs_note": "Visualisasi SDG berdasarkan hasil analisis ORCID.",
     "see_stats": "Lihat Statistik →",
     "collab_count": "{{count}} kolaborasi",
@@ -95,8 +99,8 @@
   "footer": {
     "data_note": "Data dimuat langsung dari ORCID API melalui cache-first system.",
     "source": "Sumber: {{source}}",
-    "analyzing": "Menganalisis dari ORCID…",
-    "refresh": "Refresh & Hitung Sangia Wizdam Score"
+    "analyzing": "Memperbarui…",
+    "refresh": "Perbarui dari ORCID"
   },
   "impact_inputs": {
     "title": "Dampak Sosial & Ekonomi",
@@ -151,5 +155,88 @@
     "saving": "Menyimpan…",
     "saved": "Tersimpan. Klik \"Refresh & Hitung Sangia Wizdam Score\" untuk menerapkannya ke skor.",
     "save_error": "Gagal menyimpan:"
+  },
+  "hero": {
+    "kicker": "Profil peneliti · milik Anda",
+    "default_bio": "{{works}} karya tercatat di ORCID, aktif sejak {{first}}, berafiliasi dengan {{univ}}. Kelola ID eksternal dan pilar dampak Anda di halaman ini.",
+    "no_affiliation": "afiliasi yang belum diisi di ORCID",
+    "verified": "terverifikasi",
+    "verified_hint": "ORCID dikonfirmasi lewat login atau penautan ORCID",
+    "active_since": "Aktif sejak {{y}}",
+    "default_bio_noaff": "{{works}} karya tercatat di ORCID, aktif sejak {{first}}. Afiliasi belum diisi di ORCID. Kelola ID eksternal dan pilar dampak Anda di halaman ini."
+  },
+  "wizdam": {
+    "title": "Sangia Wizdam Score",
+    "none": "Skor belum dapat dihitung. Perbarui data dari ORCID untuk menghitungnya.",
+    "estimate": "≈ perkiraan dari data Sciecola (belum dihitung sangia-apis)",
+    "estimate_short": "Perkiraan dari data Sciecola",
+    "api": "Dihitung sangia-apis · {{d}}",
+    "missing": "Pilar {{p}} belum diisi sehingga dihitung 0.",
+    "fill": "Isi sekarang →",
+    "parts": {
+      "academic": "Akademik",
+      "social": "Sosial",
+      "economic": "Ekonomi",
+      "sdg": "SDG"
+    },
+    "approx": "≈ perkiraan /100"
+  },
+  "readout": {
+    "works": "Karya di ORCID",
+    "analyzed": "Karya dianalisis",
+    "citations": "Sitasi",
+    "h_index": "Indeks-h",
+    "i10": "Indeks i10",
+    "sdgs": "SDG tercakup",
+    "collaborators": "Kolaborator"
+  },
+  "readout_desc": {
+    "works": "Jumlah karya pada profil ORCID",
+    "analyzed": "Karya yang sudah dianalisis SDG-nya oleh Sciecola",
+    "citations": "Total sitasi karya Anda",
+    "h_index": "h karya memiliki ≥ h sitasi",
+    "i10": "Karya dengan ≥ 10 sitasi",
+    "sdgs": "Jumlah SDG yang muncul pada karya Anda",
+    "collaborators": "Rekan penulis berbeda (tanpa Anda sendiri)"
+  },
+  "eyebrow": {
+    "ids": "Identitas",
+    "sdg": "Fokus SDG",
+    "pubs": "Publikasi",
+    "collab": "Kolaborasi",
+    "data": "Sumber data"
+  },
+  "sdg": {
+    "title": "Fokus SDG karya Anda",
+    "lead": "Jumlah karya per SDG dari {{n}} karya yang sudah dianalisis.",
+    "share": "{{p}}% karya",
+    "note": "Satu karya bisa terpetakan ke beberapa SDG, sehingga jumlah persentase bisa lebih dari 100%."
+  },
+  "pubs": {
+    "title": "Publikasi",
+    "lead": "Karya per tahun terbit dan enam karya terbaru.",
+    "tip": "{{y}}: {{n}} karya",
+    "empty": "Belum ada karya yang dianalisis.",
+    "citations": "{{n}} sitasi"
+  },
+  "collab": {
+    "title": "Kolaborator teratas",
+    "lead": "{{n}} rekan penulis berbeda; diurutkan menurut jumlah karya bersama."
+  },
+  "data": {
+    "labels": {
+      "source": "Sumber profil",
+      "analysis": "Analisis SDG",
+      "wizdam": "Sangia Wizdam Score",
+      "ids": "ID eksternal"
+    },
+    "from_db": "Database Sciecola",
+    "from_engine": "Diambil langsung dari ORCID (mesin SDG)",
+    "analysis_done": "Selesai · {{a}} karya",
+    "analysis_partial": "{{a}} dari {{b}} karya",
+    "ids": "{{n}} dari {{total}} terisi",
+    "partial": "Analisis SDG baru mencakup {{a}} dari {{b}} karya.",
+    "queued": "Sisanya sedang diproses di antrean dan akan tampil otomatis.",
+    "note": "Profil disusun dari ORCID dan hasil analisis SDG Sciecola. Tombol \"Perbarui dari ORCID\" mengambil ulang data ORCID dan menganalisis ulang karya; prosesnya bisa memakan waktu hingga satu menit."
   }
 }

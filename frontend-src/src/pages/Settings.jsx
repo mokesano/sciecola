@@ -186,7 +186,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
           </div>
         </div>
         <div className="flex justify-between items-center">
-          <Link to="/my-profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
+          <Link to="/dashboard/my-profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
           <button type="button" className={btnPrimary} disabled={busy === 'name' || !name.trim() || name.trim() === user.name} onClick={saveName}>
             {busy === 'name' ? t('actions.saving') : t('actions.save')}
           </button>
@@ -282,7 +282,7 @@ function SecurityTab({ user, busy, run, login, ta }) {
   return (
     <>
       <Card title={ta('settings.password_title')} desc={user.has_password ? ta('settings.password_desc') : ta('settings.password_none')}>
-        <Link to="/settings/change-password" className={`${btnPrimary} inline-block`}>
+        <Link to="/dashboard/settings/change-password" className={`${btnPrimary} inline-block`}>
           {user.has_password ? ta('settings.password_change') : ta('settings.password_set')}
         </Link>
       </Card>

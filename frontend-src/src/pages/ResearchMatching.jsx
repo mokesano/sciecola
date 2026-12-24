@@ -336,7 +336,7 @@ const ResearchMatching = () => {
     } catch { /* clipboard tidak tersedia */ }
   };
   const message = (m) => {
-    const target = `/messages?to=${encodeURIComponent(m.orcid)}`;
+    const target = `/dashboard/messages?to=${encodeURIComponent(m.orcid)}`;
     navigate(user ? target : `/login?next=${encodeURIComponent(target)}`);
   };
 

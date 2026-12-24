@@ -122,7 +122,7 @@ const MyArticles = () => {
         <div className="text-center py-20">
           <h2 className="text-xl font-bold text-gray-900 mb-4">{t('no_orcid.title')}</h2>
           <p className="text-gray-600 mb-6">{t('no_orcid.subtitle')}</p>
-          <Link to="/settings" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
+          <Link to="/dashboard/settings" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700">
             {t('no_orcid.cta')}
           </Link>
         </div>

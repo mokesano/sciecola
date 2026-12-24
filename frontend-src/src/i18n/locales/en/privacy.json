@@ -82,7 +82,7 @@
         "<strong>Right to portability:</strong> Export your data in CSV/JSON format.",
         "<strong>Right to object:</strong> Refuse data processing for marketing or non-essential analytics."
       ],
-      "outro": "Use the <a href=\"/settings\" class=\"text-indigo-600 hover:underline font-medium\">Privacy & Security Settings</a> menu, or contact us to exercise these rights."
+      "outro": "Use the <a href=\"/dashboard/settings\" class=\"text-indigo-600 hover:underline font-medium\">Privacy & Security Settings</a> menu, or contact us to exercise these rights."
     },
     "cookie": {
       "title": "Cookies & Tracking",

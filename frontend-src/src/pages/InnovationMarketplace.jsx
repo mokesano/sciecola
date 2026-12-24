@@ -230,7 +230,7 @@ const InnovationMarketplace = () => {
 
   const requireLogin = (orcid = false) => {
     if (!user) { navigate(`/login?next=${encodeURIComponent('/innovation-marketplace')}`); return false; }
-    if (orcid && !user.orcid) { toast(t('toast.need_orcid')); navigate('/settings'); return false; }
+    if (orcid && !user.orcid) { toast(t('toast.need_orcid')); navigate('/dashboard/settings'); return false; }
     return true;
   };
 
@@ -628,7 +628,7 @@ const InnovationMarketplace = () => {
                 <Share2 className="h-4 w-4" /> {t('list.share')}
               </button>
               {selected.posted_by_orcid && !selected.is_mine && (
-                <button type="button" onClick={() => (requireLogin() ? navigate(`/messages?to=${encodeURIComponent(selected.posted_by_orcid)}`) : null)}
+                <button type="button" onClick={() => (requireLogin() ? navigate(`/dashboard/messages?to=${encodeURIComponent(selected.posted_by_orcid)}`) : null)}
                   className="inline-flex items-center gap-2 rounded-xl bg-gray-100 px-4 py-2.5 text-gray-700 hover:bg-gray-200">
                   <Send className="h-4 w-4" /> {t('detail.ask')}
                 </button>

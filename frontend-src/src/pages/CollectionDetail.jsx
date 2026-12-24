@@ -144,7 +144,7 @@ const CollectionDetail = () => {
       .then(data => {
         if (data.status === 'success') {
           showToast(t('toast.deleted'));
-          navigate('/my-collections');
+          navigate('/dashboard/my-collections');
         } else {
           showToast(data.message || 'Gagal menghapus koleksi');
         }
@@ -198,7 +198,7 @@ const CollectionDetail = () => {
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
           <h2 className="text-xl font-bold text-red-800 mb-2">{t('error_title')}</h2>
           <p className="text-red-600 mb-4">{error}</p>
-          <Link to="/my-collections" className="text-indigo-600 hover:text-indigo-700 font-medium">
+          <Link to="/dashboard/my-collections" className="text-indigo-600 hover:text-indigo-700 font-medium">
             {t('back_link')}
           </Link>
         </div>
@@ -218,7 +218,7 @@ const CollectionDetail = () => {
         <span className="text-gray-400">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
         </span>
-        <Link to="/my-collections" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.collections')}</Link>
+        <Link to="/dashboard/my-collections" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.collections')}</Link>
         <span className="text-gray-400">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
         </span>
