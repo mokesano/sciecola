@@ -264,5 +264,28 @@
     "failed": "Public activity could not be loaded right now.",
     "more": "Show more",
     "loading": "Loading…"
+  },
+  "hx": {
+    "wheel_label": "Sustainable Development Goals",
+    "network_label": "Illustration of a network of researchers, journals and institutions",
+    "terminal_label": "Example SDG classification REST API request and response",
+    "pipeline": [
+      "ORCID · DOI · Scopus",
+      "Sciecola AI engine",
+      "17-SDG map"
+    ],
+    "live": {
+      "eyebrow": "Live data",
+      "title": "Mapped research, growing",
+      "subtitle": "Straight from the Sciecola database: classified articles per year and the SDGs that appear most often."
+    },
+    "hero_label": "Sciecola knowledge graph: publications linked to researchers, articles, journals and institutions, then mapped to the 17 SDGs",
+    "hubs": [
+      "Researchers",
+      "Articles",
+      "Journals",
+      "Institutions",
+      "17-SDG map"
+    ]
   }
 }

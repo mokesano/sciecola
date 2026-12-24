@@ -60,7 +60,7 @@
 
 /* ── Kerangka ──────────────────────────────────────────────────────── */
 
-.sc-page { min-height: 100vh; background: var(--sc-surface); padding-top: 60px; }
+.sc-page { min-height: 100vh; background: var(--sc-surface); }
 
 /* Isi seksi dibatasi padding tepi saja — bukan lebar maksimum. Di layar
    lebar, isi halaman ikut melebar alih-alih mengkerut di tengah. */

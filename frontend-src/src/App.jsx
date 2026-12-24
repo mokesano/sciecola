@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 // BrowserRouter: alamat bersih (/sinta/123, bukan /#/sinta/123). Server (public/.htaccess →
 // index.php → includes/sciecolaUI.php) menyajikan antarmuka ini untuk setiap rute halaman.
 import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useParams } from 'react-router';
@@ -10,6 +10,40 @@ import { PageTitleProvider } from './components/shared/PageTitle';
 import { PageTracker } from './hooks/usePageTracking';
 import { AppCronTrigger } from './hooks/useAppCron';
 
+// =====================================================================
+// PEMUATAN BERTAHAP — dua kelompok halaman
+// Kerangka (Navbar/Footer) dan beranda ada di sciecola-app.js. Halaman publik lain dikemas di
+// satu berkas sciecola-app-public-<hash>.js (src/routes/publicPages.js), dasbor/akun/admin di
+// sciecola-app-private-<hash>.js (src/routes/privatePages.js) — lihat vite.config.js. Satu
+// kelompok diunduh sekali saat halaman pertamanya dibuka. Bila gagal dimuat (biasanya karena
+// versi baru baru saja diunggah), halaman dimuat ulang sekali untuk mengambil berkas terbaru.
+// =====================================================================
+const publicPages  = () => import('./routes/publicPages');
+const privatePages = () => import('./routes/privatePages');
+const RELOAD_KEY = 'sciecola_chunk_reload';
+function lazyPage(load, name) {
+  return lazy(() => load().then((mod) => {
+    try { sessionStorage.removeItem(RELOAD_KEY); } catch { /* abaikan */ }
+    return { default: mod[name] };
+  }).catch((err) => {
+    let reloaded = false;
+    try { reloaded = sessionStorage.getItem(RELOAD_KEY) === '1'; } catch { /* abaikan */ }
+    if (!reloaded) {
+      try { sessionStorage.setItem(RELOAD_KEY, '1'); } catch { /* abaikan */ }
+      window.location.reload();
+      return new Promise(() => {}); // tunggu muat ulang
+    }
+    throw err;
+  }));
+}
+
+/** Penanda ringan selama chunk halaman diunduh (navbar & footer tetap tampil). */
+const RouteFallback = () => (
+  <div className="flex min-h-[60vh] flex-1 items-center justify-center" role="status" aria-live="polite">
+    <span className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-500" />
+  </div>
+);
+
 // Komponen Layout Global
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
@@ -18,115 +52,115 @@ import Footer from './components/layout/Footer';
 import HomePage from './pages/HomePage';
 
 // Impor Halaman Profil Dinamis
-import JournalList from './pages/JournalList';
-import JournalProfile from './pages/JournalProfile';
+const JournalList = lazyPage(publicPages, 'JournalList');
+const JournalProfile = lazyPage(publicPages, 'JournalProfile');
 
 // Impor Halaman Peneliti
-import ResearchersList from './pages/ResearchersList';
-import ResearcherProfile from './pages/ResearcherProfile';
+const ResearchersList = lazyPage(publicPages, 'ResearchersList');
+const ResearcherProfile = lazyPage(publicPages, 'ResearcherProfile');
 
 // Impor Halaman Institusi
-import InstitutionsList from './pages/InstitutionsList';
-import InstitutionProfile from './pages/InstitutionProfile';
+const InstitutionsList = lazyPage(publicPages, 'InstitutionsList');
+const InstitutionProfile = lazyPage(publicPages, 'InstitutionProfile');
 
 // Impor Halaman Artikel
-import ArticleList from './pages/ArticleList';
-import ArticleProfile from './pages/ArticleProfile';
+const ArticleList = lazyPage(publicPages, 'ArticleList');
+const ArticleProfile = lazyPage(publicPages, 'ArticleProfile');
 
 // Impor Halaman SDGs Cluster dan Analytics
-import SdgsCluster from './pages/SdgsCluster';
-import Analytics from './pages/Analytics';
-import TrendsAnalysis from './pages/TrendsAnalysis';
-import ArticleImpactMetrics from './pages/ArticleImpactMetrics';
-import TopResearchers from './pages/TopResearchers';
-import ResearcherDistribution from './pages/ResearcherDistribution';
+const SdgsCluster = lazyPage(publicPages, 'SdgsCluster');
+const Analytics = lazyPage(publicPages, 'Analytics');
+const TrendsAnalysis = lazyPage(publicPages, 'TrendsAnalysis');
+const ArticleImpactMetrics = lazyPage(publicPages, 'ArticleImpactMetrics');
+const TopResearchers = lazyPage(publicPages, 'TopResearchers');
+const ResearcherDistribution = lazyPage(publicPages, 'ResearcherDistribution');
 
 // Impor Halaman Leaderboard
-import Leaderboard from './pages/Leaderboard';
+const Leaderboard = lazyPage(publicPages, 'Leaderboard');
 
 // Impor Halaman Insights AI
-import InsightsPage from './pages/InsightsPage';
+const InsightsPage = lazyPage(publicPages, 'InsightsPage');
 
 // Impor Halaman Collaboration & Networking
-import CollaborationHub from './pages/CollaborationHub';
-import ProjectManagement from './pages/ProjectManagement';
-import ResearchMatching from './pages/ResearchMatching';
-import InnovationMarketplace from './pages/InnovationMarketplace';
+const CollaborationHub = lazyPage(publicPages, 'CollaborationHub');
+const ProjectManagement = lazyPage(publicPages, 'ProjectManagement');
+const ResearchMatching = lazyPage(publicPages, 'ResearchMatching');
+const InnovationMarketplace = lazyPage(publicPages, 'InnovationMarketplace');
 
 // Impor Halaman Tentang dan Tim
-import About from './pages/About';
-import History from './pages/History';
-import Teams from './pages/Teams';
-import TeamMemberProfile from './pages/TeamMemberProfile';
-import Sponsors from './pages/Sponsors';
-import Premium from './pages/Premium';
-import BecomeSponsor from './pages/BecomeSponsor';
-import Partners from './pages/Partners';
+const About = lazyPage(publicPages, 'About');
+const History = lazyPage(publicPages, 'History');
+const Teams = lazyPage(publicPages, 'Teams');
+const TeamMemberProfile = lazyPage(publicPages, 'TeamMemberProfile');
+const Sponsors = lazyPage(publicPages, 'Sponsors');
+const Premium = lazyPage(publicPages, 'Premium');
+const BecomeSponsor = lazyPage(publicPages, 'BecomeSponsor');
+const Partners = lazyPage(publicPages, 'Partners');
 
 // Impor Halaman Syarat dan Ketentuan
-import Terms from './pages/Terms';
-import Privacy from './pages/Privacy';
+const Terms = lazyPage(publicPages, 'Terms');
+const Privacy = lazyPage(publicPages, 'Privacy');
 
 // Impor Halaman Dokumentasi
-import Doc from './pages/Doc';
-import Api from './pages/Api';
+const Doc = lazyPage(publicPages, 'Doc');
+const Api = lazyPage(publicPages, 'Api');
 
 // Impor Halaman Bantuan dan FAQ
-import Contact from './pages/Contact';
-import Help from './pages/Help';
-import Faq from './pages/Faq';
-import TutorialOrcid from './pages/TutorialOrcid';
-import TutorialDOI from './pages/TutorialDOI';
-import TutorialResults from './pages/TutorialResults';
-import TutorialExport from './pages/TutorialExport';
+const Contact = lazyPage(publicPages, 'Contact');
+const Help = lazyPage(publicPages, 'Help');
+const Faq = lazyPage(publicPages, 'Faq');
+const TutorialOrcid = lazyPage(publicPages, 'TutorialOrcid');
+const TutorialDOI = lazyPage(publicPages, 'TutorialDOI');
+const TutorialResults = lazyPage(publicPages, 'TutorialResults');
+const TutorialExport = lazyPage(publicPages, 'TutorialExport');
 
 // Impor Halaman Register
-import Register from './pages/Register';
-import VerifyEmail from './pages/VerifyEmail';
-import ForgotPassword from './pages/ForgotPassword';
-import ResetPassword from './pages/ResetPassword';
+const Register = lazyPage(publicPages, 'Register');
+const VerifyEmail = lazyPage(publicPages, 'VerifyEmail');
+const ForgotPassword = lazyPage(publicPages, 'ForgotPassword');
+const ResetPassword = lazyPage(publicPages, 'ResetPassword');
 import { RequireAuth, RequireAdmin } from './components/auth/RequireAuth';
-import Login from './pages/Login';
+const Login = lazyPage(publicPages, 'Login');
 
 // Impor Halaman Admin Dashboard Panel
-import Admin from './pages/Admin';
-import AdminPanel from './pages/AdminPanel';
-import AdminLandingContent from './pages/AdminLandingContent';
-import AdminTeams from './pages/AdminTeams';
+const Admin = lazyPage(privatePages, 'Admin');
+const AdminPanel = lazyPage(privatePages, 'AdminPanel');
+const AdminLandingContent = lazyPage(privatePages, 'AdminLandingContent');
+const AdminTeams = lazyPage(privatePages, 'AdminTeams');
 
 // Impor Halaman User Dashboard 
-import Feeds from './pages/Feeds';
-import PlatformOverview from './pages/PlatformOverview';
-import MyProfile from './pages/MyProfile';
+const Feeds = lazyPage(publicPages, 'Feeds');
+const PlatformOverview = lazyPage(publicPages, 'PlatformOverview');
+const MyProfile = lazyPage(privatePages, 'MyProfile');
 import LegacyRedirect from './components/shared/LegacyRedirect';
-import Dashboard from './pages/Dashboard';
-import Messages from './pages/Messages';
-import Notifications from './pages/Notifications';
-import MyArticles from './pages/MyArticles';
-import MyCollections from './pages/MyCollections';
-import CollectionDetail from './pages/CollectionDetail';
-import MyStatistics from './pages/MyStatistics';
-import Settings from './pages/Settings';
-import ChangePassword from './pages/ChangePassword';
+const Dashboard = lazyPage(privatePages, 'Dashboard');
+const Messages = lazyPage(privatePages, 'Messages');
+const Notifications = lazyPage(privatePages, 'Notifications');
+const MyArticles = lazyPage(privatePages, 'MyArticles');
+const MyCollections = lazyPage(privatePages, 'MyCollections');
+const CollectionDetail = lazyPage(privatePages, 'CollectionDetail');
+const MyStatistics = lazyPage(privatePages, 'MyStatistics');
+const Settings = lazyPage(privatePages, 'Settings');
+const ChangePassword = lazyPage(privatePages, 'ChangePassword');
 
 // Impor Halaman Log History/Activity
-import MyActivity from './pages/MyActivity';
-import LogHistory from './pages/LogHistory';
+const MyActivity = lazyPage(privatePages, 'MyActivity');
+const LogHistory = lazyPage(privatePages, 'LogHistory');
 
 // Impor Chatbot
-import Chatbot from './components/layout/Chatbot';
+const Chatbot = lazyPage(publicPages, 'Chatbot');
 
 // Impor Newsletter Modal (tampil sekali pada kunjungan pertama)
-import NewsletterModal from './components/layout/NewsletterModal';
+const NewsletterModal = lazyPage(publicPages, 'NewsletterModal');
 
 // Impor Halaman Error
-import NotFound404 from './pages/NotFound404';
-import ServerError500 from './pages/ServerError500';
+const NotFound404 = lazyPage(publicPages, 'NotFound404');
+const ServerError500 = lazyPage(publicPages, 'ServerError500');
 import MaintenanceMode from './pages/MaintenanceMode';
-import OfflineError from './pages/OfflineError';
-import SystemStatus from './pages/SystemStatus';
-import Monitoring from './pages/Monitoring';
-import Sitemap from './pages/Sitemap';
+const OfflineError = lazyPage(publicPages, 'OfflineError');
+const SystemStatus = lazyPage(publicPages, 'SystemStatus');
+const Monitoring = lazyPage(privatePages, 'Monitoring');
+const Sitemap = lazyPage(publicPages, 'Sitemap');
 import ErrorBoundary from './components/shared/ErrorBoundary';
 
 // =====================================================================
@@ -138,7 +172,24 @@ const TeamMemberRedirect = () => {
   return <Navigate to={`/about/teams/${encodeURIComponent(memberSlug ?? '')}`} replace />;
 };
 
+/** true setelah halaman pertama tampil dan browser senggang (±2,5 dtk paling lambat). */
+const useIdleReady = () => {
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    const go = () => setReady(true);
+    if (window.requestIdleCallback) {
+      const id = window.requestIdleCallback(go, { timeout: 2500 });
+      return () => window.cancelIdleCallback?.(id);
+    }
+    const id = setTimeout(go, 1500);
+    return () => clearTimeout(id);
+  }, []);
+  return ready;
+};
+
 const MainLayout = () => {
+  // Chatbot & modal newsletter (kelompok publik) dimuat setelah halaman pertama tampil.
+  const extras = useIdleReady();
   const { settings, loaded } = useAppSettings();
   const { user, loading } = useAuth();
   // Mode pemeliharaan (Admin → Sistem): pengunjung dan pengguna biasa melihat halaman
@@ -154,10 +205,16 @@ const MainLayout = () => {
         </div>
       )}
       <Navbar />
-      <Outlet />
+      <Suspense fallback={<RouteFallback />}>
+        <Outlet />
+      </Suspense>
       <Footer />
-      <Chatbot />
-      <NewsletterModal />
+      {extras && (
+        <Suspense fallback={null}>
+          <Chatbot />
+          <NewsletterModal />
+        </Suspense>
+      )}
     </div>
   );
 };
@@ -198,6 +255,7 @@ function App() {
           {/* Judul tab browser mengikuti halaman yang dibuka */}
           <PageTitleProvider>
           {/* Pengatur Lalu Lintas Halaman */}
+          <Suspense fallback={<RouteFallback />}>
           <Routes>
             {/* ============================================== */}
             {/* HALAMAN DENGAN NAVBAR + FOOTER + CHATBOT      */}
@@ -349,6 +407,7 @@ function App() {
             {/* Catch-all route untuk 404 (tanpa layout) */}
             <Route path="*" element={<NotFound404 />} />
           </Routes>
+          </Suspense>
           </PageTitleProvider>
         </ErrorBoundary>
       </Router>

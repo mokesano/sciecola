@@ -172,7 +172,7 @@ const ChangePassword = () => {
   }
 
   return (
-    <main className="pt-[68px] pb-16 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto w-full">
+    <main className="pt-[68px] pb-16 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
 
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">

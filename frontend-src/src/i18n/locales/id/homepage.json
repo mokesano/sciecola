@@ -262,5 +262,28 @@
     "failed": "Aktivitas publik tidak dapat dimuat saat ini.",
     "more": "Tampilkan lebih banyak",
     "loading": "Memuat…"
+  },
+  "hx": {
+    "wheel_label": "Tujuan Pembangunan Berkelanjutan",
+    "network_label": "Ilustrasi jaringan peneliti, jurnal, dan institusi",
+    "terminal_label": "Contoh permintaan dan respons REST API klasifikasi SDG",
+    "pipeline": [
+      "ORCID · DOI · Scopus",
+      "Mesin AI Sciecola",
+      "Peta 17 SDG"
+    ],
+    "live": {
+      "eyebrow": "Data langsung",
+      "title": "Pertumbuhan riset yang terpetakan",
+      "subtitle": "Diambil langsung dari database Sciecola: artikel yang sudah diklasifikasi per tahun dan SDG yang paling sering muncul."
+    },
+    "hero_label": "Graf pengetahuan Sciecola: publikasi terhubung ke peneliti, artikel, jurnal, dan institusi, lalu dipetakan ke 17 SDG",
+    "hubs": [
+      "Peneliti",
+      "Artikel",
+      "Jurnal",
+      "Institusi",
+      "Peta 17 SDG"
+    ]
   }
 }

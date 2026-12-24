@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -6,13 +6,15 @@ import {
   FlaskConical, Brain, Handshake, Check, Code2,
 } from 'lucide-react';
 import SectionBackdrop from '../components/shared/SectionBackdrop';
-import AnalyticsHero from '../components/home/AnalyticsHero';
-import UserHome from '../components/home/UserHome';
+import LandingHero from '../components/home/LandingHero';
+import { PipelineArt, NetworkArt, TerminalArt, SdgWheel } from '../components/home/LandingArt';
 import PartnerShowcase from '../components/premium/PartnerShowcase';
 import { useAuth } from '../context/AuthContext';
 import '../styles/homepage.css';
+import '../styles/landing.css';
 import { doiPath } from '../utils/doi';
-import { isValidOrcid, isOrcidTypo } from '../utils/orcid';
+import { detectResearchId } from '../utils/researchId';
+import IdTypeIcon, { SOURCE as ID_SOURCE, idIconWidth } from '../components/home/IdTypeIcon';
 
 // =====================================================================
 // BERANDA (satu-satunya halaman beranda)
@@ -31,24 +33,28 @@ import { isValidOrcid, isOrcidTypo } from '../utils/orcid';
 // warna aksen untuk tombol, angka, dan ikon.
 // =====================================================================
 
-/* Ilustrasi di dalam seksi — memakai aset yang sudah tersedia di aplikasi. */
+/* Ilustrasi di dalam seksi — memakai aset yang sudah tersedia di aplikasi. Seksi direktori
+   memakai ilustrasi SVG beranimasi (components/home/LandingArt) menggantikan
+   Hero-Illustrated.png (1,5 MB). */
 const SHOT = {
   explore:   '/assets/img/capturing-users.svg',
   analytics: '/assets/img/ai-infrastructure.png',
-  directory: '/assets/img/Hero-Illustrated.png',
   collab:    '/assets/img/globalmap.png',
-  footer:    '/assets/img/cta.jpg',
 };
+
+// Dimuat terpisah (code-splitting): beranda feed hanya untuk pengguna yang masuk; grafik
+// Recharts seksi "Data langsung" baru diunduh setelah hero tampil.
+// Keduanya ikut kelompok berkas halaman (src/routes/*Pages.js, lihat vite.config.js) — tanpa
+// berkas tambahan khusus beranda.
+const UserHome = lazy(() => import('../routes/privatePages').then((m) => ({ default: m.UserHome })));
+const LiveAnalytics = lazy(() => import('../routes/publicPages').then((m) => ({ default: m.LiveAnalytics })));
+
+const HomePlaceholder = () => (
+  <main className="sc-page" aria-busy="true"><div className="sc-hx sc-hx_placeholder" /></main>
+);
 
 const FEATURE_ICONS = [FlaskConical, Search, BarChart2, Users, Brain, Handshake];
 const STEP_ICONS    = [Search, Brain, BarChart2];
-
-const PATTERNS = {
-  orcid:        /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i,
-  researcherid: /^[A-Z]{1,3}-\d{4}-\d{4}$/i,
-  doi:          /^10\.\d{4,9}\/[-._;()/:A-Z0-9]+$/i,
-  numeric:      /^\d{4,12}$/,
-};
 
 const text = (override, t, key, options) => override ?? t(key, options);
 
@@ -62,7 +68,7 @@ const text = (override, t, key, options) => override ?? t(key, options);
    wilayah teks. Yang meredam pertemuannya dengan huruf hanya halo di
    sekeliling glif, bukan penyempitan gambarnya. */
 const SplitSection = ({
-  eyebrow, title, body, points = [], image, imageAlt = '', tint, wide = false,
+  eyebrow, title, body, points = [], image, art, imageAlt = '', tint, wide = false,
   reverse = false, primary, secondary, surface = 'sc-surface_plain', haloAlt = false, backdrop,
 }) => {
   const halo = wide ? `sc-halo${haloAlt ? ' sc-halo_alt' : ''}` : '';
@@ -124,10 +130,12 @@ const SplitSection = ({
           {/* Untuk aset melintang, sel ini hanya melayani layar sempit; di
               layar lebar gambarnya sudah berdiri di dalam seksi. */}
           <div className={`sc-figure${wide ? ' sc-figure_narrowOnly' : ''}`}>
-            {tint
-              ? <span role="img" aria-label={imageAlt} className="sc-figure__tint" />
-              : <img src={image} alt={imageAlt} loading="lazy"
-                  className="sc-figure__img sc-figure__img_soft" />}
+            {art
+              ? <div className="sc-figure__art">{art}</div>
+              : tint
+                ? <span role="img" aria-label={imageAlt} className="sc-figure__tint" />
+                : <img src={image} alt={imageAlt} loading="lazy" decoding="async"
+                    className="sc-figure__img sc-figure__img_soft" />}
           </div>
         </div>
       </div>
@@ -142,34 +150,42 @@ const PublicSearch = () => {
   const [err, setErr] = useState('');
   const navigate = useNavigate();
   const { t } = useTranslation('homepage');
+  // Jenis ID dibaca sambil mengetik (utils/researchId.js); ikon di kiri kotak ikut berganti.
+  const det = detectResearchId(q);
+  const src = det.type ? ID_SOURCE[det.type] : null;
 
   const go = (path) => { setErr(''); setAmbiguousId(null); navigate(path); };
 
   const submit = (e) => {
     e.preventDefault();
-    const v = q.trim();
-    if (!v) return;
+    if (!q.trim()) return;
     setErr('');
     setAmbiguousId(null);
-    // ORCID dicek digit pemeriksanya sejak input: salah ketik tidak dibuka/dianalisis.
-    if (isOrcidTypo(v))                 return setErr(t('search.orcid_typo', { id: v.toUpperCase() }));
-    if (isValidOrcid(v))                return go(`/orcid/${v.toUpperCase()}`);
-    if (PATTERNS.researcherid.test(v))  return go(`/researcherid/${v.toUpperCase()}`);
-    if (PATTERNS.doi.test(v))           return go(doiPath(v));
-    if (PATTERNS.numeric.test(v))       return setAmbiguousId(v);
-    setErr(t('search.error'));
+    if (!det.type || !det.complete) return setErr(t('search.error'));
+    switch (det.type) {
+      case 'orcid':
+        // ORCID dicek digit pemeriksanya sejak input: salah ketik tidak dibuka/dianalisis.
+        return det.checksumOk === false ? setErr(t('search.orcid_typo', { id: det.value })) : go(`/orcid/${det.value}`);
+      case 'researcherid': return go(`/researcherid/${det.value}`);
+      case 'doi':          return go(doiPath(det.value));
+      case 'scopus':       return go(`/scopus/${det.value}`);
+      case 'sinta':        return go(`/sinta/${det.value}`);
+      default:             return setAmbiguousId(det.value); // 8–9 digit: Scopus atau SINTA
+    }
   };
 
   return (
     <div className="sc-search">
       <form onSubmit={submit} className="sc-search__form">
         <div className="sc-search__field">
-          <Search className="sc-search__icon" />
+          <IdTypeIcon type={det.type} />
           <input
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => { setQ(e.target.value); if (err) setErr(''); }}
             placeholder={t('search.placeholder')}
             className="sc-search__input"
+            style={src ? { paddingLeft: `${idIconWidth(det.type) + 26}px` } : undefined}
+            autoComplete="off" spellCheck={false}
           />
         </div>
         <button type="submit" className="sc-btn sc-btn_dark sc-btn_lg">
@@ -210,36 +226,72 @@ const SectionHead = ({ title, subtitle, onDark = false }) => (
 const PublicLanding = () => {
   const { t, i18n } = useTranslation('homepage');
   const lang = i18n.language || 'id';
+  const navigate = useNavigate();
 
   const [sdgList, setSdgList]   = useState([]);
   const [insights, setInsights] = useState([]);
   const [partners, setPartners] = useState([]);
   const [c, setC] = useState({});
+  const [stats, setStats] = useState(null);
+  const [statsState, setStatsState] = useState('loading');
+  // Data seksi bawah baru diambil setelah hero tampil: saat pengunjung mulai menggulir,
+  // atau ketika browser senggang (±1,5 dtk) — jaringan awal dipakai hero lebih dulu.
+  const [deferred, setDeferred] = useState(false);
 
   const pick = (path) =>
     path.split('.').reduce((acc, k) => (acc && acc[k] !== undefined ? acc[k] : undefined), c);
 
   useEffect(() => {
+    let alive = true;
     fetch(`/api/landing_content.php?lang=${encodeURIComponent(lang)}`)
       .then(r => r.json())
-      .then(json => setC(json.status === 'success' && json.content && typeof json.content === 'object' ? json.content : {}))
-      .catch(() => setC({}));
+      .then(json => alive && setC(json.status === 'success' && json.content && typeof json.content === 'object' ? json.content : {}))
+      .catch(() => alive && setC({}));
+    return () => { alive = false; };
+  }, [lang]);
 
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/platform_stats.php')
+      .then((r) => r.json())
+      .then((j) => {
+        if (!alive) return;
+        if (j.status === 'success') { setStats(j); setStatsState('ok'); } else setStatsState('error');
+      })
+      .catch(() => alive && setStatsState('error'));
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (deferred) return undefined;
+    const go = () => setDeferred(true);
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(go, { timeout: 1500 }) : null;
+    const timer = idle === null ? setTimeout(go, 1200) : null;
+    window.addEventListener('scroll', go, { passive: true, once: true });
+    return () => {
+      if (idle !== null) window.cancelIdleCallback?.(idle);
+      if (timer !== null) clearTimeout(timer);
+      window.removeEventListener('scroll', go);
+    };
+  }, [deferred]);
+
+  useEffect(() => {
+    if (!deferred) return undefined;
+    let alive = true;
     fetch('/api/sdg_distribution.php?sort=id&limit=17')
       .then(r => r.json())
-      .then(json => { if (json.status === 'success' && Array.isArray(json.data)) setSdgList(json.data); })
+      .then(json => { if (alive && json.status === 'success' && Array.isArray(json.data)) setSdgList(json.data); })
       .catch(() => {});
-
     fetch('/api/insights.php')
       .then(r => r.json())
-      .then(json => { if (json.status === 'ok' && Array.isArray(json.insights)) setInsights(json.insights.slice(0, 3)); })
+      .then(json => { if (alive && json.status === 'ok' && Array.isArray(json.insights)) setInsights(json.insights.slice(0, 3)); })
       .catch(() => {});
-
     fetch('/api/partners.php?limit=8')
       .then(r => r.json())
-      .then(json => { if (json.status === 'success' && Array.isArray(json.partners)) setPartners(json.partners); })
+      .then(json => { if (alive && json.status === 'success' && Array.isArray(json.partners)) setPartners(json.partners); })
       .catch(() => {});
-  }, [lang]);
+    return () => { alive = false; };
+  }, [deferred, lang]);
 
   const sdgColorById = sdgList.reduce((acc, s) => { acc[s.sdg] = s.color; return acc; }, {});
 
@@ -265,9 +317,11 @@ const PublicLanding = () => {
   return (
     <main className="sc-page">
 
-      {/* ══ HERO — analitik, angka langsung dari database ══════════ */}
-      <AnalyticsHero
+      {/* ══ HERO — alur data beranimasi + angka langsung dari database ═ */}
+      <LandingHero
         search={<PublicSearch />}
+        stats={stats}
+        state={statsState}
         copy={{
           badge:       text(pick('hero.badge'), t, 'hero.badge'),
           title1:      text(pick('hero.title_1'), t, 'hero.title_1'),
@@ -286,10 +340,16 @@ const PublicLanding = () => {
           <SectionHead
             title={text(pick('features_section.title'), t, 'features_section.title')}
             subtitle={text(pick('features_section.subtitle'), t, 'features_section.subtitle')} />
-          <div className="sc-grid sc-grid_3">
+          <div className="sc-grid sc-grid_3 sc-feat">
             {features.map((f, i) => (
-              <div key={i} className="sc-card">
-                <span className="sc-card__badge"><f.Icon className="sc-icon_lg" /></span>
+              <div key={i} className="sc-card sc-feat__card" style={{ '--i': i }}>
+                <span className="sc-feat__badge" aria-hidden>
+                  <svg viewBox="0 0 64 64" className="sc-feat__ring">
+                    <circle cx="32" cy="32" r="29" />
+                    <circle cx="32" cy="32" r="29" className="sc-feat__ringArc" />
+                  </svg>
+                  <f.Icon className="sc-icon_lg" />
+                </span>
                 <h3 className="sc-card__title">{f.title}</h3>
                 <p className="sc-card__text">{f.desc}</p>
               </div>
@@ -298,7 +358,31 @@ const PublicLanding = () => {
         </div>
       </section>
 
-      {/* ══ 17 SDG ═══════════════════════════════════════════════════ */}
+      {/* ══ ALUR KERJA — pita gelap: aliran data beranimasi ═════════ */}
+      <section className="sc-section sc-flow">
+        <div className="sc-shell sc-stack">
+          <SectionHead onDark
+            title={text(pick('how_it_works_section.title'), t, 'how_it_works_section.title')}
+            subtitle={text(pick('how_it_works_section.subtitle'), t, 'how_it_works_section.subtitle')} />
+          <div className="sc-flow__art">
+            <PipelineArt labels={t('hx.pipeline', { returnObjects: true })} />
+          </div>
+          <ol className="sc-grid sc-grid_3 sc-flow__steps">
+            {steps.map((item) => (
+              <li key={item.step} className="sc-flow__step">
+                <div className="sc-step__head">
+                  <span className="sc-step__no">{item.step}</span>
+                  <item.Icon className="sc-icon_lg" />
+                </div>
+                <h3 className="sc-flow__title">{item.title}</h3>
+                <p className="sc-flow__text">{item.desc}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* ══ 17 SDG — roda interaktif + ubin ══════════════════════════ */}
       {sdgList.length > 0 && (
         <section className="sc-section sc-surface_alt sc-rule_y">
           <SectionBackdrop art="grid" hole={80} tone="deep" strength="soft" motion="drift" />
@@ -307,16 +391,19 @@ const PublicLanding = () => {
               title={text(pick('sdg_section.title'), t, 'sdg_section.title')}
               subtitle={text(pick('sdg_section.subtitle'), t, 'sdg_section.subtitle')} />
 
-            <div className="sc-sdg">
-              {sdgList.map((sdg) => (
-                <Link key={sdg.sdg} to="/sdgs" className="sc-sdg__item">
-                  <span className="sc-sdg__tile" style={{ backgroundColor: sdg.color }}>
-                    <img src={`/assets/sdgs/icons/sdg-${sdg.sdg}.svg`} alt={`SDG ${sdg.sdg}`}
-                      className="sc-sdg__glyph" width="56" height="56" />
-                  </span>
-                  <span className="sc-sdg__name">{sdg.name}</span>
-                </Link>
-              ))}
+            <div className="sc-sdgx">
+              <SdgWheel items={sdgList} label={t('hx.wheel_label')} onPick={() => navigate('/sdgs')} />
+              <div className="sc-sdg sc-sdgx__tiles">
+                {sdgList.map((sdg) => (
+                  <Link key={sdg.sdg} to="/sdgs" className="sc-sdg__item">
+                    <span className="sc-sdg__tile" style={{ backgroundColor: sdg.color }}>
+                      <img src={`/assets/sdgs/icons/sdg-${sdg.sdg}.svg`} alt={`SDG ${sdg.sdg}`}
+                        className="sc-sdg__glyph" width="56" height="56" loading="lazy" decoding="async" />
+                    </span>
+                    <span className="sc-sdg__name">{sdg.name}</span>
+                  </Link>
+                ))}
+              </div>
             </div>
 
             <div className="sc-actions sc-actions_center">
@@ -329,28 +416,12 @@ const PublicLanding = () => {
         </section>
       )}
 
-      {/* ══ ALUR KERJA ═══════════════════════════════════════════════ */}
-      <section className="sc-section sc-surface_plain">
-        <SectionBackdrop art="flow" hole={78} tone="accent" strength="medium" motion="pan" />
-        <div className="sc-shell sc-stack">
-          <SectionHead
-            title={text(pick('how_it_works_section.title'), t, 'how_it_works_section.title')}
-            subtitle={text(pick('how_it_works_section.subtitle'), t, 'how_it_works_section.subtitle')} />
-
-          <ol className="sc-grid sc-grid_3">
-            {steps.map((item) => (
-              <li key={item.step} className="sc-card">
-                <div className="sc-step__head">
-                  <span className="sc-step__no">{item.step}</span>
-                  <item.Icon className="sc-icon_lg" />
-                </div>
-                <h3 className="sc-card__title">{item.title}</h3>
-                <p className="sc-card__text">{item.desc}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      {/* ══ DATA LANGSUNG — grafik Recharts (chunk terpisah) ════════ */}
+      {deferred && stats && (
+        <Suspense fallback={null}>
+          <LiveAnalytics stats={stats} />
+        </Suspense>
+      )}
 
       {/* ══ AI INSIGHTS — pita gelap kedua ═══════════════════════════ */}
       {insights.length > 0 && (
@@ -424,13 +495,13 @@ const PublicLanding = () => {
         primary={{ to: '/analytics',       label: t('sections.analytics.cta') }}
         secondary={{ to: '/trends-analysis', label: t('sections.analytics.cta2') }} />
 
-      {/* ══ DIREKTORI ═══════════════════════════════════════════════ */}
-      <SplitSection wide
+      {/* ══ DIREKTORI — jaringan SVG (dulu PNG 1,5 MB) ══════════════ */}
+      <SplitSection
         eyebrow={t('sections.directory.eyebrow')}
         title={t('sections.directory.title')}
         body={t('sections.directory.body')}
         points={t('sections.directory.points', { returnObjects: true })}
-        image={SHOT.directory}
+        art={<NetworkArt label={t('hx.network_label')} />}
         backdrop={<SectionBackdrop art="globe" hole={86} tone="accent" strength="faint" motion="breathe" />}
         primary={{ to: '/journals',     label: t('sections.directory.cta') }}
         secondary={{ to: '/institutions', label: t('sections.directory.cta2') }} />
@@ -447,22 +518,25 @@ const PublicLanding = () => {
         primary={{ to: '/research-matching',      label: t('sections.collab.cta') }}
         secondary={{ to: '/innovation-marketplace', label: t('sections.collab.cta2') }} />
 
-      {/* ══ API — pita gelap ketiga ═════════════════════════════════ */}
-      <section className="sc-section sc-section_band sc-surface_dark">
+      {/* ══ API — pita gelap ketiga: terminal beranimasi ════════════ */}
+      <section className="sc-section sc-surface_dark sc-apix">
         <SectionBackdrop art="grid" hole={70} tone="ember" strength="solid" motion="pan" interactive />
-        <div className="sc-shell sc-stack sc-api">
-          <div className="sc-api__lead">
+        <div className="sc-shell sc-stack sc-apix__inner">
+          <div className="sc-apix__copy">
             <span className="sc-api__mark"><Code2 className="sc-icon_lg" /></span>
-            <div>
-              <p className="sc-api__eyebrow">{t('sections.api.eyebrow')}</p>
-              <h2 className="sc-api__title">{t('sections.api.title')}</h2>
-              <p className="sc-api__text">{t('sections.api.body')}</p>
+            <p className="sc-api__eyebrow">{t('sections.api.eyebrow')}</p>
+            <h2 className="sc-api__title">{t('sections.api.title')}</h2>
+            <p className="sc-api__text">{t('sections.api.body')}</p>
+            <div className="sc-actions">
+              <Link to="/docs/api-reference" className="sc-btn sc-btn_onDark">
+                {t('sections.api.cta')}
+                <ArrowRight className="sc-icon" />
+              </Link>
             </div>
           </div>
-          <Link to="/docs/api-reference" className="sc-btn sc-btn_onDark">
-            {t('sections.api.cta')}
-            <ArrowRight className="sc-icon" />
-          </Link>
+          <div className="sc-apix__art">
+            <TerminalArt label={t('hx.terminal_label')} />
+          </div>
         </div>
       </section>
 
@@ -524,14 +598,7 @@ const PublicLanding = () => {
       </section>
 
       {/* Etalase anggota premium (tidak tampil bila layanan premium mati). */}
-      <PartnerShowcase className="bg-white" />
-
-      {/* Pita gambar antara seksi terakhir dan footer: bukan bagian dari
-          seksi mana pun, hanya jeda visual. Tingginya mengikuti rasio
-          berkasnya sendiri, jadi tidak ada yang terpotong. */}
-      <div aria-hidden className="sc-outro">
-        <img src={SHOT.footer} alt="" loading="lazy" className="sc-outro__img" />
-      </div>
+      {deferred && <PartnerShowcase className="bg-white" />}
 
     </main>
   );
@@ -540,8 +607,12 @@ const PublicLanding = () => {
 /** Beranda tunggal untuk rute "/". */
 const HomePage = () => {
   const { user, loading } = useAuth();
-  if (loading) return null;
-  return user ? <UserHome /> : <PublicLanding />;
+  // Selama status login diperiksa: bidang gelap setinggi hero (bukan layar kosong), lalu
+  // landing publik atau beranda feed (chunk terpisah) menggantikannya.
+  if (loading) return <HomePlaceholder />;
+  return user
+    ? <Suspense fallback={<HomePlaceholder />}><UserHome /></Suspense>
+    : <PublicLanding />;
 };
 
 export default HomePage;
