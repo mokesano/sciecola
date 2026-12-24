@@ -189,6 +189,10 @@
     "failed": {
       "title": "Profile failed to load",
       "message": "Something went wrong while fetching the profile for {{type}} {{id}}."
+    },
+    "orcid_typo": {
+      "title": "Invalid ORCID",
+      "message": "ORCID \"{{id}}\" is not valid: its check digit (last character) does not match. Please check the ORCID."
     }
   },
   "sdg_names": {
@@ -227,5 +231,22 @@
     "kicker": "Author without ORCID",
     "kicker_title": "Profile compiled from the author's name in recorded publications",
     "note": "This profile is compiled from the author's name in publications recorded in Sciecola ({{v}}); identical spellings are treated as one person. If this author has an ORCID, linking it to a Sciecola account merges the profile."
+  },
+  "analysis": {
+    "badge_running": "Analysis running · {{p}}%",
+    "badge_queued": "Queued for analysis · {{p}}%",
+    "title": "Analysing works",
+    "lead": "This researcher's works are analysed step by step and each result is saved right away. The profile refreshes automatically when it finishes.",
+    "title_queued": "Analysis waiting in the queue",
+    "lead_queued": "The remaining analysis is in the queue and is processed automatically by the app cron. You can also analyse it now.",
+    "progress": "{{a}} of {{b}} works",
+    "by_server": "Being processed by the server.",
+    "by_page": "Being processed from this page.",
+    "background": "Continue in the background",
+    "enqueue": "Add to the queue",
+    "resume": "Analyse now",
+    "keep_queued": "Keep it queued",
+    "note": "If you close this page the server keeps going; whatever is left goes into the queue if the server stops.",
+    "note_queued": "The queue is continued by the app cron, no need to keep this page open."
   }
 }

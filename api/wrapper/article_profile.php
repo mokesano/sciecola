@@ -12,12 +12,22 @@ declare(strict_types=1);
  * @brief Article Profile API - Aggregates DOI article data with SDG classification and journal metrics.
  *
  * GET /api/article_profile.php?doi=10.xxxx/…[&refresh=true]
+ * GET /api/article_profile.php?doi=10.xxxx/…&citations=1
+ *     daftar pengutip & referensi tersimpan (citation_links), 200 pertama masing-masing. Bila
+ *     daftar lengkap artikel ini belum pernah / sudah lebih dari CITATIONS_FULL_DAYS hari
+ *     diambil, sangia-apis GET /api/v1/citation/doi?limit=0 (semua sumber, semua pengutip)
+ *     dipanggil dulu dan hasilnya disimpan ke database; sisa pengutip OpenAlex yang belum
+ *     terambil dilanjutkan cron aplikasi. Dipanggil halaman artikel setelah profil tampil.
+ * GET /api/article_profile.php?doi=…&citations=1&kind=cited_by|references&offset=N
+ *     halaman berikutnya dari daftar tersimpan (tombol "Tampilkan lebih banyak").
  *
  * Sumber data:
  * - Database Sciecola (publications, publication_authors, work_sdgs, journals) bila DOI tersimpan
  * - Mesin SDG lokal (SdgEngine) bila DOI belum ada; hasilnya disimpan ke database lalu dibaca ulang
  * - ISSN jurnal: database (journals.issn/e_issn), atau Crossref bila belum ada
- * - sangia-apis /api/v1/journal/metrics: CiteScore, kuartil, SJR, SNIP
+ * - Metrik jurnal (CiteScore, kuartil, SJR, SNIP): tabel journals, diisi cron aplikasi
+ *   (src/Journal/JournalMetrics.php). Hanya jurnal yang belum pernah diperiksa yang diambil
+ *   langsung dari sangia-apis /api/v1/journal/metrics, dan hasilnya disimpan.
  *
  * Hanya data yang diketahui yang dikirim; yang tidak diketahui bernilai null. Dulu ada nilai
  * karangan: articleType "Research Article", language "English", afiliasi "External Author",
@@ -33,6 +43,9 @@ if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
 if (!defined('DB_DATABASE')) require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/includes/autoload.php';
 
+/** Hari sebelum daftar pengutip lengkap satu artikel diambil ulang dari semua sumber. */
+const CITATIONS_FULL_DAYS = 7;
+
 try {
     if (!isset($_GET['doi']) || trim((string) $_GET['doi']) === '') {
         throw new Exception('Parameter DOI tidak boleh kosong', 400);
@@ -44,6 +57,15 @@ try {
     $doi = trim(preg_replace('/^doi:/i', '', $doi));
     if (!preg_match('/^10\.\d{4,}\//', $doi)) {
         throw new Exception('Format DOI tidak valid. DOI harus diawali dengan "10.xxxx/"', 400);
+    }
+
+    if (($_GET['citations'] ?? '') === '1') {
+        $kind = in_array($_GET['kind'] ?? '', ['cited_by', 'references'], true) ? (string) $_GET['kind'] : null;
+        $out = $kind === null
+            ? articleCitationLinks(strtolower($doi))
+            : articleCitationPage(strtolower($doi), $kind, max(0, (int) ($_GET['offset'] ?? 0)));
+        echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        exit;
     }
 
     @set_time_limit(60);
@@ -59,7 +81,8 @@ try {
                 $article['journal']['eissn'] = $article['journal']['eissn'] ?? ($cr['print'] ? $cr['electronic'] : null);
             }
         }
-        if (!empty($article['journal']['issn'])) {
+        // Metrik tersimpan dipakai; hanya jurnal yang belum pernah diperiksa yang diambil langsung.
+        if (!empty($article['journal']['issn']) && empty($article['journal']['metrics_checked'])) {
             $journalMetrics = fetchScopusJournalData($article['journal']['issn']);
         }
     }
@@ -80,6 +103,77 @@ try {
 // =====================================================================
 // HELPER FUNCTIONS
 // =====================================================================
+
+/**
+ * Pengutip & referensi tersimpan untuk satu artikel; bila daftar lengkapnya belum ada atau
+ * sudah lama, diambil lebih dulu lewat sangia-apis /api/v1/citation/doi dan disimpan.
+ */
+function articleCitationLinks(string $doi): array {
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo === null) {
+        return ['status' => 'error', 'message' => 'Database tidak tersedia'];
+    }
+    @set_time_limit(90);
+    $store = new \Sciecola\Citation\CitationStore($pdo);
+    $st = $pdo->prepare('SELECT citations_full_at, citation_count, citations_by_year FROM publications WHERE doi = ?');
+    $st->execute([$doi]);
+    $p = $st->fetch(PDO::FETCH_ASSOC);
+    $fetched = false;
+    $error = null;
+    if ($p && \Sciecola\Integration\SangiaApiClient::configured()
+        && (empty($p['citations_full_at']) || strtotime((string) $p['citations_full_at']) < time() - CITATIONS_FULL_DAYS * 86400)) {
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        $r = \Sciecola\Integration\SangiaApiClient::citations($doi, 0); // 0 = semua pengutip
+        if ($r['code'] === 200 && ($r['data']['status'] ?? '') === 'success') {
+            try {
+                $store->saveFull($doi, $r['data']);
+                $fetched = true;
+            } catch (Throwable $e) {
+                error_log('[article_profile] citations ' . $doi . ': ' . $e->getMessage());
+                $error = 'save';
+            }
+        } elseif ($r['code'] === 404) {
+            $store->markPublication($doi, 'not_found');
+            $pdo->prepare('UPDATE publications SET citations_full_at = ? WHERE doi = ?')->execute([date('Y-m-d H:i:s'), $doi]);
+        } else {
+            $error = 'unavailable';
+        }
+        $st->execute([$doi]);
+        $p = $st->fetch(PDO::FETCH_ASSOC);
+    }
+    $links = $store->linksFor($doi, 200);
+    $byYear = $p ? json_decode((string) ($p['citations_by_year'] ?? ''), true) : null;
+    return [
+        'status'          => 'success',
+        'doi'             => $doi,
+        'citations'       => $p ? (int) $p['citation_count'] : null,
+        'citationsByYear' => is_array($byYear) && $byYear ? $byYear : null,
+        'citedBy'         => $links['cited_by'],
+        'citedByTotal'    => $links['cited_by_total'],
+        'references'      => $links['references'],
+        'referencesTotal' => $links['references_total'],
+        'fetchedAt'       => $p['citations_full_at'] ?? null,
+        'refreshed'       => $fetched,
+        'error'           => $error,
+    ];
+}
+
+/** Halaman berikutnya (200) dari pengutip atau referensi tersimpan. */
+function articleCitationPage(string $doi, string $kind, int $offset): array {
+    $pdo = \Sciecola\Database\Db::pdo();
+    if ($pdo === null) {
+        return ['status' => 'error', 'message' => 'Database tidak tersedia'];
+    }
+    $links = (new \Sciecola\Citation\CitationStore($pdo))->linksFor($doi, 200, $offset, $kind);
+    return [
+        'status' => 'success',
+        'doi'    => $doi,
+        'kind'   => $kind,
+        'offset' => $offset,
+        'items'  => $links[$kind],
+        'total'  => $links[$kind . '_total'],
+    ];
+}
 
 /**
  * Data artikel + klasifikasi SDG.
@@ -197,9 +291,15 @@ function getArticleFromDatabase($doi, bool $any = false) {
     $pdo = \Sciecola\Database\Db::pdo();
     if ($pdo === null) return null;
     try {
+        \Sciecola\Citation\CitationSchema::ensure($pdo); // kolom journals.metrics_checked_at dkk.
+    } catch (Throwable $e) {
+        error_log('[article_profile] schema: ' . $e->getMessage());
+    }
+    try {
         $st = $pdo->prepare(
             'SELECT p.*, j.title AS journal_title, j.issn AS j_issn, j.e_issn AS j_eissn, j.quartile AS j_quartile,
-                    j.cite_score AS j_citescore, j.sjr_score AS j_sjr, j.snip_score AS j_snip, j.sinta_grade AS j_sinta
+                    j.cite_score AS j_citescore, j.sjr_score AS j_sjr, j.snip_score AS j_snip, j.sinta_grade AS j_sinta,
+                    j.metrics_checked_at AS j_mchecked
              FROM publications p LEFT JOIN journals j ON j.id = p.journal_id WHERE p.doi = ?'
         );
         $st->execute([$doi]);
@@ -304,6 +404,7 @@ function getArticleFromDatabase($doi, bool $any = false) {
                 'snip'        => $p['j_snip'] !== null ? (float) $p['j_snip'] : null,
                 'sinta'       => $p['j_sinta'] ?: null,
                 'in_sciecola' => !empty($p['journal_id']),
+                'metrics_checked' => !empty($p['j_mchecked']),
             ],
             'citations'        => (int) $p['citation_count'],
             'citation_sources' => is_array($sources) && $sources ? array_map('intval', $sources) : null,
@@ -331,6 +432,7 @@ function fetchScopusJournalData($issn) {
         return [];
     }
     if (!$res) return [];
+    \Sciecola\Journal\JournalMetrics::rememberScopus((string) $issn, $res);
     $m = $res['metrics'] ?? [];
     return [
         'quartile'  => $m['quartile'] ?? null,
@@ -397,7 +499,8 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
             'snip'       => $scopus['snip'] ?? $j['snip'] ?? null,
             'sinta'      => $j['sinta'] ?? null,
             'inSciecola' => (bool) ($j['in_sciecola'] ?? false),
-            'scopus'     => (bool) $scopus,
+            // metrik Scopus tersimpan (cron aplikasi) juga dihitung
+            'scopus'     => (bool) $scopus || ($j['citescore'] ?? null) !== null || ($j['sjr'] ?? null) !== null || !empty($j['quartile']),
         ],
         'citations'       => (int) $a['citations'],
         'citationSources' => $a['citation_sources'],

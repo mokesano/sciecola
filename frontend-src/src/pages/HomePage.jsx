@@ -12,6 +12,7 @@ import PartnerShowcase from '../components/premium/PartnerShowcase';
 import { useAuth } from '../context/AuthContext';
 import '../styles/homepage.css';
 import { doiPath } from '../utils/doi';
+import { isValidOrcid, isOrcidTypo } from '../utils/orcid';
 
 // =====================================================================
 // BERANDA (satu-satunya halaman beranda)
@@ -150,7 +151,9 @@ const PublicSearch = () => {
     if (!v) return;
     setErr('');
     setAmbiguousId(null);
-    if (PATTERNS.orcid.test(v))         return go(`/orcid/${v}`);
+    // ORCID dicek digit pemeriksanya sejak input: salah ketik tidak dibuka/dianalisis.
+    if (isOrcidTypo(v))                 return setErr(t('search.orcid_typo', { id: v.toUpperCase() }));
+    if (isValidOrcid(v))                return go(`/orcid/${v.toUpperCase()}`);
     if (PATTERNS.researcherid.test(v))  return go(`/researcherid/${v.toUpperCase()}`);
     if (PATTERNS.doi.test(v))           return go(doiPath(v));
     if (PATTERNS.numeric.test(v))       return setAmbiguousId(v);

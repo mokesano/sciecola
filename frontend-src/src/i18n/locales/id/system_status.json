@@ -1,20 +1,102 @@
 {
-  "title":    "System Status & Uptime",
-  "subtitle": "Ringkasan ketersediaan layanan, performa komponen utama, dan riwayat insiden terbaru.",
-  "core_up":  "Semua sistem inti aktif",
-  "stats": {
-    "uptime30":     "Uptime 30 Hari",
-    "active":       "Insiden Aktif",
-    "maintenance":  "Maintenance Terjadwal"
+  "breadcrumb": { "home": "Beranda", "current": "Status Sistem" },
+  "kicker": "Status layanan langsung",
+  "title": "Status Sistem",
+  "subtitle": "Ketersediaan setiap komponen Sciecola, uptime 90 hari, waktu respons, dan riwayat insiden — diperbarui otomatis.",
+  "overall": {
+    "operational": "Semua sistem beroperasi normal",
+    "degraded_performance": "Sebagian layanan melambat",
+    "partial_outage": "Gangguan sebagian layanan",
+    "major_outage": "Gangguan besar sedang berlangsung",
+    "under_maintenance": "Pemeliharaan sedang berlangsung",
+    "loading": "Memeriksa layanan…",
+    "error": "Status tidak dapat dimuat"
   },
-  "services_title": "Status Layanan",
-  "table": {
-    "service": "Layanan",
-    "uptime":  "Uptime",
-    "latency": "Latency Median",
-    "status":  "Status"
+  "status": {
+    "operational": "Normal",
+    "degraded_performance": "Melambat",
+    "partial_outage": "Gangguan sebagian",
+    "major_outage": "Gangguan besar",
+    "under_maintenance": "Pemeliharaan",
+    "unknown": "Tidak diketahui"
   },
-  "incidents_title": "Riwayat Insiden Terbaru",
-  "help":        "Pusat Bantuan",
-  "report":      "Laporkan Gangguan"
+  "checked": "Diperiksa {{ago}}",
+  "next_refresh": "Diperbarui otomatis dalam {{s}} dtk",
+  "refresh": "Muat ulang",
+  "ago": { "now": "baru saja", "s": "{{n}} detik lalu", "m": "{{n}} menit lalu", "h": "{{n}} jam lalu", "d": "{{n}} hari lalu" },
+  "sources": {
+    "label": "Sumber data",
+    "internal": "Pemeriksaan internal",
+    "uptimerobot": "UptimeRobot",
+    "statuspage": "Atlassian Statuspage",
+    "off": "belum terhubung",
+    "stale": "data terakhir",
+    "error": "gagal dimuat",
+    "on": "terhubung"
+  },
+  "kpi": {
+    "uptime30": "Uptime 30 hari",
+    "uptime30_note": "rata-rata semua komponen",
+    "latency": "Waktu respons",
+    "latency_note": "rata-rata saat ini",
+    "active": "Insiden aktif",
+    "active_none": "tidak ada",
+    "history": "Insiden {{n}} hari",
+    "history_note": "telah selesai"
+  },
+  "active": { "title": "Insiden aktif", "since": "Sejak {{time}}", "view": "Lihat detail" },
+  "maintenance": { "title": "Pemeliharaan terjadwal", "window": "{{from}} – {{to}}" },
+  "components": {
+    "title": "Komponen",
+    "lead": "Batang menunjukkan uptime harian. Arahkan kursor ke batang untuk melihat rinciannya.",
+    "showing": "Menampilkan {{n}} komponen",
+    "days_ago": "{{n}} hari lalu",
+    "today": "Hari ini",
+    "uptime": "{{v}}% uptime",
+    "no_history": "Riwayat harian belum tersedia untuk sumber ini.",
+    "no_data": "Belum ada data",
+    "latency": "{{ms}} ms",
+    "d1": "24 jam", "d7": "7 hari", "d30": "30 hari", "d90": "90 hari",
+    "groups": { "internal": "Layanan inti Sciecola" },
+    "names": {
+      "database": "Database",
+      "analysis_api": "API analisis (Sangia)",
+      "background": "Tugas latar (cron)",
+      "storage": "Penyimpanan server"
+    },
+    "desc": {
+      "database": "Kueri ke basis data utama",
+      "analysis_api": "Layanan perhitungan SDG, sitasi, dan Sangia Wizdam Score",
+      "background": "Perayapan & pengayaan data di latar belakang",
+      "storage": "Ruang disk dan folder kerja aplikasi"
+    }
+  },
+  "view": { "label": "Tampilan", "grid": "Kartu", "list": "Daftar" },
+  "latency": {
+    "title": "Waktu respons",
+    "lead": "Rata-rata per jam, 24 jam terakhir.",
+    "ms": "ms"
+  },
+  "history": {
+    "title": "Riwayat insiden",
+    "lead": "{{n}} hari terakhir, dari semua sumber.",
+    "none": "Tidak ada insiden dalam {{n}} hari terakhir.",
+    "duration": "Berlangsung {{d}}",
+    "ongoing": "Masih berlangsung",
+    "impact": "Dampak: {{v}}",
+    "auto_title": "{{component}}: {{impact}}"
+  },
+  "update_status": {
+    "investigating": "Diselidiki", "identified": "Teridentifikasi", "monitoring": "Dipantau", "resolved": "Selesai",
+    "postmortem": "Pascainsiden", "scheduled": "Terjadwal", "in_progress": "Berjalan", "verifying": "Diverifikasi", "completed": "Selesai"
+  },
+  "dur": { "m": "{{n}} mnt", "h": "{{h}} j {{m}} mnt", "d": "{{d}} hr {{h}} j" },
+  "source_badge": { "internal": "Internal", "uptimerobot": "UptimeRobot", "statuspage": "Statuspage" },
+  "cta": {
+    "title": "Mengalami kendala?",
+    "lead": "Bila layanan terasa bermasalah padahal status di atas normal, beri tahu kami.",
+    "help": "Pusat Bantuan",
+    "report": "Laporkan gangguan",
+    "subscribe": "Berlangganan pembaruan"
+  }
 }

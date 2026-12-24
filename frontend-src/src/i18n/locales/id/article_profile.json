@@ -57,7 +57,9 @@
     "citations": "Sitasi",
     "journal": "Jurnal",
     "authors": "Penulis",
-    "related": "Artikel terkait"
+    "related": "Artikel terkait",
+    "cited_by": "Dikutip oleh",
+    "references": "Referensi"
   },
   "abstract": {
     "title": "Abstrak",
@@ -87,7 +89,9 @@
     "openalex": "OpenAlex",
     "scopus": "Scopus",
     "semantic_scholar": "Semantic Scholar",
-    "google_scholar": "Google Scholar"
+    "google_scholar": "Google Scholar",
+    "opencitations": "OpenCitations",
+    "pubmed": "PubMed"
   },
   "journal": {
     "title": "Jurnal dan bibliografi",
@@ -158,5 +162,19 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "cited_by": {
+    "title": "Artikel yang mengutip",
+    "lead": "Semua artikel yang mengutip, dihimpun dari OpenAlex, Crossref, OpenCitations, Semantic Scholar, dan PubMed; terbaru lebih dulu."
+  },
+  "references": {
+    "title": "Daftar referensi",
+    "lead": "Artikel yang dikutip oleh artikel ini, dari Crossref, OpenAlex, OpenCitations, dan Semantic Scholar."
+  },
+  "links": {
+    "showing": "Menampilkan {{n}} dari {{total}}",
+    "in_sciecola": "di Sciecola",
+    "more": "Tampilkan {{n}} lagi",
+    "loading": "Memuat…"
   }
 }

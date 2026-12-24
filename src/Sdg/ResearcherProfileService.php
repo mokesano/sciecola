@@ -25,8 +25,10 @@ use Throwable;
  *   1. Database sangia_ecosystem — bila peneliti sudah punya profil & karya tertaut
  *      (hasil migrasi cache, antrean crawl, atau kunjungan sebelumnya).
  *   2. Mesin SDG lokal (SdgEngine) — init + batch dalam batas waktu; setiap hasil langsung
- *      disimpan ke database. Bila waktu habis, sisa karya dititipkan ke antrean crawl
- *      dan profil ditandai analysis.complete = false.
+ *      disimpan ke database. Bila waktu habis, sisa karya dianalisis di latar
+ *      (ProfileAnalysis: server meneruskan setelah respons, halaman profil ikut mendorong);
+ *      baru bila keduanya berhenti sisanya dititipkan ke antrean crawl. Profil ditandai
+ *      analysis.complete = false dengan analysis.state 'running' atau 'queued'.
  * Metrik dampak diambil dari sangia-apis (/api/v1/impact/calculate) dengan supplied_works.
  */
 final class ResearcherProfileService
@@ -57,6 +59,7 @@ final class ResearcherProfileService
     ];
 
     private const BATCH_LIMIT = 5;
+    /** Batas karya yang dimuat dari database untuk tampilan profil (analisis tidak dibatasi). */
     private const MAX_WORKS   = 200;
 
     /**
@@ -71,16 +74,20 @@ final class ResearcherProfileService
         $withImpact = (bool) ($opts['with_impact'] ?? true);
         $deadline   = microtime(true) + $budget;
 
-        if (!preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/', $orcid)) {
-            throw new RuntimeException('invalid ORCID format', 400);
+        if (!\Sciecola\Support\Orcid::valid($orcid)) {
+            throw new RuntimeException('invalid ORCID', 400);
         }
 
         $loaded = $refresh ? null : self::fromDatabase($orcid);
         if ($loaded !== null) {
             [$personal, $allWorks, $totalWorks] = $loaded;
             $source   = 'database';
-            $queued   = self::hasPendingCrawl($orcid);
-            $analysis = ['complete' => !$queued, 'analyzed' => count($allWorks), 'total' => $totalWorks, 'queued' => $queued];
+            $st = ProfileAnalysis::status($orcid);
+            if ($st['state'] === 'running' && !$st['worker']) {
+                ProfileAnalysis::touch($orcid);
+                ProfileAnalysis::continueAfterResponse($orcid); // dilanjutkan saat dikunjungi lagi
+            }
+            $analysis = self::analysisInfo($st, count($allWorks), $totalWorks);
         } else {
             [$personal, $allWorks, $totalWorks, $analysis] = self::fromEngine($orcid, $refresh, $deadline);
             $source = 'engine';
@@ -242,7 +249,7 @@ final class ResearcherProfileService
 
         $personal   = $init['personal_info'] ?? [];
         $totalWorks = (int) ($init['total_works'] ?? 0);
-        $limitWorks = min($totalWorks, self::MAX_WORKS);
+        $limitWorks = $totalWorks; // semua karya; yang belum selesai diteruskan di latar
 
         $allWorks = [];
         $offset   = 0;
@@ -268,32 +275,39 @@ final class ResearcherProfileService
         $complete = $offset >= $limitWorks;
         if (!$complete) {
             try {
-                CrawlQueue::enqueue('orcid', $orcid, 6, 'researcher_profile');
-            } catch (Throwable) {
-                // antrean opsional
+                // Pengecekan publik tidak masuk antrean crawl: sisa karya dianalisis di latar.
+                // Pekerjaan lama yang masih menunggu di antrean untuk ORCID ini diambil alih;
+                // yang sedang dikerjakan runner dibiarkan selesai di sana.
+                $job = CrawlQueue::active($orcid);
+                if ($job === null || ($job['status'] ?? '') === 'pending') {
+                    CrawlQueue::take($orcid);
+                    ProfileAnalysis::start($orcid, min($offset, $limitWorks), $totalWorks);
+                    ProfileAnalysis::continueAfterResponse($orcid);
+                }
+            } catch (Throwable $e) {
+                error_log('[ResearcherProfileService] background: ' . $e->getMessage());
             }
         }
 
-        return [$personal, $allWorks, $totalWorks, [
-            'complete' => $complete,
-            'analyzed' => min($offset, $limitWorks),
-            'total'    => $totalWorks,
-            'queued'   => !$complete,
-        ]];
+        $analysis = $complete
+            ? ['complete' => true, 'analyzed' => $totalWorks, 'total' => $totalWorks, 'queued' => false, 'state' => 'done', 'mode' => null]
+            : self::analysisInfo(ProfileAnalysis::status($orcid), min($offset, $limitWorks), $totalWorks);
+
+        return [$personal, $allWorks, $totalWorks, $analysis];
     }
 
-    /** Apakah sisa analisis peneliti ini masih menunggu di antrean crawl. */
-    private static function hasPendingCrawl(string $orcid): bool
+    /** Info analisis untuk respons profil (lencana & dialog analisis di ResearcherProfile.jsx). */
+    private static function analysisInfo(array $st, int $analyzed, int $total): array
     {
-        try {
-            foreach (CrawlQueue::read() as $job) {
-                if (($job['identifier'] ?? '') === $orcid && in_array($job['status'] ?? '', ['pending', 'running'], true)) {
-                    return true;
-                }
-            }
-        } catch (Throwable) {
-        }
-        return false;
+        $active = in_array($st['state'], ['running', 'queued'], true);
+        return [
+            'complete' => !$active,
+            'analyzed' => $active ? $st['analyzed'] : $analyzed,
+            'total'    => $active && $st['total'] > 0 ? $st['total'] : $total,
+            'queued'   => $st['state'] === 'queued',
+            'state'    => $active ? $st['state'] : 'done',
+            'mode'     => $st['mode'],
+        ];
     }
 
     /** Menyimpan hasil mesin ke database (diam-diam dilewati bila DB tidak tersedia). */

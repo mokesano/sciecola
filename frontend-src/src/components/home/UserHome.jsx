@@ -7,22 +7,27 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import InitialsAvatar from '../shared/InitialsAvatar';
-import { FeedStream, FeedCommunityCard, FeedContributorsCard, useFeedStats } from '../../pages/Feeds';
+import PublicActivity from './PublicActivity';
 import PartnerShowcase from '../premium/PartnerShowcase';
 import { doiPath } from '../../utils/doi';
+import { isValidOrcid } from '../../utils/orcid';
 import useMediaQuery from '../../hooks/useMediaQuery';
 import { HBars } from '../shared/Viz';
 
 /**
- * Beranda pengguna yang masuk: kartu sambutan dengan angka pribadi, feed komunitas,
- * dan ringkasan platform. Feed memakai komponen yang sama dengan /feeds (Kartu/Daftar, kartu
- * Komunitas dan Penulis paling aktif). Semua angka berasal dari API:
+ * Beranda pengguna yang masuk: kartu sambutan dengan angka pribadi, aktivitas publik terbaru
+ * para pengguna (berbeda dari /feeds yang berisi kiriman komunitas), dan ringkasan platform.
+ * Lebar halaman mengikuti /feeds (CONTAINER yang sama). Semua angka berasal dari API:
+ *  - /api/public_activity.php     → aktivitas publik terbaru (lihat PublicActivity.jsx)
  *  - /api/researcher_profile.php  → publikasi, sitasi, h-index (bila ORCID tertaut)
  *  - /api/notifications.php       → notifikasi belum dibaca
  *  - /api/messages.php            → pesan belum dibaca
  *  - /api/platform_stats.php      → angka platform dan SDG teratas
  * Nilai yang belum tersedia ditampilkan "—", tidak pernah angka contoh.
  */
+
+// Lebar sama dengan navbar, footer, dan /feeds (pages/Feeds.jsx).
+const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
 
 const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString());
 
@@ -57,6 +62,7 @@ function QuickLookup({ t }) {
     const v = q.trim();
     const orcid = v.match(/(?:orcid\.org\/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$/i);
     const doi = v.match(/(?:doi\.org\/)?(10\.\d{4,9}\/[-._;()/:A-Z0-9]+)/i);
+    if (orcid && !isValidOrcid(orcid[1])) { setErr(t('user_home.lookup.orcid_typo')); return undefined; }
     if (orcid) return navigate(`/orcid/${orcid[1].toUpperCase()}`);
     if (doi) return navigate(doiPath(doi[1]));
     setErr(t('user_home.lookup.error'));
@@ -91,7 +97,6 @@ export default function UserHome() {
   const [unreadNotif, setUnreadNotif] = useState(null);
   const [unreadMsg, setUnreadMsg] = useState(null);
   const [platform, setPlatform] = useState(null);
-  const feedStats = useFeedStats(); // ringkasan feed, sama dengan kolom samping /feeds
   // Kolom dirender sesuai lebar layar (bukan disembunyikan dengan CSS). Lebar kolom memakai
   // style karena kelas Tailwind bernilai bebas yang memuat koma tidak terbentuk.
   const lg = useMediaQuery('(min-width: 1024px)');
@@ -138,9 +143,10 @@ export default function UserHome() {
   const topSdgs = platform?.top_sdgs || [];
 
   return (
-    <main className="pt-[76px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-      <div className="grid grid-cols-1 gap-6"
-        style={xl ? { gridTemplateColumns: '240px minmax(0, 1fr) 300px' } : lg ? { gridTemplateColumns: '240px minmax(0, 1fr)' } : undefined}>
+    <main className="w-full bg-slate-50/60 pb-16 pt-[68px]">
+      <div className={`${CONTAINER} pt-8`}>
+      <div className="grid grid-cols-1 items-start gap-8"
+        style={xl ? { gridTemplateColumns: '260px minmax(0, 1fr) 300px' } : lg ? { gridTemplateColumns: '260px minmax(0, 1fr)' } : undefined}>
 
         {/* ── Kolom kiri: identitas & navigasi akun ─────────────────────── */}
         {lg && <aside>
@@ -177,7 +183,7 @@ export default function UserHome() {
           </div>
         </aside>}
 
-        {/* ── Kolom tengah: kartu sambutan + feed ───────────────────────── */}
+        {/* ── Kolom tengah: kartu sambutan + aktivitas publik ───────────── */}
         <section className="min-w-0">
           <div className="relative overflow-hidden rounded-2xl bg-slate-900 text-white p-6 sm:p-7 mb-6 shadow-lg">
             <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full bg-indigo-500/30 blur-3xl" />
@@ -212,10 +218,7 @@ export default function UserHome() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-gray-900">{t('user_home.feed_title')}</h2>
-          </div>
-          <FeedStream toolbar />
+          <PublicActivity />
         </section>
 
         {/* ── Kolom kanan: ringkasan platform & pencarian cepat ─────────── */}
@@ -248,12 +251,11 @@ export default function UserHome() {
                 {t('user_home.platform.cta')} <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <FeedCommunityCard stats={feedStats} />
-            <FeedContributorsCard stats={feedStats} />
             <QuickLookup t={t} />
             <PartnerShowcase variant="sidebar" />
           </div>
         </aside>}
+      </div>
       </div>
     </main>
   );

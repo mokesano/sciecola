@@ -1,4 +1,5 @@
 {
+  "tabs": { "label": "Monitoring sections", "overview": "Overview", "geo": "Map", "traffic": "Traffic & Pages", "system": "Devices", "security": "Security", "activity": "Activity" },
   "title": "Activity Monitoring",
   "range": {
     "1h": "Last 1 Hour",

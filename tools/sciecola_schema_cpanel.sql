@@ -78,6 +78,11 @@ CREATE TABLE IF NOT EXISTS journals (
   sinta_score       DECIMAL(10,4)   NULL,
   sinta_grade       VARCHAR(5)      NULL    COMMENT 'S1–S6',
   scopus_source_id  VARCHAR(50)     NULL,
+  sinta_journal_id  VARCHAR(20)     NULL,
+  metrics_checked_at TIMESTAMP      NULL  COMMENT 'Metrik Scopus terakhir diperiksa (src/Journal/JournalMetrics.php)',
+  metrics_status    VARCHAR(16)     NULL  COMMENT 'ok | not_found',
+  sinta_checked_at  TIMESTAMP       NULL,
+  sinta_status      VARCHAR(16)     NULL  COMMENT 'ok | not_found',
   created_at        TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at        TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_issn   (issn),
@@ -97,6 +102,13 @@ CREATE TABLE IF NOT EXISTS publications (
   publisher         VARCHAR(255)    NULL,
   citation_count    INT UNSIGNED    NOT NULL DEFAULT 0  COMMENT 'Best count dari multi-source',
   citation_sources  JSON            NULL  COMMENT '{"crossref":12,"openalex":14}',
+  citations_crawled_at  TIMESTAMP   NULL  COMMENT 'Terakhir diperiksa perayap kutipan (src/Citation/CitationEnricher.php)',
+  citation_crawl_status VARCHAR(16) NULL  COMMENT 'ok | not_found | invalid',
+  references_count  INT             NULL,
+  citations_by_year TEXT            NULL  COMMENT '{"2024":3,"2025":5} (OpenAlex)',
+  citations_full_at TIMESTAMP       NULL  COMMENT 'Daftar pengutip lengkap terakhir diambil (halaman artikel)',
+  citing_cursor     VARCHAR(512)    NULL  COMMENT 'Halaman pengutip OpenAlex berikutnya; NULL = lengkap',
+  citing_openalex_id VARCHAR(20)    NULL,
   sdg_cache_json    LONGTEXT        NULL  COMMENT 'Cached SDG classification result',
   raw_data_json     LONGTEXT        NULL  COMMENT 'Raw data dari sangia-apis',
   created_at        TIMESTAMP       NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -104,6 +116,7 @@ CREATE TABLE IF NOT EXISTS publications (
   FOREIGN KEY fk_publications_journal (journal_id) REFERENCES journals(id) ON DELETE SET NULL,
   INDEX idx_year    (publication_year),
   INDEX idx_journal (journal_id),
+  INDEX idx_pub_citations_crawled (citations_crawled_at),
   FULLTEXT INDEX ft_title (title)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -983,6 +996,38 @@ CREATE TABLE IF NOT EXISTS researcher_impact_inputs (
   updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uq_orcid_type_field (orcid, input_type, field_key),
   KEY idx_orcid (orcid)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------------
+-- Kutipan & referensi (src/Citation/CitationSchema.php — juga dibuat otomatis).
+-- Satu baris per pasangan "citing_doi mengutip cited_doi": referensi artikel Sciecola
+-- dan kutipan masuk ke artikel Sciecola. Diisi perayap latar (cron aplikasi) dan halaman artikel.
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS citation_links (
+  citing_doi    VARCHAR(255) NOT NULL,
+  cited_doi     VARCHAR(255) NOT NULL,
+  citing_title  VARCHAR(512) NULL,
+  citing_year   SMALLINT UNSIGNED NULL,
+  cited_title   VARCHAR(512) NULL,
+  cited_year    SMALLINT UNSIGNED NULL,
+  sources       VARCHAR(120) NOT NULL DEFAULT '' COMMENT 'openalex,crossref,opencitations,…',
+  first_seen_at TIMESTAMP    NULL,
+  last_seen_at  TIMESTAMP    NULL,
+  PRIMARY KEY (citing_doi, cited_doi),
+  KEY idx_citation_links_cited (cited_doi)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Profil Scopus/SINTA peneliti dari sangia-apis (src/Researcher/ResearcherSources.php).
+CREATE TABLE IF NOT EXISTS researcher_external_profiles (
+  source      VARCHAR(20)  NOT NULL COMMENT 'scopus | sinta',
+  external_id VARCHAR(100) NOT NULL,
+  orcid       VARCHAR(20)  NULL,
+  ok          SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  data_json   LONGTEXT     NULL,
+  error       VARCHAR(300) NULL,
+  fetched_at  TIMESTAMP    NULL,
+  PRIMARY KEY (source, external_id),
+  KEY idx_rep_orcid (orcid)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

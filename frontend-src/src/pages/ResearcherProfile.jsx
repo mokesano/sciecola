@@ -20,6 +20,8 @@ import { usePremiumTier } from '../hooks/usePremium';
 import { useTrackView } from '../hooks/useTrackActivity';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { doiPath } from '../utils/doi';
+import { isValidOrcid, isOrcidTypo } from '../utils/orcid';
+import AnalysisDialog, { AnalysisBadge, useProfileAnalysis } from '../components/researchers/AnalysisDialog';
 
 /*
  * Profil peneliti. Satu halaman untuk semua jenis ID (api/wrapper/profile_lookup.php):
@@ -33,7 +35,8 @@ import { doiPath } from '../utils/doi';
  * sangiaid = ID peneliti Sciecola, angka acak unik 8–11 digit.
  */
 
-const isOrcid = (v) => /^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(String(v ?? ''));
+// ORCID dicek pola + digit pemeriksanya sebelum profil diminta (utils/orcid.js).
+const isOrcid = (v) => isValidOrcid(v);
 const isSangiaId = (v) => /^[1-9]\d{7,10}$/.test(String(v ?? ''));
 const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'Sangia ID' };
 
@@ -202,7 +205,7 @@ const WizdamCard = ({ w, t, locale, fmt2, author = false, className = 'mt-6 max-
 
 /* ─── profil peneliti ber-ORCID / ID eksternal / penulis tanpa ORCID ───────── */
 
-const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2, author = false }) => {
+const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2, author = false, analysis = null }) => {
   const wide = useMediaQuery('(min-width: 1024px)');
   const navigate = useNavigate();
   const worksRef = useRef(null);
@@ -300,7 +303,9 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               {/* hanya peneliti terverifikasi yang diberi tanda; yang belum tidak diberi label apa pun */}
               {!ins.derived && !author && ins.verified && <span className="rounded-full border border-sky-400/30 bg-sky-400/10 px-3 py-1 text-[12px] text-sky-200">{t('hero.verified_chip')}</span>}
               {premiumTier && <PremiumBadge tier={premiumTier} size="md" />}
-              {profile.analysisComplete === false && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200">{t('hero.analysis_running')}</span>}
+              {analysis?.active
+                ? <AnalysisBadge an={analysis} t={t} />
+                : !analysis && profile.analysisComplete === false && <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-[12px] text-amber-200">{t('hero.analysis_running')}</span>}
             </div>
             <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
               {name}{' '}<VerifiedBadge verified={!!ins.verified} title={t('hero.verified')} className="h-8 w-8 sm:h-9 sm:w-9" tone="text-sky-400" />
@@ -711,6 +716,9 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
 
   const fetchProfile = useCallback(async () => {
     setStartedAt(Date.now()); setLoading(true); setError(null); setData(null);
+    if (sourceType === 'orcid' && isOrcidTypo(idValue)) {
+      setError({ kind: 'orcid_typo' }); setLoading(false); return;
+    }
     if ((sourceType === 'orcid' && !isOrcid(idValue)) || (sourceType === 'sangiaid' && !isSangiaId(idValue))) {
       setError({ kind: 'invalid' }); setLoading(false); return;
     }
@@ -735,6 +743,17 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
     }
   }, [sourceType, idValue]);
   useEffect(() => { fetchProfile(); }, [fetchProfile]);
+
+  // Muat ulang tanpa layar pemuatan setelah analisis latar selesai.
+  const refreshQuiet = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/profile_lookup.php?type=${encodeURIComponent(sourceType)}&id=${encodeURIComponent(idValue)}`);
+      const json = await res.json();
+      if (json.status === 'success' && json.profile) setData(json);
+    } catch { /* tampilan lama tetap dipakai */ }
+  }, [sourceType, idValue]);
+  const analysisOrcid = data && data.kind !== 'account' && data.kind !== 'author' ? (data.profile?.orcid || (sourceType === 'orcid' ? idValue : '')) : '';
+  const analysis = useProfileAnalysis(analysisOrcid, analysisOrcid ? data?.analysis ?? null : null, refreshQuiet);
 
   if (loading) return <LookupLoader kind={sourceType} id={idValue} startedAt={startedAt} />;
 
@@ -765,7 +784,12 @@ const ResearcherProfile = ({ sourceType = 'orcid' }) => {
   if (data.kind === 'author') {
     return <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} author />;
   }
-  return <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} />;
+  return (
+    <>
+      <ResearcherView profile={data.profile} insight={data.insight ?? null} sourceType={sourceType} idValue={idValue} t={t} locale={locale} fmt={fmt} fmt2={fmt2} analysis={analysis} />
+      <AnalysisDialog an={analysis} t={t} locale={locale} />
+    </>
+  );
 };
 
 export default ResearcherProfile;

@@ -1,6 +1,7 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
+    "monitoring": "Monitoring",
     "impact-config": "Konfigurasi Sangia Wizdam Score",
     "api-security": "API & Keamanan",
     "user-management": "Pengguna",
@@ -10,6 +11,7 @@
     "opportunity-curation": "Kurasi Peluang",
     "ui-customization": "Tampilan",
     "system": "Sistem",
+    "app-cron": "Cron Aplikasi",
     "crawl-queue": "Crawl Queue",
     "cache-migration": "Cache & DB",
     "audit": "Audit Log"
@@ -205,7 +207,10 @@
       "work": "Waktu kerja {{d}} · {{n}} putaran",
       "eta": "Perkiraan sisa ±{{d}}",
       "not_started": "Belum dimulai"
-    }
+    },
+    "retry": "Ulangi",
+    "retry_failed": "Ulangi yang Gagal ({{n}})",
+    "retried": "Dikembalikan ke antrean {{d}}"
   },
   "cache": {
     "section": "Cache & Migrasi Basis Data",
@@ -501,5 +506,131 @@
     "mark_as": "Tandai {{status}}",
     "no_recipient": "Belum ada penerima email: isi email kontak/penerima di bagian Kontak & Pesan (atau ADMIN_EMAILS di .env). Pengajuan tetap tersimpan di sini.",
     "note": "Menandai \"Disetujui\" hanya mengubah status pengajuan. Sponsor baru tampil di halaman Sponsor setelah ditambahkan ke tabel sponsors."
+  },
+  "app_cron": {
+    "title": "Cron Aplikasi",
+    "description": "Pekerjaan latar yang dijalankan aplikasi sendiri (bukan cron server): dipicu kunjungan, paling sering sekali per menit, atau dijalankan admin dari sini.",
+    "refresh": "Refresh",
+    "run_round": "Jalankan satu putaran",
+    "run_task": "Jalankan",
+    "running_now": "Berjalan…",
+    "loading": "Memuat…",
+    "warn": {
+      "api": "sangia-apis belum dikonfigurasi (SANGIA_API_BASE / SANGIA_API_KEY di .env): kutipan, metrik jurnal, dan profil Scopus/SINTA tidak bisa diambil.",
+      "finish": "Server ini tidak bisa mengirim respons lebih dulu (fastcgi/litespeed_finish_request tidak tersedia): putaran cron dari kunjungan tetap berjalan, tetapi tanpa analisis profil di latar setelah respons."
+    },
+    "card": {
+      "state": "Status",
+      "last_run": "Putaran terakhir",
+      "last_ms": "Lama putaran terakhir",
+      "runs_24h": "Putaran 24 jam",
+      "next_task": "Giliran pengayaan berikutnya",
+      "runs_sub": "{{ok}} bekerja · {{err}} galat",
+      "interval": "Interval {{s}} detik"
+    },
+    "state": {
+      "running": "Sedang berjalan",
+      "waiting": "Menunggu · ±{{s}} dtk"
+    },
+    "tasks_title": "Daftar cron",
+    "tasks_lead": "Sweep dan antrean jalan setiap putaran; tugas pengayaan bergiliran satu per putaran (tugas tanpa pekerjaan dilewati).",
+    "tasks_count": "Menampilkan {{n}} tugas",
+    "last": "Terakhir:",
+    "kind": {
+      "every_round": "Setiap putaran",
+      "rotation": "Bergiliran · {{n}} giliran"
+    },
+    "task": {
+      "sweep": {
+        "name": "Analisis profil terhenti",
+        "desc": "Analisis ORCID publik yang halamannya ditutup dan proses servernya berhenti dititipkan ke antrean crawl dengan titik lanjutnya."
+      },
+      "queue": {
+        "name": "Antrean crawl",
+        "desc": "Mengerjakan antrean crawl ±20 detik per putaran, sama seperti tombol di halaman Crawl Queue."
+      },
+      "citations": {
+        "name": "Kutipan & referensi",
+        "desc": "25 artikel per giliran lewat sangia-apis /citation/batch (OpenAlex + Crossref): jumlah kutipan, kutipan per tahun, referensi, dan halaman pertama pengutip."
+      },
+      "citing": {
+        "name": "Pengutip lanjutan",
+        "desc": "Melanjutkan daftar pengutip setiap artikel halaman demi halaman (/citation/citing) sampai lengkap, tanpa batas jumlah."
+      },
+      "journals": {
+        "name": "Metrik jurnal",
+        "desc": "CiteScore, SJR, SNIP, kuartil (Scopus) dan skor/peringkat SINTA untuk jurnal ber-ISSN, disimpan ke tabel journals."
+      },
+      "issn": {
+        "name": "ISSN jurnal",
+        "desc": "Melengkapi ISSN jurnal dari Crossref; syarat pengambilan metrik jurnal."
+      },
+      "researchers": {
+        "name": "Profil Scopus & SINTA",
+        "desc": "Profil Scopus/SINTA peneliti yang ID-nya diketahui, disimpan ke database."
+      }
+    },
+    "stat": {
+      "running": "Berjalan",
+      "page_open": "Halaman terbuka",
+      "pending": "Menunggu",
+      "completed": "Selesai",
+      "failed": "Gagal",
+      "articles": "Artikel",
+      "checked": "Sudah diperiksa",
+      "links": "Tautan kutipan",
+      "continuing": "Artikel berlanjut",
+      "with_issn": "Jurnal ber-ISSN",
+      "metrics_ok": "Metrik Scopus",
+      "metrics_not_found": "Tidak di Scopus",
+      "sinta_ok": "Ada di SINTA",
+      "with_articles": "Jurnal",
+      "with_scopus": "Peneliti ber-Scopus",
+      "profiles_ok": "Profil tersimpan",
+      "profiles_failed": "Gagal/tidak ada",
+      "progress": "Progres",
+      "error": "Galat"
+    },
+    "result": {
+      "never": "Belum pernah dijalankan.",
+      "nothing": "Tidak ada pekerjaan.",
+      "nothing_any": "Tidak ada pekerjaan yang perlu dikerjakan saat ini.",
+      "error": "Galat",
+      "sweep": "{{n}} analisis dipindah ke antrean.",
+      "queue": "{{jobs}} pekerjaan diproses, {{done}} selesai; {{pending}} menunggu.",
+      "citations": "{{checked}} artikel diperiksa ({{found}} ditemukan, {{nf}} tidak dikenal); {{links}} tautan disimpan.",
+      "citing": "{{a}} artikel dilanjutkan, {{links}} pengutip disimpan, {{done}} kini lengkap.",
+      "journals": "Scopus: {{sok}} tersimpan, {{snf}} tidak ditemukan · SINTA: {{iok}} tersimpan, {{inf}} tidak ditemukan.",
+      "issn": "{{checked}} jurnal diperiksa, {{found}} ISSN ditemukan; {{left}} tersisa.",
+      "researchers": "{{checked}} profil diperiksa: {{ok}} tersimpan, {{failed}} gagal/tidak ada."
+    },
+    "chart_title": "Durasi putaran",
+    "chart_lead": "50 putaran terakhir, dalam detik; hijau = bekerja, abu-abu = tidak ada pekerjaan, merah = galat.",
+    "chart_duration": "Durasi",
+    "log_title": "Log putaran",
+    "log_lead": "Riwayat setiap putaran cron beserta hasil tiap tugas (2.000 putaran terakhir disimpan).",
+    "log_count": "Menampilkan {{n}} dari {{total}} putaran",
+    "log_empty": "Belum ada putaran yang tercatat.",
+    "log_more": "Muat lebih banyak",
+    "filter": {
+      "all": "Semua",
+      "task": "Saring tugas",
+      "all_tasks": "Semua tugas"
+    },
+    "status": {
+      "ok": "Bekerja",
+      "idle": "Tidak ada pekerjaan",
+      "error": "Galat"
+    },
+    "source": {
+      "visitor": "Kunjungan",
+      "admin": "Admin"
+    },
+    "view": {
+      "label": "Tampilan",
+      "grid": "Kartu",
+      "list": "Daftar"
+    },
+    "last_worked": "Terakhir bekerja {{time}}:"
   }
 }

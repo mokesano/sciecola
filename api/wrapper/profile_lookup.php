@@ -76,6 +76,15 @@ if (!isset($validators[$type])) {
     ]);
     exit;
 }
+// ORCID: pola dan digit pemeriksa (ISO 7064 MOD 11-2) — ORCID salah ketik tidak diproses sama sekali.
+if ($type === 'orcid' && \Sciecola\Support\Orcid::badChecksum($id)) {
+    http_response_code(400);
+    echo json_encode([
+        'status'  => 'error',
+        'message' => "ORCID $id tidak valid: digit pemeriksa (karakter terakhir) tidak cocok.",
+    ]);
+    exit;
+}
 if (!preg_match($validators[$type], $id)) {
     http_response_code(400);
     echo json_encode([

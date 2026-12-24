@@ -3,6 +3,7 @@ import { Link, useSearchParams, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { isValidOrcid } from '../utils/orcid';
 import { authGet, authPost, getAuthConfig, oauthUrl } from '../utils/authApi';
 
 /**
@@ -221,7 +222,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
           <div className="flex gap-2">
             <input value={orcidInput} onChange={e => setOrcidInput(e.target.value)} placeholder="0000-0000-0000-0000"
               className={`${input} font-mono`} aria-label="ORCID" />
-            <button type="button" className={btnPrimary} disabled={busy === 'orcid' || !/^\d{4}-\d{4}-\d{4}-\d{3}[\dXx]$/.test(orcidInput.trim())}
+            <button type="button" className={btnPrimary} disabled={busy === 'orcid' || !isValidOrcid(orcidInput.trim())}
               onClick={manualLink}>{ta('settings.link')}</button>
           </div>
         )}

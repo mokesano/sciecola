@@ -19,14 +19,19 @@ use Throwable;
  * @brief Afiliasi & bidang riset peneliti dari Scopus dan SINTA (lewat sangia-apis), untuk Profil Saya.
  *
  * ID diambil dari ID eksternal yang disimpan pemilik (user_external_ids) atau, untuk Scopus,
- * dari external_ids profil ORCID tersimpan. Hasil disimpan di cache/external_profiles/ selama
- * CACHE_TTL agar halaman tidak menunggu situs luar setiap kali dibuka; kegagalan disimpan
- * FAIL_TTL agar tidak dicoba ulang terus-menerus.
+ * dari external_ids profil ORCID tersimpan. Hasil lookup disimpan di database
+ * (researcher_external_profiles, src/Citation/CitationSchema.php), bukan berkas cache:
+ *   - halaman membaca baris tersimpan; baris yang lebih tua dari FRESH (gagal: RETRY)
+ *     diambil ulang;
+ *   - cron aplikasi (step()) memperbarui semua peneliti ber-Scopus/SINTA di latar,
+ *     sekaligus mengisi researchers.scopus_id / sinta_id.
  */
 final class ResearcherSources
 {
-    private const CACHE_TTL = 604800; // 7 hari
-    private const FAIL_TTL  = 3600;   // 1 jam
+    private const FRESH     = 604800;  // 7 hari: dipakai halaman tanpa mengambil ulang
+    private const REFRESH   = 2592000; // 30 hari: diperbarui cron
+    private const RETRY     = 3600;    // 1 jam: lookup gagal dicoba lagi
+    private const PER_STEP  = 10;
 
     /** @return list<array<string,mixed>> sumber yang punya data (kosong = tidak ditampilkan) */
     public static function forOrcid(PDO $pdo, string $orcid): array
@@ -56,34 +61,149 @@ final class ResearcherSources
 
         $out = [];
         foreach ($ids as $type => $id) {
-            $src = self::lookup($type, $id);
+            $src = self::lookup($type, $id, $pdo, $orcid);
             if ($src !== null) $out[] = $src;
         }
         return $out;
     }
 
     /** @return array<string,mixed>|null */
-    public static function lookup(string $type, string $id): ?array
+    public static function lookup(string $type, string $id, ?PDO $pdo = null, ?string $orcid = null, int $maxAge = self::FRESH): ?array
     {
-        $dir  = (defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2)) . '/cache/external_profiles';
-        $file = $dir . '/' . $type . '_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $id) . '.json';
-        if (is_file($file)) {
-            $c = json_decode((string) file_get_contents($file), true);
-            $age = time() - (int) filemtime($file);
-            if (is_array($c) && $age < (($c['ok'] ?? false) ? self::CACHE_TTL : self::FAIL_TTL)) {
-                return ($c['ok'] ?? false) ? $c['data'] : null;
+        $pdo ??= \Sciecola\Database\Db::pdo();
+        $row = $pdo !== null ? self::stored($pdo, $type, $id) : null;
+        if ($row !== null) {
+            $age = time() - (int) strtotime((string) $row['fetched_at']);
+            if ($age < ((int) $row['ok'] ? $maxAge : self::RETRY)) {
+                return (int) $row['ok'] ? (json_decode((string) $row['data_json'], true) ?: null) : null;
             }
         }
         if (!SangiaApiClient::configured()) {
-            return null;
+            return $row !== null && (int) $row['ok'] ? (json_decode((string) $row['data_json'], true) ?: null) : null;
         }
 
-        $res  = SangiaApiClient::request('POST', '/api/v1/researcher/lookup/' . $type, ['id' => $id], [], 45);
-        $data = ($res['status'] ?? '') === 'success' && is_array($res['profile'] ?? null) ? self::normalize($type, $id, $res['profile']) : null;
+        $r    = SangiaApiClient::send('POST', '/api/v1/researcher/lookup/' . $type, ['id' => $id], [], 45);
+        $res  = $r['data'];
+        $data = $r['code'] === 200 && ($res['status'] ?? '') === 'success' && is_array($res['profile'] ?? null) ? self::normalize($type, $id, $res['profile']) : null;
+        $gone = in_array($r['code'], [400, 404, 501], true); // tidak ada / tidak didukung: tandai
 
-        if (!is_dir($dir)) @mkdir($dir, 0755, true);
-        @file_put_contents($file, json_encode(['ok' => $data !== null, 'data' => $data, 'at' => date('c')], JSON_UNESCAPED_UNICODE));
+        if ($pdo !== null && ($data !== null || $gone || $row === null)) {
+            self::store($pdo, $type, $id, $orcid, $data, $data === null ? ('HTTP ' . $r['code'] . ' ' . mb_substr((string) ($res['message'] ?? ''), 0, 200)) : null);
+        }
+        if ($data === null && $row !== null && (int) $row['ok'] && !$gone) {
+            return json_decode((string) $row['data_json'], true) ?: null; // layanan sedang gagal: pakai data terakhir
+        }
         return $data;
+    }
+
+    /** @return array{ok:int|string,data_json:?string,fetched_at:string}|null */
+    private static function stored(PDO $pdo, string $type, string $id): ?array
+    {
+        try {
+            \Sciecola\Citation\CitationSchema::ensure($pdo);
+            $st = $pdo->prepare('SELECT ok, data_json, fetched_at FROM ' . \Sciecola\Citation\CitationSchema::PROFILES . ' WHERE source = ? AND external_id = ?');
+            $st->execute([$type, $id]);
+            $row = $st->fetch(PDO::FETCH_ASSOC);
+            return $row ?: null;
+        } catch (Throwable $e) {
+            error_log('[ResearcherSources] read: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    private static function store(PDO $pdo, string $type, string $id, ?string $orcid, ?array $data, ?string $error): void
+    {
+        try {
+            $t = \Sciecola\Citation\CitationSchema::PROFILES;
+            $now = date('Y-m-d H:i:s');
+            $json = $data !== null ? json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : null;
+            $up = $pdo->prepare("UPDATE {$t} SET orcid = COALESCE(?, orcid), ok = ?, data_json = COALESCE(?, data_json), error = ?, fetched_at = ? WHERE source = ? AND external_id = ?");
+            $up->execute([$orcid ? strtoupper($orcid) : null, $data !== null ? 1 : 0, $json, $error, $now, $type, $id]);
+            if ($up->rowCount() === 0) {
+                $pdo->prepare("INSERT INTO {$t} (source, external_id, orcid, ok, data_json, error, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
+                    ->execute([$type, $id, $orcid ? strtoupper($orcid) : null, $data !== null ? 1 : 0, $json, $error, $now]);
+            }
+            if ($orcid && $data !== null) {
+                $col = $type === 'sinta' ? 'sinta_id' : 'scopus_id';
+                $pdo->prepare("UPDATE researchers SET {$col} = ? WHERE orcid = ? AND ({$col} IS NULL OR {$col} = '')")
+                    ->execute([$id, strtoupper($orcid)]);
+            }
+        } catch (Throwable $e) {
+            error_log('[ResearcherSources] store: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Cron aplikasi: perbarui profil Scopus/SINTA peneliti yang ID-nya diketahui.
+     * @return array{ran:bool, checked:int, ok:int, failed:int}
+     */
+    public static function step(PDO $pdo, float $budget = 25.0): array
+    {
+        $out = ['ran' => false, 'checked' => 0, 'ok' => 0, 'failed' => 0];
+        if (!SangiaApiClient::configured()) {
+            return $out + ['error' => 'sangia-apis belum dikonfigurasi'];
+        }
+        \Sciecola\Citation\CitationSchema::ensure($pdo);
+        $deadline = microtime(true) + $budget;
+
+        // Scopus Author ID dari profil ORCID tersimpan → researchers.scopus_id (sekali per peneliti)
+        try {
+            $st = $pdo->query("SELECT orcid, profile_cache_json FROM researchers
+                WHERE (scopus_id IS NULL OR scopus_id = '') AND profile_cache_json LIKE '%Scopus Author ID%' LIMIT 300");
+            $set = $pdo->prepare('UPDATE researchers SET scopus_id = ? WHERE orcid = ?');
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $p = json_decode((string) $r['profile_cache_json'], true);
+                foreach ((array) ($p['external_ids'] ?? []) as $ext) {
+                    if (strcasecmp(trim((string) ($ext['type'] ?? '')), 'Scopus Author ID') === 0 && preg_match('/^\d{6,12}$/', (string) ($ext['value'] ?? ''))) {
+                        $set->execute([(string) $ext['value'], $r['orcid']]);
+                        break;
+                    }
+                }
+            }
+        } catch (Throwable $e) {
+            error_log('[ResearcherSources] scopus_id: ' . $e->getMessage());
+        }
+
+        // Kandidat: ID yang diisi pemilik + researchers.scopus_id
+        $cand = [];
+        try {
+            foreach ($pdo->query("SELECT orcid, id_type, external_id FROM user_external_ids WHERE id_type IN ('scopus','sinta')")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $cand[$r['id_type'] . ':' . $r['external_id']] = [$r['id_type'], (string) $r['external_id'], (string) $r['orcid']];
+            }
+        } catch (Throwable) {
+        }
+        foreach ($pdo->query("SELECT orcid, scopus_id FROM researchers WHERE scopus_id IS NOT NULL AND scopus_id <> ''")->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $cand['scopus:' . $r['scopus_id']] ??= ['scopus', (string) $r['scopus_id'], (string) $r['orcid']];
+        }
+        if ($cand === []) {
+            return $out;
+        }
+
+        // Yang belum pernah diambil dulu, lalu yang paling lama
+        $fetched = [];
+        foreach ($pdo->query('SELECT source, external_id, ok, fetched_at FROM ' . \Sciecola\Citation\CitationSchema::PROFILES)->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            $fetched[$r['source'] . ':' . $r['external_id']] = [(int) $r['ok'], (int) strtotime((string) $r['fetched_at'])];
+        }
+        $due = [];
+        foreach ($cand as $k => $c) {
+            $f = $fetched[$k] ?? null;
+            $age = $f ? time() - $f[1] : PHP_INT_MAX;
+            if ($f === null || $age >= ($f[0] ? self::REFRESH : 86400)) {
+                $due[$k] = $f ? $f[1] : 0;
+            }
+        }
+        asort($due);
+        foreach (array_slice(array_keys($due), 0, self::PER_STEP) as $k) {
+            if (microtime(true) > $deadline) {
+                break;
+            }
+            [$type, $id, $orcid] = $cand[$k];
+            $out['ran'] = true;
+            $out['checked']++;
+            $data = self::lookup($type, $id, $pdo, $orcid, 0);
+            $out[$data !== null ? 'ok' : 'failed']++;
+        }
+        return $out;
     }
 
     private static function score(mixed $s): ?float

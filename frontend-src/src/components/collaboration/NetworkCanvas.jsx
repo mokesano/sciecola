@@ -6,7 +6,7 @@ import React, { useEffect, useRef } from 'react';
  *  - satu titik = satu peneliti dari API; ukuran ∝ √jumlah kolaborasi; warna = SDG pertama
  *  - garis = dua peneliti berbagi minimal satu fokus SDG (maks. 3 garis per titik)
  *  - tata letak: simulasi gaya sederhana (tolak-menolak + pegas garis + gravitasi ke tengah)
- *  - kursor: titik di dekatnya sedikit menjauh; titik yang disorot menyala beserta garisnya
+ *  - kursor: titik di dekatnya melambat dan diam (mudah ditunjuk); titik yang disorot menyala beserta garisnya
  *  - klik titik → onSelect(peneliti); klik area kosong → gelombang kejut yang mendorong titik
  *
  * Ringan: berhenti menggambar saat tidak terlihat/tab tersembunyi; statis pada reduced motion.
@@ -88,11 +88,11 @@ const NetworkCanvas = ({ researchers, onSelect, ariaLabel, className = '' }) => 
       });
       nodes.forEach((n, idx) => {
         n.vx += (cx - n.x) * 0.011; n.vy += (cy - n.y) * 0.011;
-        n.vx += Math.sin(S.t * 0.6 + idx) * 0.03; n.vy += Math.cos(S.t * 0.5 + idx * 1.3) * 0.03; // napas halus
-        if (S.mx != null) {
-          const dx = n.x - S.mx; const dy = n.y - S.my; const d2 = dx * dx + dy * dy;
-          if (d2 < 9000 && idx !== S.hover) { const d = Math.sqrt(d2) || 1; const f = (1 - d2 / 9000) * 1.6; n.vx += (dx / d) * f; n.vy += (dy / d) * f; }
-        }
+        // Dekat kursor titik ditenangkan (tidak lagi didorong menjauh) agar mudah ditunjuk & diklik;
+        // titik yang sedang disorot diam di tempat.
+        const calm = S.mx != null ? Math.max(0, 1 - ((n.x - S.mx) ** 2 + (n.y - S.my) ** 2) / 14000) : 0;
+        if (calm === 0) { n.vx += Math.sin(S.t * 0.6 + idx) * 0.03; n.vy += Math.cos(S.t * 0.5 + idx * 1.3) * 0.03; } // napas halus
+        if (idx === S.hover) { n.vx = 0; n.vy = 0; } else if (calm > 0) { n.vx *= 1 - 0.85 * calm; n.vy *= 1 - 0.85 * calm; }
         S.waves.forEach((w) => {
           const age = S.t - w.t0; const front = age * 420;
           const dx = n.x - w.x; const dy = n.y - w.y; const d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -153,7 +153,7 @@ const NetworkCanvas = ({ researchers, onSelect, ariaLabel, className = '' }) => 
 
     const pick = (x, y) => {
       let best = -1; let bd = Infinity;
-      nodes.forEach((n, idx) => { const d = Math.hypot(n.x - x, n.y - y); if (d < n.rad + 8 && d < bd) { bd = d; best = idx; } });
+      nodes.forEach((n, idx) => { const d = Math.hypot(n.x - x, n.y - y); if (d < n.rad + 12 && d < bd) { bd = d; best = idx; } });
       return best;
     };
     const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };

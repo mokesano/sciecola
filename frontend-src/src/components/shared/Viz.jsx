@@ -104,7 +104,7 @@ export const ChartTip = (render) => <Tooltip cursor={{ fill: 'rgba(148,163,184,0
  * mode: 'pct' (stackOffset expand) | 'total'
  * colors: { a, track }  ·  renderTip(col) → isi tooltip  ·  partial = kolom tahun berjalan (diarsir)
  */
-export const StackedColumns = ({ cols, mode, height = 320, colors = { a: '#06b6d4', track: '#e2e8f0' }, renderTip, hatchLabel }) => {
+export const StackedColumns = ({ cols = [], mode, height = 320, colors = { a: '#06b6d4', track: '#e2e8f0' }, renderTip, hatchLabel }) => {
   const id = useId().replace(/:/g, '');
   const data = cols.map((c) => ({ ...c, a: c.a || 0, b: c.b || 0, tick: `${c.label}${c.partial ? '*' : ''}` }));
   return (
@@ -138,7 +138,7 @@ export const StackedColumns = ({ cols, mode, height = 320, colors = { a: '#06b6d
  * Pangsa dari keseluruhan (Recharts PieChart berlubang) + legenda yang ikut menyorot.
  * items: [{ key, label, value, color }] — urut dari terbesar.  renderTip(item, share) → isi tooltip.
  */
-export const Donut = ({ items, renderTip, formatValue = String, size = 260 }) => {
+export const Donut = ({ items = [], renderTip, formatValue = String, size = 260 }) => {
   const [focus, setFocus] = useState(null);
   const sum = items.reduce((a, b) => a + (b.value || 0), 0);
   return (
@@ -195,7 +195,7 @@ const LolliShape = ({ x, y, width, height, payload, background, focus }) => {
  * rows: [{ key, label, sub?, value, display?, color? }]   max: nilai skala penuh
  * Label & sub (boleh elemen React, mis. <Link>) ada di kolom HTML yang sejajar dengan baris grafik.
  */
-export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
+export const Lollipop = ({ rows = [], max, color = '#06b6d4', renderTip }) => {
   const [focus, setFocus] = useState(null);
   const top = Math.max(1e-9, max ?? Math.max(...rows.map((r) => r.value || 0)));
   const data = rows.map((r) => ({ ...r, value: Math.max(0, Math.min(top, r.value || 0)), raw: r.value, fill: r.color ?? color }));
@@ -233,9 +233,10 @@ export const Lollipop = ({ rows, max, color = '#06b6d4', renderTip }) => {
 /* ─── Grafik kecil yang dipakai ulang ────────────────────────────────────── */
 
 /** Garis tren kecil (Recharts AreaChart) tanpa sumbu. values: number[] */
-export const Sparkline = ({ values, color = '#6366f1', height = 28, width = '100%', className = '' }) => {
+export const Sparkline = ({ values = [], color = '#6366f1', height = 28, width = '100%', className = '' }) => {
   const id = useId().replace(/:/g, '');
-  const data = values.map((v, i) => ({ i, v }));
+  // values bisa kosong/undefined (mis. KPI hero tanpa deret) → tidak dirender
+  const data = (Array.isArray(values) ? values : []).map((v, i) => ({ i, v }));
   if (data.length < 2) return null;
   return (
     <div className={className} style={{ width, height }} aria-hidden="true">
@@ -273,7 +274,7 @@ export const Gauge = ({ value, max = 100, color = '#22d3ee', track = 'rgba(148,1
  * Kolom sederhana (Recharts BarChart). data: [{ key, label, value, color?, partial? }]
  * renderTip(row) → isi tooltip · dark = warna sumbu untuk latar gelap.
  */
-export const Columns = ({ data, height = 200, color = '#6366f1', renderTip, dark = false, showYAxis = false, format = (v) => v }) => {
+export const Columns = ({ data = [], height = 200, color = '#6366f1', renderTip, dark = false, showYAxis = false, format = (v) => v }) => {
   const id = useId().replace(/:/g, '');
   const tick = { ...AXIS_TICK, fill: dark ? '#94a3b8' : AXIS_TICK.fill };
   return (
@@ -302,7 +303,7 @@ export const Columns = ({ data, height = 200, color = '#6366f1', renderTip, dark
  * data: [{ key, label, value, color?, display? }] · max: skala penuh (bawaan nilai terbesar)
  * onSelect(row) opsional (klik batang) · activeKey menyorot satu baris, lainnya meredup.
  */
-export const HBars = ({ data, max, color = '#6366f1', rowHeight = 34, labelWidth = 170, renderTip, onSelect, activeKey }) => (
+export const HBars = ({ data = [], max, color = '#6366f1', rowHeight = 34, labelWidth = 170, renderTip, onSelect, activeKey }) => (
   <ResponsiveContainer width="100%" height={Math.max(1, data.length) * rowHeight + 8}>
     <BarChart data={data} layout="vertical" margin={{ top: 4, right: 104, left: 0, bottom: 4 }} barCategoryGap="32%">
       <XAxis type="number" hide domain={[0, max ?? 'dataMax']} />

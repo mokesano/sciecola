@@ -240,17 +240,17 @@ function route_api_wrapper(): void {
     $filename = basename($m[2]);
 
     static $allowed = [
-        'analytics.php', 'app_settings.php', 'article_impact.php', 'article_profile.php', 'articles.php', 'auth.php',
+        'analytics.php', 'app_cron.php', 'app_settings.php', 'article_impact.php', 'article_profile.php', 'articles.php', 'auth.php',
         'admin_teams.php', 'become_sponsor.php',
-        'cache_handler.php', 'cache_migration.php', 'collaboration.php', 'contact.php', 'crawl_queue.php',
+        'cache_handler.php', 'cache_migration.php', 'collaboration.php', 'contact.php', 'crawl_queue.php', 'cron_admin.php',
         'feeds.php', 'insights.php', 'innovation_marketplace.php', 'institution_profile.php', 'institutions.php', 'newsletter.php',
         'journal_profile.php', 'journals.php', 'landing_content.php',
         'leaderboard.php', 'log_history.php', 'messages.php', 'my_activity.php',
         'my_articles.php', 'my_collections.php', 'my_impact_inputs.php', 'my_profile.php',
         'monitoring.php', 'my_statistics.php', 'notifications.php', 'partners.php', 'payments.php', 'payment_webhook.php', 'platform_stats.php', 'platform_timeline.php', 'premium.php',
-        'profile_lookup.php', 'projects.php', 'proxy.php',
+        'profile_analysis.php', 'profile_lookup.php', 'projects.php', 'proxy.php', 'public_activity.php',
         'researcher_distribution.php', 'researcher_profile.php', 'researchers.php',
-        'research_matching.php', 'sdg_distribution.php', 'sdg_explorer.php', 'sdgs_cluster.php', 'sitemap.php',
+        'research_matching.php', 'sdg_distribution.php', 'system_status.php', 'sdg_explorer.php', 'sdgs_cluster.php', 'sitemap.php',
         'sponsors.php', 'team_member_profile.php', 'teams.php', 'top_researchers.php', 'track.php',
         'trends_analysis.php', 'user_preferences.php',
     ];

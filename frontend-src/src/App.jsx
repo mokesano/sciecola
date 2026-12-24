@@ -8,6 +8,7 @@ import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContex
 import ScrollToTop from './components/shared/ScrollToTop';
 import { PageTitleProvider } from './components/shared/PageTitle';
 import { PageTracker } from './hooks/usePageTracking';
+import { AppCronTrigger } from './hooks/useAppCron';
 
 // Komponen Layout Global
 import Navbar from './components/layout/Navbar';
@@ -89,7 +90,6 @@ import Login from './pages/Login';
 
 // Impor Halaman Admin Dashboard Panel
 import Admin from './pages/Admin';
-import Monitoring from './pages/Monitoring';
 import AdminPanel from './pages/AdminPanel';
 import AdminLandingContent from './pages/AdminLandingContent';
 import AdminTeams from './pages/AdminTeams';
@@ -192,6 +192,7 @@ function App() {
 
           {/* Catat kunjungan halaman nyata untuk Admin → Monitoring */}
           <PageTracker />
+          <AppCronTrigger />
 
           {/* Judul tab browser mengikuti halaman yang dibuka */}
           <PageTitleProvider>
@@ -318,11 +319,10 @@ function App() {
 
               {/* Rute Admin Panel Dashboard */}
               <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
-              <Route path="/admin/monitoring" element={<RequireAdmin><Monitoring /></RequireAdmin>} />
               <Route path="/admin/data-management" element={<RequireAdmin><AdminPanel /></RequireAdmin>} />
               <Route path="/admin/landing-content" element={<RequireAdmin><AdminLandingContent /></RequireAdmin>} />
               <Route path="/admin/teams" element={<RequireAdmin><AdminTeams /></RequireAdmin>} />
-              {/* Tab halaman Admin: /admin/crawl-queue, /admin/audit, … (rute statis di atas didahulukan) */}
+              {/* Tab halaman Admin: /admin/monitoring, /admin/crawl-queue, /admin/audit, … (rute statis di atas didahulukan) */}
               <Route path="/admin/:section" element={<RequireAdmin><Admin /></RequireAdmin>} />
             </Route>
 

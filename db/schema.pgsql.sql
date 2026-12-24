@@ -85,6 +85,11 @@ CREATE TABLE IF NOT EXISTS journals (
   sinta_score NUMERIC(10,4) NULL,
   sinta_grade VARCHAR(5) NULL,
   scopus_source_id VARCHAR(50) NULL,
+  sinta_journal_id VARCHAR(20) NULL,
+  metrics_checked_at TIMESTAMP NULL,
+  metrics_status VARCHAR(16) NULL,
+  sinta_checked_at TIMESTAMP NULL,
+  sinta_status VARCHAR(16) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT uq_journals_issn UNIQUE (issn)
@@ -103,6 +108,13 @@ CREATE TABLE IF NOT EXISTS publications (
   publisher VARCHAR(255) NULL,
   citation_count BIGINT NOT NULL DEFAULT 0,
   citation_sources JSONB NULL,
+  citations_crawled_at TIMESTAMP NULL,
+  citation_crawl_status VARCHAR(16) NULL,
+  references_count INTEGER NULL,
+  citations_by_year TEXT NULL,
+  citations_full_at TIMESTAMP NULL,
+  citing_cursor VARCHAR(512) NULL,
+  citing_openalex_id VARCHAR(20) NULL,
   sdg_cache_json TEXT NULL,
   raw_data_json TEXT NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -822,6 +834,32 @@ CREATE TABLE IF NOT EXISTS researcher_impact_inputs (
   CONSTRAINT uq_researcher_impact_inputs_orcid_type_field UNIQUE (orcid, input_type, field_key)
 );
 
+-- Kutipan & referensi (src/Citation/CitationSchema.php — juga dibuat otomatis).
+CREATE TABLE IF NOT EXISTS citation_links (
+  citing_doi VARCHAR(255) NOT NULL,
+  cited_doi VARCHAR(255) NOT NULL,
+  citing_title VARCHAR(512) NULL,
+  citing_year SMALLINT NULL,
+  cited_title VARCHAR(512) NULL,
+  cited_year SMALLINT NULL,
+  sources VARCHAR(120) NOT NULL DEFAULT '',
+  first_seen_at TIMESTAMP NULL,
+  last_seen_at TIMESTAMP NULL,
+  PRIMARY KEY (citing_doi, cited_doi)
+);
+
+-- Profil Scopus/SINTA peneliti dari sangia-apis (src/Researcher/ResearcherSources.php).
+CREATE TABLE IF NOT EXISTS researcher_external_profiles (
+  source VARCHAR(20) NOT NULL,
+  external_id VARCHAR(100) NOT NULL,
+  orcid VARCHAR(20) NULL,
+  ok SMALLINT NOT NULL DEFAULT 0,
+  data_json TEXT NULL,
+  error VARCHAR(300) NULL,
+  fetched_at TIMESTAMP NULL,
+  PRIMARY KEY (source, external_id)
+);
+
 ALTER TABLE researchers
   ADD COLUMN IF NOT EXISTS collaboration_status VARCHAR(7) DEFAULT 'open' CHECK (collaboration_status IN ('open', 'busy', 'limited')),
   ADD COLUMN IF NOT EXISTS collaboration_count BIGINT DEFAULT 0,
@@ -1194,6 +1232,9 @@ CREATE INDEX IF NOT EXISTS idx_newsletter_subscribers_ip_time ON newsletter_subs
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON contact_messages (status);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_ip_time ON contact_messages (ip_address, created_at);
 CREATE INDEX IF NOT EXISTS idx_researcher_impact_inputs_orcid ON researcher_impact_inputs (orcid);
+CREATE INDEX IF NOT EXISTS idx_citation_links_cited ON citation_links (cited_doi);
+CREATE INDEX IF NOT EXISTS idx_rep_orcid ON researcher_external_profiles (orcid);
+CREATE INDEX IF NOT EXISTS idx_pub_citations_crawled ON publications (citations_crawled_at);
 CREATE INDEX IF NOT EXISTS idx_researcher_expertise_orcid ON researcher_expertise (orcid);
 CREATE INDEX IF NOT EXISTS idx_researcher_expertise_field ON researcher_expertise (field_name);
 CREATE INDEX IF NOT EXISTS idx_researcher_sdg_expertise_sdg ON researcher_sdg_expertise (sdg_number);

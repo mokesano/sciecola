@@ -21,6 +21,9 @@ import RichText, { plainText } from '../components/shared/RichText';
  *  - Alamat memakai garis miring DOI apa adanya; alamat lama ber-%2F dialihkan ke bentuk itu.
  *  - Semua angka berasal dari database Sciecola / mesin SDG / sangia-apis; field yang tidak
  *    diketahui bernilai null dan disembunyikan atau tampil "—".
+ *  - Pengutip & referensi (AP-07/AP-08) dimuat sesudah profil tampil dari
+ *    article_profile.php?doi=…&citations=1 (mengambil daftar lengkap lewat sangia-apis
+ *    /api/v1/citation/doi bila belum ada, lalu menyimpannya ke database).
  */
 
 const QUARTILE_TONE = {
@@ -42,6 +45,92 @@ const Evidence = ({ text, color }) => (
   </>
 );
 
+/**
+ * Daftar pengutip (AP-07) atau referensi (AP-08) dari citation_links, tanpa batas: 200 pertama
+ * ikut respons, berikutnya lewat "Tampilkan lebih banyak" (…&citations=1&kind=…&offset=N).
+ * Artikel yang ada di Sciecola ditautkan ke profilnya; selain itu ke doi.org.
+ * Tidak dirender bila kosong.
+ */
+const CitationLinksPanel = ({ code, kind, doi, items: first, total, t, fmt, wide }) => {
+  const [view, setView] = useState('list');
+  const [more, setMore] = useState([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setMore([]); }, [first]);
+  if (!first || first.length === 0) return null;
+  const items = more.length ? first.concat(more) : first;
+  const loadMore = async () => {
+    setBusy(true);
+    try {
+      const r = await fetch(`/api/article_profile.php?doi=${encodeURIComponent(doi)}&citations=1&kind=${kind}&offset=${items.length}`);
+      const d = await r.json();
+      if (d?.status === 'success' && Array.isArray(d.items)) {
+        const seen = new Set(items.map((x) => x.doi));
+        setMore((m) => m.concat(d.items.filter((x) => !seen.has(x.doi))));
+      }
+    } catch { /* tetap tampilkan yang sudah ada */ }
+    setBusy(false);
+  };
+  const link = (r) => (r.inSciecola
+    ? <Link to={doiPath(r.doi)} className="hover:text-indigo-700"><RichText text={r.title || r.doi} /></Link>
+    : <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-700">{r.title ? <RichText text={r.title} /> : r.doi}</a>);
+  const srcs = (r) => r.sources.map((s) => t(`sources.${s}`, { defaultValue: s })).join(' · ');
+  return (
+    <Panel className="p-6 sm:p-8">
+      <Eyebrow code={code}>{t(`eyebrow.${kind}`)}</Eyebrow>
+      <h2 className="mb-1 text-xl font-semibold text-slate-900">{t(`${kind}.title`)}</h2>
+      <p className="mb-5 text-[14px] text-slate-500">{t(`${kind}.lead`)}</p>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('links.showing', { n: fmt(items.length), total: fmt(total) })}</p>
+        <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('related.view_label')}>
+          {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+            <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${
+                view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+              <Icon className="h-4 w-4" /> {t(`related.view_${v}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {view === 'grid' ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((r) => (
+            <article key={r.doi} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+                <span>{r.year ?? '—'}{r.inSciecola ? ` · ${t('links.in_sciecola')}` : ''}</span>
+                {r.citations != null && <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>}
+              </div>
+              <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900">{link(r)}</h3>
+              {r.title && <p className="mt-1 truncate font-mono text-[12px] text-slate-400">{r.doi}</p>}
+              {r.sources.length > 0 && <p className="mt-auto pt-3 text-[12px] text-slate-500">{srcs(r)}</p>}
+            </article>
+          ))}
+        </div>
+      ) : (
+        <ul className="divide-y divide-slate-100">
+          {items.map((r) => (
+            <li key={r.doi} className="grid items-center gap-x-4 gap-y-1 py-3" style={{ gridTemplateColumns: wide ? '56px minmax(0, 1fr) auto' : 'minmax(0, 1fr) auto' }}>
+              {wide && <span className="font-mono text-[13px] text-slate-400">{r.year ?? '—'}</span>}
+              <div className="min-w-0">
+                <p className="line-clamp-2 font-semibold leading-snug text-slate-900">{link(r)}</p>
+                <p className="mt-0.5 truncate text-[12px] text-slate-500">{[!wide && r.year, r.title && r.doi, srcs(r)].filter(Boolean).join(' · ')}</p>
+              </div>
+              {r.inSciecola ? <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">{t('links.in_sciecola')}</span> : <ArrowUpRight className="h-4 w-4 text-slate-300" />}
+            </li>
+          ))}
+        </ul>
+      )}
+      {items.length < total && (
+        <div className="mt-5 text-center">
+          <button type="button" onClick={loadMore} disabled={busy}
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-[14px] font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60">
+            {busy ? t('links.loading') : t('links.more', { n: fmt(Math.min(200, total - items.length)) })}
+          </button>
+        </div>
+      )}
+    </Panel>
+  );
+};
+
 const ArticleProfile = () => {
   const { t, i18n } = useTranslation('article_profile');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
@@ -61,6 +150,7 @@ const ArticleProfile = () => {
   const [selected, setSelected] = useState(null);
   const [view, setView] = useState('list');
   const [copied, setCopied] = useState(false);
+  const [links, setLinks] = useState(null); // pengutip & referensi dari citation_links
   useTrackView('article', article?.doi || doi, article?.title ? plainText(article.title) : undefined);
 
   // Alamat lama (/doi/10.1016%2Fj.x) → alamat bersih (/doi/10.1016/j.x), tanpa menambah riwayat.
@@ -88,6 +178,19 @@ const ArticleProfile = () => {
   }, [doi]);
 
   useEffect(() => { if (doi) fetchProfile(); }, [doi, fetchProfile]);
+
+  // Setelah profil tampil: pengutip & referensi (bisa beberapa detik bila baru diambil dari sumber).
+  const articleDoi = article?.doi;
+  useEffect(() => {
+    if (!articleDoi) return undefined;
+    let alive = true;
+    setLinks(null);
+    fetch(`/api/article_profile.php?doi=${encodeURIComponent(articleDoi)}&citations=1`)
+      .then((r) => r.json())
+      .then((d) => { if (alive && d?.status === 'success') setLinks(d); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [articleDoi]);
 
   if (loading) return <LookupLoader kind="doi" id={doi} startedAt={startedAt} />;
 
@@ -365,7 +468,7 @@ const ArticleProfile = () => {
             <Eyebrow code="AP-03">{t('eyebrow.citations')}</Eyebrow>
             <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('citations.title')}</h2>
             <p className="mb-6 text-[14px] text-slate-500">{t('citations.lead')}</p>
-            <p className="font-mono text-[44px] font-semibold leading-none text-slate-900">{fmt(a.citations)}</p>
+            <p className="font-mono text-[44px] font-semibold leading-none text-slate-900">{fmt(Math.max(a.citations ?? 0, links?.citations ?? 0))}</p>
             <p className="mt-2 text-[14px] text-slate-500">
               {a.citationRank
                 ? t('citations.rank', { pct: a.citationRank.percentile, n: fmt(a.citationRank.cohort), year: a.citationRank.year })
@@ -484,6 +587,10 @@ const ArticleProfile = () => {
             </Reveal>
           )}
         </Panel>
+
+        {/* AP-07 Dikutip oleh · AP-08 Referensi */}
+        <CitationLinksPanel code="AP-07" kind="cited_by" doi={a.doi} items={links?.citedBy} total={links?.citedByTotal ?? 0} t={t} fmt={fmt} wide={wide} />
+        <CitationLinksPanel code="AP-08" kind="references" doi={a.doi} items={links?.references} total={links?.referencesTotal ?? 0} t={t} fmt={fmt} wide={wide} />
 
         {/* Sumber data */}
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-[13px] text-slate-500">

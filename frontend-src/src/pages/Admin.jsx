@@ -10,11 +10,13 @@ import PaymentsAdmin from '../components/admin/PaymentsAdmin';
 import ContactAdmin from '../components/admin/ContactAdmin';
 import NewsletterAdmin from '../components/admin/NewsletterAdmin';
 import SponsorApplicationsAdmin from '../components/admin/SponsorApplicationsAdmin';
+import AppCronAdmin from '../components/admin/AppCronAdmin';
+import Monitoring from './Monitoring';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
 /** Bagian halaman Admin, sekaligus segmen alamat /admin/{bagian}. */
-const ADMIN_SECTIONS = ['dashboard', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
-  'payments', 'opportunity-curation', 'ui-customization', 'system', 'crawl-queue', 'cache-migration', 'audit'];
+const ADMIN_SECTIONS = ['dashboard', 'monitoring', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
+  'payments', 'opportunity-curation', 'ui-customization', 'system', 'app-cron', 'crawl-queue', 'cache-migration', 'audit'];
 
 const MAX_ATTEMPTS = 3;
 
@@ -420,6 +422,7 @@ const Admin = () => {
   // Navigation Items
   const navItems = [
     { id: 'dashboard', label: t('tabs.dashboard'), icon: 'M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z' },
+    { id: 'monitoring', label: t('tabs.monitoring'), icon: 'M3 12h4l3-9 4 18 3-9h4' },
     { id: 'impact-config', label: t('tabs.impact-config'), icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
     { id: 'api-security', label: t('tabs.api-security'), icon: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z' },
     { id: 'user-management', label: t('tabs.user-management'), icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
@@ -429,6 +432,7 @@ const Admin = () => {
     { id: 'opportunity-curation', label: t('tabs.opportunity-curation'), icon: 'M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z' },
     { id: 'ui-customization', label: t('tabs.ui-customization'), icon: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7.343 11L5.686 9.343a2 2 0 010-2.828l2.829-2.829a2 2 0 012.828 0l8.486 8.485' },
     { id: 'system', label: t('tabs.system'), icon: 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z' },
+    { id: 'app-cron', label: t('tabs.app-cron'), icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
     { id: 'crawl-queue', label: t('tabs.crawl-queue'), icon: 'M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15' },
     { id: 'cache-migration', label: t('tabs.cache-migration'), icon: 'M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4' },
     { id: 'audit', label: t('tabs.audit'), icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2' }
@@ -734,6 +738,14 @@ const Admin = () => {
       case 'opportunity-curation':
         return <OpportunityCuration />;
 
+      // Monitoring kunjungan & keamanan (/admin/monitoring), tampil di dalam panel Admin
+      case 'monitoring':
+        return <Monitoring embedded />;
+
+      // Cron aplikasi: halaman mandiri (status, daftar tugas, log), terpisah dari Crawl Queue
+      case 'app-cron':
+        return <AppCronAdmin />;
+
       case 'audit':
         return (
           <div className="space-y-6">
@@ -766,6 +778,13 @@ const Admin = () => {
 
       case 'crawl-queue': {
         const crawlBusy = crawlLoading || crawlRunning;
+        // Pekerjaan gagal → kembali ke antrean (pending, di ujung antrean) untuk dicek ulang.
+        const retryCrawl = async (id = null) => {
+          setCrawlLoading(true);
+          try { const d = await crawlApi('retry', id ? { id } : null); pushCrawlLog(d.message, 'success'); await refreshCrawl(true); }
+          catch (e) { pushCrawlLog(e.message, 'error'); }
+          setCrawlLoading(false);
+        };
         const statusClass = (s) => s === 'completed' ? 'bg-green-100 text-green-700'
           : s === 'failed' ? 'bg-red-100 text-red-700'
           : s === 'running' ? 'bg-indigo-100 text-indigo-700'
@@ -852,6 +871,15 @@ const Admin = () => {
                     {t('crawl.stop')}
                   </button>
                 )}
+                {crawlStatus?.failed > 0 && (
+                  <button
+                    onClick={() => retryCrawl()}
+                    disabled={crawlBusy || !adminToken}
+                    className="px-5 py-2.5 border border-red-300 text-red-700 rounded-lg text-[15px] font-medium hover:bg-red-50 disabled:opacity-50 transition-colors"
+                  >
+                    {t('crawl.retry_failed', { n: crawlStatus.failed })}
+                  </button>
+                )}
                 <button
                   onClick={async () => {
                     setCrawlLoading(true);
@@ -889,6 +917,17 @@ const Admin = () => {
                           <td className="px-4 py-3">
                             <span className={`px-2 py-1 rounded-full text-sm font-medium ${statusClass(item.status)}`}>{item.status}</span>
                             {item.error && <p className="text-xs text-red-600 mt-1 max-w-xs truncate" title={item.error}>{item.error}</p>}
+                            {item.status === 'failed' && (
+                              <button type="button" onClick={() => retryCrawl(item.id)} disabled={crawlBusy || !adminToken}
+                                className="mt-1.5 px-2.5 py-1 rounded-md border border-red-300 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                                {t('crawl.retry')}
+                              </button>
+                            )}
+                            {item.status !== 'failed' && item.retried_at && (
+                              <p className="text-xs text-gray-500 mt-1 max-w-xs truncate" title={item.last_error || ''}>
+                                {t('crawl.retried', { d: new Date(item.retried_at).toLocaleString('id-ID') })}
+                              </p>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-sm text-gray-600">
                             <span className="block">{item.progress ? `${item.progress.offset}/${item.progress.total} karya` : '—'}</span>
@@ -905,7 +944,9 @@ const Admin = () => {
                                 <span className="block text-xs text-gray-500">{t('crawl.time.work', { d: fmtDur((item.work_ms ?? 0) / 1000), n: item.rounds ?? 0 })}</span>
                                 {item.eta_seconds ? <span className="block text-xs text-indigo-600">{t('crawl.time.eta', { d: fmtDur(item.eta_seconds) })}</span> : null}
                               </>
-                            ) : <span className="text-gray-400">{t('crawl.time.not_started')}</span>}
+                            ) : item.status !== 'pending' && item.updated_at
+                              ? <span className="text-gray-500">{`${t('crawl.time.last')} ${new Date(item.updated_at).toLocaleString('id-ID')}`}</span>
+                              : <span className="text-gray-400">{t('crawl.time.not_started')}</span>}
                           </td>
                         </tr>
                       ))}

@@ -134,6 +134,17 @@ final class SangiaApiClient
     /** @return array<string,mixed>|null */
     public static function request(string $method, string $endpoint, ?array $body = null, array $query = [], int $timeout = 60): ?array
     {
+        $r = self::send($method, $endpoint, $body, $query, $timeout);
+        return $r['code'] >= 400 || $r['code'] === 0 ? null : $r['data'];
+    }
+
+    /**
+     * Seperti request(), tetapi kode HTTP ikut dikembalikan, supaya perayap latar bisa
+     * membedakan "tidak ditemukan" (404, ditandai) dari "layanan tidak tersedia" (0/5xx, dicoba lagi).
+     * @return array{code:int, data:?array}
+     */
+    public static function send(string $method, string $endpoint, ?array $body = null, array $query = [], int $timeout = 60): array
+    {
         $url = rtrim(self::baseUrl(), '/') . $endpoint . ($query ? '?' . http_build_query($query) : '');
         $ch  = curl_init($url);
         $opts = [
@@ -154,11 +165,57 @@ final class SangiaApiClient
         $resp = curl_exec($ch);
         $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        if (!is_string($resp) || $resp === '' || $code >= 400) {
-            return null;
+        if (!is_string($resp) || $resp === '') {
+            return ['code' => $code, 'data' => null];
         }
         $data = json_decode($resp, true);
-        return is_array($data) ? $data : null;
+        return ['code' => $code, 'data' => is_array($data) ? $data : null];
+    }
+
+    /**
+     * Kutipan, referensi, dan halaman pertama pengutip untuk ≤50 DOI (POST /api/v1/citation/batch).
+     * @param list<string> $dois
+     * @return array{code:int, data:?array}
+     */
+    public static function citationBatch(array $dois, int $timeout = 85): array
+    {
+        return self::send('POST', '/api/v1/citation/batch', [
+            'dois'       => array_values($dois),
+            'references' => true,
+            'citing'     => true,
+        ], [], $timeout);
+    }
+
+    /** Halaman lanjutan pengutip satu DOI (GET /api/v1/citation/citing, OpenAlex cursor). */
+    public static function citing(string $doi, string $cursor, ?string $openalexId = null, int $pages = 5, int $timeout = 110): array
+    {
+        return self::send('GET', '/api/v1/citation/citing', null, array_filter([
+            'doi' => $doi, 'cursor' => $cursor, 'openalex_id' => $openalexId, 'pages' => $pages,
+        ], static fn ($v) => $v !== null && $v !== ''), $timeout);
+    }
+
+    /** Kutipan & referensi satu DOI dari semua sumber (GET /api/v1/citation/doi); limit 0 = semua. */
+    public static function citations(string $doi, int $limit = 0, int $timeout = 90): array
+    {
+        return self::send('GET', '/api/v1/citation/doi', null, ['doi' => $doi, 'limit' => $limit], $timeout);
+    }
+
+    /**
+     * Cek kesehatan layanan (GET /health, tanpa kunci) untuk halaman /system-status.
+     * @return array{code:int, ms:int}
+     */
+    public static function health(int $timeout = 6): array
+    {
+        $ch = curl_init(rtrim(self::baseUrl(), '/') . '/health');
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => $timeout, CURLOPT_CONNECTTIMEOUT => min(4, $timeout),
+            CURLOPT_HTTPHEADER => ['Accept: application/json'],
+        ]);
+        $t = microtime(true);
+        curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        return ['code' => $code, 'ms' => (int) round((microtime(true) - $t) * 1000)];
     }
 
     private static function apiKey(): string

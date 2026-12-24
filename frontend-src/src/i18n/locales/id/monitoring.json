@@ -1,4 +1,5 @@
 {
+  "tabs": { "label": "Bagian monitoring", "overview": "Ringkasan", "geo": "Peta", "traffic": "Trafik & Halaman", "system": "Perangkat", "security": "Keamanan", "activity": "Aktivitas" },
   "title": "Monitoring Aktivitas",
   "range": {
     "1h": "1 Jam Terakhir",

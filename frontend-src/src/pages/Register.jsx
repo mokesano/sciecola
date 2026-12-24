@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { authPost, getAuthConfig, oauthUrl } from '../utils/authApi';
 import Turnstile from '../components/auth/Turnstile';
+import { isValidOrcid } from '../utils/orcid';
 import { AuthShell, Alert, inputClass, SubmitButton, OAuthButtons } from '../components/auth/AuthShell';
 
 const STRENGTH_META = [
@@ -72,7 +73,7 @@ const Register = () => {
     const min = config?.password_min_length || 8;
     if (!formData.fullName.trim()) e.fullName = t('register.errors.full_name_required');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) e.email = t('register.errors.email_invalid');
-    if (orcidTypable && formData.orcid && !/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(formData.orcid)) {
+    if (orcidTypable && formData.orcid && !isValidOrcid(formData.orcid)) {
       e.orcid = t('register.errors.orcid_invalid');
     }
     if (formData.password.length < min) e.password = t('register.errors.password_short');

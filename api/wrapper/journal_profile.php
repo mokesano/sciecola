@@ -112,6 +112,8 @@ function fetchScopusMetricsDirectly($issn) {
         // Tanpa key lokal: pakai sangia-apis (menyimpan key Scopus di servernya sendiri)
         $res = \Sciecola\Integration\SangiaApiClient::journalMetrics($issn);
         if ($res) {
+            // metrik yang diambil langsung juga disimpan ke tabel journals
+            \Sciecola\Journal\JournalMetrics::rememberScopus($issn, $res);
             return mapSangiaJournalMetrics($res, $issn);
         }
         throw new Exception('Metrik Scopus tidak tersedia (SCOPUS_API_KEY / SANGIA_API_KEY belum diatur)', 503);

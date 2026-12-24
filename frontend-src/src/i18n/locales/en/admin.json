@@ -1,6 +1,7 @@
 {
   "tabs": {
     "dashboard": "Dashboard",
+    "monitoring": "Monitoring",
     "impact-config": "Sangia Wizdam Score Configuration",
     "api-security": "API & Security",
     "user-management": "Users",
@@ -10,6 +11,7 @@
     "opportunity-curation": "Opportunity Curation",
     "ui-customization": "Appearance",
     "system": "System",
+    "app-cron": "App Cron",
     "crawl-queue": "Crawl Queue",
     "cache-migration": "Cache & DB",
     "audit": "Audit Log"
@@ -205,7 +207,10 @@
       "work": "Work time {{d}} · {{n}} rounds",
       "eta": "About {{d}} left",
       "not_started": "Not started"
-    }
+    },
+    "retry": "Retry",
+    "retry_failed": "Retry Failed ({{n}})",
+    "retried": "Re-queued {{d}}"
   },
   "cache": {
     "section": "Cache & Database Migration",
@@ -501,5 +506,131 @@
     "mark_as": "Mark {{status}}",
     "no_recipient": "No email recipient yet: set the contact/recipient email under Contact & Messages (or ADMIN_EMAILS in .env). Applications are still stored here.",
     "note": "Marking \"Approved\" only changes the application status. A new sponsor appears on the Sponsors page once added to the sponsors table."
+  },
+  "app_cron": {
+    "title": "App Cron",
+    "description": "Background work run by the app itself (not a server cron): triggered by visits, at most once a minute, or run by an admin from here.",
+    "refresh": "Refresh",
+    "run_round": "Run one round",
+    "run_task": "Run",
+    "running_now": "Running…",
+    "loading": "Loading…",
+    "warn": {
+      "api": "sangia-apis is not configured (SANGIA_API_BASE / SANGIA_API_KEY in .env): citations, journal metrics and Scopus/SINTA profiles cannot be fetched.",
+      "finish": "This server cannot send the response first (fastcgi/litespeed_finish_request unavailable): visitor-triggered cron rounds still run, but profile analysis does not continue in the background after the response."
+    },
+    "card": {
+      "state": "Status",
+      "last_run": "Last round",
+      "last_ms": "Last round took",
+      "runs_24h": "Rounds in 24 h",
+      "next_task": "Next enrichment turn",
+      "runs_sub": "{{ok}} worked · {{err}} errors",
+      "interval": "Every {{s}} seconds"
+    },
+    "state": {
+      "running": "Running",
+      "waiting": "Waiting · ±{{s}} s"
+    },
+    "tasks_title": "Cron tasks",
+    "tasks_lead": "Sweep and queue run every round; enrichment tasks take turns, one per round (tasks with nothing to do are skipped).",
+    "tasks_count": "Showing {{n}} tasks",
+    "last": "Last:",
+    "kind": {
+      "every_round": "Every round",
+      "rotation": "Rotating · {{n}} turns"
+    },
+    "task": {
+      "sweep": {
+        "name": "Stalled profile analyses",
+        "desc": "Public ORCID analyses whose page was closed and whose server process stopped are handed to the crawl queue with their resume point."
+      },
+      "queue": {
+        "name": "Crawl queue",
+        "desc": "Works on the crawl queue for ±20 seconds per round, like the button on the Crawl Queue page."
+      },
+      "citations": {
+        "name": "Citations & references",
+        "desc": "25 articles per turn via sangia-apis /citation/batch (OpenAlex + Crossref): citation counts, citations per year, references and the first page of citing works."
+      },
+      "citing": {
+        "name": "Remaining citing works",
+        "desc": "Continues each article's citing works page by page (/citation/citing) until complete, with no cap."
+      },
+      "journals": {
+        "name": "Journal metrics",
+        "desc": "CiteScore, SJR, SNIP, quartile (Scopus) and SINTA score/grade for journals with an ISSN, stored in the journals table."
+      },
+      "issn": {
+        "name": "Journal ISSN",
+        "desc": "Fills in journal ISSNs from Crossref; needed before journal metrics can be fetched."
+      },
+      "researchers": {
+        "name": "Scopus & SINTA profiles",
+        "desc": "Scopus/SINTA profiles of researchers whose IDs are known, stored in the database."
+      }
+    },
+    "stat": {
+      "running": "Running",
+      "page_open": "Page open",
+      "pending": "Pending",
+      "completed": "Completed",
+      "failed": "Failed",
+      "articles": "Articles",
+      "checked": "Checked",
+      "links": "Citation links",
+      "continuing": "Articles continuing",
+      "with_issn": "Journals with ISSN",
+      "metrics_ok": "Scopus metrics",
+      "metrics_not_found": "Not in Scopus",
+      "sinta_ok": "In SINTA",
+      "with_articles": "Journals",
+      "with_scopus": "Researchers with Scopus",
+      "profiles_ok": "Profiles stored",
+      "profiles_failed": "Failed/none",
+      "progress": "Progress",
+      "error": "Error"
+    },
+    "result": {
+      "never": "Never run.",
+      "nothing": "Nothing to do.",
+      "nothing_any": "Nothing needs doing right now.",
+      "error": "Error",
+      "sweep": "{{n}} analyses moved to the queue.",
+      "queue": "{{jobs}} jobs processed, {{done}} completed; {{pending}} pending.",
+      "citations": "{{checked}} articles checked ({{found}} found, {{nf}} unknown); {{links}} links stored.",
+      "citing": "{{a}} articles continued, {{links}} citing works stored, {{done}} now complete.",
+      "journals": "Scopus: {{sok}} stored, {{snf}} not found · SINTA: {{iok}} stored, {{inf}} not found.",
+      "issn": "{{checked}} journals checked, {{found}} ISSNs found; {{left}} left.",
+      "researchers": "{{checked}} profiles checked: {{ok}} stored, {{failed}} failed/none."
+    },
+    "chart_title": "Round duration",
+    "chart_lead": "Last 50 rounds, in seconds; green = worked, grey = nothing to do, red = error.",
+    "chart_duration": "Duration",
+    "log_title": "Round log",
+    "log_lead": "Every cron round with each task's result (the last 2,000 rounds are kept).",
+    "log_count": "Showing {{n}} of {{total}} rounds",
+    "log_empty": "No rounds recorded yet.",
+    "log_more": "Load more",
+    "filter": {
+      "all": "All",
+      "task": "Filter task",
+      "all_tasks": "All tasks"
+    },
+    "status": {
+      "ok": "Worked",
+      "idle": "Nothing to do",
+      "error": "Error"
+    },
+    "source": {
+      "visitor": "Visit",
+      "admin": "Admin"
+    },
+    "view": {
+      "label": "View",
+      "grid": "Cards",
+      "list": "List"
+    },
+    "last_worked": "Last worked {{time}}:"
   }
 }

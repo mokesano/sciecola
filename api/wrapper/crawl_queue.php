@@ -18,10 +18,11 @@ declare(strict_types=1);
  *   POST /api/crawl_queue.php { "action": "enqueue", "type": "orcid"|"doi", "identifier": "..." }
  *   POST /api/crawl_queue.php { "action": "process" }
  *   POST /api/crawl_queue.php { "action": "clear_finished" }
+ *   POST /api/crawl_queue.php { "action": "retry"[, "id": "job-…"] }   ulang pekerjaan gagal
  *
  * Hanya admin (akun admin yang login atau header X-Admin-Token), lihat AdminGuard.
  *
- * Alur "process": mesin SDG lokal (api/sdgs/SDG_Classification_API.php) dijalankan
+ * Alur "process" (src/Sdg/CrawlRunner.php, juga dijalankan cron aplikasi): mesin SDG lokal (api/sdgs/SDG_Classification_API.php) dijalankan
  * di proses yang sama untuk ORCID (init → batch per 3 karya) atau DOI, lalu setiap
  * hasilnya langsung disimpan ke database lewat CacheMigrator::migrateData().
  * Pekerjaan ORCID yang panjang dilanjutkan pada panggilan berikutnya (progress disimpan).
@@ -42,11 +43,9 @@ if (!class_exists(\Sciecola\Cache\CacheMigrator::class)) {
 
 use Sciecola\Cache\CacheMigrator;
 use Sciecola\Sdg\CrawlQueue;
-use Sciecola\Sdg\SdgEngine;
+use Sciecola\Sdg\CrawlRunner;
 
-const CQ_BATCH_LIMIT  = 3;     // karya per langkah batch ORCID
 const CQ_TIME_BUDGET  = 20.0;  // detik per permintaan "process"
-const CQ_MAX_ATTEMPTS = 3;
 
 function cq_respond(array $payload, int $code = 200): void
 {
@@ -75,11 +74,13 @@ if ($method === 'POST') {
 }
 $action = (string) ($body['action'] ?? $_GET['action'] ?? 'status');
 
-if (in_array($action, ['enqueue', 'process', 'clear_finished'], true) && $method !== 'POST') {
+if (in_array($action, ['enqueue', 'process', 'clear_finished', 'retry'], true) && $method !== 'POST') {
     cq_respond(['status' => 'error', 'message' => "Aksi '{$action}' harus memakai POST."], 405);
 }
 
-// ── Penyimpanan antrean ──────────────────────────────────────────────────────
+// ── Penyimpanan & pemrosesan antrean ─────────────────────────────────────────
+// Logika pemrosesan ada di src/Sdg/CrawlRunner.php, dipakai bersama cron aplikasi
+// (src/Sdg/AppCron.php). Antrean juga dikerjakan otomatis oleh cron aplikasi.
 
 function cq_read(): array
 {
@@ -93,95 +94,7 @@ function cq_write(array $queue): void
 
 function cq_counts(array $queue): array
 {
-    $c = ['total' => count($queue), 'pending' => 0, 'running' => 0, 'completed' => 0, 'failed' => 0];
-    foreach ($queue as $job) {
-        $s = $job['status'] ?? 'pending';
-        if (isset($c[$s])) {
-            $c[$s]++;
-        }
-    }
-    return $c;
-}
-
-// ── Mesin SDG & database ─────────────────────────────────────────────────────
-
-function cq_pdo(): PDO
-{
-    return \Sciecola\Database\Connection::getInstance()->getPdo();
-}
-
-/**
- * Menyimpan hasil mesin ke database. Panggilan ORCID/Crossref di mesin SDG bisa memakan
- * puluhan detik; selama itu koneksi MySQL menganggur dan bisa diputus server (wait_timeout)
- * sehingga INSERT berikutnya gagal "2006 MySQL server has gone away". Koneksi diperiksa
- * dan dibuka ulang (beserta CacheMigrator-nya) tepat sebelum menyimpan.
- */
-function cq_migrate(array $payload, string $label): array
-{
-    static $pdo = null;
-    static $migrator = null;
-    $conn = \Sciecola\Database\Connection::reconnect();
-    if ($migrator === null || $pdo !== $conn->getPdo()) {
-        $pdo      = $conn->getPdo();
-        $migrator = new CacheMigrator($pdo, ROOT_PATH . '/cache');
-        \Sciecola\Database\Db::use($pdo);
-    }
-    return $migrator->migrateData($payload, $label);
-}
-
-function cq_add_result(array &$job, array $migrated, bool $countPublications = true): void
-{
-    $job['result'] = $job['result'] ?? ['publications' => 0, 'sdg_rows' => 0, 'researchers' => 0];
-    $keys = $countPublications ? ['publications', 'sdg_rows', 'researchers'] : ['sdg_rows', 'researchers'];
-    foreach ($keys as $k) {
-        $job['result'][$k] += (int) ($migrated['records'][$k] ?? 0);
-    }
-    if ($migrated['status'] === 'failed') {
-        throw new RuntimeException('Gagal menyimpan ke database: ' . $migrated['message']);
-    }
-}
-
-/**
- * Memajukan satu pekerjaan selama waktu masih tersedia.
- * @return bool true bila pekerjaan selesai (completed/failed)
- */
-function cq_advance(array &$job, float $deadline): bool
-{
-    $id = (string) $job['identifier'];
-
-    if ($job['type'] === 'doi') {
-        $res = SdgEngine::doi($id);
-        cq_add_result($job, cq_migrate($res, 'crawl:doi:' . $id));
-        $job['status'] = 'completed';
-        return true;
-    }
-
-    // ORCID: init sekali, lalu batch bertahap
-    if (!isset($job['progress']['total'])) {
-        $init = SdgEngine::orcidInit($id);
-        // Daftar awal (stub) tidak dihitung: karya yang sama dihitung saat batch berSDG-nya tersimpan.
-        cq_add_result($job, cq_migrate($init, 'crawl:orcid_init:' . $id), false);
-        $job['progress'] = ['offset' => 0, 'total' => (int) ($init['total_works'] ?? 0)];
-    }
-
-    while ($job['progress']['offset'] < $job['progress']['total']) {
-        if (microtime(true) > $deadline) {
-            return false; // lanjutkan di panggilan berikutnya
-        }
-        $offset = (int) $job['progress']['offset'];
-        $batch  = SdgEngine::orcidBatch($id, $offset, CQ_BATCH_LIMIT);
-        cq_add_result($job, cq_migrate($batch, "crawl:orcid_batch:{$id}:{$offset}"));
-        $next = (int) ($batch['next_offset'] ?? ($offset + CQ_BATCH_LIMIT));
-        $job['progress']['offset'] = max($next, $offset + 1);
-        $job['updated_at'] = date('c');
-        if (!empty($batch['is_done'])) {
-            break;
-        }
-    }
-
-    $job['progress']['offset'] = $job['progress']['total'];
-    $job['status'] = 'completed';
-    return true;
+    return CrawlRunner::counts($queue);
 }
 
 // ── Aksi ─────────────────────────────────────────────────────────────────────
@@ -209,6 +122,9 @@ switch ($action) {
                 cq_respond(['status' => 'error', 'message' => 'Format ORCID tidak valid (XXXX-XXXX-XXXX-XXXX).'], 400);
             }
             $identifier = strtoupper($m[1]);
+            if (!\Sciecola\Support\Orcid::valid($identifier)) {
+                cq_respond(['status' => 'error', 'message' => "ORCID {$identifier} tidak valid: digit pemeriksa (karakter terakhir) tidak cocok."], 400);
+            }
         } elseif ($type === 'doi') {
             $identifier = CacheMigrator::normalizeDoi($raw);
             if ($identifier === '') {
@@ -230,80 +146,19 @@ switch ($action) {
 
     case 'process':
         @set_time_limit(120);
-        $deadline = microtime(true) + CQ_TIME_BUDGET;
+        // Cron aplikasi bisa sedang memegang antrean; tunggu sampai putarannya selesai.
+        if (!CrawlRunner::acquire(CQ_TIME_BUDGET + 10)) {
+            cq_respond(['status' => 'error', 'message' => 'Antrean sedang diproses oleh cron aplikasi. Coba lagi sebentar.'], 409);
+        }
         try {
-            cq_pdo();
-            SdgEngine::load();
+            $run = CrawlRunner::process(CQ_TIME_BUDGET);
         } catch (Throwable $e) {
+            CrawlRunner::release();
             cq_respond(['status' => 'error', 'message' => 'Tidak bisa memulai proses: ' . $e->getMessage()], 503);
         }
-
+        CrawlRunner::release();
+        $touched = $run['touched'];
         $queue   = cq_read();
-        $touched = [];
-        foreach ($queue as $i => &$job) {
-            if (!in_array($job['status'] ?? '', ['pending', 'running'], true)) {
-                continue;
-            }
-            if (microtime(true) > $deadline) {
-                break;
-            }
-            $job['status']     = 'running';
-            $job['updated_at'] = date('c');
-            $job['started_at'] ??= date('c');
-            cq_write($queue);
-            $before = (int) ($job['progress']['offset'] ?? 0);
-            $t0     = microtime(true);
-
-            try {
-                cq_advance($job, $deadline);
-                $job['error'] = null;
-            } catch (Throwable $e) {
-                $job['attempts'] = (int) ($job['attempts'] ?? 0) + 1;
-                $job['error']    = mb_substr($e->getMessage(), 0, 300);
-                $job['status']   = $job['attempts'] >= CQ_MAX_ATTEMPTS ? 'failed' : 'pending';
-            }
-            // Waktu tugas dicatat di berkas antrean (tidak hilang saat halaman dimuat ulang):
-            // mulai, selesai/gagal, lama kerja, jumlah putaran, dan riwayat 40 putaran terakhir.
-            $now   = date('c');
-            $ms    = (int) round((microtime(true) - $t0) * 1000);
-            $after = (int) ($job['progress']['offset'] ?? 0);
-            $adv   = max(0, $after - $before);
-            $job['updated_at'] = $now;
-            $job['rounds']     = (int) ($job['rounds'] ?? 0) + 1;
-            $job['work_ms']    = (int) ($job['work_ms'] ?? 0) + $ms;
-            $job['analyzed']   = (int) ($job['analyzed'] ?? 0) + $adv;
-            if ($job['status'] === 'completed') $job['completed_at'] = $now;
-            if ($job['status'] === 'failed') $job['failed_at'] = $now;
-            $total = (int) ($job['progress']['total'] ?? 0);
-            $rate  = $job['work_ms'] > 0 ? $job['analyzed'] / $job['work_ms'] : 0; // karya per milidetik kerja
-            $job['eta_seconds'] = in_array($job['status'], ['running', 'pending'], true) && $rate > 0 && $total > $after
-                ? (int) round(($total - $after) / $rate / 1000) : null;
-            $job['history'] = array_slice(array_merge((array) ($job['history'] ?? []), [[
-                'at' => $now, 'ms' => $ms, 'status' => $job['status'], 'offset' => $after, 'total' => $total,
-                'advanced' => $adv, 'error' => $job['error'], 'attempts' => (int) ($job['attempts'] ?? 0),
-                'result' => $job['status'] === 'completed' ? $job['result'] : null,
-            ]]), -40);
-            cq_write($queue);
-            $touched[] = [
-                'id'         => $job['id'],
-                'identifier' => $job['identifier'],
-                'status'     => $job['status'],
-                'progress'   => $job['progress'],
-                'advanced'   => $adv, // karya yang dianalisis putaran ini
-                'at'         => $now,
-                'round_ms'   => $ms,
-                'started_at' => $job['started_at'],
-                'completed_at' => $job['completed_at'] ?? null,
-                'work_ms'    => $job['work_ms'],
-                'rounds'     => $job['rounds'],
-                'eta_seconds' => $job['eta_seconds'],
-                'attempts'   => (int) ($job['attempts'] ?? 0),
-                'max_attempts' => CQ_MAX_ATTEMPTS,
-                'result'     => $job['result'],
-                'error'      => $job['error'],
-            ];
-        }
-        unset($job);
 
         $counts    = cq_counts($queue);
         $remaining = $counts['pending'] + $counts['running'];
@@ -331,6 +186,42 @@ switch ($action) {
             'remaining' => $remaining,
             'done'      => $remaining === 0,
         ] + $counts);
+
+    case 'retry':
+        // Pekerjaan gagal dikembalikan ke antrean (status pending) dan dipindahkan ke ujung
+        // antrean agar dicek ulang setelah yang sudah menunggu. Progres dan hasil yang sudah
+        // tersimpan dipertahankan, sehingga ORCID dilanjutkan dari offset terakhir; pesan
+        // error lama disimpan di last_error dan percobaan dihitung ulang dari nol.
+        $id     = trim((string) ($body['id'] ?? ''));
+        $queue  = cq_read();
+        $keep   = [];
+        $moved  = [];
+        $now    = date('c');
+        foreach ($queue as $job) {
+            $match = ($job['status'] ?? '') === 'failed' && ($id === '' || (string) ($job['id'] ?? '') === $id);
+            if (!$match) {
+                $keep[] = $job;
+                continue;
+            }
+            $job['last_error'] = $job['error'] ?? null;
+            $job['error']      = null;
+            $job['status']     = 'pending';
+            $job['attempts']   = 0;
+            $job['retries']    = (int) ($job['retries'] ?? 0) + 1;
+            $job['retried_at'] = $now;
+            $job['updated_at'] = $now;
+            $job['eta_seconds'] = null;
+            unset($job['failed_at']);
+            $moved[] = $job;
+        }
+        if ($id !== '' && $moved === []) {
+            cq_respond(['status' => 'error', 'message' => "Pekerjaan {$id} tidak ditemukan atau tidak berstatus gagal."], 404);
+        }
+        cq_write(array_merge($keep, $moved));
+        $n = count($moved);
+        cq_respond(['status' => 'success', 'retried' => $n,
+            'message' => $n === 0 ? 'Tidak ada pekerjaan gagal.'
+                : ($n === 1 ? "{$moved[0]['identifier']} dikembalikan ke antrean." : "{$n} pekerjaan gagal dikembalikan ke antrean.")]);
 
     case 'clear_finished':
         $queue = cq_read();

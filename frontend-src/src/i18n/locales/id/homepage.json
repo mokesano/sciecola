@@ -15,7 +15,8 @@
     "error": "Format tidak dikenali. Coba ORCID, Scopus ID, SINTA ID, ResearcherID, atau DOI.",
     "ambiguous": "ID {{id}} berupa angka — pilih sumbernya:",
     "cancel": "Batal",
-    "no_login": "Tidak perlu login. Login hanya dibutuhkan bila Anda ingin mengelola akun ORCID Anda sendiri."
+    "no_login": "Tidak perlu login. Login hanya dibutuhkan bila Anda ingin mengelola akun ORCID Anda sendiri.",
+    "orcid_typo": "ORCID {{id}} tidak valid: digit pemeriksa (karakter terakhir) tidak cocok. Periksa kembali."
   },
   "features_section": {
     "eyebrow": "Kemampuan Platform",
@@ -194,7 +195,6 @@
     "no_orcid": "Angka publikasi, sitasi, dan h-index muncul setelah ORCID ditautkan.",
     "link_orcid": "Tautkan ORCID",
     "profile_unavailable": "Data profil riset belum dapat dimuat saat ini.",
-    "feed_title": "Feed komunitas",
     "nav": {
       "dashboard": "Dasbor Saya",
       "profile": "Profil Saya",
@@ -214,7 +214,53 @@
       "subtitle": "Buka profil peneliti (ORCID) atau artikel (DOI).",
       "placeholder": "0000-0002-1825-0097 atau 10.xxxx/…",
       "submit": "Analisis",
-      "error": "Masukkan ORCID atau DOI yang valid."
+      "error": "Masukkan ORCID atau DOI yang valid.",
+      "orcid_typo": "ORCID tidak valid: digit pemeriksa (karakter terakhir) tidak cocok."
     }
+  },
+  "activity": {
+    "title": "Aktivitas publik terbaru",
+    "lead": "Yang baru dikerjakan para pengguna Sciecola: karya, proyek, koleksi, peluang, dan anggota baru.",
+    "to_feeds": "Buka feed komunitas",
+    "filter_label": "Saring aktivitas",
+    "filter": {
+      "all": "Semua",
+      "publication": "Karya",
+      "project": "Proyek",
+      "collection": "Koleksi",
+      "opportunity": "Peluang",
+      "join": "Anggota baru"
+    },
+    "type": {
+      "publication": "Karya",
+      "project": "Proyek",
+      "collection": "Koleksi",
+      "opportunity": "Peluang",
+      "join": "Anggota"
+    },
+    "verb": {
+      "join": "bergabung dengan Sciecola",
+      "publication_single": "menambahkan karya",
+      "publication": "menambahkan {{count}} karya, antara lain",
+      "collection": "membuat koleksi publik",
+      "collection_updated": "memperbarui koleksi publik",
+      "project": "memulai proyek riset",
+      "opportunity": "membuka peluang inovasi"
+    },
+    "meta": {
+      "items": "{{count}} item",
+      "deadline": "Tenggat {{d}}"
+    },
+    "someone": "Seorang pengguna",
+    "count": "Menampilkan {{n}} aktivitas terbaru",
+    "view": {
+      "label": "Tampilan",
+      "grid": "Kartu",
+      "list": "Daftar"
+    },
+    "empty": "Belum ada aktivitas publik untuk ditampilkan.",
+    "failed": "Aktivitas publik tidak dapat dimuat saat ini.",
+    "more": "Tampilkan lebih banyak",
+    "loading": "Memuat…"
   }
 }

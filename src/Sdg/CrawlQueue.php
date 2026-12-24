@@ -13,8 +13,9 @@ namespace Sciecola\Sdg;
  *
  * @ingroup src
  * @brief Penyimpanan antrean crawl ORCID/DOI (ROOT/cache/crawl_queue.json).
- *        Dipakai oleh api/wrapper/crawl_queue.php dan oleh halaman profil yang
- *        menitipkan sisa analisis ke antrean.
+ *        Dipakai oleh api/wrapper/crawl_queue.php, src/Sdg/CrawlRunner.php (tombol admin dan
+ *        cron aplikasi), dan oleh analisis profil (src/Sdg/ProfileAnalysis.php) yang terhenti
+ *        sehingga sisanya dititipkan ke antrean.
  */
 final class CrawlQueue
 {
@@ -54,10 +55,14 @@ final class CrawlQueue
 
     /**
      * Menambahkan pekerjaan bila belum ada yang menunggu/berjalan untuk identifier yang sama.
+     * $progress/$result: titik lanjut dari analisis yang terhenti (ORCID dilanjutkan dari offset itu).
      * @return array{job_id:string,duplicate:bool}
      */
-    public static function enqueue(string $type, string $identifier, int $priority = 5, string $source = 'admin'): array
+    public static function enqueue(string $type, string $identifier, int $priority = 5, string $source = 'admin', ?array $progress = null, ?array $result = null): array
     {
+        if ($type === 'orcid' && !\Sciecola\Support\Orcid::valid($identifier)) {
+            throw new \InvalidArgumentException('ORCID tidak valid: ' . $identifier);
+        }
         $queue = self::read();
         foreach ($queue as $job) {
             if (($job['identifier'] ?? '') === $identifier && in_array($job['status'] ?? '', ['pending', 'running'], true)) {
@@ -72,8 +77,8 @@ final class CrawlQueue
             'priority'   => $priority,
             'status'     => 'pending',
             'attempts'   => 0,
-            'progress'   => null,
-            'result'     => null,
+            'progress'   => $progress,
+            'result'     => $result,
             'error'      => null,
             'source'     => $source,
             'created_at' => date('c'),
@@ -83,5 +88,33 @@ final class CrawlQueue
             ?: strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? '')));
         self::write($queue);
         return ['job_id' => $jobId, 'duplicate' => false];
+    }
+
+    /** Pekerjaan pending/running untuk identifier ini, atau null. */
+    public static function active(string $identifier): ?array
+    {
+        foreach (self::read() as $job) {
+            if (($job['identifier'] ?? '') === $identifier && in_array($job['status'] ?? '', ['pending', 'running'], true)) {
+                return $job;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Mengeluarkan pekerjaan pending (belum dipegang runner) untuk identifier ini dari antrean,
+     * agar dianalisis langsung oleh halaman profil. Mengembalikan pekerjaan itu, atau null.
+     */
+    public static function take(string $identifier): ?array
+    {
+        $queue = self::read();
+        foreach ($queue as $i => $job) {
+            if (($job['identifier'] ?? '') === $identifier && ($job['status'] ?? '') === 'pending') {
+                unset($queue[$i]);
+                self::write($queue);
+                return $job;
+            }
+        }
+        return null;
     }
 }

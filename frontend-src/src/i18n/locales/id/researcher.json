@@ -189,6 +189,10 @@
     "failed": {
       "title": "Profil gagal dimuat",
       "message": "Terjadi kendala saat mengambil profil {{type}} {{id}}."
+    },
+    "orcid_typo": {
+      "title": "ORCID tidak valid",
+      "message": "ORCID \"{{id}}\" tidak valid: digit pemeriksa (karakter terakhir) tidak cocok. Periksa kembali ORCID tersebut."
     }
   },
   "sdg_names": {
@@ -227,5 +231,22 @@
     "kicker": "Penulis tanpa ORCID",
     "kicker_title": "Profil disusun dari nama penulis di publikasi tercatat",
     "note": "Profil ini disusun dari nama penulis di publikasi tercatat Sciecola ({{v}}); penulisan nama yang sama persis dianggap satu orang. Bila penulis ini memiliki ORCID, tautkan ORCID ke akun Sciecola agar profilnya tergabung."
+  },
+  "analysis": {
+    "badge_running": "Analisis berjalan · {{p}}%",
+    "badge_queued": "Dalam antrean analisis · {{p}}%",
+    "title": "Analisis karya sedang berjalan",
+    "lead": "Karya peneliti ini dianalisis bertahap dan hasilnya langsung tersimpan. Profil diperbarui otomatis saat selesai.",
+    "title_queued": "Analisis menunggu di antrean",
+    "lead_queued": "Sisa analisis ada di antrean dan dikerjakan otomatis oleh cron aplikasi. Anda juga bisa menganalisisnya sekarang.",
+    "progress": "{{a}} dari {{b}} karya",
+    "by_server": "Sedang dikerjakan server.",
+    "by_page": "Sedang dikerjakan dari halaman ini.",
+    "background": "Lanjutkan di latar belakang",
+    "enqueue": "Masukkan ke antrean",
+    "resume": "Analisis sekarang",
+    "keep_queued": "Biarkan di antrean",
+    "note": "Bila halaman ini ditutup, server meneruskan analisis; sisanya otomatis masuk antrean bila server berhenti.",
+    "note_queued": "Antrean dilanjutkan cron aplikasi tanpa perlu membuka halaman ini."
   }
 }

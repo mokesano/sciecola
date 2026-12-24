@@ -1,20 +1,102 @@
 {
-  "title":    "System Status & Uptime",
-  "subtitle": "Overview of service availability, key component performance, and recent incident history.",
-  "core_up":  "All core systems operational",
-  "stats": {
-    "uptime30":     "30-Day Uptime",
-    "active":       "Active Incidents",
-    "maintenance":  "Scheduled Maintenance"
+  "breadcrumb": { "home": "Home", "current": "System Status" },
+  "kicker": "Live service status",
+  "title": "System Status",
+  "subtitle": "Availability of every Sciecola component, 90-day uptime, response times, and incident history — refreshed automatically.",
+  "overall": {
+    "operational": "All systems operational",
+    "degraded_performance": "Some services are slow",
+    "partial_outage": "Partial service outage",
+    "major_outage": "Major outage in progress",
+    "under_maintenance": "Maintenance in progress",
+    "loading": "Checking services…",
+    "error": "Status could not be loaded"
   },
-  "services_title": "Service Status",
-  "table": {
-    "service": "Service",
-    "uptime":  "Uptime",
-    "latency": "Median Latency",
-    "status":  "Status"
+  "status": {
+    "operational": "Operational",
+    "degraded_performance": "Degraded",
+    "partial_outage": "Partial outage",
+    "major_outage": "Major outage",
+    "under_maintenance": "Maintenance",
+    "unknown": "Unknown"
   },
-  "incidents_title": "Recent Incident History",
-  "help":        "Help Center",
-  "report":      "Report an Issue"
+  "checked": "Checked {{ago}}",
+  "next_refresh": "Auto-refresh in {{s}}s",
+  "refresh": "Refresh",
+  "ago": { "now": "just now", "s": "{{n}} seconds ago", "m": "{{n}} minutes ago", "h": "{{n}} hours ago", "d": "{{n}} days ago" },
+  "sources": {
+    "label": "Data sources",
+    "internal": "Internal checks",
+    "uptimerobot": "UptimeRobot",
+    "statuspage": "Atlassian Statuspage",
+    "off": "not connected",
+    "stale": "last known data",
+    "error": "failed to load",
+    "on": "connected"
+  },
+  "kpi": {
+    "uptime30": "30-day uptime",
+    "uptime30_note": "average of all components",
+    "latency": "Response time",
+    "latency_note": "current average",
+    "active": "Active incidents",
+    "active_none": "none",
+    "history": "{{n}}-day incidents",
+    "history_note": "resolved"
+  },
+  "active": { "title": "Active incidents", "since": "Since {{time}}", "view": "View details" },
+  "maintenance": { "title": "Scheduled maintenance", "window": "{{from}} – {{to}}" },
+  "components": {
+    "title": "Components",
+    "lead": "Bars show daily uptime. Hover a bar for details.",
+    "showing": "Showing {{n}} components",
+    "days_ago": "{{n}} days ago",
+    "today": "Today",
+    "uptime": "{{v}}% uptime",
+    "no_history": "Daily history is not available from this source.",
+    "no_data": "No data yet",
+    "latency": "{{ms}} ms",
+    "d1": "24 hours", "d7": "7 days", "d30": "30 days", "d90": "90 days",
+    "groups": { "internal": "Sciecola core services" },
+    "names": {
+      "database": "Database",
+      "analysis_api": "Analysis API (Sangia)",
+      "background": "Background jobs (cron)",
+      "storage": "Server storage"
+    },
+    "desc": {
+      "database": "Queries to the main database",
+      "analysis_api": "SDG, citation and Sangia Wizdam Score service",
+      "background": "Background crawling & data enrichment",
+      "storage": "Disk space and application work folders"
+    }
+  },
+  "view": { "label": "View", "grid": "Cards", "list": "List" },
+  "latency": {
+    "title": "Response time",
+    "lead": "Hourly average, last 24 hours.",
+    "ms": "ms"
+  },
+  "history": {
+    "title": "Incident history",
+    "lead": "Last {{n}} days, from all sources.",
+    "none": "No incidents in the last {{n}} days.",
+    "duration": "Lasted {{d}}",
+    "ongoing": "Ongoing",
+    "impact": "Impact: {{v}}",
+    "auto_title": "{{component}}: {{impact}}"
+  },
+  "update_status": {
+    "investigating": "Investigating", "identified": "Identified", "monitoring": "Monitoring", "resolved": "Resolved",
+    "postmortem": "Postmortem", "scheduled": "Scheduled", "in_progress": "In progress", "verifying": "Verifying", "completed": "Completed"
+  },
+  "dur": { "m": "{{n}} min", "h": "{{h}} h {{m}} min", "d": "{{d}} d {{h}} h" },
+  "source_badge": { "internal": "Internal", "uptimerobot": "UptimeRobot", "statuspage": "Statuspage" },
+  "cta": {
+    "title": "Having trouble?",
+    "lead": "If something feels broken while the status above says operational, let us know.",
+    "help": "Help Center",
+    "report": "Report an issue",
+    "subscribe": "Subscribe to updates"
+  }
 }

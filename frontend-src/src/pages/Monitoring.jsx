@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MapContainer, Marker, Tooltip, TileLayer, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
+import { useSearchParams } from 'react-router';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
 import { adminFetch } from '../utils/adminFetch';
+import WorldPointMap from '../components/shared/WorldPointMap';
 
 // kolom daftar halaman: alamat | tampilan (rentang) | semua waktu | rata-rata lama tampil
 const PAGE_COLS = { gridTemplateColumns: 'minmax(0, 1fr) 64px 72px 64px' };
@@ -34,44 +33,12 @@ const fmtDuration = (seconds) => {
   return m > 0 ? `${m}m ${s % 60}s` : `${s}s`;
 };
 
-const MapSizeFixer = () => {
-  const map = useMap();
-  useEffect(() => {
-    const id = setTimeout(() => map.invalidateSize(), 250);
-    return () => clearTimeout(id);
-  }, [map]);
-  return null;
-};
-
 // Warna titik peta: biru = kunjungan, merah = bahaya, kuning = peringatan.
 const MARKER_COLOR = { visit: '#3b82f6', danger: '#ef4444', warning: '#f59e0b' };
 // Sama dengan AccessLogger::EVENTS di server.
 const SEVERITY_OF = {
   brute_force: 'danger', scanner_probe: 'danger', blocked_request: 'danger', admin_token_invalid: 'danger',
   login_failed: 'warning', direct_access: 'warning', api_probe: 'warning', bot_visit: 'warning',
-};
-
-/**
- * Titik peta dengan efek pulse (animasi subtle-pulse 2,5 detik, tidak diubah).
- * Ukuran: 5–14 px sesuai `count` (rumus lama: count / 90).
- */
-const PulseMarker = ({ position, count, color, children }) => {
-  const radius = Math.max(5, Math.min(14, Math.floor(count / 90)));
-  const size = radius * 2;
-  const icon = L.divIcon({
-    className: 'leaflet-div-icon-transparent',
-    html: `<div class="pulse-wrapper"><div class="pulse-ring" style="background-color:${color}"></div><div class="pulse-core" style="background-color:${color}"></div></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
-    tooltipAnchor: [0, -size / 2],
-  });
-  return (
-    <Marker position={position} icon={icon} zIndexOffset={color === MARKER_COLOR.visit ? 0 : 1000}>
-      <Tooltip direction="auto" opacity={1} className="custom-map-tooltip">
-        <div className="min-w-[160px]">{children}</div>
-      </Tooltip>
-    </Marker>
-  );
 };
 
 const ProgressBar = ({ percentage, color }) => (
@@ -102,9 +69,29 @@ const StatCard = ({ title, value, change, invert = false, unit = '%', icon, colo
   );
 };
 
+const MONITOR_TABS = ['overview', 'geo', 'traffic', 'system', 'security', 'activity'];
+
+const MonitorTabs = ({ tab, setTab, t, counts }) => (
+  <div className="border-b border-gray-200">
+    <nav className="-mb-px flex gap-1 overflow-x-auto" role="tablist" aria-label={t('tabs.label')}>
+      {MONITOR_TABS.map((k) => (
+        <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+          className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-[15px] font-medium transition-colors ${tab === k
+            ? 'border-indigo-600 text-indigo-700'
+            : 'border-transparent text-gray-600 hover:border-gray-300 hover:text-gray-900'}`}>
+          {t(`tabs.${k}`)}
+          {counts[k] > 0 && (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${tab === k ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-600'}`}>{counts[k]}</span>
+          )}
+        </button>
+      ))}
+    </nav>
+  </div>
+);
+
 const EmptyRow = ({ text }) => <p className="text-[15px] text-gray-400">{text}</p>;
 
-const Monitoring = () => {
+const Monitoring = ({ embedded = false }) => {
   const { t, i18n } = useTranslation('monitoring');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const [range, setRange] = useState('24h');
@@ -113,6 +100,13 @@ const Monitoring = () => {
   const [data, setData] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [layers, setLayers] = useState({ visits: true, danger: true, warning: true });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = MONITOR_TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'overview';
+  const setTab = (k) => setSearchParams((prev) => {
+    const next = new URLSearchParams(prev);
+    if (k === 'overview') next.delete('tab'); else next.set('tab', k);
+    return next;
+  }, { replace: true });
 
   const load = useCallback(async (r, fresh = false) => {
     setLoading(true);
@@ -131,26 +125,6 @@ const Monitoring = () => {
   }, []);
 
   useEffect(() => { load(range); }, [range, load]);
-
-  // Gaya penanda peta (pulse halus).
-  useEffect(() => {
-    const style = document.createElement('style');
-    style.textContent = `
-      @keyframes subtle-pulse { 0% { transform: scale(1); opacity: .6; } 100% { transform: scale(2.5); opacity: 0; } }
-      .pulse-wrapper { position: relative; width: 100%; height: 100%; }
-      .pulse-core { position: absolute; inset: 0; border-radius: 50%; }
-      .pulse-ring { position: absolute; inset: 0; border-radius: 50%; animation: subtle-pulse 2.5s ease-out infinite; }
-      .leaflet-div-icon-transparent { background: transparent !important; border: none !important; }
-      .leaflet-tooltip.custom-map-tooltip {
-        background-color: rgba(255,255,255,.4) !important; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-        border: 1px solid rgba(255,255,255,.4) !important; border-radius: .75rem;
-        box-shadow: 0 4px 6px -1px rgba(0,0,0,.1); padding: .5rem .75rem;
-      }
-      .leaflet-tooltip.custom-map-tooltip::before { display: none; }
-    `;
-    document.head.appendChild(style);
-    return () => style.remove();
-  }, []);
 
   const exportCsv = async () => {
     setExporting(true);
@@ -183,12 +157,14 @@ const Monitoring = () => {
   const noVisits = data && !s.totalPageViews;
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-16">
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+    <div className={embedded ? '' : 'min-h-screen bg-gray-50 pb-16'}>
+      <div className={embedded ? 'mb-6' : 'bg-white border-b border-gray-200 sticky top-0 z-50'}>
+        <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4'}>
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
+              {embedded
+                ? <h2 className="text-xl font-bold text-gray-900">{t('title')}</h2>
+                : <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>}
               <p className="text-[15px] text-gray-600 mt-1">{t('header.subtitle')}</p>
             </div>
             <div className="flex items-center gap-3">
@@ -215,7 +191,7 @@ const Monitoring = () => {
         </div>
       </div>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <main className={embedded ? 'space-y-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6'}>
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-700">{t('error_prefix')} {error}. {t('error_suffix')}</p>
@@ -234,406 +210,432 @@ const Monitoring = () => {
           </div>
         )}
 
-        {/* Ringkasan */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard t={t} title={t('stats.page_views')}
-            value={data ? (s.totalPageViews ?? 0).toLocaleString(locale) : '—'} change={ch.totalPageViews}
-            color="bg-indigo-500"
-            icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>} />
-          <StatCard t={t} title={t('stats.visitors')}
-            value={data ? (s.uniqueVisitors ?? 0).toLocaleString(locale) : '—'} change={ch.uniqueVisitors}
-            color="bg-purple-500"
-            icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>} />
-          <StatCard t={t} title={t('stats.session')}
-            value={fmtDuration(s.avgSessionDuration)} change={ch.avgSessionDuration}
-            color="bg-green-500"
-            icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>} />
-          <StatCard t={t} title={t('stats.bounce')}
-            value={s.bounceRate != null ? `${s.bounceRate.toFixed(1)}%` : '—'} change={ch.bounceRate} invert unit={t('stats.points')}
-            color="bg-amber-500"
-            icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>} />
-        </div>
-        {data && (
-          <p className="text-sm text-gray-500 -mt-3">
-            {t('stats.sessions_line', { sessions: (s.sessions ?? 0).toLocaleString(locale), pps: s.pagesPerSession ?? '—' })}
-          </p>
+        {/* Tab: setiap bagian tampil sebagai halaman tab tersendiri (?tab=…) agar tidak perlu menggulir jauh */}
+        <MonitorTabs tab={tab} setTab={setTab} t={t} counts={{ geo: geo.length + sec.geoData.length, security: sec.recent.length, activity: d.activity.length }} />
+
+        {tab === 'overview' && (
+          <div className="space-y-6">
+          {/* Ringkasan */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <StatCard t={t} title={t('stats.page_views')}
+              value={data ? (s.totalPageViews ?? 0).toLocaleString(locale) : '—'} change={ch.totalPageViews}
+              color="bg-indigo-500"
+              icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>} />
+            <StatCard t={t} title={t('stats.visitors')}
+              value={data ? (s.uniqueVisitors ?? 0).toLocaleString(locale) : '—'} change={ch.uniqueVisitors}
+              color="bg-purple-500"
+              icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>} />
+            <StatCard t={t} title={t('stats.session')}
+              value={fmtDuration(s.avgSessionDuration)} change={ch.avgSessionDuration}
+              color="bg-green-500"
+              icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>} />
+            <StatCard t={t} title={t('stats.bounce')}
+              value={s.bounceRate != null ? `${s.bounceRate.toFixed(1)}%` : '—'} change={ch.bounceRate} invert unit={t('stats.points')}
+              color="bg-amber-500"
+              icon={<svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" /></svg>} />
+          </div>
+          {data && (
+            <p className="text-sm text-gray-500 -mt-3">
+              {t('stats.sessions_line', { sessions: (s.sessions ?? 0).toLocaleString(locale), pps: s.pagesPerSession ?? '—' })}
+            </p>
+          )}
+
+          {/* Tren kunjungan */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+            <h3 className="font-bold text-gray-900 mb-4">{t('timeline.title')}</h3>
+            {noVisits || !d.timeline.length ? (
+              <EmptyRow text={loading ? t('loading') : t('empty')} />
+            ) : (
+              <div className="h-56">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={d.timeline} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="monViews" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
+                        <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} minTickGap={16} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} />
+                    <ChartTooltip />
+                    <Area type="monotone" dataKey="views" name={t('timeline.views')} stroke="#6366f1" strokeWidth={2} fill="url(#monViews)" />
+                    <Area type="monotone" dataKey="visitors" name={t('timeline.visitors')} stroke="#a855f7" strokeWidth={2} fillOpacity={0} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            )}
+          </div>
+          </div>
         )}
 
-        {/* Tren kunjungan */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 mb-4">{t('timeline.title')}</h3>
-          {noVisits || !d.timeline.length ? (
-            <EmptyRow text={loading ? t('loading') : t('empty')} />
-          ) : (
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={d.timeline} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="monViews" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#6366f1" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} minTickGap={16} />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 12, fill: '#64748b' }} tickLine={false} axisLine={false} />
-                  <ChartTooltip />
-                  <Area type="monotone" dataKey="views" name={t('timeline.views')} stroke="#6366f1" strokeWidth={2} fill="url(#monViews)" />
-                  <Area type="monotone" dataKey="visitors" name={t('timeline.visitors')} stroke="#a855f7" strokeWidth={2} fillOpacity={0} />
-                </AreaChart>
-              </ResponsiveContainer>
+        {tab === 'geo' && (
+          <div className="space-y-6">
+          {/* Peta */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-gray-100">
+              <h2 className="text-lg font-bold text-gray-900">{t('geo.title')}</h2>
+              <p className="text-[15px] text-gray-600 mt-1">
+                {geo.length || sec.geoData.length ? t('geo.subtitle') : t('geo.empty')}
+              </p>
+              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" checked={layers.visits} onChange={() => setLayers((l) => ({ ...l, visits: !l.visits }))} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.visit }} /> {t('legend.visits')}
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" checked={layers.danger} onChange={() => setLayers((l) => ({ ...l, danger: !l.danger }))} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.danger }} /> {t('legend.danger')}
+                </label>
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input type="checkbox" checked={layers.warning} onChange={() => setLayers((l) => ({ ...l, warning: !l.warning }))} />
+                  <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.warning }} /> {t('legend.warning')}
+                </label>
+              </div>
             </div>
-          )}
-        </div>
-
-        {/* Peta */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">{t('geo.title')}</h2>
-            <p className="text-[15px] text-gray-600 mt-1">
-              {geo.length || sec.geoData.length ? t('geo.subtitle') : t('geo.empty')}
-            </p>
-            <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={layers.visits} onChange={() => setLayers((l) => ({ ...l, visits: !l.visits }))} />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.visit }} /> {t('legend.visits')}
-              </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={layers.danger} onChange={() => setLayers((l) => ({ ...l, danger: !l.danger }))} />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.danger }} /> {t('legend.danger')}
-              </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={layers.warning} onChange={() => setLayers((l) => ({ ...l, warning: !l.warning }))} />
-                <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.warning }} /> {t('legend.warning')}
-              </label>
-            </div>
-          </div>
-          <div className="h-[480px] w-full z-0 relative">
-            <MapContainer center={[10, 110]} zoom={2} minZoom={2} maxZoom={8}
-              style={{ height: '100%', width: '100%', zIndex: 0 }} scrollWheelZoom={false}
-              worldCopyJump attributionControl={false}>
-              <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" subdomains="abcd" maxZoom={19} />
-              <MapSizeFixer />
-              {layers.visits && geo.map((g) => (
-                <PulseMarker key={g.id} position={[g.lat, g.lng]} count={g.visitors} color={MARKER_COLOR.visit}>
-                  <p className="font-bold text-gray-900 text-[15px] mb-0.5">{g.city}{g.country ? `, ${g.country}` : ''}</p>
-                  <p className="text-sm text-gray-700">{t('geo.visitors', { count: g.visitors })}</p>
-                  <p className="text-sm text-gray-500">{t('geo.views', { count: g.views })}</p>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR.visit }} />
-                    <p className="text-xs font-medium text-gray-700">{t('legend.normal_visit')}</p>
-                  </div>
-                </PulseMarker>
-              ))}
-              {sec.geoData.filter((g) => layers[g.severity]).map((g) => (
-                <PulseMarker key={g.id} position={[g.lat, g.lng]} count={g.hits} color={MARKER_COLOR[g.severity]}>
-                  <p className="font-bold text-gray-900 text-[15px] mb-0.5">
-                    {g.city || t('security.unknown_city')}{g.country ? `, ${g.country}` : ''}
-                  </p>
-                  {Object.entries(g.types).map(([type, n]) => (
-                    <div key={type} className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full"
-                        style={{ backgroundColor: MARKER_COLOR[SEVERITY_OF[type] || 'warning'] }} />
-                      <p className="text-xs font-medium text-gray-700">{typeLabel(type)} · {n}×</p>
+            {/* Peta SVG lokal (components/shared/worldmap.svg) — tanpa ubin/API peta eksternal. */}
+            <div className="w-full">
+              <WorldPointMap ariaLabel={t('geo.title')} points={[
+                ...(layers.visits ? geo.map((g) => ({
+                  id: `v-${g.id}`, lat: g.lat, lng: g.lng, count: g.visitors, color: MARKER_COLOR.visit,
+                  content: (<>
+                    <p className="font-bold text-gray-900 text-[15px] mb-0.5">{g.city}{g.country ? `, ${g.country}` : ''}</p>
+                    <p className="text-sm text-gray-700">{t('geo.visitors', { count: g.visitors })}</p>
+                    <p className="text-sm text-gray-500">{t('geo.views', { count: g.views })}</p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR.visit }} />
+                      <p className="text-xs font-medium text-gray-700">{t('legend.normal_visit')}</p>
                     </div>
-                  ))}
-                  <p className="text-xs text-gray-500 mt-1">{t('security.ips', { count: g.ips })}</p>
-                </PulseMarker>
-              ))}
-            </MapContainer>
+                  </>),
+                })) : []),
+                ...sec.geoData.filter((g) => layers[g.severity]).map((g) => ({
+                  id: `s-${g.id}`, lat: g.lat, lng: g.lng, count: g.hits, color: MARKER_COLOR[g.severity],
+                  content: (<>
+                    <p className="font-bold text-gray-900 text-[15px] mb-0.5">
+                      {g.city || t('security.unknown_city')}{g.country ? `, ${g.country}` : ''}
+                    </p>
+                    {Object.entries(g.types).map(([type, n]) => (
+                      <div key={type} className="flex items-center gap-1.5">
+                        <span className="w-2 h-2 rounded-full"
+                          style={{ backgroundColor: MARKER_COLOR[SEVERITY_OF[type] || 'warning'] }} />
+                        <p className="text-xs font-medium text-gray-700">{typeLabel(type)} · {n}×</p>
+                      </div>
+                    ))}
+                    <p className="text-xs text-gray-500 mt-1">{t('security.ips', { count: g.ips })}</p>
+                  </>),
+                })),
+              ]} />
+            </div>
           </div>
-        </div>
+          </div>
+        )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Sumber trafik */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            <h3 className="font-bold text-gray-900 mb-4">{t('panel.by_source')}</h3>
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.sources')}</h4>
-                <div className="space-y-2">
-                  {d.trafficSources.sources.length === 0 && <EmptyRow text={t('empty')} />}
-                  {d.trafficSources.sources.map((src) => (
-                    <div key={src.key} className="flex items-center gap-3">
-                      <div className={`w-3 h-3 rounded-full ${src.color}`} />
-                      <div className="flex-1">
-                        <div className="flex justify-between text-[15px] mb-1">
-                          <span className="text-gray-700">{sourceName(src.key)}</span>
-                          <span className="text-gray-900 font-medium">{src.value.toLocaleString(locale)} ({src.percentage}%)</span>
+        {tab === 'traffic' && (
+          <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Sumber trafik */}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+              <h3 className="font-bold text-gray-900 mb-4">{t('panel.by_source')}</h3>
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.sources')}</h4>
+                  <div className="space-y-2">
+                    {d.trafficSources.sources.length === 0 && <EmptyRow text={t('empty')} />}
+                    {d.trafficSources.sources.map((src) => (
+                      <div key={src.key} className="flex items-center gap-3">
+                        <div className={`w-3 h-3 rounded-full ${src.color}`} />
+                        <div className="flex-1">
+                          <div className="flex justify-between text-[15px] mb-1">
+                            <span className="text-gray-700">{sourceName(src.key)}</span>
+                            <span className="text-gray-900 font-medium">{src.value.toLocaleString(locale)} ({src.percentage}%)</span>
+                          </div>
+                          <ProgressBar percentage={src.percentage} color={src.color} />
                         </div>
-                        <ProgressBar percentage={src.percentage} color={src.color} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="pt-4 border-t border-gray-100">
+                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('panel.referrers')}</h4>
+                  <div className="space-y-2">
+                    {d.trafficSources.referrers.length === 0 && <EmptyRow text={t('empty')} />}
+                    {d.trafficSources.referrers.map((r) => (
+                      <div key={r.domain} className="flex justify-between items-center text-[15px]">
+                        <span className="text-gray-700 truncate">{r.domain}</span>
+                        <span className="text-gray-900 font-medium">{r.value} ({r.percentage}%)</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+                <div className="pt-4 border-t border-gray-100">
+                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('panel.campaigns')}</h4>
+                  <div className="space-y-2">
+                    {d.trafficSources.utm.length === 0 && <EmptyRow text={t('empty_utm')} />}
+                    {d.trafficSources.utm.map((u) => (
+                      <div key={u.campaign} className="flex justify-between items-center text-[15px]">
+                        <span className="text-gray-700">{u.campaign}</span>
+                        <span className="text-gray-900 font-medium">{u.value} ({u.percentage}%)</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Halaman */}
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+              <h3 className="font-bold text-gray-900 mb-4">{t('panel.by_pages')}</h3>
+              <div className="space-y-4">
+                <div>
+                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.top_pages')}</h4>
+                  {/* Alamat lengkap (/orcid/0000-…, /doi/10.…): setiap profil & artikel terhitung sendiri */}
+                  <div className="grid gap-x-3 px-2 pb-1 text-xs text-gray-500" style={PAGE_COLS}>
+                    <span>{t('pages.path')}</span>
+                    <span className="text-right">{t('pages.views_range')}</span>
+                    <span className="text-right">{t('pages.all_time')}</span>
+                    <span className="text-right">{t('pages.avg_short')}</span>
+                  </div>
+                  <div className="space-y-1.5">
+                    {d.pagesData.topPages.length === 0 && <EmptyRow text={t('empty')} />}
+                    {d.pagesData.topPages.slice(0, 10).map((p) => (
+                      <div key={p.path} style={PAGE_COLS} className="grid gap-x-3 items-center text-[15px] p-2 bg-gray-50 rounded">
+                        <a href={p.path} target="_blank" rel="noopener noreferrer" title={p.path}
+                          className="text-gray-700 hover:text-indigo-600 truncate font-mono text-sm">{p.path}</a>
+                        <span className="text-gray-900 font-medium text-right tabular-nums">{p.views.toLocaleString(locale)}</span>
+                        <span className="text-gray-600 text-right tabular-nums">{(p.allTime ?? p.views).toLocaleString(locale)}</span>
+                        <span className="text-gray-500 text-sm text-right">{fmtDuration(p.avgTime)}</span>
+                      </div>
+                    ))}
+                  </div>
+                  {(d.pagesData.pageTypes ?? []).length > 0 && (
+                    <div className="mt-4">
+                      <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.page_types')}</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {d.pagesData.pageTypes.map((g) => (
+                          <span key={g.pattern} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1 text-sm">
+                            <span className="font-mono text-gray-700">{g.pattern}</span>
+                            <span className="font-medium text-gray-900 tabular-nums">{g.views.toLocaleString(locale)}</span>
+                            {g.pattern.includes(':') && <span className="text-xs text-gray-500">{t('pages.distinct', { count: g.pages })}</span>}
+                          </span>
+                        ))}
                       </div>
                     </div>
-                  ))}
+                  )}
                 </div>
-              </div>
-              <div className="pt-4 border-t border-gray-100">
-                <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('panel.referrers')}</h4>
-                <div className="space-y-2">
-                  {d.trafficSources.referrers.length === 0 && <EmptyRow text={t('empty')} />}
-                  {d.trafficSources.referrers.map((r) => (
-                    <div key={r.domain} className="flex justify-between items-center text-[15px]">
-                      <span className="text-gray-700 truncate">{r.domain}</span>
-                      <span className="text-gray-900 font-medium">{r.value} ({r.percentage}%)</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div className="pt-4 border-t border-gray-100">
-                <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('panel.campaigns')}</h4>
-                <div className="space-y-2">
-                  {d.trafficSources.utm.length === 0 && <EmptyRow text={t('empty_utm')} />}
-                  {d.trafficSources.utm.map((u) => (
-                    <div key={u.campaign} className="flex justify-between items-center text-[15px]">
-                      <span className="text-gray-700">{u.campaign}</span>
-                      <span className="text-gray-900 font-medium">{u.value} ({u.percentage}%)</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Halaman */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-            <h3 className="font-bold text-gray-900 mb-4">{t('panel.by_pages')}</h3>
-            <div className="space-y-4">
-              <div>
-                <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.top_pages')}</h4>
-                {/* Alamat lengkap (/orcid/0000-…, /doi/10.…): setiap profil & artikel terhitung sendiri */}
-                <div className="grid gap-x-3 px-2 pb-1 text-xs text-gray-500" style={PAGE_COLS}>
-                  <span>{t('pages.path')}</span>
-                  <span className="text-right">{t('pages.views_range')}</span>
-                  <span className="text-right">{t('pages.all_time')}</span>
-                  <span className="text-right">{t('pages.avg_short')}</span>
-                </div>
-                <div className="space-y-1.5">
-                  {d.pagesData.topPages.length === 0 && <EmptyRow text={t('empty')} />}
-                  {d.pagesData.topPages.slice(0, 10).map((p) => (
-                    <div key={p.path} style={PAGE_COLS} className="grid gap-x-3 items-center text-[15px] p-2 bg-gray-50 rounded">
-                      <a href={p.path} target="_blank" rel="noopener noreferrer" title={p.path}
-                        className="text-gray-700 hover:text-indigo-600 truncate font-mono text-sm">{p.path}</a>
-                      <span className="text-gray-900 font-medium text-right tabular-nums">{p.views.toLocaleString(locale)}</span>
-                      <span className="text-gray-600 text-right tabular-nums">{(p.allTime ?? p.views).toLocaleString(locale)}</span>
-                      <span className="text-gray-500 text-sm text-right">{fmtDuration(p.avgTime)}</span>
-                    </div>
-                  ))}
-                </div>
-                {(d.pagesData.pageTypes ?? []).length > 0 && (
-                  <div className="mt-4">
-                    <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.page_types')}</h4>
-                    <div className="flex flex-wrap gap-2">
-                      {d.pagesData.pageTypes.map((g) => (
-                        <span key={g.pattern} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-2.5 py-1 text-sm">
-                          <span className="font-mono text-gray-700">{g.pattern}</span>
-                          <span className="font-medium text-gray-900 tabular-nums">{g.views.toLocaleString(locale)}</span>
-                          {g.pattern.includes(':') && <span className="text-xs text-gray-500">{t('pages.distinct', { count: g.pages })}</span>}
-                        </span>
+                <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.entry_pages')}</h4>
+                    <div className="space-y-2">
+                      {d.pagesData.entryPages.length === 0 && <EmptyRow text={t('empty')} />}
+                      {d.pagesData.entryPages.map((p) => (
+                        <div key={p.path} className="text-[15px]">
+                          <div className="flex justify-between">
+                            <span className="text-gray-700 truncate font-mono text-sm">{p.path}</span>
+                            <span className="text-gray-900 font-medium ml-2">{p.views}</span>
+                          </div>
+                          <p className="text-xs text-gray-500">{t('pages.bounce', { value: p.bounceRate })}</p>
+                        </div>
                       ))}
                     </div>
                   </div>
-                )}
-              </div>
-              <div className="pt-4 border-t border-gray-100 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.entry_pages')}</h4>
-                  <div className="space-y-2">
-                    {d.pagesData.entryPages.length === 0 && <EmptyRow text={t('empty')} />}
-                    {d.pagesData.entryPages.map((p) => (
-                      <div key={p.path} className="text-[15px]">
-                        <div className="flex justify-between">
+                  <div>
+                    <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.exit_pages')}</h4>
+                    <div className="space-y-2">
+                      {d.pagesData.exitPages.length === 0 && <EmptyRow text={t('empty')} />}
+                      {d.pagesData.exitPages.map((p) => (
+                        <div key={p.path} className="flex justify-between text-[15px]">
                           <span className="text-gray-700 truncate font-mono text-sm">{p.path}</span>
-                          <span className="text-gray-900 font-medium ml-2">{p.views}</span>
+                          <span className="text-gray-900 font-medium ml-2">{p.views} ({p.percentage}%)</span>
                         </div>
-                        <p className="text-xs text-gray-500">{t('pages.bounce', { value: p.bounceRate })}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="text-[15px] font-semibold text-gray-700 mb-2">{t('sections.exit_pages')}</h4>
-                  <div className="space-y-2">
-                    {d.pagesData.exitPages.length === 0 && <EmptyRow text={t('empty')} />}
-                    {d.pagesData.exitPages.map((p) => (
-                      <div key={p.path} className="flex justify-between text-[15px]">
-                        <span className="text-gray-700 truncate font-mono text-sm">{p.path}</span>
-                        <span className="text-gray-900 font-medium ml-2">{p.views} ({p.percentage}%)</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Sistem */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[['browsers', d.systemData.browsers], ['platforms', d.systemData.platforms], ['os', d.systemData.os]].map(([key, list]) => (
-            <div key={key} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
-              <h3 className="font-bold text-gray-900 mb-4">{t(`sections.${key}`)}</h3>
-              <div className="space-y-3">
-                {list.length === 0 && <EmptyRow text={t('empty')} />}
-                {list.map((it) => (
-                  <div key={it.name}>
-                    <div className="flex items-center justify-between text-[15px] mb-1">
-                      <span className="text-gray-700">{key === 'platforms' ? t(`device.${it.name}`, { defaultValue: it.name }) : it.name}</span>
-                      <span className="font-medium text-gray-900">{it.percentage}%</span>
+                      ))}
                     </div>
-                    <ProgressBar percentage={it.percentage} color="bg-indigo-500" />
                   </div>
-                ))}
+                </div>
               </div>
             </div>
-          ))}
-        </div>
-
-        {/* Keamanan */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">{t('security.title')}</h2>
-            <p className="text-[15px] text-gray-600 mt-1">{t('security.subtitle')}</p>
           </div>
-          <div className="p-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {Object.keys(SEVERITY_OF).map((type) => (
-              <div key={type} className={`rounded-lg border p-3 ${SEVERITY_OF[type] === 'danger' ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50'}`}>
-                <p className={`text-xs font-semibold uppercase tracking-wide ${SEVERITY_OF[type] === 'danger' ? 'text-red-700' : 'text-amber-700'}`}>
-                  {typeLabel(type)}
-                </p>
-                <p className="text-2xl font-bold text-gray-900 tabular-nums">{(sec.summary.byType?.[type] ?? 0).toLocaleString(locale)}</p>
+          </div>
+        )}
+
+        {tab === 'system' && (
+          <div className="space-y-6">
+          {/* Sistem */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[['browsers', d.systemData.browsers], ['platforms', d.systemData.platforms], ['os', d.systemData.os]].map(([key, list]) => (
+              <div key={key} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+                <h3 className="font-bold text-gray-900 mb-4">{t(`sections.${key}`)}</h3>
+                <div className="space-y-3">
+                  {list.length === 0 && <EmptyRow text={t('empty')} />}
+                  {list.map((it) => (
+                    <div key={it.name}>
+                      <div className="flex items-center justify-between text-[15px] mb-1">
+                        <span className="text-gray-700">{key === 'platforms' ? t(`device.${it.name}`, { defaultValue: it.name }) : it.name}</span>
+                        <span className="font-medium text-gray-900">{it.percentage}%</span>
+                      </div>
+                      <ProgressBar percentage={it.percentage} color="bg-indigo-500" />
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
-          <div className="border-t border-gray-100">
+          </div>
+        )}
+
+        {tab === 'security' && (
+          <div className="space-y-6">
+          {/* Keamanan */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-gray-100">
+              <h2 className="text-lg font-bold text-gray-900">{t('security.title')}</h2>
+              <p className="text-[15px] text-gray-600 mt-1">{t('security.subtitle')}</p>
+            </div>
+            <div className="p-5 grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {Object.keys(SEVERITY_OF).map((type) => (
+                <div key={type} className={`rounded-lg border p-3 ${SEVERITY_OF[type] === 'danger' ? 'border-red-200 bg-red-50' : 'border-amber-200 bg-amber-50'}`}>
+                  <p className={`text-xs font-semibold uppercase tracking-wide ${SEVERITY_OF[type] === 'danger' ? 'text-red-700' : 'text-amber-700'}`}>
+                    {typeLabel(type)}
+                  </p>
+                  <p className="text-2xl font-bold text-gray-900 tabular-nums">{(sec.summary.byType?.[type] ?? 0).toLocaleString(locale)}</p>
+                </div>
+              ))}
+            </div>
+            <div className="border-t border-gray-100">
+              <div className="overflow-x-auto">
+                <table className="w-full text-[15px]">
+                  <thead className="bg-gray-50 text-gray-600">
+                    <tr>
+                      {['time', 'event', 'ip', 'target', 'location', 'hits'].map((c) => (
+                        <th key={c} className="px-4 py-3 text-left font-medium">{t(`security.table.${c}`)}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-100">
+                    {sec.recent.length === 0 && (
+                      <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">{t('security.empty')}</td></tr>
+                    )}
+                    {sec.recent.map((e) => (
+                      <tr key={e.id} className="hover:bg-gray-50">
+                        <td className="px-4 py-3 whitespace-nowrap text-gray-900">{new Date(e.lastSeen).toLocaleString(locale)}</td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded text-sm font-medium ${e.severity === 'danger' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                            {typeLabel(e.type)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 font-mono text-sm text-gray-700">{e.ip}</td>
+                        <td className="px-4 py-3 text-sm text-gray-700 max-w-[260px]">
+                          <span className="font-mono break-all">{e.method ? `${e.method} ` : ''}{e.path}</span>
+                          {e.identifier && <span className="block text-xs text-gray-500">{e.identifier}</span>}
+                        </td>
+                        <td className="px-4 py-3 text-gray-700">{e.location || '—'}</td>
+                        <td className="px-4 py-3 text-gray-900 font-medium">{e.hits}×</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          {/* IP teraktif — bagian tersendiri agar tabel kejadian keamanan tampil selebar halaman */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-gray-100">
+              <h2 className="text-lg font-bold text-gray-900">{t('security.top_ips')}</h2>
+              <p className="text-[15px] text-gray-600 mt-1">{t('security.top_ips_subtitle')}</p>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-[15px]">
                 <thead className="bg-gray-50 text-gray-600">
                   <tr>
-                    {['time', 'event', 'ip', 'target', 'location', 'hits'].map((c) => (
-                      <th key={c} className="px-4 py-3 text-left font-medium">{t(`security.table.${c}`)}</th>
+                    {['ip', 'hits', 'events', 'location', 'last_seen'].map((c) => (
+                      <th key={c} className={`px-4 py-3 font-medium ${c === 'hits' ? 'text-right' : 'text-left'}`}>{t(`security.ip_table.${c}`)}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {sec.recent.length === 0 && (
-                    <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">{t('security.empty')}</td></tr>
+                  {sec.topIps.length === 0 && (
+                    <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">{t('security.empty')}</td></tr>
                   )}
-                  {sec.recent.map((e) => (
-                    <tr key={e.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 whitespace-nowrap text-gray-900">{new Date(e.lastSeen).toLocaleString(locale)}</td>
+                  {sec.topIps.map((x) => (
+                    <tr key={x.ip} className="hover:bg-gray-50">
                       <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded text-sm font-medium ${e.severity === 'danger' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
-                          {typeLabel(e.type)}
+                        <span className="inline-flex items-center gap-2 font-mono text-sm text-gray-900">
+                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR[x.severity] }} />
+                          {x.ip}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-sm text-gray-700">{e.ip}</td>
-                      <td className="px-4 py-3 text-sm text-gray-700 max-w-[260px]">
-                        <span className="font-mono break-all">{e.method ? `${e.method} ` : ''}{e.path}</span>
-                        {e.identifier && <span className="block text-xs text-gray-500">{e.identifier}</span>}
+                      <td className="px-4 py-3 text-right text-gray-900 font-medium tabular-nums">{x.hits.toLocaleString(locale)}×</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(x.types).map(([type, n]) => (
+                            <span key={type} className={`px-2 py-0.5 rounded text-xs font-medium ${SEVERITY_OF[type] === 'danger' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                              {typeLabel(type)} · {n}
+                            </span>
+                          ))}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-700">{e.location || '—'}</td>
-                      <td className="px-4 py-3 text-gray-900 font-medium">{e.hits}×</td>
+                      <td className="px-4 py-3 text-gray-700">{x.location || '—'}</td>
+                      <td className="px-4 py-3 whitespace-nowrap text-gray-600">{x.last_seen ? new Date(x.last_seen).toLocaleString(locale) : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
-        </div>
-
-        {/* IP teraktif — bagian tersendiri agar tabel kejadian keamanan tampil selebar halaman */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100">
-            <h2 className="text-lg font-bold text-gray-900">{t('security.top_ips')}</h2>
-            <p className="text-[15px] text-gray-600 mt-1">{t('security.top_ips_subtitle')}</p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[15px]">
-              <thead className="bg-gray-50 text-gray-600">
-                <tr>
-                  {['ip', 'hits', 'events', 'location', 'last_seen'].map((c) => (
-                    <th key={c} className={`px-4 py-3 font-medium ${c === 'hits' ? 'text-right' : 'text-left'}`}>{t(`security.ip_table.${c}`)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {sec.topIps.length === 0 && (
-                  <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-400">{t('security.empty')}</td></tr>
-                )}
-                {sec.topIps.map((x) => (
-                  <tr key={x.ip} className="hover:bg-gray-50">
-                    <td className="px-4 py-3">
-                      <span className="inline-flex items-center gap-2 font-mono text-sm text-gray-900">
-                        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: MARKER_COLOR[x.severity] }} />
-                        {x.ip}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right text-gray-900 font-medium tabular-nums">{x.hits.toLocaleString(locale)}×</td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {Object.entries(x.types).map(([type, n]) => (
-                          <span key={type} className={`px-2 py-0.5 rounded text-xs font-medium ${SEVERITY_OF[type] === 'danger' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
-                            {typeLabel(type)} · {n}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-gray-700">{x.location || '—'}</td>
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-600">{x.last_seen ? new Date(x.last_seen).toLocaleString(locale) : '—'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        )}
 
-        {/* Aktivitas terbaru */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="p-5 border-b border-gray-100 flex justify-between items-center gap-4">
-            <div>
-              <h2 className="text-lg font-bold text-gray-900">{t('activity.title')}</h2>
-              <p className="text-[15px] text-gray-600 mt-1">{t('activity.subtitle')}</p>
+        {tab === 'activity' && (
+          <div className="space-y-6">
+          {/* Aktivitas terbaru */}
+          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+            <div className="p-5 border-b border-gray-100 flex justify-between items-center gap-4">
+              <div>
+                <h2 className="text-lg font-bold text-gray-900">{t('activity.title')}</h2>
+                <p className="text-[15px] text-gray-600 mt-1">{t('activity.subtitle')}</p>
+              </div>
+              <button
+                type="button"
+                onClick={exportCsv}
+                disabled={exporting || !s.totalPageViews}
+                className="px-3 py-1.5 text-[15px] border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg disabled:opacity-50 transition-colors"
+              >
+                {exporting ? t('loading') : t('action.export')}
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={exportCsv}
-              disabled={exporting || !s.totalPageViews}
-              className="px-3 py-1.5 text-[15px] border border-gray-200 text-gray-700 hover:bg-gray-50 rounded-lg disabled:opacity-50 transition-colors"
-            >
-              {exporting ? t('loading') : t('action.export')}
-            </button>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-[15px]">
-              <thead className="bg-gray-50 text-gray-600">
-                <tr>
-                  {['timestamp', 'page', 'source', 'location', 'device', 'duration'].map((c) => (
-                    <th key={c} className="px-4 py-3 text-left font-medium">{t(`table.${c}`)}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {d.activity.length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">{loading ? t('loading') : t('empty')}</td></tr>
-                )}
-                {d.activity.map((a) => (
-                  <tr key={a.id} className="hover:bg-gray-50 transition-colors">
-                    <td className="px-4 py-3 text-gray-900 whitespace-nowrap">{new Date(a.timestamp).toLocaleString(locale)}</td>
-                    <td className="px-4 py-3"><span className="text-indigo-600 font-medium font-mono text-sm">{a.page}</span></td>
-                    <td className="px-4 py-3 text-gray-600">{sourceName(a.source)}</td>
-                    <td className="px-4 py-3 text-gray-700">{a.location || '—'}</td>
-                    <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{a.device}</td>
-                    <td className="px-4 py-3">
-                      {a.duration === null
-                        ? <span className="text-gray-400 text-sm">{t('table.ongoing')}</span>
-                        : <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-sm font-medium">{fmtDuration(a.duration)}</span>}
-                    </td>
+            <div className="overflow-x-auto">
+              <table className="w-full text-[15px]">
+                <thead className="bg-gray-50 text-gray-600">
+                  <tr>
+                    {['timestamp', 'page', 'source', 'location', 'device', 'duration'].map((c) => (
+                      <th key={c} className="px-4 py-3 text-left font-medium">{t(`table.${c}`)}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {d.activity.length === 0 && (
+                    <tr><td colSpan={6} className="px-4 py-8 text-center text-gray-400">{loading ? t('loading') : t('empty')}</td></tr>
+                  )}
+                  {d.activity.map((a) => (
+                    <tr key={a.id} className="hover:bg-gray-50 transition-colors">
+                      <td className="px-4 py-3 text-gray-900 whitespace-nowrap">{new Date(a.timestamp).toLocaleString(locale)}</td>
+                      <td className="px-4 py-3"><span className="text-indigo-600 font-medium font-mono text-sm">{a.page}</span></td>
+                      <td className="px-4 py-3 text-gray-600">{sourceName(a.source)}</td>
+                      <td className="px-4 py-3 text-gray-700">{a.location || '—'}</td>
+                      <td className="px-4 py-3 text-gray-600 whitespace-nowrap">{a.device}</td>
+                      <td className="px-4 py-3">
+                        {a.duration === null
+                          ? <span className="text-gray-400 text-sm">{t('table.ongoing')}</span>
+                          : <span className="px-2 py-1 bg-green-100 text-green-700 rounded text-sm font-medium">{fmtDuration(a.duration)}</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
+          </div>
+        )}
       </main>
     </div>
   );

@@ -57,7 +57,9 @@
     "citations": "Citations",
     "journal": "Journal",
     "authors": "Authors",
-    "related": "Related articles"
+    "related": "Related articles",
+    "cited_by": "Cited by",
+    "references": "References"
   },
   "abstract": {
     "title": "Abstract",
@@ -87,7 +89,9 @@
     "openalex": "OpenAlex",
     "scopus": "Scopus",
     "semantic_scholar": "Semantic Scholar",
-    "google_scholar": "Google Scholar"
+    "google_scholar": "Google Scholar",
+    "opencitations": "OpenCitations",
+    "pubmed": "PubMed"
   },
   "journal": {
     "title": "Journal and bibliography",
@@ -158,5 +162,19 @@
     "15": "Life on Land",
     "16": "Peace, Justice and Strong Institutions",
     "17": "Partnerships for the Goals"
+  },
+  "cited_by": {
+    "title": "Citing articles",
+    "lead": "Every citing article, gathered from OpenAlex, Crossref, OpenCitations, Semantic Scholar and PubMed; newest first."
+  },
+  "references": {
+    "title": "Reference list",
+    "lead": "Articles cited by this article, from Crossref, OpenAlex, OpenCitations and Semantic Scholar."
+  },
+  "links": {
+    "showing": "Showing {{n}} of {{total}}",
+    "in_sciecola": "in Sciecola",
+    "more": "Show {{n}} more",
+    "loading": "Loading…"
   }
 }

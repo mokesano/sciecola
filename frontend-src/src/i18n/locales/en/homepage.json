@@ -15,7 +15,8 @@
     "error": "Unrecognised format. Try an ORCID, Scopus ID, SINTA ID, ResearcherID or DOI.",
     "ambiguous": "ID {{id}} is numeric — choose the source:",
     "cancel": "Cancel",
-    "no_login": "No sign-in required. You only need an account to manage your own ORCID record."
+    "no_login": "No sign-in required. You only need an account to manage your own ORCID record.",
+    "orcid_typo": "ORCID {{id}} is not valid: its check digit (last character) does not match. Please check it."
   },
   "features_section": {
     "eyebrow": "Platform capabilities",
@@ -195,7 +196,6 @@
     "no_orcid": "Publication, citation and h-index figures appear once your ORCID is linked.",
     "link_orcid": "Link ORCID",
     "profile_unavailable": "Your research profile could not be loaded right now.",
-    "feed_title": "Community feed",
     "nav": {
       "dashboard": "My Dashboard",
       "profile": "My Profile",
@@ -215,7 +215,54 @@
       "subtitle": "Open a researcher profile (ORCID) or an article (DOI).",
       "placeholder": "0000-0002-1825-0097 or 10.xxxx/…",
       "submit": "Analyse",
-      "error": "Enter a valid ORCID or DOI."
+      "error": "Enter a valid ORCID or DOI.",
+      "orcid_typo": "Invalid ORCID: its check digit (last character) does not match."
     }
+  },
+  "activity": {
+    "title": "Latest public activity",
+    "lead": "What Sciecola users have been up to: works, projects, collections, opportunities and new members.",
+    "to_feeds": "Open community feed",
+    "filter_label": "Filter activity",
+    "filter": {
+      "all": "All",
+      "publication": "Works",
+      "project": "Projects",
+      "collection": "Collections",
+      "opportunity": "Opportunities",
+      "join": "New members"
+    },
+    "type": {
+      "publication": "Work",
+      "project": "Project",
+      "collection": "Collection",
+      "opportunity": "Opportunity",
+      "join": "Member"
+    },
+    "verb": {
+      "join": "joined Sciecola",
+      "publication_single": "added the work",
+      "publication": "added {{count}} works, including",
+      "collection": "created the public collection",
+      "collection_updated": "updated the public collection",
+      "project": "started the research project",
+      "opportunity": "opened the innovation opportunity"
+    },
+    "meta": {
+      "items_one": "{{count}} item",
+      "items_other": "{{count}} items",
+      "deadline": "Deadline {{d}}"
+    },
+    "someone": "A user",
+    "count": "Showing {{n}} latest activities",
+    "view": {
+      "label": "View",
+      "grid": "Cards",
+      "list": "List"
+    },
+    "empty": "No public activity to show yet.",
+    "failed": "Public activity could not be loaded right now.",
+    "more": "Show more",
+    "loading": "Loading…"
   }
 }

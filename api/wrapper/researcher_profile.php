@@ -51,6 +51,10 @@ if ($orcid === '') {
 if (!preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i', $orcid)) {
     rp_respond(['status' => 'error', 'message' => 'invalid ORCID format'], 400);
 }
+// Digit pemeriksa (ISO 7064 MOD 11-2): ORCID salah ketik tidak dianalisis.
+if (!\Sciecola\Support\Orcid::valid($orcid)) {
+    rp_respond(['status' => 'error', 'message' => 'invalid ORCID checksum'], 400);
+}
 
 // Pengaturan privasi pemilik profil (Pengaturan → Notifikasi & Privasi).
 if ($denied = \Sciecola\Auth\ProfilePrivacy::denial($orcid)) {
