@@ -125,6 +125,7 @@ import ServerError500 from './pages/ServerError500';
 import MaintenanceMode from './pages/MaintenanceMode';
 import OfflineError from './pages/OfflineError';
 import SystemStatus from './pages/SystemStatus';
+import Monitoring from './pages/Monitoring';
 import Sitemap from './pages/Sitemap';
 import ErrorBoundary from './components/shared/ErrorBoundary';
 
@@ -319,10 +320,12 @@ function App() {
 
               {/* Rute Admin Panel Dashboard */}
               <Route path="/admin" element={<RequireAdmin><Admin /></RequireAdmin>} />
+              {/* Monitoring: halaman mandiri tanpa panel tab Admin; tombolnya ada di navigasi Admin */}
+              <Route path="/admin/monitoring" element={<RequireAdmin><Monitoring /></RequireAdmin>} />
               <Route path="/admin/data-management" element={<RequireAdmin><AdminPanel /></RequireAdmin>} />
               <Route path="/admin/landing-content" element={<RequireAdmin><AdminLandingContent /></RequireAdmin>} />
               <Route path="/admin/teams" element={<RequireAdmin><AdminTeams /></RequireAdmin>} />
-              {/* Tab halaman Admin: /admin/monitoring, /admin/crawl-queue, /admin/audit, … (rute statis di atas didahulukan) */}
+              {/* Tab halaman Admin: /admin/crawl-queue, /admin/audit, … (rute statis di atas didahulukan) */}
               <Route path="/admin/:section" element={<RequireAdmin><Admin /></RequireAdmin>} />
             </Route>
 

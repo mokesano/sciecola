@@ -158,7 +158,7 @@ const AdminPanel = () => {
     <main className="min-h-screen pt-[60px] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       {/* Hero Section */}
       <section className="relative bg-gradient-to-r from-slate-700 to-slate-900 text-white py-12">
-        <div className="container max-w-7xl mx-auto px-8">
+        <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
           <div className="flex items-center gap-4 mb-6">
             <FormIcon className="w-8 h-8" />
             <h1 className="text-4xl font-bold">{t('title')}</h1>
@@ -169,7 +169,7 @@ const AdminPanel = () => {
 
       {/* Tabs */}
       <section className="py-8 border-b border-gray-200">
-        <div className="container max-w-7xl mx-auto px-8">
+        <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
           <div className="flex gap-2 overflow-x-auto pb-4">
             {Object.entries(forms).map(([key, form]) => {
               const Icon = form.icon;
@@ -213,7 +213,7 @@ const AdminPanel = () => {
 
       {/* Form Section */}
       <section className="py-8">
-        <div className="container max-w-7xl mx-auto px-8">
+        <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
           {!showForm ? (
             <button
               onClick={handleNew}
@@ -310,7 +310,7 @@ const AdminPanel = () => {
 
       {/* Info Box */}
       <section className="py-8 bg-blue-50">
-        <div className="container max-w-7xl mx-auto px-8">
+        <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
           <div className="bg-white rounded-lg p-6 border border-blue-200">
             <h3 className="font-bold text-gray-900 mb-2">{t('notice.title')}</h3>
             <p className="text-gray-600 text-[15px]">

@@ -73,6 +73,7 @@ const ROUTES = [
   [/^\/dashboard\/my-activity\/?$/, 'my_activity'],
   [/^\/dashboard\/log-history\/?$/, 'log_history'],
   [/^\/dashboard\/?$/, 'dashboard'],
+  [/^\/admin\/monitoring\/?$/, 'admin_monitoring'],
   [/^\/admin\/data-management\/?$/, 'admin_data'],
   [/^\/admin\/landing-content\/?$/, 'admin_landing'],
   [/^\/admin\/teams\/?$/, 'admin_teams'],

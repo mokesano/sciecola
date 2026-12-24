@@ -180,7 +180,7 @@ const AdminTeams = () => {
 
   /* ── render ────────────────────────────────────────────────────────── */
   return (
-    <main className="pt-[68px] pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+    <main className="pt-[68px] pb-16 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
 
       {/* Header */}
       <div className="mb-8 flex items-start justify-between flex-wrap gap-4">

@@ -167,6 +167,7 @@ final class PageMeta
         ['#^/(dashboard/)?my-activity/?$#', 'my_activity'],
         ['#^/(dashboard/)?log-history/?$#', 'log_history'],
         ['#^/dashboard/?$#', 'dashboard'],
+        ['#^/admin/monitoring/?$#', 'admin_monitoring'],
         ['#^/admin/data-management/?$#', 'admin_data'],
         ['#^/admin/landing-content/?$#', 'admin_landing'],
         ['#^/admin/teams/?$#', 'admin_teams'],
@@ -191,7 +192,7 @@ final class PageMeta
 
     /** Nama tab Admin untuk judul /admin/{bagian} (sama dengan admin.json → tabs). */
     private const ADMIN_SECTIONS = [
-        'monitoring' => 'Monitoring', 'impact-config' => 'Konfigurasi Sangia Wizdam Score', 'api-security' => 'API & Keamanan',
+        'impact-config' => 'Konfigurasi Sangia Wizdam Score', 'api-security' => 'API & Keamanan',
         'user-management' => 'Pengguna', 'content-moderation' => 'Konten', 'premium' => 'Premium',
         'payments' => 'Pembayaran', 'opportunity-curation' => 'Kurasi Peluang', 'ui-customization' => 'Tampilan',
         'system' => 'Sistem', 'app-cron' => 'Cron Aplikasi', 'crawl-queue' => 'Crawl Queue', 'cache-migration' => 'Cache & DB', 'audit' => 'Audit Log',

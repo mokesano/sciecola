@@ -11,11 +11,10 @@ import ContactAdmin from '../components/admin/ContactAdmin';
 import NewsletterAdmin from '../components/admin/NewsletterAdmin';
 import SponsorApplicationsAdmin from '../components/admin/SponsorApplicationsAdmin';
 import AppCronAdmin from '../components/admin/AppCronAdmin';
-import Monitoring from './Monitoring';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
 /** Bagian halaman Admin, sekaligus segmen alamat /admin/{bagian}. */
-const ADMIN_SECTIONS = ['dashboard', 'monitoring', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
+const ADMIN_SECTIONS = ['dashboard', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
   'payments', 'opportunity-curation', 'ui-customization', 'system', 'app-cron', 'crawl-queue', 'cache-migration', 'audit'];
 
 const MAX_ATTEMPTS = 3;
@@ -60,6 +59,7 @@ const Admin = () => {
   // dibagikan, dimuat ulang, dan dibedakan oleh pelacak halaman. /admin = Dashboard.
   const { section: sectionParam } = useParams();
   const activeSection = ADMIN_SECTIONS.includes(sectionParam) ? sectionParam : 'dashboard';
+  // 'monitoring' bukan bagian panel: /admin/monitoring adalah halaman mandiri (rute statis di App.jsx).
   const setActiveSection = (id) => navigate(id === 'dashboard' ? '/admin' : `/admin/${id}`);
   useEffect(() => {
     if (sectionParam && !ADMIN_SECTIONS.includes(sectionParam)) navigate('/admin', { replace: true });
@@ -738,10 +738,6 @@ const Admin = () => {
       case 'opportunity-curation':
         return <OpportunityCuration />;
 
-      // Monitoring kunjungan & keamanan (/admin/monitoring), tampil di dalam panel Admin
-      case 'monitoring':
-        return <Monitoring embedded />;
-
       // Cron aplikasi: halaman mandiri (status, daftar tugas, log), terpisah dari Crawl Queue
       case 'app-cron':
         return <AppCronAdmin />;
@@ -1163,7 +1159,7 @@ const Admin = () => {
   if (!isAdmin) return null;
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
+    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
         <Link to="/" className="hover:text-indigo-600 transition-colors">{t('nav.home')}</Link>

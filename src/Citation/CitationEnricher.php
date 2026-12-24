@@ -26,6 +26,10 @@ use Throwable;
  *
  * Tanpa batas pengutip: batch memberi halaman pertama (200) + citing_cursor; stepCiting()
  * (tugas cron "citing") melanjutkan lewat GET /api/v1/citation/citing sampai lengkap.
+ *
+ * Bila sangia-apis menjawab 429 (jatah harian/batas laju OpenAlex habis), tugas "citations" dan
+ * "citing" dijeda sampai retry_after (bawaan PAUSE_DEFAULT detik); penanda jeda disimpan di
+ * cache/background/openalex_pause.json, sehingga cron tidak mengulang permintaan yang pasti ditolak.
  */
 final class CitationEnricher
 {
@@ -34,6 +38,9 @@ final class CitationEnricher
     private const NOT_FOUND_DAYS = 90;
     /** Halaman OpenAlex (200 karya) per panggilan /citation/citing. */
     private const CITING_PAGES   = 5;
+    /** Lama jeda bila OpenAlex menjawab 429 tanpa Retry-After (detik). */
+    private const PAUSE_DEFAULT  = 3600;
+    private const PAUSE_MAX      = 86400;
 
     public function __construct(private PDO $pdo)
     {
@@ -64,6 +71,40 @@ final class CitationEnricher
         return array_values(array_unique(array_map('strval', $dois)));
     }
 
+    private static function pauseFile(): string
+    {
+        return (defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2)) . '/cache/background/openalex_pause.json';
+    }
+
+    /** Batas waktu jeda (unix) bila OpenAlex sedang menolak karena jatah; null bila tidak dijeda. */
+    public static function pausedUntil(): ?int
+    {
+        $raw = @file_get_contents(self::pauseFile());
+        $j = $raw ? json_decode($raw, true) : null;
+        $until = is_array($j) ? (int) ($j['until'] ?? 0) : 0;
+        return $until > time() ? $until : null;
+    }
+
+    private static function pause(array $data): int
+    {
+        $secs = (int) ($data['retry_after'] ?? 0);
+        $secs = $secs > 0 ? min(self::PAUSE_MAX, $secs) : self::PAUSE_DEFAULT;
+        $until = time() + $secs;
+        $dir = dirname(self::pauseFile());
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0775, true);
+        }
+        @file_put_contents(self::pauseFile(), json_encode([
+            'until' => $until, 'at' => date('c'), 'message' => mb_substr((string) ($data['message'] ?? ''), 0, 200),
+        ]), LOCK_EX);
+        return $until;
+    }
+
+    private static function pausedResult(int $until): array
+    {
+        return ['ran' => false, 'skipped' => 'OpenAlex menolak sementara (HTTP 429, jatah harian/batas laju habis); dilanjutkan setelah ' . date('Y-m-d H:i', $until)];
+    }
+
     /** Ringkasan untuk Admin / log cron. */
     public function stats(): array
     {
@@ -88,6 +129,9 @@ final class CitationEnricher
         if (!SangiaApiClient::configured()) {
             return ['ran' => false, 'error' => 'sangia-apis belum dikonfigurasi (SANGIA_API_BASE/SANGIA_API_KEY)'];
         }
+        if (($until = self::pausedUntil()) !== null) {
+            return self::pausedResult($until);
+        }
         $dois = [];
         $valid = [];
         foreach ($this->candidates() as $d) {
@@ -110,6 +154,10 @@ final class CitationEnricher
         $res = SangiaApiClient::citationBatch(array_keys($valid));
         $data = $res['data'];
         if ($res['code'] !== 200 || ($data['status'] ?? '') !== 'success') {
+            if ($res['code'] === 429) {
+                $until = self::pause((array) $data);
+                return ['ran' => true, 'checked' => 0, 'error' => 'citation/batch HTTP 429: ' . mb_substr((string) ($data['message'] ?? ''), 0, 160) . ' — dijeda sampai ' . date('Y-m-d H:i', $until)];
+            }
             return ['ran' => true, 'checked' => 0, 'error' => 'citation/batch HTTP ' . $res['code'] . ': ' . mb_substr((string) ($data['message'] ?? ''), 0, 200)];
         }
 
@@ -150,6 +198,9 @@ final class CitationEnricher
         if (!SangiaApiClient::configured()) {
             return ['ran' => false, 'error' => 'sangia-apis belum dikonfigurasi'];
         }
+        if (($until = self::pausedUntil()) !== null) {
+            return self::pausedResult($until);
+        }
         $rows = $this->pdo->query(
             'SELECT doi, citing_cursor, citing_openalex_id FROM publications WHERE citing_cursor IS NOT NULL
              ORDER BY citation_count DESC, doi LIMIT 10'
@@ -173,8 +224,13 @@ final class CitationEnricher
                 }
             } elseif ($res['code'] === 404 || $res['code'] === 400) {
                 $store->setCursor((string) $r['doi'], null); // tidak bisa dilanjutkan
+            } elseif ($res['code'] === 429) {
+                $until = self::pause((array) $res['data']);
+                $out['error'] = 'citation/citing HTTP 429: ' . mb_substr((string) ($res['data']['message'] ?? ''), 0, 160) . ' — dijeda sampai ' . date('Y-m-d H:i', $until);
+                break; // kursor tetap: dilanjutkan setelah jeda
             } else {
-                $out['error'] = 'citation/citing HTTP ' . $res['code'];
+                $msg = (string) ($res['data']['message'] ?? '');
+                $out['error'] = 'citation/citing HTTP ' . $res['code'] . ($msg !== '' ? ': ' . mb_substr($msg, 0, 200) : '');
                 break; // layanan sedang gagal: coba lagi di putaran berikutnya
             }
         }

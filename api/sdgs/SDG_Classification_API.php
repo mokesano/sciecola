@@ -38,9 +38,13 @@ if (empty($_GET)) {
     exit;
 }
 
-header('Content-Type: application/json; charset=utf-8');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
+// Dimuat juga sebagai pustaka (src/Sdg/SdgEngine.php) dari skrip yang sudah mengirim keluaran,
+// mis. api/wrapper/app_cron.php: header hanya dikirim bila masih bisa (cegah PHP Warning).
+if (!headers_sent()) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, OPTIONS');
+}
 
 // -----------------------------------------------------------------
 // KONFIGURASI

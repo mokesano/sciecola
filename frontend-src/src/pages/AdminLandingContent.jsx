@@ -257,8 +257,8 @@ const AdminLandingContent = () => {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 pt-24 pb-16 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto">
+    <main className="min-h-screen bg-gray-50 pt-24 pb-16">
+      <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
 
         {/* Header */}
         <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

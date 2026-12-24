@@ -91,7 +91,7 @@ const MonitorTabs = ({ tab, setTab, t, counts }) => (
 
 const EmptyRow = ({ text }) => <p className="text-[15px] text-gray-400">{text}</p>;
 
-const Monitoring = ({ embedded = false }) => {
+const Monitoring = () => {
   const { t, i18n } = useTranslation('monitoring');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const [range, setRange] = useState('24h');
@@ -157,14 +157,12 @@ const Monitoring = ({ embedded = false }) => {
   const noVisits = data && !s.totalPageViews;
 
   return (
-    <div className={embedded ? '' : 'min-h-screen bg-gray-50 pb-16'}>
-      <div className={embedded ? 'mb-6' : 'bg-white border-b border-gray-200 sticky top-0 z-50'}>
-        <div className={embedded ? '' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4'}>
+    <div className="min-h-screen bg-gray-50 pb-16">
+      <div className="bg-white border-b border-gray-200 sticky top-0 z-50">
+        <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 py-4">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
             <div>
-              {embedded
-                ? <h2 className="text-xl font-bold text-gray-900">{t('title')}</h2>
-                : <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>}
+              <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
               <p className="text-[15px] text-gray-600 mt-1">{t('header.subtitle')}</p>
             </div>
             <div className="flex items-center gap-3">
@@ -191,7 +189,7 @@ const Monitoring = ({ embedded = false }) => {
         </div>
       </div>
 
-      <main className={embedded ? 'space-y-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6'}>
+      <main className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 py-8 space-y-6">
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4">
             <p className="text-red-700">{t('error_prefix')} {error}. {t('error_suffix')}</p>
