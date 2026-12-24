@@ -95,13 +95,12 @@ final class VisitTracker
             if ($driver === 'sqlite') {
                 $cols = array_column($pdo->query('PRAGMA table_info(access_logs)')->fetchAll(PDO::FETCH_ASSOC), 'name');
                 $exists = in_array($column, $cols, true);
-            } elseif ($driver === 'pgsql') {
-                $st = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?');
-                $st->execute(['access_logs', $column]);
-                $exists = (bool) $st->fetch();
             } else {
-                $st = $pdo->prepare('SHOW COLUMNS FROM access_logs LIKE ?');
-                $st->execute([$column]);
+            // MariaDB/MySQL tidak menerima placeholder pada SHOW COLUMNS … LIKE ? (prepare asli,
+            // EMULATE_PREPARES=false) → galat 1064 dan kolom tidak pernah ditambahkan. information_schema sah.
+                $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
+                $st = $pdo->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = {$schema} AND table_name = ? AND column_name = ?");
+                $st->execute(['access_logs', $column]);
                 $exists = (bool) $st->fetch();
             }
             if (!$exists) {

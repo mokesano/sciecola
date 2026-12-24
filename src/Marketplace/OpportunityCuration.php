@@ -94,13 +94,12 @@ final class OpportunityCuration
             if ($driver === 'sqlite') {
                 $cols = array_column($pdo->query('PRAGMA table_info(innovation_opportunities)')->fetchAll(PDO::FETCH_ASSOC), 'name');
                 $exists = in_array($col, $cols, true);
-            } elseif ($driver === 'pgsql') {
-                $st = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?');
-                $st->execute(['innovation_opportunities', $col]);
-                $exists = (bool) $st->fetch();
             } else {
-                $st = $pdo->prepare('SHOW COLUMNS FROM innovation_opportunities LIKE ?');
-                $st->execute([$col]);
+            // MariaDB/MySQL tidak menerima placeholder pada SHOW COLUMNS … LIKE ? (prepare asli,
+            // EMULATE_PREPARES=false) → galat 1064 dan kolom tidak pernah ditambahkan. information_schema sah.
+                $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
+                $st = $pdo->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = {$schema} AND table_name = ? AND column_name = ?");
+                $st->execute(['innovation_opportunities', $col]);
                 $exists = (bool) $st->fetch();
             }
             if ($exists) {

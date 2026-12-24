@@ -134,13 +134,12 @@ final class CommunitySchema
             if ($driver === 'sqlite') {
                 $cols = array_column($pdo->query("PRAGMA table_info({$table})")->fetchAll(PDO::FETCH_ASSOC), 'name');
                 $exists = in_array($column, $cols, true);
-            } elseif ($driver === 'pgsql') {
-                $stmt = $pdo->prepare('SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?');
-                $stmt->execute([$table, $column]);
-                $exists = (bool) $stmt->fetch();
             } else {
-                $stmt = $pdo->prepare("SHOW COLUMNS FROM {$table} LIKE ?");
-                $stmt->execute([$column]);
+            // MariaDB/MySQL tidak menerima placeholder pada SHOW COLUMNS … LIKE ? (prepare asli,
+            // EMULATE_PREPARES=false) → galat 1064 dan kolom tidak pernah ditambahkan. information_schema sah.
+                $schema = $driver === 'pgsql' ? 'current_schema()' : 'DATABASE()';
+                $stmt = $pdo->prepare("SELECT 1 FROM information_schema.columns WHERE table_schema = {$schema} AND table_name = ? AND column_name = ?");
+                $stmt->execute([$table, $column]);
                 $exists = (bool) $stmt->fetch();
             }
             if (!$exists) {
