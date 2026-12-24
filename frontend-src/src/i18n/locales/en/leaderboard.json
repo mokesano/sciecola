@@ -6,7 +6,7 @@
   "hero": {
     "kicker": "Leaderboard",
     "title": "Rankings by metric, by continent",
-    "subtitle": "Compare researchers, institutions, and journals on one metric — Sangia Wizdam Score, citations, h-index, and more — across five continents."
+    "subtitle": "Compare researchers, institutions, and journals on one metric — Sangia Wizdam Score, citations, h-index, and more."
   },
   "type": {
     "label": "Category",
