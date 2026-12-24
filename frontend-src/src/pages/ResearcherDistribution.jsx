@@ -1,623 +1,613 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell,
-} from 'recharts';
-import { MapContainer, TileLayer, GeoJSON, CircleMarker, Popup, useMap } from 'react-leaflet';
-import 'leaflet/dist/leaflet.css';
+import { Globe2, LayoutGrid, List, X } from 'lucide-react';
+import { Eyebrow, Panel } from '../components/layout/MetricHero';
+import { CountUp, Reveal, Segmented, at } from '../components/shared/Viz';
+import { countryFlag } from '../components/rankings/countryFlag';
+import { countryName } from '../utils/countryName';
+import useMediaQuery from '../hooks/useMediaQuery';
+import worldMap from '../components/shared/worldmap.svg';
 
-const WORLD_GEOJSON_URL = 'https://raw.githubusercontent.com/datasets/geo-countries/master/data/countries.geojson';
+/*
+ * Sebaran Peneliti (/researcher-distribution) — api/wrapper/researcher_distribution.php (atlas).
+ *   Hero : peta dunia — warna negara = jumlah peneliti (skala akar), garis = kolaborasi antarnegara
+ *          (karya dengan penulis ber-ORCID dari dua negara).
+ *   D-01 : Indeks negara (Kartu/Daftar).   D-02 : Detail negara terpilih.
+ *   D-03 : Lima benua.   D-04 : Pasangan kolaborasi.   D-05 : Matriks negara × 17 SDG.
+ *   D-06 : Institusi.    D-07 : Metode.
+ */
 
-// ─── Sub-components ───────────────────────────────────────────────────────────
+const SDG_COLORS = {
+  1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d', 5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942', 9: '#fd6925',
+  10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e', 13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d', 17: '#19486a',
+};
+const CONTINENTS = ['asia', 'europe', 'africa', 'america', 'oceania'];
+const CONTINENT_COLOR = { asia: '#22d3ee', europe: '#818cf8', africa: '#f59e0b', america: '#34d399', oceania: '#f472b6' };
+const BLOCS = ['g7', 'g20', 'oecd', 'eu', 'brics', 'asean', 'apec'];
+const SORTS = ['researchers', 'works', 'cpp', 'wizdam', 'intl'];
 
-const EmptySection = ({ title, subtitle, compact = false }) => (
-  <div className={`flex flex-col items-center justify-center text-center px-6 ${compact ? 'py-8' : 'py-14'}`}>
-    <svg className="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5"
-        d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-    </svg>
-    <p className="font-semibold text-gray-700 text-[15px]">{title}</p>
-    {subtitle && <p className="text-sm text-gray-500 mt-1 max-w-sm">{subtitle}</p>}
+/* ─── Peta (hero) ────────────────────────────────────────────────────────── */
+
+/** Pusat tampilan negara: kotak batas sub-jalur terbesar (negara yang terbelah garis tanggal tidak melenceng). */
+const centerOf = (d) => {
+  let best = null;
+  for (const part of d.split(/(?=M)/)) {
+    const nums = part.match(/-?\d+(\.\d+)?/g)?.map(Number) ?? [];
+    if (nums.length < 4) continue;
+    let x0 = Infinity; let x1 = -Infinity; let y0 = Infinity; let y1 = -Infinity;
+    for (let i = 0; i + 1 < nums.length; i += 2) {
+      x0 = Math.min(x0, nums[i]); x1 = Math.max(x1, nums[i]); y0 = Math.min(y0, nums[i + 1]); y1 = Math.max(y1, nums[i + 1]);
+    }
+    const area = (x1 - x0) * (y1 - y0);
+    if (!best || area > best.area) best = { area, x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
+  }
+  return best;
+};
+
+const useWorld = () => {
+  const [shapes, setShapes] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const parse = (txt) => {
+      const doc = new DOMParser().parseFromString(txt, 'image/svg+xml');
+      const out = [...doc.querySelectorAll('path[data-alpha2]')].map((p) => {
+        const d = p.getAttribute('d') || '';
+        return { iso: String(p.getAttribute('data-alpha2')).toUpperCase(), d, c: centerOf(d) };
+      });
+      if (alive) setShapes(out);
+    };
+    const src = String(worldMap);
+    if (src.trim().startsWith('<svg')) parse(src);
+    else fetch(src).then((r) => r.text()).then(parse).catch(() => alive && setShapes([]));
+    return () => { alive = false; };
+  }, []);
+  return shapes;
+};
+
+const WorldMap = ({ shapes, countries, links, selected, onSelect, labels, fmt, fmt1, lang }) => {
+  const [hover, setHover] = useState(null);
+  const byIso = useMemo(() => Object.fromEntries(countries.map((c) => [c.iso, c])), [countries]);
+  const centers = useMemo(() => Object.fromEntries((shapes ?? []).filter((s) => s.c).map((s) => [s.iso, s.c])), [shapes]);
+  const max = Math.max(1, ...countries.map((c) => c.researchers));
+  const fill = (iso) => {
+    const c = byIso[iso];
+    if (!c) return 'rgba(148,163,184,0.10)';
+    const r = Math.sqrt(c.researchers / max);
+    return `rgba(34,211,238,${(0.22 + r * 0.73).toFixed(3)})`;
+  };
+  const linkMax = Math.max(1, ...links.map((l) => l.works));
+  const h = hover ? byIso[hover] : null;
+  const hc = hover ? centers[hover] : null;
+
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <svg viewBox="0 0 800 500" className="block h-auto w-full" role="img" aria-label={labels.aria}>
+        {(shapes ?? []).map((s) => (
+          <path key={s.iso + s.d.length} d={s.d} fill={fill(s.iso)}
+            stroke={selected === s.iso ? '#fff' : hover === s.iso ? 'rgba(255,255,255,0.7)' : 'rgba(5,11,22,0.9)'} strokeWidth={selected === s.iso ? 1.4 : 0.5}
+            className={byIso[s.iso] ? 'cursor-pointer' : ''} onMouseEnter={() => setHover(s.iso)}
+            onClick={() => byIso[s.iso] && onSelect(s.iso)} />
+        ))}
+        {links.map((l) => {
+          const a = centers[l.a];
+          const b = centers[l.b];
+          if (!a || !b) return null;
+          const mx = (a.x + b.x) / 2;
+          const my = Math.min(a.y, b.y) - Math.abs(a.x - b.x) * 0.22 - 8;
+          const on = !hover || hover === l.a || hover === l.b;
+          return (
+            <path key={`${l.a}-${l.b}`} d={`M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`} fill="none" pointerEvents="none"
+              stroke="#fbbf24" strokeOpacity={on ? 0.25 + (l.works / linkMax) * 0.6 : 0.06} strokeWidth={0.6 + (l.works / linkMax) * 2.2} />
+          );
+        })}
+        {countries.slice(0, 12).map((c) => centers[c.iso] && (
+          <circle key={c.iso} cx={centers[c.iso].x} cy={centers[c.iso].y} r={1.6 + Math.sqrt(c.researchers / max) * 4}
+            fill="#fff" fillOpacity="0.9" pointerEvents="none" />
+        ))}
+      </svg>
+      {h && hc && (
+        <div className="pointer-events-none absolute z-20 w-max max-w-[240px] rounded-xl border border-white/10 bg-slate-950/95 px-3.5 py-2.5 text-[13px] text-slate-200 shadow-xl"
+          style={{ left: `${Math.min(82, Math.max(18, (hc.x / 800) * 100))}%`, top: `${(hc.y / 500) * 100}%`, transform: 'translate(-50%, calc(-100% - 10px))' }}>
+          <p className="font-semibold text-white">{countryFlag(h.iso)} {countryName(h.iso, lang)}</p>
+          <p className="mt-1 font-mono text-[12px] text-slate-400">{labels.readout(h)}</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* ─── Komponen kecil ─────────────────────────────────────────────────────── */
+
+const SdgIcon = ({ n, className = 'h-6 w-6' }) => (
+  <span className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded font-mono text-[10px] font-bold text-white ${className}`} style={{ backgroundColor: SDG_COLORS[n] }}>
+    {n}
+    <img src={`/assets/sdgs/icons/sdg-${n}.svg`} alt="" className="absolute inset-0 h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+  </span>
+);
+
+const ViewToggle = ({ view, setView, t }) => (
+  <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('view.label')}>
+    {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
+      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
+        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
+        <Icon className="h-4 w-4" /> {t(`view.${v}`)}
+      </button>
+    ))}
   </div>
 );
 
-const ChevronRight = () => (
-  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
-  </svg>
-);
+const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-[14px] text-slate-500">{children}</p>;
 
-const MapSizeFixer = () => {
-  const map = useMap();
-  useEffect(() => {
-    const t = setTimeout(() => map.invalidateSize(), 250);
-    return () => clearTimeout(t);
-  }, [map]);
-  return null;
-};
-
-const MapViewController = ({ view }) => {
-  const map = useMap();
-  useEffect(() => {
-    if (view === 'country') {
-      map.setView([20, 0], 2);
-    } else {
-      map.setView([20, 0], 2);
-    }
-  }, [view, map]);
-  return null;
-};
-
-// Choropleth color scale (blue gradient)
-const getChoroplethColor = (count, maxCount) => {
-  if (!count || count === 0) return '#f5f5f5';
-  const ratio = count / Math.max(1, maxCount);
-  if (ratio > 0.8) return '#084594';
-  if (ratio > 0.6) return '#2171b5';
-  if (ratio > 0.4) return '#4292c6';
-  if (ratio > 0.2) return '#6baed6';
-  if (ratio > 0.1) return '#9ecae1';
-  return '#c6dbef';
-};
-
-const SdgPill = ({ sdg }) => {
-  if (!sdg) return <span className="text-sm text-gray-400">—</span>;
-  return (
-    <span className="inline-flex items-center gap-1.5 text-sm">
-      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: sdg.color }} />
-      <span className="text-gray-700">SDG {sdg.number}: {sdg.name}</span>
-    </span>
-  );
-};
-
-// ─── Main component ──────────────────────────────────────────────────────────
+/* ─── Halaman ────────────────────────────────────────────────────────────── */
 
 const ResearcherDistribution = () => {
-  const { t } = useTranslation('researcher_distribution');
+  const { t, i18n } = useTranslation('researcher_distribution');
+  const lang = i18n.language === 'en' ? 'en' : 'id';
+  const locale = lang === 'id' ? 'id-ID' : 'en-US';
+  const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
+  const fmt1 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: 1 }));
+  const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const cname = (iso) => countryName(iso, lang);
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const shapes = useWorld();
 
-  const [mapView,       setMapView]       = useState('country');
-  const [sdg,           setSdg]           = useState(0);
-  const [search,        setSearch]        = useState('');
-  const [selectedRow,   setSelectedRow]   = useState(null);
-  const [countryData,   setCountryData]   = useState([]);
-  const [institutionData, setInstitutionData] = useState([]);
-  const [worldGeoJson,  setWorldGeoJson]  = useState(null);
-  const [loading,       setLoading]       = useState(true);
-  const [error,         setError]         = useState(null);
-  const mapRef = useRef(null);
+  const [continent, setContinent] = useState('');
+  const [group, setGroup] = useState('');
+  const [sdg, setSdg] = useState(0);
+  const [sort, setSort] = useState('researchers');
+  const [view, setView] = useState('grid');
+  const [selected, setSelected] = useState(null);
+  const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const detailRef = useRef(null);
 
-  const hasActiveFilters = sdg > 0 || search.trim() !== '';
-
-  const fetchData = useCallback(async () => {
+  const load = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setFailed(false);
     try {
-      const sdgParam = sdg > 0 ? `&sdg=${sdg}` : '';
-      const [countryRes, instRes] = await Promise.all([
-        fetch(`/api/researcher_distribution.php?groupBy=country${sdgParam}`).then(r => r.json()),
-        fetch(`/api/researcher_distribution.php?groupBy=institution${sdgParam}`).then(r => r.json()),
-      ]);
-      if (countryRes.status === 'success') setCountryData(countryRes.data || []);
-      if (instRes.status === 'success')    setInstitutionData(instRes.data || []);
+      const q = new URLSearchParams();
+      if (continent) q.set('continent', continent);
+      if (group) q.set('group', group);
+      if (sdg) q.set('sdg', String(sdg));
+      const r = await fetch(`/api/researcher_distribution.php?${q}`);
+      const json = await r.json();
+      if (json.status !== 'success' || !json.atlas) throw new Error(json.message);
+      setData(json.atlas);
     } catch {
-      setError(t('error'));
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [sdg, t]);
+  }, [continent, group, sdg]);
+  useEffect(() => { load(); }, [load]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  const s = data?.summary;
+  const countries = data?.countries ?? [];
+  const sorted = useMemo(() => [...countries].sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1) || b.researchers - a.researchers), [countries, sort]);
+  const sel = selected ? countries.find((c) => c.iso === selected) : null;
+  useEffect(() => { if (selected && data && !countries.some((c) => c.iso === selected)) setSelected(null); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const maxR = Math.max(1, ...countries.map((c) => c.researchers));
 
-  // Load world GeoJSON (cached by browser; only fetch once)
-  useEffect(() => {
-    let cancelled = false;
-    fetch(WORLD_GEOJSON_URL)
-      .then(r => r.json())
-      .then(g => { if (!cancelled) setWorldGeoJson(g); })
-      .catch(() => { /* graceful: map still renders without choropleth */ });
-    return () => { cancelled = true; };
-  }, []);
-
-  // Reset selected row when view changes
-  useEffect(() => { setSelectedRow(null); }, [mapView]);
-
-  // Filtered list per search
-  const filteredCountries = useMemo(() => {
-    if (!search.trim()) return countryData;
-    const q = search.trim().toLowerCase();
-    return countryData.filter(c => c.name.toLowerCase().includes(q));
-  }, [countryData, search]);
-
-  const filteredInstitutions = useMemo(() => {
-    if (!search.trim()) return institutionData;
-    const q = search.trim().toLowerCase();
-    return institutionData.filter(i =>
-      i.name.toLowerCase().includes(q) || (i.country || '').toLowerCase().includes(q)
-    );
-  }, [institutionData, search]);
-
-  // Top 10 countries by researcher count for the bar chart
-  const top10Countries = useMemo(() =>
-    [...countryData].slice(0, 10), [countryData]
-  );
-
-  // Detail panel data
-  const selectedDetail = useMemo(() => {
-    if (!selectedRow) return null;
-    if (mapView === 'country') {
-      const country = countryData.find(c => c.name === selectedRow);
-      if (!country) return null;
-      const institutionsInCountry = institutionData
-        .filter(i => i.country === country.name)
-        .slice(0, 5);
-      return { type: 'country', data: country, institutions: institutionsInCountry };
-    }
-    const inst = institutionData.find(i => i.id === selectedRow);
-    return inst ? { type: 'institution', data: inst } : null;
-  }, [selectedRow, mapView, countryData, institutionData]);
-
-  // Aggregate stats
-  const totalStats = useMemo(() => ({
-    researchers:  countryData.reduce((a, c) => a + c.researchers,  0),
-    countries:    countryData.length,
-    institutions: countryData.reduce((a, c) => a + (c.institutions || 0), 0),
-  }), [countryData]);
-
-  // Map: country lookup for choropleth coloring
-  const countryResearcherMap = useMemo(() => {
-    const map = {};
-    countryData.forEach(c => { map[c.name] = c.researchers; });
-    return map;
-  }, [countryData]);
-  const maxCountryResearchers = useMemo(() =>
-    Math.max(1, ...countryData.map(c => c.researchers)), [countryData]
-  );
-
-  const countryStyle = useCallback((feature) => {
-    const name  = feature.properties.ADMIN || feature.properties.name || '';
-    const count = countryResearcherMap[name] || 0;
-    return {
-      fillColor:   getChoroplethColor(count, maxCountryResearchers),
-      weight:      0.8,
-      opacity:     1,
-      color:       '#aaa',
-      fillOpacity: count > 0 ? 0.85 : 0.3,
-    };
-  }, [countryResearcherMap, maxCountryResearchers]);
-
-  const onEachCountry = useCallback((feature, layer) => {
-    const name  = feature.properties.ADMIN || feature.properties.name || 'Unknown';
-    const count = countryResearcherMap[name] || 0;
-    layer.bindTooltip(
-      `<div style="font-size:12px"><strong>${name}</strong><br/>${count.toLocaleString()} ${t('map.popup.researchers')}</div>`,
-      { sticky: true, direction: 'top' }
-    );
-    if (count > 0) {
-      layer.on('click', () => setSelectedRow(name));
-    }
-  }, [countryResearcherMap, t]);
-
-  const resetFilters = () => {
-    setSdg(0);
-    setSearch('');
+  const choose = (iso) => {
+    setSelected((cur) => (cur === iso ? null : iso));
+    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
+  const filtered = Boolean(continent || group || sdg);
+  const scopeLabel = [continent && t(`continents.${continent}`), group && t(`blocs.${group}`), sdg && `SDG ${sdg}`].filter(Boolean).join(' · ') || t('scope.global');
+
+  const readout = [
+    { k: 'researchers', v: s?.researchers },
+    { k: 'countries', v: s?.countries },
+    { k: 'institutions', v: s?.institutions },
+    { k: 'continents', v: s?.continents, suffix: '/5' },
+    { k: 'top5', v: s?.top5_share, pct: true },
+    { k: 'intl', v: s?.intl_share, pct: true },
+    { k: 'unplaced', v: s?.unplaced },
+  ];
+  const mapLabels = {
+    aria: t('map.aria'),
+    readout: (c) => t('map.readout', { r: fmt(c.researchers), s: fmt1(c.share), w: fmt(c.works) }),
+  };
+  const linksOf = (iso) => (data?.links ?? []).filter((l) => l.a === iso || l.b === iso);
 
   return (
-    <main className="pt-[68px] pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full">
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-12">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><ChevronRight /></span>
-        <Link to="/analytics" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.analytics')}</Link>
-        <span className="text-gray-400"><ChevronRight /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
-      {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-3">{t('header.title')}</h1>
-        <p className="text-base lg:text-lg font-semibold text-gray-600 max-w-2xl">{t('header.subtitle')}</p>
-      </div>
-
-      {/* Aggregate stats */}
-      <div className="grid grid-cols-3 gap-3 mb-6">
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-sm text-gray-500 font-medium mb-1">{t('stats.total_researchers')}</p>
-          <p className="text-2xl font-bold text-gray-900">{totalStats.researchers.toLocaleString()}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-sm text-gray-500 font-medium mb-1">{t('stats.total_countries')}</p>
-          <p className="text-2xl font-bold text-gray-900">{totalStats.countries.toLocaleString()}</p>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm">
-          <p className="text-sm text-gray-500 font-medium mb-1">{t('stats.total_institutions')}</p>
-          <p className="text-2xl font-bold text-gray-900">{totalStats.institutions.toLocaleString()}</p>
-        </div>
-      </div>
-
-      {/* Filter bar */}
-      <div className="flex flex-wrap gap-2 items-center mb-6">
-        <div className="relative flex-grow max-w-md">
-          <input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t('filter.search_placeholder')}
-            className="border border-gray-200 rounded-lg pl-9 pr-3 py-2 text-[15px] bg-white shadow-sm w-full focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          />
-          <svg className="absolute left-2.5 top-2.5 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-        <select
-          value={sdg}
-          onChange={e => setSdg(Number(e.target.value))}
-          className="border border-gray-200 rounded-lg px-3 py-2 text-[15px] bg-white shadow-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-        >
-          <option value={0}>{t('filter.sdg_all')}</option>
-          {Array.from({ length: 17 }, (_, i) => i + 1).map(n => (
-            <option key={n} value={n}>{t('filter.sdg_label', { number: n })}</option>
-          ))}
-        </select>
-        <div className="flex border border-gray-200 rounded-lg bg-white shadow-sm overflow-hidden">
-          <button
-            onClick={() => setMapView('country')}
-            className={`px-4 py-2 text-[15px] font-medium transition-colors ${
-              mapView === 'country' ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            {t('filter.view.country')}
-          </button>
-          <button
-            onClick={() => setMapView('institution')}
-            className={`px-4 py-2 text-[15px] font-medium transition-colors border-l border-gray-200 ${
-              mapView === 'institution' ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            {t('filter.view.institution')}
-          </button>
-        </div>
-        {hasActiveFilters && (
-          <button
-            onClick={resetFilters}
-            className="px-3 py-2 text-[15px] text-indigo-600 font-medium hover:bg-indigo-50 rounded-lg transition-colors"
-          >
-            {t('filter.reset')}
-          </button>
-        )}
-      </div>
-
-      {/* Loading */}
-      {loading && (
-        <div className="flex items-center justify-center gap-3 py-16 text-gray-500">
-          <div className="animate-spin rounded-full h-6 w-6 border-2 border-indigo-600 border-t-transparent" />
-          <span>{t('loading')}</span>
-        </div>
-      )}
-
-      {/* Error */}
-      {error && !loading && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-center gap-3">
-          <svg className="w-5 h-5 text-red-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          <span className="text-red-700 text-[15px] flex-grow">{error}</span>
-          <button onClick={fetchData} className="text-[15px] text-red-600 underline shrink-0">{t('retry')}</button>
-        </div>
-      )}
-
-      {!loading && (
-        <>
-          {/* Map */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
-            <div className="p-5 border-b border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {mapView === 'country' ? t('map.title_country') : t('map.title_institution')}
-              </h3>
-            </div>
-            <div className="h-[500px] w-full relative" style={{ zIndex: 0 }}>
-              <MapContainer
-                ref={mapRef}
-                center={[20, 0]}
-                zoom={2}
-                minZoom={2}
-                maxZoom={7}
-                style={{ height: '100%', width: '100%', zIndex: 0 }}
-                scrollWheelZoom={true}
-                dragging={true}
-                zoomControl={true}
-                worldCopyJump={true}
-                attributionControl={false}
-              >
-                <TileLayer
-                  url="https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png"
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  subdomains="abcd"
-                  maxZoom={19}
-                />
-                <MapSizeFixer />
-                <MapViewController view={mapView} />
-
-                {/* CHOROPLETH for country view */}
-                {mapView === 'country' && worldGeoJson && (
-                  <GeoJSON
-                    key={`gj-${countryData.length}`}
-                    data={worldGeoJson}
-                    style={countryStyle}
-                    onEachFeature={onEachCountry}
-                  />
-                )}
-
-                {/* INSTITUTION markers */}
-                {mapView === 'institution' && filteredInstitutions.map(inst => (
-                  <CircleMarker
-                    key={inst.id}
-                    center={[inst.lat, inst.lng]}
-                    radius={Math.max(5, Math.min(20, Math.sqrt(inst.researchers) * 1.2))}
-                    pathOptions={{
-                      color:       '#4338ca',
-                      fillColor:   '#6366f1',
-                      fillOpacity: 0.75,
-                      weight:      1.5,
-                    }}
-                    eventHandlers={{ click: () => setSelectedRow(inst.id) }}
-                  >
-                    <Popup>
-                      <div className="p-1 min-w-[160px]">
-                        <p className="font-bold text-[15px] text-gray-900 leading-tight">{inst.name}</p>
-                        <p className="text-sm text-gray-500 mt-0.5">{inst.country}</p>
-                        <p className="text-sm text-gray-700 mt-1">
-                          <b>{inst.researchers.toLocaleString()}</b> {t('map.popup.researchers')}
-                        </p>
-                        <p className="text-sm text-gray-600">
-                          <b>{(inst.publications || 0).toLocaleString()}</b> {t('map.popup.publications')}
-                        </p>
-                        {inst.top_sdg && (
-                          <p className="text-sm mt-1"><SdgPill sdg={inst.top_sdg} /></p>
-                        )}
-                      </div>
-                    </Popup>
-                  </CircleMarker>
-                ))}
-              </MapContainer>
-            </div>
-
-            {/* Legend for country view */}
-            {mapView === 'country' && (
-              <div className="p-3 border-t border-gray-100 flex items-center justify-center gap-3 flex-wrap text-sm">
-                <span className="text-gray-500">{t('map.legend_label')}</span>
-                {[
-                  { color: '#f5f5f5', label: t('map.legend_zero')    },
-                  { color: '#c6dbef', label: t('map.legend_low')     },
-                  { color: '#6baed6', label: t('map.legend_medium')  },
-                  { color: '#2171b5', label: t('map.legend_high')    },
-                  { color: '#084594', label: t('map.legend_highest') },
-                ].map(item => (
-                  <div key={item.label} className="flex items-center gap-1">
-                    <span className="w-4 h-3 rounded-sm border border-gray-300" style={{ backgroundColor: item.color }} />
-                    <span className="text-gray-600">{item.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Detail panel */}
-          {selectedDetail && (
-            <div className="bg-indigo-50 border border-indigo-200 p-5 rounded-xl mb-6">
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <p className="text-sm font-semibold text-indigo-600 mb-1 uppercase tracking-wide">
-                    {selectedDetail.type === 'country' ? t('detail.country_title') : t('detail.institution_title')}
-                  </p>
-                  <h3 className="font-bold text-gray-900 text-lg leading-snug">{selectedDetail.data.name}</h3>
-                  {selectedDetail.type === 'institution' && (
-                    <p className="text-sm text-gray-500 mt-0.5">{selectedDetail.data.country}{selectedDetail.data.city ? ` · ${selectedDetail.data.city}` : ''}</p>
-                  )}
+    <main className="w-full bg-slate-50/50 pb-16">
+      {/* ── Hero: peta sebaran ── */}
+      <section className="relative overflow-hidden bg-[#050b16] pt-[60px] text-white">
+        <div className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(ellipse at 70% 40%, rgba(34,211,238,0.14), transparent 55%), radial-gradient(ellipse at 5% 10%, rgba(129,140,248,0.14), transparent 45%), radial-gradient(ellipse at 95% 95%, rgba(251,191,36,0.08), transparent 40%)' }} />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-center lg:px-8 lg:py-14">
+          <div className="min-w-0">
+            <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
+              <Link to="/" className="hover:text-cyan-300">{t('breadcrumb.home')}</Link>
+              <span className="text-slate-700">/</span>
+              <Link to="/analytics" className="hover:text-cyan-300">{t('breadcrumb.analytics')}</Link>
+              <span className="text-slate-700">/</span>
+              <span className="text-slate-300">{t('breadcrumb.current')}</span>
+            </nav>
+            <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 text-[13px] font-medium text-cyan-200">
+              <Globe2 className="h-4 w-4" /> {t('hero.kicker')}
+            </p>
+            <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{t('hero.title')}</h1>
+            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300">{t('hero.subtitle')}</p>
+            <div className="mt-8 space-y-4">
+              <div>
+                <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t('filter.continent')}</p>
+                <div className="inline-flex max-w-full overflow-x-auto rounded-xl border border-white/10 bg-white/[0.04] p-1" role="radiogroup" aria-label={t('filter.continent')}>
+                  {['', ...CONTINENTS].map((c) => (
+                    <button key={c || 'all'} type="button" role="radio" aria-checked={continent === c} onClick={() => setContinent(c)}
+                      className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${continent === c ? 'bg-white text-slate-900' : 'text-slate-300 hover:text-white'}`}>
+                      {c ? t(`continents.${c}`) : t('scope.global')}
+                    </button>
+                  ))}
                 </div>
-                <button
-                  onClick={() => setSelectedRow(null)}
-                  className="p-1.5 rounded-lg hover:bg-white text-gray-500 hover:text-gray-700 shrink-0"
-                  aria-label={t('detail.close')}
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"/>
-                  </svg>
+              </div>
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <label className="sm:w-48">
+                  <span className="sr-only">{t('filter.group')}</span>
+                  <select value={group} onChange={(e) => setGroup(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[#0b1324] px-3 text-[14px] text-white focus:border-cyan-400/60 focus:outline-none">
+                    <option value="">{t('filter.group_all')}</option>
+                    {BLOCS.map((g) => <option key={g} value={g}>{t(`blocs.${g}`)}</option>)}
+                  </select>
+                </label>
+                <label className="flex-1">
+                  <span className="sr-only">{t('filter.sdg')}</span>
+                  <select value={sdg} onChange={(e) => setSdg(Number(e.target.value))}
+                    className="h-11 w-full rounded-xl border border-white/10 bg-[#0b1324] px-3 text-[14px] text-white focus:border-cyan-400/60 focus:outline-none">
+                    <option value={0}>{t('filter.sdg_all')}</option>
+                    {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>SDG {n} · {t(`sdg_names.${n}`)}</option>)}
+                  </select>
+                </label>
+              </div>
+              {filtered && (
+                <button type="button" onClick={() => { setContinent(''); setGroup(''); setSdg(0); }} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-cyan-300 hover:text-cyan-200">
+                  <X className="h-3.5 w-3.5" /> {t('filter.reset')}
                 </button>
+              )}
+            </div>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-white/10 bg-slate-950/40 p-4 sm:p-6">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-slate-400">{t('map.title')}</p>
+              <p className="font-mono text-[11px] text-slate-500">{scopeLabel}</p>
+            </div>
+            {shapes && data ? (
+              <WorldMap shapes={shapes} countries={countries} links={(data.links ?? []).slice(0, 14)} selected={selected} onSelect={choose}
+                labels={mapLabels} fmt={fmt} fmt1={fmt1} lang={lang} />
+            ) : <p className="py-32 text-center text-slate-500">{failed ? t('error') : t('loading')}</p>}
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] text-slate-400">
+              <span className="inline-flex items-center gap-2">{t('map.fewer')}<span className="h-2 w-24 rounded-full" style={{ background: 'linear-gradient(90deg, rgba(34,211,238,0.22), rgba(34,211,238,0.95))' }} />{t('map.more')}</span>
+              <span className="inline-flex items-center gap-2"><span className="h-0.5 w-6 rounded bg-amber-400" />{t('map.links')}</span>
+            </div>
+          </div>
+        </div>
+        <div className="relative border-t border-white/10">
+          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 lg:grid-cols-7 lg:px-8">
+            {readout.map((r, i) => (
+              <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)} title={t(`stats_desc.${r.k}`)}>
+                <p className="font-mono text-[24px] font-semibold leading-none text-white">
+                  {r.v === null || r.v === undefined ? '—' : r.pct ? `${fmt1(r.v)}%` : <CountUp value={r.v} format={fmt} />}
+                  {r.suffix && <span className="text-[14px] text-slate-500">{r.suffix}</span>}
+                </p>
+                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
               </div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {/* Key stats */}
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+        {failed && (
+          <Panel className="p-6 text-center">
+            <p className="text-rose-700">{t('error')}</p>
+            <button type="button" onClick={load} className="mt-3 rounded-xl bg-slate-900 px-5 py-2.5 text-[14px] font-semibold text-white">{t('retry')}</button>
+          </Panel>
+        )}
+
+        {/* D-01 Indeks negara */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="D-01">{t('eyebrow.countries')}</Eyebrow>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">{t('countries.title')}</h2>
+              <p className="mt-1 max-w-2xl text-[14px] text-slate-500">{t('countries.lead')}</p>
+            </div>
+            <div className="max-w-full overflow-x-auto">
+              <Segmented label={t('sort.label')} value={sort} onChange={setSort} options={SORTS.map((k) => ({ value: k, label: t(`sort.${k}`) }))} />
+            </div>
+          </div>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('countries.showing', { n: fmt(countries.length), scope: scopeLabel })}</p>
+            <ViewToggle view={view} setView={setView} t={t} />
+          </div>
+          {loading && !data ? (
+            <div className="flex items-center gap-3 py-16 text-slate-500"><div className="h-5 w-5 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent" /> {t('loading')}</div>
+          ) : countries.length === 0 ? <Empty>{t('empty')}</Empty> : view === 'grid' ? (
+            <Reveal key={`g-${sort}-${continent}-${group}-${sdg}`} className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'opacity-60' : ''}`}>
+              {sorted.map((c, i) => {
+                const on = selected === c.iso;
+                return (
+                  <button key={c.iso} type="button" onClick={() => choose(c.iso)} aria-pressed={on}
+                    className={`viz-fade relative flex flex-col overflow-hidden rounded-2xl border bg-white p-4 text-left transition-all hover:shadow-lg ${on ? 'border-slate-900 shadow-md' : 'border-slate-200 hover:border-slate-300'}`}
+                    style={at(Math.min(i, 12) * 35, 420)}>
+                    <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: CONTINENT_COLOR[c.continent] ?? '#94a3b8' }} />
+                    <div className="flex items-start gap-3">
+                      <span className="text-[28px] leading-none">{countryFlag(c.iso)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">#{i + 1} · {c.continent ? t(`continents.${c.continent}`) : '—'}</p>
+                        <p className="truncate text-[15px] font-semibold text-slate-900">{cname(c.iso)}</p>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-end justify-between gap-2">
+                      <div>
+                        <p className="font-mono text-[24px] font-semibold leading-none text-slate-900">{fmt(c.researchers)}</p>
+                        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t('cols.researchers')} · {fmt1(c.share)}%</p>
+                      </div>
+                      <div className="flex gap-1">{c.top_sdgs.map((x) => <SdgIcon key={x.sdg} n={x.sdg} className="h-6 w-6" />)}</div>
+                    </div>
+                    <span className="mt-3 block h-1.5 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-cyan-500" style={{ width: `${Math.max(2, (c.researchers / maxR) * 100)}%` }} /></span>
+                    <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-100 pt-3">
+                      {[['works', fmt(c.works)], ['cpp', fmt2(c.cpp)], ['intl', c.intl != null ? `${fmt1(c.intl)}%` : '—']].map(([k, v]) => (
+                        <div key={k}><dt className="truncate font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt><dd className="font-mono text-[13px] font-semibold text-slate-800">{v}</dd></div>
+                      ))}
+                    </dl>
+                  </button>
+                );
+              })}
+            </Reveal>
+          ) : (
+            <Reveal key={`l-${sort}-${continent}-${group}-${sdg}`} as="ol" className={`divide-y divide-slate-100 ${loading ? 'opacity-60' : ''}`}>
+              {sorted.map((c, i) => {
+                const on = selected === c.iso;
+                return (
+                  <li key={c.iso} className="viz-fade" style={at(Math.min(i, 12) * 25, 380)}>
+                    <button type="button" onClick={() => choose(c.iso)} aria-pressed={on}
+                      className={`grid w-full items-center gap-x-4 gap-y-1 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50 ${on ? 'bg-slate-50 ring-1 ring-inset ring-slate-300' : ''}`}
+                      style={{ gridTemplateColumns: wide ? '28px 32px minmax(0, 1.4fr) minmax(0, 1.4fr) 72px 72px 72px 72px' : '32px minmax(0, 1fr) auto' }}>
+                      {wide && <span className="font-mono text-[13px] text-slate-400">{i + 1}</span>}
+                      <span className="text-[22px] leading-none">{countryFlag(c.iso)}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold text-slate-900">{cname(c.iso)}</span>
+                        <span className="block truncate font-mono text-[11px] text-slate-400">{t('countries.row_meta', { i: fmt(c.institutions), c: c.continent ? t(`continents.${c.continent}`) : '—' })}</span>
+                      </span>
+                      {wide ? (
+                        <>
+                          <span className="flex items-center gap-2">
+                            <span className="h-1.5 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-cyan-500" style={{ width: `${Math.max(2, (c.researchers / maxR) * 100)}%` }} /></span>
+                            <span className="w-12 text-right font-mono text-[14px] font-semibold text-slate-900">{fmt(c.researchers)}</span>
+                          </span>
+                          {[['works', fmt(c.works)], ['cpp', fmt2(c.cpp)], ['wizdam', fmt2(c.wizdam)], ['intl', c.intl != null ? `${fmt1(c.intl)}%` : '—']].map(([k, v]) => (
+                            <span key={k} className="text-right"><span className="block font-mono text-[13px] text-slate-800">{v}</span><span className="block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</span></span>
+                          ))}
+                        </>
+                      ) : (
+                        <span className="text-right"><span className="block font-mono text-[15px] font-semibold text-slate-900">{fmt(c.researchers)}</span><span className="block font-mono text-[9px] uppercase text-slate-400">{fmt1(c.share)}%</span></span>
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </Reveal>
+          )}
+          {s?.unplaced > 0 && <p className="mt-4 text-[13px] text-slate-500">{t('countries.unplaced', { n: fmt(s.unplaced) })}</p>}
+        </Panel>
+
+        {/* D-02 Detail negara */}
+        <div ref={detailRef} className="scroll-mt-24" />
+        {sel && (
+          <Panel className="p-6 sm:p-8">
+            <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: CONTINENT_COLOR[sel.continent] ?? '#94a3b8' }} />
+            <Eyebrow code="D-02">{t('eyebrow.detail')}</Eyebrow>
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span className="text-[44px] leading-none">{countryFlag(sel.iso)}</span>
                 <div>
-                  <h4 className="font-semibold text-gray-800 mb-3 text-[15px]">{t('detail.key_stats')}</h4>
-                  <div className="space-y-2 bg-white rounded-lg p-3 text-[15px]">
-                    <div className="flex justify-between border-b border-gray-100 pb-2">
-                      <span className="text-gray-600">{t('detail.total_researchers')}</span>
-                      <span className="font-bold text-gray-900">{selectedDetail.data.researchers.toLocaleString()}</span>
-                    </div>
-                    {selectedDetail.type === 'country' && (
-                      <div className="flex justify-between border-b border-gray-100 pb-2">
-                        <span className="text-gray-600">{t('detail.total_institutions')}</span>
-                        <span className="font-bold text-gray-900">{(selectedDetail.data.institutions || 0).toLocaleString()}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between border-b border-gray-100 pb-2">
-                      <span className="text-gray-600">{t('detail.total_publications')}</span>
-                      <span className="font-bold text-gray-900">{(selectedDetail.data.publications || 0).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between items-center border-b border-gray-100 pb-2">
-                      <span className="text-gray-600">{t('detail.avg_impact')}</span>
-                      <div className="flex items-center gap-2 min-w-[120px]">
-                        <div className="flex-grow bg-gray-200 rounded-full h-2">
-                          <div className="bg-indigo-600 h-2 rounded-full"
-                            style={{ width: `${Math.max(0, Math.min(100, selectedDetail.data.avg_impact))}%` }} />
-                        </div>
-                        <span className="text-sm font-bold text-gray-900">{selectedDetail.data.avg_impact}</span>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-gray-600">{t('detail.top_sdg')}</span>
-                      <SdgPill sdg={selectedDetail.data.top_sdg} />
-                    </div>
-                  </div>
+                  <h2 className="text-2xl font-semibold text-slate-900">{cname(sel.iso)}</h2>
+                  <p className="text-[14px] text-slate-500">{[sel.continent && t(`continents.${sel.continent}`), scopeLabel].filter(Boolean).join(' · ')}</p>
                 </div>
-
-                {/* Top institutions (only for country view) */}
-                {selectedDetail.type === 'country' && (
-                  <div>
-                    <h4 className="font-semibold text-gray-800 mb-3 text-[15px]">{t('detail.top_institutions')}</h4>
-                    {selectedDetail.institutions.length > 0 ? (
-                      <ul className="space-y-2">
-                        {selectedDetail.institutions.map((inst, i) => (
-                          <li key={inst.id} className="flex items-center justify-between gap-3 bg-white rounded-lg p-2.5 text-[15px]">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="w-5 h-5 rounded-full bg-gray-100 flex items-center justify-center text-xs font-bold text-gray-600 shrink-0">{i + 1}</span>
-                              <span className="font-medium text-gray-900 truncate">{inst.name}</span>
-                            </div>
-                            <span className="text-sm font-bold text-gray-700 shrink-0">
-                              {inst.researchers.toLocaleString()}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <div className="bg-white rounded-lg">
-                        <EmptySection
-                          title={t('detail.no_institutions.title')}
-                          subtitle={t('detail.no_institutions.subtitle')}
-                          compact
-                        />
-                      </div>
-                    )}
-                  </div>
+              </div>
+              <button type="button" onClick={() => setSelected(null)} aria-label={t('detail.close')} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X className="h-5 w-5" /></button>
+            </div>
+            <dl className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-8">
+              {[['researchers', fmt(sel.researchers)], ['share', `${fmt1(sel.share)}%`], ['institutions', fmt(sel.institutions)], ['works', fmt(sel.works)],
+                ['citations', fmt(sel.citations)], ['cpp', fmt2(sel.cpp)], ['median_h', fmt1(sel.median_h)], ['wizdam', fmt2(sel.wizdam)]].map(([k, v]) => (
+                <div key={k}><dt className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`cols.${k}`)}</dt><dd className="mt-1 font-mono text-[18px] font-semibold text-slate-900">{v}</dd></div>
+              ))}
+            </dl>
+            <div className="mt-8 grid gap-8 lg:grid-cols-3">
+              <div>
+                <h3 className="mb-3 text-[14px] font-semibold text-slate-900">{t('detail.sdgs')}</h3>
+                {sel.top_sdgs.length === 0 ? <p className="text-[14px] text-slate-500">—</p> : (
+                  <ul className="space-y-2">
+                    {sel.top_sdgs.map((x) => (
+                      <li key={x.sdg} className="flex items-center gap-3">
+                        <SdgIcon n={x.sdg} className="h-8 w-8" />
+                        <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium text-slate-800">{t(`sdg_names.${x.sdg}`)}</span>
+                          <span className="block font-mono text-[11px] text-slate-400">{t('detail.sdg_meta', { w: fmt(x.works), p: fmt1(x.share) })}</span></span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="mb-3 text-[14px] font-semibold text-slate-900">{t('detail.institutions')}</h3>
+                {(() => {
+                  const list = (data?.institutions ?? []).filter((x) => x.country === sel.iso).slice(0, 6);
+                  return list.length === 0 ? <p className="text-[14px] text-slate-500">—</p> : (
+                    <ul className="space-y-2">
+                      {list.map((x) => (
+                        <li key={x.name} className="flex items-baseline justify-between gap-3 text-[13px]">
+                          {x.code ? <Link to={`/institutions/${x.code}`} className="truncate font-medium text-slate-800 hover:text-indigo-600">{x.name}</Link> : <span className="truncate font-medium text-slate-800">{x.name}</span>}
+                          <span className="shrink-0 font-mono text-slate-500">{t('detail.inst_meta', { n: fmt(x.researchers) })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+              </div>
+              <div>
+                <h3 className="mb-3 text-[14px] font-semibold text-slate-900">{t('detail.partners')}</h3>
+                {linksOf(sel.iso).length === 0 ? <p className="text-[14px] text-slate-500">{t('detail.no_partners')}</p> : (
+                  <ul className="space-y-2">
+                    {linksOf(sel.iso).slice(0, 6).map((l) => {
+                      const other = l.a === sel.iso ? l.b : l.a;
+                      return (
+                        <li key={other} className="flex items-baseline justify-between gap-3 text-[13px]">
+                          <button type="button" onClick={() => choose(other)} className="truncate text-left font-medium text-slate-800 hover:text-indigo-600">{countryFlag(other)} {cname(other)}</button>
+                          <span className="shrink-0 font-mono text-slate-500">{t('links.works', { n: fmt(l.works) })}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
                 )}
               </div>
             </div>
-          )}
+          </Panel>
+        )}
 
-          {/* Table */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden mb-6">
-            <div className="p-5 border-b border-gray-100">
-              <h3 className="text-lg font-semibold text-gray-900">
-                {mapView === 'country' ? t('table.title_country') : t('table.title_institution')}
-              </h3>
+        <div className="grid items-start gap-8 lg:grid-cols-[1fr_1.4fr]">
+          {/* D-03 Benua */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="D-03">{t('eyebrow.continents')}</Eyebrow>
+            <h2 className="text-xl font-semibold text-slate-900">{t('continents_panel.title')}</h2>
+            <p className="mt-1 text-[14px] text-slate-500">{t('continents_panel.lead')}</p>
+            <ul className="mt-6 space-y-4">
+              {(data?.continents ?? []).map((c) => (
+                <li key={c.id}>
+                  <button type="button" onClick={() => setContinent((cur) => (cur === c.id ? '' : c.id))} className="w-full text-left" aria-pressed={continent === c.id}>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="text-[14px] font-semibold text-slate-900">{t(`continents.${c.id}`)}</span>
+                      <span className="font-mono text-[12px] text-slate-500">{t('continents_panel.meta', { r: fmt(c.researchers), c: fmt(c.countries) })}</span>
+                    </span>
+                    <span className="mt-1.5 flex items-center gap-3">
+                      <span className="h-2 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full" style={{ width: `${c.share}%`, backgroundColor: CONTINENT_COLOR[c.id] }} /></span>
+                      <span className="w-12 text-right font-mono text-[13px] font-semibold text-slate-900">{fmt1(c.share)}%</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-[13px] text-slate-500">{t('continents_panel.note')}</p>
+          </Panel>
+
+          {/* D-04 Kolaborasi antarnegara */}
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="D-04">{t('eyebrow.links')}</Eyebrow>
+            <h2 className="text-xl font-semibold text-slate-900">{t('links.title')}</h2>
+            <p className="mt-1 text-[14px] text-slate-500">{t('links.lead', { n: fmt(s?.intl_works), p: fmt1(s?.intl_share) })}</p>
+            {(data?.links ?? []).length === 0 ? <div className="mt-6"><Empty>{t('links.empty')}</Empty></div> : (
+              <ol className="mt-5 grid gap-x-8 gap-y-1 sm:grid-cols-2">
+                {data.links.slice(0, 16).map((l, i) => {
+                  const lmax = data.links[0].works || 1;
+                  return (
+                    <li key={`${l.a}-${l.b}`} className="py-1.5">
+                      <span className="flex items-baseline justify-between gap-3 text-[13px]">
+                        <span className="truncate font-medium text-slate-800">
+                          <span className="mr-1 font-mono text-[11px] text-slate-400">{i + 1}</span>
+                          {countryFlag(l.a)} {cname(l.a)} <span className="text-slate-400">↔</span> {countryFlag(l.b)} {cname(l.b)}
+                        </span>
+                        <span className="shrink-0 font-mono font-semibold text-slate-900">{fmt(l.works)}</span>
+                      </span>
+                      <span className="mt-1 block h-1 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-amber-400" style={{ width: `${(l.works / lmax) * 100}%` }} /></span>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </Panel>
+        </div>
+
+        {/* D-05 Matriks negara × SDG */}
+        {(data?.matrix ?? []).length > 0 && (
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="D-05">{t('eyebrow.matrix')}</Eyebrow>
+            <h2 className="text-xl font-semibold text-slate-900">{t('matrix.title')}</h2>
+            <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('matrix.lead')}</p>
+            <div className="mt-6 overflow-x-auto">
+              <table className="w-full border-separate text-[12px]" style={{ borderSpacing: 3 }}>
+                <thead>
+                  <tr>
+                    <th className="w-40" />
+                    {Array.from({ length: 17 }, (_, i) => i + 1).map((n) => (
+                      <th key={n} className="p-0" title={t(`sdg_names.${n}`)}><SdgIcon n={n} className="mx-auto h-7 w-7" /></th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.matrix.map((row) => {
+                    const rmax = Math.max(1, ...row.shares);
+                    return (
+                      <tr key={row.iso}>
+                        <th className="whitespace-nowrap pr-2 text-left font-medium text-slate-700">
+                          <button type="button" onClick={() => choose(row.iso)} className="hover:text-indigo-600">{countryFlag(row.iso)} {cname(row.iso)}</button>
+                          <span className="block font-mono text-[10px] font-normal text-slate-400">{t('matrix.works', { n: fmt(row.works) })}</span>
+                        </th>
+                        {row.shares.map((v, i) => (
+                          <td key={i} className="h-9 min-w-[34px] rounded text-center font-mono text-[10px]"
+                            title={`${cname(row.iso)} · SDG ${i + 1}: ${fmt1(v)}%`}
+                            style={{ backgroundColor: v > 0 ? `${SDG_COLORS[i + 1]}${Math.round(20 + (v / rmax) * 215).toString(16).padStart(2, '0')}` : '#f1f5f9', color: v / rmax > 0.55 ? '#fff' : '#334155' }}>
+                            {v > 0 ? Math.round(v) : ''}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            {mapView === 'country' && filteredCountries.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-[15px]">
-                  <thead className="bg-gray-50 text-sm text-gray-500 uppercase tracking-wider">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.country')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.researchers')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.institutions')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.publications')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.top_sdg')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.avg_impact')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {filteredCountries.map(c => (
-                      <tr
-                        key={c.name}
-                        onClick={() => setSelectedRow(c.name)}
-                        className={`hover:bg-gray-50 cursor-pointer transition-colors ${
-                          selectedRow === c.name ? 'bg-indigo-50/50' : ''
-                        }`}
-                      >
-                        <td className="px-4 py-3 font-medium text-gray-900">{c.name}</td>
-                        <td className="px-4 py-3 text-right text-gray-900 font-semibold">{c.researchers.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right text-gray-700">{(c.institutions || 0).toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right text-gray-700">{(c.publications || 0).toLocaleString()}</td>
-                        <td className="px-4 py-3"><SdgPill sdg={c.top_sdg} /></td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 min-w-[100px]">
-                            <div className="flex-grow bg-gray-200 rounded-full h-2">
-                              <div className="bg-indigo-600 h-2 rounded-full"
-                                style={{ width: `${Math.max(0, Math.min(100, c.avg_impact))}%` }} />
-                            </div>
-                            <span className="text-sm font-bold text-gray-900 shrink-0">{c.avg_impact}</span>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : mapView === 'institution' && filteredInstitutions.length > 0 ? (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-[15px]">
-                  <thead className="bg-gray-50 text-sm text-gray-500 uppercase tracking-wider">
-                    <tr>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.institution')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.researchers')}</th>
-                      <th className="px-4 py-3 text-right font-medium">{t('table.columns.publications')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.top_sdg')}</th>
-                      <th className="px-4 py-3 text-left font-medium">{t('table.columns.avg_impact')}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-100">
-                    {filteredInstitutions.map(i => (
-                      <tr
-                        key={i.id}
-                        onClick={() => setSelectedRow(i.id)}
-                        className={`hover:bg-gray-50 cursor-pointer transition-colors ${
-                          selectedRow === i.id ? 'bg-indigo-50/50' : ''
-                        }`}
-                      >
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-gray-900 max-w-md truncate">{i.name}</div>
-                          <div className="text-sm text-gray-500">{i.country}{i.city ? ` · ${i.city}` : ''}</div>
-                        </td>
-                        <td className="px-4 py-3 text-right text-gray-900 font-semibold">{i.researchers.toLocaleString()}</td>
-                        <td className="px-4 py-3 text-right text-gray-700">{(i.publications || 0).toLocaleString()}</td>
-                        <td className="px-4 py-3"><SdgPill sdg={i.top_sdg} /></td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2 min-w-[100px]">
-                            <div className="flex-grow bg-gray-200 rounded-full h-2">
-                              <div className="bg-indigo-600 h-2 rounded-full"
-                                style={{ width: `${Math.max(0, Math.min(100, i.avg_impact))}%` }} />
-                            </div>
-                            <span className="text-sm font-bold text-gray-900 shrink-0">{i.avg_impact}</span>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : (
-              <EmptySection
-                title={t(hasActiveFilters ? 'table.no_match.title' : 'table.no_data.title')}
-                subtitle={t(hasActiveFilters ? 'table.no_match.subtitle' : 'table.no_data.subtitle')}
-              />
-            )}
-          </div>
+            <p className="mt-4 text-[13px] text-slate-500">{t('matrix.note')}</p>
+          </Panel>
+        )}
 
-          {/* Top 10 Countries chart */}
-          <div className="bg-white p-5 rounded-xl border border-gray-200 shadow-sm">
-            <h3 className="font-semibold text-gray-900 mb-1">{t('top_countries.title')}</h3>
-            <p className="text-sm text-gray-500 mb-4">{t('top_countries.subtitle')}</p>
-            {top10Countries.length > 0 ? (
-              <ResponsiveContainer width="100%" height={320}>
-                <BarChart data={top10Countries} margin={{ top: 20, right: 20, left: 0, bottom: 30 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
-                  <XAxis dataKey="name" stroke="#6b7280" fontSize={10} angle={-25} textAnchor="end" height={60} />
-                  <YAxis yAxisId="left"  orientation="left"  stroke="#6366f1" fontSize={11} />
-                  <YAxis yAxisId="right" orientation="right" stroke="#10b981" fontSize={11} domain={[0, 100]} />
-                  <Tooltip />
-                  <Legend />
-                  <Bar yAxisId="left"  dataKey="researchers" name={t('top_countries.researchers')} fill="#6366f1" radius={[4,4,0,0]} />
-                  <Bar yAxisId="right" dataKey="avg_impact"  name={t('top_countries.avg_impact')}  fill="#10b981" radius={[4,4,0,0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <EmptySection title={t('top_countries.no_data.title')} subtitle={t('top_countries.no_data.subtitle')} />
-            )}
+        {/* D-06 Institusi */}
+        {(data?.institutions ?? []).length > 0 && (
+          <Panel className="p-6 sm:p-8">
+            <Eyebrow code="D-06">{t('eyebrow.institutions')}</Eyebrow>
+            <h2 className="text-xl font-semibold text-slate-900">{t('institutions.title')}</h2>
+            <p className="mt-1 text-[14px] text-slate-500">{t('institutions.lead', { shown: fmt(data.institutions.length), n: fmt(s?.institutions) })}</p>
+            <div className="mt-5 overflow-x-auto">
+              <table className="w-full text-[14px]">
+                <thead>
+                  <tr className="border-b border-slate-200 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                    <th className="py-2 pr-3 text-left font-medium">#</th>
+                    <th className="py-2 pr-3 text-left font-medium">{t('institutions.name')}</th>
+                    <th className="py-2 pr-3 text-left font-medium">{t('institutions.country')}</th>
+                    <th className="py-2 pr-3 text-right font-medium">{t('cols.researchers')}</th>
+                    <th className="py-2 pr-3 text-right font-medium">{t('cols.median_h')}</th>
+                    <th className="py-2 text-right font-medium">{t('cols.wizdam')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {data.institutions.map((x, i) => (
+                    <tr key={x.name}>
+                      <td className="py-2 pr-3 font-mono text-[12px] text-slate-400">{i + 1}</td>
+                      <td className="py-2 pr-3 font-medium text-slate-800">{x.code ? <Link to={`/institutions/${x.code}`} className="hover:text-indigo-600">{x.name}</Link> : x.name}</td>
+                      <td className="whitespace-nowrap py-2 pr-3 text-slate-600">{x.country ? `${countryFlag(x.country)} ${cname(x.country)}` : '—'}</td>
+                      <td className="py-2 pr-3 text-right font-mono font-semibold text-slate-900">{fmt(x.researchers)}</td>
+                      <td className="py-2 pr-3 text-right font-mono text-slate-700">{fmt1(x.median_h)}</td>
+                      <td className="py-2 text-right font-mono text-slate-700">{fmt2(x.wizdam)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+        )}
+
+        {/* D-07 Metode */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="D-07">{t('eyebrow.method')}</Eyebrow>
+          <h2 className="text-xl font-semibold text-slate-900">{t('method.title')}</h2>
+          <div className="mt-5 grid gap-6 text-[14px] leading-relaxed text-slate-600 md:grid-cols-3">
+            {['scope', 'works', 'links'].map((k) => (
+              <div key={k}><h3 className="mb-2 font-semibold text-slate-900">{t(`method.${k}.title`)}</h3><p>{t(`method.${k}.body`)}</p></div>
+            ))}
           </div>
-        </>
-      )}
+        </Panel>
+      </div>
     </main>
   );
 };

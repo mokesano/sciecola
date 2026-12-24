@@ -1,90 +1,176 @@
 {
   "breadcrumb": {
-    "home":      "Home",
+    "home": "Home",
     "analytics": "Analytics",
-    "current":   "Global Researcher Distribution"
+    "current": "Researcher Distribution"
   },
-  "header": {
-    "title":    "Global Researcher Distribution",
-    "subtitle": "Researcher distribution per country and institution worldwide based on ORCID and publication data."
-  },
-  "stats": {
-    "total_researchers":  "Total Researchers",
-    "total_countries":    "Countries",
-    "total_institutions": "Institutions"
+  "hero": {
+    "kicker": "Researcher atlas",
+    "title": "Where Sciecola researchers are",
+    "subtitle": "ORCID researchers by country, continent and economic bloc — with their works, impact, SDG focus and cross-country collaboration network."
   },
   "filter": {
-    "search_placeholder": "Search country or institution name…",
-    "sdg_all":   "All SDGs",
-    "sdg_label": "SDG {{number}}",
-    "view": {
-      "country":     "Country",
-      "institution": "Institution"
-    },
-    "reset": "Reset Filters"
+    "continent": "Continent",
+    "group": "Bloc",
+    "group_all": "All blocs",
+    "sdg": "SDG",
+    "sdg_all": "All SDGs",
+    "reset": "Clear all filters"
+  },
+  "scope": {
+    "global": "Global"
+  },
+  "continents": {
+    "asia": "Asia",
+    "europe": "Europe",
+    "africa": "Africa",
+    "america": "Americas",
+    "oceania": "Oceania"
+  },
+  "blocs": {
+    "g7": "G7",
+    "g20": "G20",
+    "oecd": "OECD",
+    "eu": "European Union",
+    "brics": "BRICS",
+    "asean": "ASEAN",
+    "apec": "APEC"
   },
   "map": {
-    "title_country":     "Distribution Map by Country",
-    "title_institution": "Institution Location Map",
-    "legend_label":      "Researchers:",
-    "legend_zero":       "0",
-    "legend_low":        "Few",
-    "legend_medium":     "Moderate",
-    "legend_high":       "Many",
-    "legend_highest":    "Highest",
-    "popup": {
-      "researchers":  "researchers",
-      "publications": "publications"
-    }
+    "title": "Distribution map · researchers per country",
+    "aria": "World map: country colour shows the number of researchers, lines show cross-country collaboration",
+    "readout": "{{r}} researchers ({{s}}%) · {{w}} works",
+    "fewer": "fewer",
+    "more": "more",
+    "links": "cross-country collaboration"
   },
-  "table": {
-    "title_country":     "Researcher Statistics per Country",
-    "title_institution": "Researcher Statistics per Institution",
-    "columns": {
-      "country":      "Country",
-      "institution":  "Institution",
-      "researchers":  "Researchers",
-      "institutions": "Institutions",
-      "publications": "Publications",
-      "top_sdg":      "Dominant SDG",
-      "avg_impact":   "Avg. Impact"
-    },
-    "no_match": {
-      "title":    "No matching results",
-      "subtitle": "Try changing the SDG filter or search keyword."
-    },
-    "no_data": {
-      "title":    "No distribution data yet",
-      "subtitle": "Data will appear once researchers are linked to institutions and countries in the database."
-    }
-  },
-  "top_countries": {
-    "title":    "Top 10 Countries by Researcher Count",
-    "subtitle": "Comparison of researcher count and average impact per country",
+  "stats": {
     "researchers": "Researchers",
-    "avg_impact":  "Avg. Impact",
-    "no_data": {
-      "title":    "No ranking data yet",
-      "subtitle": "Data will appear once researchers are associated with countries."
-    }
+    "countries": "Countries",
+    "institutions": "Institutions",
+    "continents": "Continents",
+    "top5": "Top 5 countries",
+    "intl": "Cross-country works",
+    "unplaced": "No country"
+  },
+  "stats_desc": {
+    "researchers": "ORCID researchers with ≥ 1 work (private profiles excluded)",
+    "countries": "Researchers’ countries",
+    "institutions": "Recorded researcher institutions",
+    "continents": "Continents represented",
+    "top5": "Share of researchers in the five largest countries (concentration)",
+    "intl": "Works with ORCID authors from ≥ 2 countries",
+    "unplaced": "Researchers whose country is unknown"
+  },
+  "eyebrow": {
+    "countries": "Countries",
+    "detail": "Country detail",
+    "continents": "Continents",
+    "links": "Collaboration",
+    "matrix": "SDG focus",
+    "institutions": "Institutions",
+    "method": "Method"
+  },
+  "sort": {
+    "label": "Sort by",
+    "researchers": "Researchers",
+    "works": "Works",
+    "cpp": "Citations/work",
+    "wizdam": "Mean Wizdam",
+    "intl": "Cross-country"
+  },
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "countries": {
+    "title": "Country index",
+    "lead": "Click a country (on the map or in the list) to see its main SDGs, institutions and collaboration partners.",
+    "showing": "{{n}} countries · {{scope}}",
+    "row_meta": "{{i}} institutions · {{c}}",
+    "unplaced": "{{n}} researchers have no country data and are not shown on the map."
+  },
+  "cols": {
+    "researchers": "Researchers",
+    "share": "Share",
+    "institutions": "Institutions",
+    "works": "Works",
+    "citations": "Citations",
+    "cpp": "Citations/work",
+    "median_h": "Median h",
+    "wizdam": "Wizdam",
+    "intl": "Cross-country"
   },
   "detail": {
-    "country_title":      "Country Detail",
-    "institution_title":  "Institution Detail",
-    "top_institutions":   "Top 5 Institutions in this Country",
-    "key_stats":          "Key Statistics",
-    "total_researchers":  "Total Researchers",
-    "total_institutions": "Institution Count",
-    "avg_impact":         "Average Impact",
-    "total_publications": "Total Publications",
-    "top_sdg":            "Dominant SDG",
-    "close":              "Close",
-    "no_institutions": {
-      "title":    "No institutions listed",
-      "subtitle": "No institutions are linked to this country in the database yet."
+    "close": "Close detail",
+    "sdgs": "Main SDGs",
+    "sdg_meta": "{{w}} works · {{p}}% of the country’s works",
+    "institutions": "Top institutions",
+    "inst_meta": "{{n}} researchers",
+    "partners": "Collaboration partners",
+    "no_partners": "No co-authored works with other countries yet."
+  },
+  "continents_panel": {
+    "title": "Five continents",
+    "lead": "Share of researchers per continent. Click a continent to filter the page.",
+    "meta": "{{r}} researchers · {{c}} countries",
+    "note": "Americas = North + South America."
+  },
+  "links": {
+    "title": "Cross-country collaboration",
+    "lead": "{{n}} works ({{p}}%) were written with ORCID authors from ≥ 2 countries. Country pairs with the most shared works:",
+    "works": "{{n}} works",
+    "empty": "No cross-country works in this scope yet."
+  },
+  "matrix": {
+    "title": "SDG focus by country",
+    "lead": "Share of each country’s works addressing a given SDG (the 12 countries with the most researchers). Darker = larger share within that country.",
+    "works": "{{n}} works",
+    "note": "A work can address several SDGs, so a row can add up to more than 100%."
+  },
+  "institutions": {
+    "title": "Institutions with the most researchers",
+    "lead": "{{shown}} of {{n}} institutions in this scope, sorted by number of researchers.",
+    "name": "Institution",
+    "country": "Country"
+  },
+  "method": {
+    "title": "How the data is built",
+    "scope": {
+      "title": "Researchers & countries",
+      "body": "Researchers = ORCID holders with ≥ 1 work in Sciecola; private profiles are excluded. The country comes from the researcher record, or their institution’s country when empty, normalised to an ISO code."
+    },
+    "works": {
+      "title": "Works, citations and Wizdam",
+      "body": "A country’s works = distinct DOIs written by ≥ 1 researcher from that country; citations count once per DOI. Citations/work is shown when a country has ≥ 5 works. Wizdam = mean Sangia Wizdam Score of its researchers."
+    },
+    "links": {
+      "title": "Collaboration",
+      "body": "Two countries are linked when one work has ORCID authors from both. Authors without ORCID are not counted. The SDG filter keeps researchers and works that address that SDG."
     }
   },
-  "loading": "Loading distribution data...",
-  "retry":   "Try again",
-  "error":   "Failed to load data. Please try again."
+  "empty": "No researchers in this scope.",
+  "loading": "Loading researcher distribution…",
+  "error": "Researcher distribution data failed to load.",
+  "retry": "Try again",
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  }
 }
