@@ -133,7 +133,12 @@ function summarizeAnalysis(?array $a): array {
             'keyword' => (string) ($m['keyword'] ?? ''),
             'context' => cleanContext((string) ($m['context'] ?? '')),
         ], (array) ($a['evidence']['keyword_matches'] ?? [])), 0, 6),
-        'causal'     => array_slice(array_map('cleanContext', array_map('strval', (array) ($a['evidence']['causal_relationship'] ?? []))), 0, 3),
+        // Mesin (detectCausalRelationship) mengirim tiap bukti sebagai array {type, pattern, context},
+        // bukan string; strval() pada array memicu "Array to string conversion" dan teks "Array".
+        'causal'     => array_slice(array_values(array_filter(array_map(
+            fn ($e) => cleanContext(is_array($e) ? (string) ($e['context'] ?? '') : (string) $e),
+            (array) ($a['evidence']['causal_relationship'] ?? [])
+        ), fn ($s) => $s !== '')), 0, 3),
     ];
 }
 
