@@ -235,7 +235,25 @@ switch ($type) {
     case 'scopus':
     case 'sinta':
     case 'researcherid':
+        // 1) Peneliti yang sudah ada di database (ID diatur pemilik di /my-profile, kolom
+        //    researchers.*_id, atau external_ids dari profil ORCID tersimpan) → profil ORCID
+        //    lengkap dengan analisis SDG, tanpa memanggil sangia-apis.
+        if (($pdo = \Sciecola\Database\Db::pdo()) !== null) {
+            $known = \Sciecola\Researcher\ExternalIds::resolve($pdo, $type, $id);
+            if ($known !== null) {
+                echo json_encode(['status' => 'redirect', 'type' => $type, 'id' => $id, 'orcid' => $known]);
+                break;
+            }
+        }
+        // 2) Belum ada di database: cari di sumber luar lewat sangia-apis.
         $sangia = callSangiaLookup($type, $id);
+        $linkedOrcid = strtoupper(trim((string) ($sangia['profile']['orcid'] ?? '')));
+        if ($sangia && ($sangia['status'] ?? '') === 'success'
+            && preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/', $linkedOrcid)) {
+            // Profil Scopus yang mencantumkan ORCID: profil ORCID memuat analisis SDG (crawl bila belum ada).
+            echo json_encode(['status' => 'redirect', 'type' => $type, 'id' => $id, 'orcid' => $linkedOrcid]);
+            break;
+        }
         if ($sangia && ($sangia['status'] ?? '') === 'success' && !empty($sangia['profile'])) {
             unset($sangia['_http_code'], $sangia['raw_data']);
             $sangia['profile']['_source_type'] = $type;

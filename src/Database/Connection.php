@@ -141,4 +141,28 @@ class Connection
     {
         return $this->pdo;
     }
+
+    /** Apakah koneksi masih hidup (MySQL menutup koneksi yang menganggur melewati wait_timeout). */
+    public function ping(): bool
+    {
+        try {
+            $this->pdo->query('SELECT 1');
+            return true;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /**
+     * Membuka ulang koneksi bila sudah terputus ("MySQL server has gone away").
+     * Dipakai proses panjang (antrean crawl) yang menunggu panggilan HTTP lama di antara query.
+     */
+    public static function reconnect(): self
+    {
+        if (self::$instance !== null && self::$instance->ping()) {
+            return self::$instance;
+        }
+        self::$instance = new self();
+        return self::$instance;
+    }
 }

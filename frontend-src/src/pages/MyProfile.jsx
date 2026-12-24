@@ -15,7 +15,7 @@ const EXTERNAL_ID_DEFS = [
 ];
 
 const MyProfile = () => {
-  const { t } = useTranslation('my_profile');
+  const { t, i18n } = useTranslation('my_profile');
   const { user, updateUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('ringkasan');
@@ -45,7 +45,10 @@ const MyProfile = () => {
           const p = data.profile;
           setProfile(p);
 
+          // ID yang disimpan pemilik (user_external_ids) didahulukan; sisanya dari ORCID.
+          const saved = data.externalIds || {};
           setExternalIds(prev => prev.map(id => {
+            if (saved[id.key]?.value) return fromSaved(id, saved[id.key]);
             if (id.key === 'scopusId'     && p.scopusId)     return { ...id, value: p.scopusId,     status: 'synced', lastSync: t('external_ids.via_orcid') };
             if (id.key === 'researcherId' && p.researcherId) return { ...id, value: p.researcherId, status: 'synced', lastSync: t('external_ids.via_orcid') };
             return id;
@@ -61,6 +64,31 @@ const MyProfile = () => {
       .catch(err => setError(`${t('load_error_prefix')} ${err.message}`))
       .finally(() => setLoading(false));
   }, [user?.orcid, t, updateUser, user?.name]);
+
+  const fmtDate = (s) => {
+    if (!s) return '-';
+    const d = new Date(String(s).replace(' ', 'T'));
+    return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleString(i18n.language === 'id' ? 'id-ID' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' });
+  };
+  function fromSaved(id, row) {
+    return row.status === 'synced'
+      ? { ...id, value: row.value, status: 'synced',  lastSync: fmtDate(row.lastSync) }
+      : { ...id, value: row.value, status: 'pending', lastSync: t('external_ids.waiting') };
+  }
+
+  /** Simpan ke server (api/my_profile.php action=external_ids) lalu pakai jawaban server sebagai state. */
+  const persistIds = async (ids, synced = []) => {
+    const res = await fetch('/api/my_profile.php', {
+      method: 'POST', credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'external_ids', ids, synced }),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || json?.status !== 'success') throw new Error(json?.message || `HTTP ${res.status}`);
+    const saved = json.externalIds || {};
+    setExternalIds(prev => prev.map(id => (saved[id.key]?.value ? fromSaved(id, saved[id.key]) : id)));
+    return saved;
+  };
 
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
@@ -78,6 +106,9 @@ const MyProfile = () => {
       setExternalIds(prev => prev.map(id =>
         id.key === key ? { ...id, status: 'synced', lastSync: t('external_ids.just_now') } : id
       ));
+      // status tersinkron ikut disimpan agar tidak kembali "menunggu" setelah halaman dimuat ulang
+      const current = externalIds.find(id => id.key === key);
+      if (current?.value) await persistIds({}, [key]).catch(() => {});
       const platform = externalIds.find(id => id.key === key)?.type ?? '';
       showToast(t('toasts.sync_success', { platform }));
     } catch {
@@ -113,15 +144,16 @@ const MyProfile = () => {
   };
 
   const handleEditId = (idObj) => { setEditingId(idObj.key); setEditValue(idObj.value); };
-  const handleSaveId = () => {
-    if (!editValue.trim()) { showToast(t('toasts.id_empty'), 'error'); return; }
-    setExternalIds(prev => prev.map(id =>
-      id.key === editingId
-        ? { ...id, value: editValue.trim(), status: 'pending', lastSync: t('external_ids.waiting') }
-        : id
-    ));
-    setEditingId(null); setEditValue('');
-    showToast(t('toasts.id_updated'));
+  const handleSaveId = async () => {
+    const value = editValue.trim();
+    if (!value) { showToast(t('toasts.id_empty'), 'error'); return; }
+    try {
+      await persistIds({ [editingId]: value });
+      setEditingId(null); setEditValue('');
+      showToast(t('toasts.id_updated'));
+    } catch (err) {
+      showToast(`${t('toasts.id_save_error')} ${err.message}`, 'error');
+    }
   };
 
   const getStatusBadge = (s) => ({

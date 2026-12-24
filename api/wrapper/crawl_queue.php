@@ -110,6 +110,25 @@ function cq_pdo(): PDO
     return \Sciecola\Database\Connection::getInstance()->getPdo();
 }
 
+/**
+ * Menyimpan hasil mesin ke database. Panggilan ORCID/Crossref di mesin SDG bisa memakan
+ * puluhan detik; selama itu koneksi MySQL menganggur dan bisa diputus server (wait_timeout)
+ * sehingga INSERT berikutnya gagal "2006 MySQL server has gone away". Koneksi diperiksa
+ * dan dibuka ulang (beserta CacheMigrator-nya) tepat sebelum menyimpan.
+ */
+function cq_migrate(array $payload, string $label): array
+{
+    static $pdo = null;
+    static $migrator = null;
+    $conn = \Sciecola\Database\Connection::reconnect();
+    if ($migrator === null || $pdo !== $conn->getPdo()) {
+        $pdo      = $conn->getPdo();
+        $migrator = new CacheMigrator($pdo, ROOT_PATH . '/cache');
+        \Sciecola\Database\Db::use($pdo);
+    }
+    return $migrator->migrateData($payload, $label);
+}
+
 function cq_add_result(array &$job, array $migrated, bool $countPublications = true): void
 {
     $job['result'] = $job['result'] ?? ['publications' => 0, 'sdg_rows' => 0, 'researchers' => 0];
@@ -126,13 +145,13 @@ function cq_add_result(array &$job, array $migrated, bool $countPublications = t
  * Memajukan satu pekerjaan selama waktu masih tersedia.
  * @return bool true bila pekerjaan selesai (completed/failed)
  */
-function cq_advance(array &$job, CacheMigrator $migrator, float $deadline): bool
+function cq_advance(array &$job, float $deadline): bool
 {
     $id = (string) $job['identifier'];
 
     if ($job['type'] === 'doi') {
         $res = SdgEngine::doi($id);
-        cq_add_result($job, $migrator->migrateData($res, 'crawl:doi:' . $id));
+        cq_add_result($job, cq_migrate($res, 'crawl:doi:' . $id));
         $job['status'] = 'completed';
         return true;
     }
@@ -141,7 +160,7 @@ function cq_advance(array &$job, CacheMigrator $migrator, float $deadline): bool
     if (!isset($job['progress']['total'])) {
         $init = SdgEngine::orcidInit($id);
         // Daftar awal (stub) tidak dihitung: karya yang sama dihitung saat batch berSDG-nya tersimpan.
-        cq_add_result($job, $migrator->migrateData($init, 'crawl:orcid_init:' . $id), false);
+        cq_add_result($job, cq_migrate($init, 'crawl:orcid_init:' . $id), false);
         $job['progress'] = ['offset' => 0, 'total' => (int) ($init['total_works'] ?? 0)];
     }
 
@@ -151,7 +170,7 @@ function cq_advance(array &$job, CacheMigrator $migrator, float $deadline): bool
         }
         $offset = (int) $job['progress']['offset'];
         $batch  = SdgEngine::orcidBatch($id, $offset, CQ_BATCH_LIMIT);
-        cq_add_result($job, $migrator->migrateData($batch, "crawl:orcid_batch:{$id}:{$offset}"));
+        cq_add_result($job, cq_migrate($batch, "crawl:orcid_batch:{$id}:{$offset}"));
         $next = (int) ($batch['next_offset'] ?? ($offset + CQ_BATCH_LIMIT));
         $job['progress']['offset'] = max($next, $offset + 1);
         $job['updated_at'] = date('c');
@@ -213,8 +232,7 @@ switch ($action) {
         @set_time_limit(120);
         $deadline = microtime(true) + CQ_TIME_BUDGET;
         try {
-            $pdo = cq_pdo();
-            $migrator = new CacheMigrator($pdo, ROOT_PATH . '/cache');
+            cq_pdo();
             SdgEngine::load();
         } catch (Throwable $e) {
             cq_respond(['status' => 'error', 'message' => 'Tidak bisa memulai proses: ' . $e->getMessage()], 503);
@@ -234,7 +252,7 @@ switch ($action) {
             cq_write($queue);
 
             try {
-                cq_advance($job, $migrator, $deadline);
+                cq_advance($job, $deadline);
                 $job['error'] = null;
             } catch (Throwable $e) {
                 $job['attempts'] = (int) ($job['attempts'] ?? 0) + 1;

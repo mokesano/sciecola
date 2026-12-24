@@ -1762,7 +1762,18 @@ function extractOrcidInstitutionsEnhanced($person_data, $employment_data) {
 function saveToCache($filename, $data) {
     global $CACHE_DIR;
     if (!is_dir($CACHE_DIR)) mkdir($CACHE_DIR, 0755, true);
-    file_put_contents($filename, gzencode(json_encode($data), 9));
+    // json_encode() mengembalikan false bila data berisi UTF-8 rusak (sering pada abstrak
+    // Crossref/ORCID); dengan strict_types, gzencode(false) memicu TypeError dan seluruh
+    // batch gagal. Karakter rusak diganti U+FFFD; bila tetap gagal, cache dilewati saja.
+    $json = json_encode($data, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR);
+    if (!is_string($json) || $json === '') {
+        error_log('[SDG cache] json_encode gagal untuk ' . basename((string) $filename) . ': ' . json_last_error_msg());
+        return;
+    }
+    $gz = gzencode($json, 9);
+    if ($gz !== false) {
+        @file_put_contents($filename, $gz);
+    }
 }
 
 function readFromCache($filename) {

@@ -40,7 +40,12 @@ const HeroSearch = () => {
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const query = inputValue.trim();
+    // Tautan yang ditempel langsung (https://orcid.org/…, https://doi.org/…, doi:…) diterima juga.
+    const query = inputValue.trim()
+      .replace(/^https?:\/\/(www\.)?orcid\.org\//i, '')
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//i, '')
+      .replace(/^doi:\s*/i, '')
+      .replace(/\/+$/, '');
     if (query === '') return;
 
     if (user?.orcid) {

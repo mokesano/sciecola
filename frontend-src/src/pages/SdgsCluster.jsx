@@ -61,7 +61,7 @@ const SdgWheel = ({ sdgs, selected, onSelect, labels, fmt, fmt1 }) => {
   const total = labels.total;
 
   return (
-    <div className="relative mx-auto w-full max-w-[520px] select-none" onMouseLeave={() => setHover(null)}>
+    <div className="relative mx-auto w-full max-w-[420px] select-none" onMouseLeave={() => setHover(null)}>
       <svg viewBox={`0 0 ${S} ${S}`} className="block h-auto w-full overflow-visible" role="img" aria-label={labels.aria}>
         <defs>
           <radialGradient id="sw-core" cx="50%" cy="50%" r="50%">

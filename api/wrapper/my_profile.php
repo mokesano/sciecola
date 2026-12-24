@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $action = $body['action'] ?? $_GET['action'] ?? 'get';
 // Membaca profil (data publik ORCID) boleh untuk ORCID mana pun; mengubah hanya untuk
 // ORCID milik akun yang login. Nilai orcid dari permintaan tidak dipercaya untuk update.
-$orcid  = $action === 'update'
+$orcid  = in_array($action, ['update', 'external_ids'], true)
     ? \Sciecola\Auth\UserAuth::requireOrcid()
     : trim($body['orcid'] ?? $_GET['orcid'] ?? '');
 
@@ -78,7 +78,20 @@ switch ($action) {
         for ($i = 0, $l = strlen($raw ?? ''); $i < $l; $i++) {
             if ($raw[$i] === '{' || $raw[$i] === '[') {
                 $data = json_decode(substr($raw, $i), true);
-                if (is_array($data)) { echo json_encode($data, JSON_UNESCAPED_UNICODE); exit; }
+                if (is_array($data)) {
+                    // ID eksternal yang diatur pemilik (Manajemen ID Eksternal) hanya untuk pemilik ORCID.
+                    $me = \Sciecola\Auth\UserAuth::current();
+                    if ($me && strtoupper((string) ($me['orcid'] ?? '')) === strtoupper($orcid)
+                        && ($pdo = \Sciecola\Database\Db::pdo()) !== null) {
+                        try {
+                            $data['externalIds'] = \Sciecola\Researcher\ExternalIds::forOrcid($pdo, $orcid);
+                        } catch (Throwable $e) {
+                            error_log('[my_profile] external ids: ' . $e->getMessage());
+                        }
+                    }
+                    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
             }
         }
         http_response_code(502);
@@ -105,6 +118,33 @@ switch ($action) {
         file_put_contents($overlayFile, json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
 
         echo json_encode(['status' => 'success', 'updated' => array_keys($fields)]);
+        break;
+
+    case 'external_ids':
+        // Simpan ID eksternal (POST {action, ids:{scopusId:..}, synced:[..]}). Sebelumnya tombol
+        // Simpan di /my-profile hanya mengubah state React, sehingga ID hilang setelah refresh.
+        $pdo = \Sciecola\Database\Db::pdo();
+        if ($pdo === null) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'Database tidak dapat dihubungi']);
+            break;
+        }
+        try {
+            $me  = \Sciecola\Auth\UserAuth::current() ?? [];
+            $ids = \Sciecola\Researcher\ExternalIds::save(
+                $pdo,
+                $orcid,
+                is_array($body['ids'] ?? null) ? $body['ids'] : [],
+                is_array($body['synced'] ?? null) ? array_values(array_filter($body['synced'], 'is_string')) : [],
+                (string) ($me['name'] ?? '')
+            );
+            echo json_encode(['status' => 'success', 'externalIds' => $ids], JSON_UNESCAPED_UNICODE);
+        } catch (Throwable $e) {
+            $code = $e->getCode() === 400 ? 400 : 500;
+            if ($code === 500) error_log('[my_profile] save external ids: ' . $e->getMessage());
+            http_response_code($code);
+            echo json_encode(['status' => 'error', 'message' => $code === 400 ? $e->getMessage() : 'ID eksternal gagal disimpan']);
+        }
         break;
 
     default:
