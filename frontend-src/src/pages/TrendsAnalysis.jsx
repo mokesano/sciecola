@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Activity, BookOpen, Crosshair, Globe2, MapPin, Orbit } from 'lucide-react';
 import {
@@ -13,6 +14,7 @@ import { countryName } from '../utils/countryName';
  *   Hero  : DataHero (filter SDG & periode, angka kunci, sebaran SDG).
  *   Isi   : publikasi & sitasi per tahun · proyeksi | pertumbuhan per SDG · kartu SDG teratas
  *           (ikon SVG /assets/sdgs/icons) · tren per SDG · tren kolaborasi | negara mitra.
+ *   ?sdg=N membuka halaman dengan filter SDG N (tautan dari kartu /insights).
  *   Saat filter diganti, data sebelumnya tetap tampil sampai data baru tiba; permintaan lama
  *   dibatalkan. Bagian tanpa data menampilkan keterangan kosong.
  */
@@ -84,8 +86,11 @@ const TrendsAnalysis = () => {
   const signed = useCallback((v) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${Number(v).toLocaleString(locale)}%`), [locale]);
   const sdgName = useCallback((n) => t(`sdg_names.${n}`), [t]);
 
+  // ?sdg=N (mis. dari kartu /insights) membuka halaman dengan filter SDG itu
+  const [searchParams] = useSearchParams();
+  const initialSdg = Number(searchParams.get('sdg'));
   const [years,        setYears]        = useState(5);
-  const [sdgFilter,    setSdgFilter]    = useState(0);
+  const [sdgFilter,    setSdgFilter]    = useState(Number.isInteger(initialSdg) && initialSdg >= 1 && initialSdg <= 17 ? initialSdg : 0);
   const [showInsights, setShowInsights] = useState(true);
   const [data,         setData]         = useState(null);
   const [loading,      setLoading]      = useState(true);

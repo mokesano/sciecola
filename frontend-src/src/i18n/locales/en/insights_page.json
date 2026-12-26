@@ -1,17 +1,113 @@
 {
-  "title":    "AI Insights",
-  "subtitle": "Artificial intelligence-driven insights from global research data",
+  "title": "SDG Research Insights",
+  "subtitle": "Concise findings computed directly from SDG-mapped publications in the Sciecola database: trend direction, SDG comparisons, citation impact, collaboration, and research gaps.",
   "breadcrumb": {
-    "home":    "Home",
-    "current": "AI Insights"
+    "home": "Home",
+    "current": "Insights"
   },
   "filter": {
-    "all":            "All",
-    "trend":          "Trend",
-    "comparison":     "Comparison",
+    "label": "Category",
+    "all": "All",
+    "trend": "Trend",
+    "comparison": "Comparison",
     "recommendation": "Recommendation",
-    "warning":        "Warning"
+    "warning": "Warning"
   },
-  "empty":     "No insights available for this category.",
-  "sdg_label": "SDG {{n}}"
+  "status": {
+    "loading": "Loading data",
+    "live": "Live",
+    "unavailable": "Data unavailable",
+    "updated": "Updated {{at}}",
+    "source": "Sciecola database"
+  },
+  "kpi": {
+    "mapped": "SDG publications",
+    "covered": "SDGs covered",
+    "top_sdg": "Top SDG",
+    "cross": "Cross-SDG",
+    "insights": "Insights",
+    "period": "Trend period"
+  },
+  "spectrum": {
+    "title": "Publications by SDG"
+  },
+  "count": "Showing {{n}} of {{total}} insights",
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "empty": "No insights in this category.",
+  "error": "Insights failed to load. Please try again.",
+  "metric": {
+    "pp": "{{v}} pts"
+  },
+  "series_hint": "Publications per year, {{from}}–{{to}}",
+  "sdg_label": "SDG {{n}}",
+  "method": "Trend period {{from}}–{{to}} (the current year is excluded because it is incomplete). Changes compare the average of the first two and last two years; SDG changes are measured by share of SDG-mapped publications so they do not follow overall data coverage. A publication can map to more than one SDG.",
+  "card": {
+    "overall_up": {
+      "title": "SDG publications are rising",
+      "text": "An average of {{avgB}} SDG publications per year in {{b1}}–{{b2}}, up {{pctAbs}}% from {{avgA}} per year in {{a1}}–{{a2}}."
+    },
+    "overall_down": {
+      "title": "SDG publications are declining",
+      "text": "An average of {{avgB}} SDG publications per year in {{b1}}–{{b2}}, down {{pctAbs}}% from {{avgA}} per year in {{a1}}–{{a2}}. Part of this may reflect data coverage and indexing delays for recent years."
+    },
+    "overall_flat": {
+      "title": "SDG publications are stable",
+      "text": "An average of {{avgB}} SDG publications per year in {{b1}}–{{b2}}, the same as {{a1}}–{{a2}}."
+    },
+    "share_up": {
+      "title": "Largest share gain: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) now appears in {{shareB}}% of SDG publications ({{b1}}–{{b2}}: {{countB}} publications), up {{ppAbs}} points from {{shareA}}% in {{a1}}–{{a2}} ({{countA}} publications)."
+    },
+    "share_down": {
+      "title": "Largest share loss: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) now appears in {{shareB}}% of SDG publications ({{b1}}–{{b2}}: {{countB}} publications), down {{ppAbs}} points from {{shareA}}% in {{a1}}–{{a2}} ({{countA}} publications)."
+    },
+    "most": {
+      "title": "Most researched: SDG {{sdg}}",
+      "text": "{{name}} (SDG {{sdg}}) appears in {{n}} publications, or {{share}}% of the {{mapped}} SDG-mapped publications."
+    },
+    "gap": {
+      "title": "Research gap: SDG {{sdg}}",
+      "text": "Only {{n}} publications ({{share}}%) map to SDG {{sdg}} ({{name}}), the fewest of the 17 SDGs in Sciecola's data — a topic with room for more work."
+    },
+    "gap_none": {
+      "title": "Research gap: SDG {{sdg}}",
+      "text": "No publications in Sciecola's data map to SDG {{sdg}} ({{name}}) yet — an untapped topic."
+    },
+    "impact": {
+      "title": "Highest citation impact: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) publications are cited {{index}}× the average of SDG publications from the same year ({{n}} publications), so article age does not skew the comparison."
+    },
+    "intl": {
+      "title": "Most cross-country collaboration: SDG {{sdg}}",
+      "text": "{{pct}}% of SDG {{sdg}} ({{name}}) publications with known author countries ({{n}} of {{known}}) involve authors from more than one country; the average across SDGs is {{overall}}%."
+    },
+    "cross": {
+      "title": "Cross-SDG research",
+      "text": "{{n}} publications ({{share}}% of {{mapped}}) map to two or more SDGs. The most frequent pair is SDG {{p1}} ({{name1}}) and SDG {{p2}} ({{name2}}), {{pairN}} publications."
+    }
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
+  }
 }

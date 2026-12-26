@@ -1,6 +1,7 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { useInsightTexts } from '../utils/insightText';
 import {
   Search, BarChart2, Users, ArrowRight, CheckCircle, ChevronRight,
   FlaskConical, Brain, Handshake, Check, Code2,
@@ -229,7 +230,9 @@ const PublicLanding = () => {
   const navigate = useNavigate();
 
   const [sdgList, setSdgList]   = useState([]);
-  const [insights, setInsights] = useState([]);
+  // wawasan /api/insights.php: kalimatnya disusun dalam bahasa pengguna (utils/insightText.js)
+  const [rawInsights, setInsights] = useState([]);
+  const insights = useInsightTexts(rawInsights);
   const [partners, setPartners] = useState([]);
   const [c, setC] = useState({});
   const [stats, setStats] = useState(null);
@@ -284,7 +287,7 @@ const PublicLanding = () => {
       .catch(() => {});
     fetch('/api/insights.php')
       .then(r => r.json())
-      .then(json => { if (alive && json.status === 'ok' && Array.isArray(json.insights)) setInsights(json.insights.slice(0, 3)); })
+      .then(json => { if (alive && json.status === 'ok' && Array.isArray(json.insights)) setInsights(json.insights.filter(i => i.sdg).slice(0, 3)); })
       .catch(() => {});
     fetch('/api/partners.php?limit=8')
       .then(r => r.json())

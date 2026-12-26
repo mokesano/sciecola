@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import Sparkline, { readDirection } from '../shared/Sparkline';
+import { useInsightTexts } from '../../utils/insightText';
 
 /* ─── insight row ────────────────────────────────────────────────────────── */
 
@@ -20,9 +21,9 @@ const InsightRow = ({ item }) => {
   return (
     <li className="flex items-start gap-4 border-b border-slate-100 py-4 first:pt-0 last:border-0 last:pb-0">
       <div className="min-w-0 flex-1">
-        {item.category && (
+        {item.categoryLabel && (
           <p className="text-xs font-semibold uppercase tracking-[0.1em] text-slate-400">
-            {item.category}
+            {item.categoryLabel}
           </p>
         )}
         {item.title && (
@@ -48,14 +49,15 @@ const InsightRow = ({ item }) => {
 
 const InsightsAI = () => {
   const { t } = useTranslation('dashboard');
-  const [insights, setInsights] = useState([]);
+  const [rawInsights, setInsights] = useState([]);
+  const insights = useInsightTexts(rawInsights); // kalimat dalam bahasa pengguna
 
   useEffect(() => {
     fetch('/api/insights.php')
       .then(res => res.json())
       .then(json => {
         if (json.status === 'ok' && Array.isArray(json.insights)) {
-          setInsights(json.insights.slice(0, 3));
+          setInsights(json.insights.filter(i => i.sdg).slice(0, 3));
         }
       })
       .catch(() => {});

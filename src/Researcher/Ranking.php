@@ -308,7 +308,7 @@ final class Ranking
         }
         arsort($countries);
         return [
-            'groups' => array_map(static fn ($g, $n) => ['id' => $g, 'kind' => CountryGroups::kind($g), 'count' => $n], array_keys($groups), array_values($groups)), // $g Error: Expected type 'string'. Found 'int'.
+            'groups' => array_map(static fn (string $g): array => ['id' => $g, 'kind' => CountryGroups::kind($g), 'count' => $groups[$g]], CountryGroups::ids()),
             'countries' => $countries,
         ];
     }

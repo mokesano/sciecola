@@ -1,17 +1,113 @@
 {
-  "title":    "Insights AI",
-  "subtitle": "Wawasan berbasis kecerdasan buatan dari data riset global",
+  "title": "Wawasan Riset SDG",
+  "subtitle": "Temuan ringkas yang dihitung langsung dari publikasi terpetakan SDG di database Sciecola: arah tren, perbandingan antar-SDG, dampak sitasi, kolaborasi, dan celah riset.",
   "breadcrumb": {
-    "home":    "Beranda",
-    "current": "Insights AI"
+    "home": "Beranda",
+    "current": "Wawasan"
   },
   "filter": {
-    "all":            "Semua",
-    "trend":          "Tren",
-    "comparison":     "Perbandingan",
+    "label": "Kategori",
+    "all": "Semua",
+    "trend": "Tren",
+    "comparison": "Perbandingan",
     "recommendation": "Rekomendasi",
-    "warning":        "Peringatan"
+    "warning": "Peringatan"
   },
-  "empty":     "Tidak ada insight untuk kategori ini.",
-  "sdg_label": "SDG {{n}}"
+  "status": {
+    "loading": "Memuat data",
+    "live": "Live",
+    "unavailable": "Data belum tersedia",
+    "updated": "Diperbarui {{at}}",
+    "source": "Database Sciecola"
+  },
+  "kpi": {
+    "mapped": "Publikasi ber-SDG",
+    "covered": "SDG tercakup",
+    "top_sdg": "SDG terbanyak",
+    "cross": "Lintas SDG",
+    "insights": "Wawasan",
+    "period": "Periode tren"
+  },
+  "spectrum": {
+    "title": "Sebaran publikasi per SDG"
+  },
+  "count": "Menampilkan {{n}} dari {{total}} wawasan",
+  "view": {
+    "label": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar"
+  },
+  "empty": "Tidak ada wawasan untuk kategori ini.",
+  "error": "Wawasan gagal dimuat. Silakan coba lagi.",
+  "metric": {
+    "pp": "{{v}} poin"
+  },
+  "series_hint": "Publikasi per tahun, {{from}}–{{to}}",
+  "sdg_label": "SDG {{n}}",
+  "method": "Periode tren {{from}}–{{to}} (tahun berjalan tidak dipakai karena belum lengkap). Perubahan dibandingkan dari rata-rata dua tahun awal dan dua tahun akhir; perubahan SDG diukur dari porsinya di antara publikasi ber-SDG agar tidak ikut naik-turunnya cakupan data. Satu publikasi bisa terpetakan ke lebih dari satu SDG.",
+  "card": {
+    "overall_up": {
+      "title": "Publikasi ber-SDG meningkat",
+      "text": "Rata-rata {{avgB}} publikasi ber-SDG per tahun pada {{b1}}–{{b2}}, naik {{pctAbs}}% dari {{avgA}} per tahun pada {{a1}}–{{a2}}."
+    },
+    "overall_down": {
+      "title": "Publikasi ber-SDG menurun",
+      "text": "Rata-rata {{avgB}} publikasi ber-SDG per tahun pada {{b1}}–{{b2}}, turun {{pctAbs}}% dari {{avgA}} per tahun pada {{a1}}–{{a2}}. Sebagian bisa karena cakupan data dan keterlambatan pengindeksan tahun terakhir."
+    },
+    "overall_flat": {
+      "title": "Publikasi ber-SDG stabil",
+      "text": "Rata-rata {{avgB}} publikasi ber-SDG per tahun pada {{b1}}–{{b2}}, sama dengan {{a1}}–{{a2}}."
+    },
+    "share_up": {
+      "title": "Porsi naik paling besar: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) kini muncul di {{shareB}}% publikasi ber-SDG ({{b1}}–{{b2}}: {{countB}} publikasi), naik {{ppAbs}} poin dari {{shareA}}% pada {{a1}}–{{a2}} ({{countA}} publikasi)."
+    },
+    "share_down": {
+      "title": "Porsi turun paling besar: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) kini muncul di {{shareB}}% publikasi ber-SDG ({{b1}}–{{b2}}: {{countB}} publikasi), turun {{ppAbs}} poin dari {{shareA}}% pada {{a1}}–{{a2}} ({{countA}} publikasi)."
+    },
+    "most": {
+      "title": "SDG paling banyak diteliti: SDG {{sdg}}",
+      "text": "{{name}} (SDG {{sdg}}) muncul di {{n}} publikasi, atau {{share}}% dari {{mapped}} publikasi yang terpetakan ke SDG."
+    },
+    "gap": {
+      "title": "Celah riset: SDG {{sdg}}",
+      "text": "Hanya {{n}} publikasi ({{share}}%) yang terpetakan ke SDG {{sdg}} ({{name}}), paling sedikit di antara 17 SDG dalam data Sciecola — peluang topik yang belum banyak digarap."
+    },
+    "gap_none": {
+      "title": "Celah riset: SDG {{sdg}}",
+      "text": "Belum ada publikasi yang terpetakan ke SDG {{sdg}} ({{name}}) dalam data Sciecola — peluang topik yang belum digarap."
+    },
+    "impact": {
+      "title": "Dampak sitasi tertinggi: SDG {{sdg}}",
+      "text": "Publikasi SDG {{sdg}} ({{name}}) rata-rata disitasi {{index}}× rata-rata publikasi ber-SDG yang terbit di tahun yang sama ({{n}} publikasi), sehingga umur artikel tidak memengaruhi perbandingan."
+    },
+    "intl": {
+      "title": "Paling banyak kolaborasi lintas negara: SDG {{sdg}}",
+      "text": "{{pct}}% publikasi SDG {{sdg}} ({{name}}) yang negara penulisnya diketahui ({{n}} dari {{known}}) melibatkan penulis dari lebih dari satu negara; rata-rata semua SDG {{overall}}%."
+    },
+    "cross": {
+      "title": "Riset lintas SDG",
+      "text": "{{n}} publikasi ({{share}}% dari {{mapped}}) terpetakan ke dua SDG atau lebih. Pasangan tersering: SDG {{p1}} ({{name1}}) dan SDG {{p2}} ({{name2}}), {{pairN}} publikasi."
+    }
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
+  }
 }
