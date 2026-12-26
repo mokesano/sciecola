@@ -93,13 +93,17 @@ final class ResearcherProfileService
             $source = 'engine';
         }
 
-        $scopusId = null;
-        foreach (($personal['external_ids'] ?? []) as $extId) {
-            if (($extId['type'] ?? '') === 'Scopus Author ID') {
-                $scopusId = $extId['value'] ?? null;
-                break;
+        // Semua ID peneliti: external-identifiers ORCID + ID yang diatur pemilik di /my-profile.
+        $owned = [];
+        if (($idPdo = Db::pdo()) !== null) {
+            try {
+                $owned = \Sciecola\Researcher\ExternalIds::forOrcid($idPdo, $orcid);
+            } catch (Throwable $e) {
+                error_log('[ResearcherProfileService] external ids: ' . $e->getMessage());
             }
         }
+        $externalIds = \Sciecola\Researcher\ExternalIds::merge((array) ($personal['external_ids'] ?? []), $owned);
+        $scopusId    = \Sciecola\Researcher\ExternalIds::pick($externalIds, 'scopus');
 
         $impactData = null;
         if ($withImpact) {
@@ -108,6 +112,11 @@ final class ResearcherProfileService
         }
 
         $profile = self::derive($orcid, $personal, $allWorks, $totalWorks, $impactData ?? [], $scopusId);
+        $profile['externalIds']  = $externalIds;
+        $profile['researcherId'] = \Sciecola\Researcher\ExternalIds::pick($externalIds, 'researcher_id');
+        $profile['sintaId']      = \Sciecola\Researcher\ExternalIds::pick($externalIds, 'sinta');
+        $profile['socialLinks']['scopus'] = self::urlOf($externalIds, 'scopus') ?? $profile['socialLinks']['scopus'];
+        $profile['socialLinks']['googleScholar'] = self::urlOf($externalIds, 'google_scholar');
         $profile['analysisComplete'] = $analysis['complete'];
         // Sangia Wizdam Score: hasil sangia-apis disimpan agar dipakai peringkat
         // (/top-researchers, /leaderboard). Bila sangia-apis tidak menjawab, profil memakai
@@ -328,6 +337,17 @@ final class ResearcherProfileService
     // =========================================================================
     // Penyusunan profil (logika asli api/wrapper/researcher_profile.php)
     // =========================================================================
+
+    /** URL profil pertama untuk id_type dari ExternalIds::merge(). */
+    private static function urlOf(array $ids, string $key): ?string
+    {
+        foreach ($ids as $e) {
+            if (($e['key'] ?? null) === $key && !empty($e['url'])) {
+                return (string) $e['url'];
+            }
+        }
+        return null;
+    }
 
     private static function derive(string $orcid, array $personal, array $allWorks, int $totalWorks, array $impactData, ?string $scopusId): array
     {

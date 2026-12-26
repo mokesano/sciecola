@@ -517,7 +517,7 @@ const Analytics = () => {
                       : <p className="mt-1 line-clamp-2 font-semibold text-slate-900">{j.name}</p>}
                     {(j.quartile || j.sinta) && (
                       <div className="mt-2 flex gap-1.5">
-                        {j.quartile && <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">Q{j.quartile}</span>}
+                        {j.quartile && <span title={t('common_ui:scopus_quartile.hint')} className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">Q{j.quartile}</span>}
                         {j.sinta && <span className="rounded bg-amber-50 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-amber-700">SINTA {j.sinta.replace(/^S/i, '')}</span>}
                       </div>
                     )}

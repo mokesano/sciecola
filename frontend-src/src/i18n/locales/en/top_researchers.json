@@ -22,7 +22,7 @@
     "ranked": "Researchers ranked",
     "median_score": "Median Wizdam Score",
     "top_score": "Highest Wizdam Score",
-    "scored_api": "Calculated by sangia-apis",
+    "scored_api": "Calculated by Sangia",
     "verified": "Verified",
     "countries": "Countries"
   },
@@ -100,7 +100,7 @@
     "social": "Social — weight {{w}}%: media mentions, policy citations, and reach, entered by the researcher in My Profile.",
     "economic": "Economic — weight {{w}}%: industry adoption, patents, technology transfer, and spin-offs, entered by the researcher in My Profile.",
     "sdg": "SDG — weight {{w}}%: coverage and confidence of SDG classifications across the latest 50 works.",
-    "sources": "Scores come from sangia-apis results, stored each time a researcher's profile is calculated. Researchers not yet calculated get an estimate (≈) with the same formula from Sciecola data; only the SDG pillar differs, as it uses stored SDG classifications. Pillars without data count as 0, as in sangia-apis.",
+    "sources": "Scores come from Sangia results, stored each time a researcher's profile is calculated. Researchers not yet calculated get an estimate (≈) with the same formula from Sciecola data; only the SDG pillar differs, as it uses stored SDG classifications. Pillars without data count as 0, as in Sangia APIs.",
     "groups": "A researcher's country comes from their profile, or from their institution's country when empty. Country codes and names are normalised to ISO 3166 so they land in the right group.",
     "unplaced": "{{n}} researchers have no country data yet, so they only appear in the Global ranking.",
     "verified": "Blue badge = the researcher's ORCID is linked to a Sciecola account and confirmed via ORCID sign-in (signing in with ORCID, or \"Connect ORCID\" in Settings); manually typed ORCIDs get no badge. Profiles their owners made private are not ranked."
@@ -161,7 +161,7 @@
     "17": "Partnerships for the Goals"
   },
   "source": {
-    "api": "Calculated by sangia-apis · {{d}}",
-    "estimate": "≈ Estimate with the same formula (not yet calculated by sangia-apis)"
+    "api": "Calculated by Sangia · {{d}}",
+    "estimate": "≈ Estimate with the same formula (not yet calculated by Sangia)"
   }
 }

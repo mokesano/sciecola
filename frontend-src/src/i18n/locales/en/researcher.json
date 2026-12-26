@@ -113,7 +113,8 @@
     "scopus": "Scopus ID",
     "sinta": "SINTA ID",
     "researcherid": "ResearcherID",
-    "joined": "Joined"
+    "joined": "Joined",
+    "from_owner": "Set by the profile owner in Sciecola (not listed on ORCID)"
   },
   "facts": {
     "institution": "Institution",
@@ -216,8 +217,8 @@
   },
   "wizdam": {
     "title": "Sangia Wizdam Score",
-    "source_api": "Calculated by sangia-apis · {{d}}",
-    "source_estimate": "Estimate with the same formula from Sciecola data (not yet calculated by sangia-apis)",
+    "source_api": "Calculated by Sangia · {{d}}",
+    "source_estimate": "Estimate with the same formula from Sciecola data (not yet calculated by Sangia)",
     "missing": "No {{p}} pillar data yet — counted as 0. Researchers can fill it in under My Profile → Social & Economic Impact.",
     "parts": {
       "academic": "Academic",

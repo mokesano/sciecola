@@ -840,7 +840,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
               
               <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-6">
                 <p className="text-lg text-amber-800">
-                  <strong>{t('endpoints.caution')}</strong> sangia-apis adalah <strong>pure analysis engine</strong> — tidak menyimpan hasil apapun secara permanen. 
+                  <strong>{t('endpoints.caution')}</strong> Sangia APIs adalah <strong>pure analysis engine</strong> — tidak menyimpan hasil apapun secara permanen. 
                   Semua persistensi data adalah tanggung jawab <strong>Sangia Sciecola</strong>.
                 </p>
               </div>
@@ -849,7 +849,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('endpoints.pattern_label')}<code>supplied_data</code></h3>
                 <p className="text-xm text-gray-600 mb-3">
                   Jika Sangia Sciecola sudah memiliki data di DB, kirimkan dalam request body. 
-                  sangia-apis akan menggunakan data tersebut <strong>tanpa melakukan cURL ke API eksternal</strong>.
+                  Sangia APIs akan menggunakan data tersebut <strong>tanpa melakukan cURL ke API eksternal</strong>.
                 </p>
                 <CodeBlock code={codeSnippets.suppliedData} id="supplied-data-code" language="json" />
                 <p className="text-xm text-gray-600 mt-2">
@@ -860,7 +860,7 @@ SDG       = (coverage_ratio×0.4 + avg_confidence×0.6) × 100
               <div id="raw-data">
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('endpoints.pattern_label')}<code>raw_data</code></h3>
                 <p className="text-xm text-gray-600 mb-3">
-                  Ketika sangia-apis mengambil data dari API eksternal (ORCID/Scopus/dll), response menyertakan field <code className="bg-gray-100 px-1.5 py-0.5 rounded">raw_data</code> berisi data mentah beserta <code className="bg-gray-100 px-1.5 py-0.5 rounded">fetched_at</code>. 
+                  Ketika Sangia APIs mengambil data dari API eksternal (ORCID/Scopus/dll), response menyertakan field <code className="bg-gray-100 px-1.5 py-0.5 rounded">raw_data</code> berisi data mentah beserta <code className="bg-gray-100 px-1.5 py-0.5 rounded">fetched_at</code>. 
                   Sangia Sciecola harus menyimpan ini ke tabelnya (citations_cache, author_profiles_cache, dll).
                 </p>
                 <CodeBlock code={codeSnippets.rawDataResponse} id="raw-data-code" language="json" />

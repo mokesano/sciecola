@@ -67,7 +67,10 @@
     "no_issn_title": "ISSN jurnal ini belum ada di database. Profil dapat dibuka setelah ISSN dilengkapi dari Crossref (Admin → Cache & DB).",
     "no_sdg": "Belum ada SDG terpetakan",
     "publisher_unknown": "Penerbit belum diketahui",
-    "rel_title": "{{pct}}% dari jurnal dengan artikel terbanyak"
+    "rel_title": "{{pct}}% dari jurnal dengan artikel terbanyak",
+    "best_quartile": "{{q}} · {{subject}}",
+    "more_subjects": "(+{{n}} subjek)",
+    "quartile_title": "Kuartil Scopus terbaik {{q}} di subjek {{subject}} ({{year}}). Kuartil Scopus ditetapkan per kategori subjek."
   },
   "composition": {
     "title": "Sebaran SDG dominan",

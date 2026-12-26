@@ -125,243 +125,23 @@ function fetchScopusMetricsDirectly($issn) {
 }
 
 /**
- * Fetch Scopus data directly via cURL
+ * Metrik Scopus lewat kunci Scopus milik server Sciecola sendiri (SCOPUS_API_KEY).
+ * Pembacaan respons memakai \Sciecola\Journal\ScopusSerial — logika yang sama dengan
+ * sangia-apis — sehingga kuartil per subjek, penerbit, dan metrik lain berbentuk sama di
+ * kedua jalur. Hasilnya juga disimpan ke tabel journals.
  */
 function fetchScopusDirectlyViaCurl($issn, $apiKey) {
-    // Clean ISSN
-    $cleanIssn = str_replace('-', '', $issn);
-
-    // Scopus API endpoint
-    $url = "https://api.elsevier.com/content/serial/title/issn/" . $cleanIssn;
-
-    $headers = [
-        'Accept: application/json',
-        'X-ELS-APIKey: ' . $apiKey,
-        'User-Agent: JournalProfileAPI/1.0',
-    ];
-
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_HTTPHEADER     => $headers,
-        CURLOPT_TIMEOUT        => 10,
-        CURLOPT_CONNECTTIMEOUT => 5,
-        CURLOPT_SSL_VERIFYPEER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-    ]);
-
-    $response = curl_exec($ch);
-    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $error = curl_error($ch);
-    curl_close($ch);
-
-    if ($error) {
-        throw new Exception('Connection error: ' . $error, 500);
+    try {
+        $res = \Sciecola\Journal\ScopusSerial::fetch($issn, $apiKey);
+    } catch (\RuntimeException $e) {
+        $code = (int) $e->getCode();
+        if ($code === 404) throw new Exception('Jurnal dengan ISSN ' . $issn . ' tidak ditemukan di Scopus', 404);
+        if ($code === 401) throw new Exception('Invalid Scopus API Key', 401);
+        throw new Exception('Scopus API error: HTTP ' . $code, 502);
     }
-
-    if ($httpCode === 401) {
-        throw new Exception('Invalid Scopus API Key', 401);
-    }
-
-    if ($httpCode === 404) {
-        throw new Exception('Jurnal dengan ISSN ' . $issn . ' tidak ditemukan di Scopus', 404);
-    }
-
-    if ($httpCode !== 200) {
-        throw new Exception('Scopus API error: HTTP ' . $httpCode, 500);
-    }
-
-    $data = json_decode($response, true);
-    if (!$data) {
-        throw new Exception('Invalid JSON response from Scopus API', 500);
-    }
-
-    // Parse Scopus response
-    return parseScopusResponse($data, $issn);
-}
-
-/**
- * Parse Scopus API response and extract journal metrics
- */
-function parseScopusResponse($data, $originalIssn) {
-    if (!isset($data['serial-metadata-response']['entry'][0])) {
-        throw new Exception('Jurnal tidak ditemukan di Scopus', 404);
-    }
-
-    $entry = $data['serial-metadata-response']['entry'][0];
-
-    return [
-        'success'           => true,
-        'issn'              => $originalIssn,
-        'title'             => $entry['dc:title'] ?? 'N/A',
-        'publisher'         => $entry['dc:publisher'] ?? 'N/A',
-        'scopus_id'         => $entry['source-id'] ?? null,
-        'subject_areas'     => extractSubjectAreas($entry),
-        'citescore'         => extractCiteScore($entry),
-        'citescore_year'    => extractCiteScoreYear($entry),
-        'quartile'          => extractQuartile($entry),
-        'quartile_year'     => extractQuartileYear($entry),
-        'sjr'               => extractSJR($entry),
-        'snip'              => extractSNIP($entry),
-        'coverage_start'    => extractCoverageStart($entry),
-        'coverage_end'      => extractCoverageEnd($entry),
-        'open_access'       => extractOpenAccessStatus($entry),
-        'country'           => extractCountry($entry),
-        'publication_type'  => extractPublicationType($entry),
-    ];
-}
-
-/**
- * Extract subject areas from Scopus response
- */
-function extractSubjectAreas($entry) {
-    $subjects = [];
-
-    if (isset($entry['subject-area']) && is_array($entry['subject-area'])) {
-        foreach ($entry['subject-area'] as $subject) {
-            if (is_array($subject) && isset($subject['$'])) {
-                $subjects[] = $subject['$'];
-            } elseif (is_string($subject)) {
-                $subjects[] = $subject;
-            }
-        }
-    }
-
-    return $subjects;
-}
-
-/**
- * Extract CiteScore from response
- */
-function extractCiteScore($entry) {
-    if (isset($entry['citeScoreYearInfoList']['citeScoreCurrentMetric'])) {
-        return (float)$entry['citeScoreYearInfoList']['citeScoreCurrentMetric'];
-    }
-    return null;
-}
-
-/**
- * Extract CiteScore year
- */
-function extractCiteScoreYear($entry) {
-    if (isset($entry['citeScoreYearInfoList']['citeScoreCurrentMetricYear'])) {
-        return (int)$entry['citeScoreYearInfoList']['citeScoreCurrentMetricYear'];
-    }
-    return null;
-}
-
-/**
- * Extract Quartile from SJR data
- */
-function extractQuartile($entry) {
-    if (isset($entry['SJRList']['SJR'])) {
-        $sjrList = $entry['SJRList']['SJR'];
-        if (is_array($sjrList) && !empty($sjrList)) {
-            $latest = end($sjrList);
-            if (isset($latest['quartile'])) {
-                return $latest['quartile'];
-            }
-        }
-    }
-    return null;
-}
-
-/**
- * Extract Quartile year
- */
-function extractQuartileYear($entry) {
-    if (isset($entry['SJRList']['SJR'])) {
-        $sjrList = $entry['SJRList']['SJR'];
-        if (is_array($sjrList) && !empty($sjrList)) {
-            $latest = end($sjrList);
-            if (isset($latest['@year'])) {
-                return (int)$latest['@year'];
-            }
-        }
-    }
-    return null;
-}
-
-/**
- * Extract SJR
- */
-function extractSJR($entry) {
-    if (isset($entry['SJRList']['SJR'])) {
-        $sjrList = $entry['SJRList']['SJR'];
-        if (is_array($sjrList) && !empty($sjrList)) {
-            $latest = end($sjrList);
-            if (isset($latest['$'])) {
-                return (float)$latest['$'];
-            }
-        }
-    }
-    return null;
-}
-
-/**
- * Extract SNIP
- */
-function extractSNIP($entry) {
-    if (isset($entry['SNIPList']['SNIP'])) {
-        $snipList = $entry['SNIPList']['SNIP'];
-        if (is_array($snipList) && !empty($snipList)) {
-            $latest = end($snipList);
-            if (isset($latest['$'])) {
-                return (float)$latest['$'];
-            }
-        }
-    }
-    return null;
-}
-
-/**
- * Extract coverage start year
- */
-function extractCoverageStart($entry) {
-    if (isset($entry['coverageStartYear'])) {
-        return (int)$entry['coverageStartYear'];
-    }
-    return null;
-}
-
-/**
- * Extract coverage end year
- */
-function extractCoverageEnd($entry) {
-    if (isset($entry['coverageEndYear'])) {
-        return (int)$entry['coverageEndYear'];
-    }
-    return null;
-}
-
-/**
- * Extract open access status
- */
-function extractOpenAccessStatus($entry) {
-    if (isset($entry['openAccess']['openAccessStatus'])) {
-        return strtolower($entry['openAccess']['openAccessStatus']) === 'all' || strtolower($entry['openAccess']['openAccessStatus']) === 'hybrid';
-    }
-    return false;
-}
-
-/**
- * Extract country
- */
-function extractCountry($entry) {
-    if (isset($entry['dc:coverage'])) {
-        return $entry['dc:coverage'];
-    }
-    return null;
-}
-
-/**
- * Extract publication type
- */
-function extractPublicationType($entry) {
-    if (isset($entry['publicationType']['$'])) {
-        return $entry['publicationType']['$'];
-    }
-    return 'Journal';
+    $res['status'] = 'success';
+    \Sciecola\Journal\JournalMetrics::rememberScopus($issn, $res);
+    return mapSangiaJournalMetrics($res, $issn);
 }
 
 /**
@@ -390,6 +170,9 @@ function buildJournalProfileResponse($scopusData, $sdgData = [], bool $fromScopu
     $citations = (int) ($sdgData['total_citations'] ?? 0);
     $sdgDistribution = $sdgData['sdg_distribution'] ?? [];
     $subjects  = array_values(array_filter((array) ($scopusData['subject_areas'] ?? [])));
+    if (!$subjects && !empty($scopusData['subject_details'])) {
+        $subjects = array_values(array_filter(array_column((array) $scopusData['subject_details'], 'name')));
+    }
 
     return [
         'status'             => 'success',
@@ -417,8 +200,17 @@ function buildJournalProfileResponse($scopusData, $sdgData = [], bool $fromScopu
         // Metrik Scopus (null bila tidak tersedia)
         'citescore'          => $scopusData['citescore'] ?? null,
         'citeScoreYear'      => $scopusData['citescore_year'] ?? null,
+        // Kuartil Scopus berbasis subjek: 'quartile' = kuartil terbaik di antara subjeknya,
+        // 'quartileSubject' = subjek asalnya; daftar lengkap di 'subjectQuartiles'.
         'quartile'           => $real($scopusData['quartile'] ?? null),
         'quartileYear'       => $scopusData['quartile_year'] ?? null,
+        'quartileSubject'    => $scopusData['quartile_subject'] ?? null,
+        'quartilePercentile' => $scopusData['quartile_percentile'] ?? null,
+        'subjectQuartiles'   => array_values((array) ($scopusData['subject_details'] ?? [])),
+        'citeScoreTracker'   => $scopusData['citescore_tracker'] ?? null,
+        'citeScoreTrackerYear' => $scopusData['citescore_tracker_year'] ?? null,
+        'sjrYear'            => $scopusData['sjr_year'] ?? null,
+        'snipYear'           => $scopusData['snip_year'] ?? null,
         'sjr'                => $scopusData['sjr'] ?? null,
         'snip'               => $scopusData['snip'] ?? null,
         'coverageStart'      => $scopusData['coverage_start'] ?? null,
@@ -622,28 +414,41 @@ function emptyScopusData($issn, array $local) {
     $j = $local['journal'] ?? [];
     return [
         'success' => true, 'issn' => $j['issn'] ?? $issn, 'title' => $j['title'] ?? 'Unknown Journal',
-        'publisher' => $j['publisher'] ?? null, 'scopus_id' => null, 'subject_areas' => [],
+        'publisher' => $j['publisher'] ?? null, 'scopus_id' => $j['scopus_source_id'] ?? null, 'subject_areas' => [],
         'citescore' => isset($j['cite_score']) ? (float) $j['cite_score'] : null, 'citescore_year' => null,
-        'quartile' => isset($j['quartile']) ? 'Q' . (int) $j['quartile'] : null, 'quartile_year' => null,
+        'quartile' => isset($j['quartile']) ? 'Q' . (int) $j['quartile'] : null,
+        'quartile_year' => isset($j['quartile_year']) ? (int) $j['quartile_year'] : null,
+        'subject_details' => $stored = (is_string($j['scopus_subjects'] ?? null) ? (json_decode($j['scopus_subjects'], true) ?: []) : []),
+        'quartile_subject' => (function () use ($stored) { foreach ($stored as $x) { if (!empty($x['quartile'])) return $x['name']; } return null; })(),
         'sjr' => isset($j['sjr_score']) ? (float) $j['sjr_score'] : null, 'snip' => isset($j['snip_score']) ? (float) $j['snip_score'] : null,
         'coverage_start' => null, 'coverage_end' => null, 'open_access' => null,
         'country' => $j['country'] ?? null, 'publication_type' => 'Journal',
     ];
 }
 
-/** Memetakan respons sangia-apis /api/v1/journal/metrics ke bentuk parseScopusResponse(). */
+/**
+ * Memetakan respons metrik Scopus (sangia-apis /api/v1/journal/metrics atau ScopusSerial)
+ * ke bentuk internal halaman profil jurnal.
+ */
 function mapSangiaJournalMetrics(array $res, $issn) {
     $j = $res['journal'] ?? [];
     $m = $res['metrics'] ?? [];
+    $subjects = \Sciecola\Journal\JournalMetrics::subjects($m);
     return [
         'success' => true, 'issn' => $j['issn_print'] ?? $issn, 'title' => $j['title'] ?? 'N/A',
-        'publisher' => $j['publisher'] ?? 'N/A', 'scopus_id' => null,
-        'subject_areas' => array_values(array_filter(array_map(fn ($a) => $a['name'] ?? null, $m['subject_areas'] ?? []))),
-        'citescore' => $m['citescore'] ?? null, 'citescore_year' => null,
-        'quartile' => $m['quartile'] ?? null, 'quartile_year' => null,
-        'sjr' => $m['sjr'] ?? null, 'snip' => $m['snip'] ?? null,
-        'coverage_start' => null, 'coverage_end' => null,
-        'open_access' => $j['open_access'] ?? null, 'country' => null,
+        'publisher' => $j['publisher'] ?? null, 'scopus_id' => $j['scopus_source_id'] ?? null,
+        'subject_areas' => array_column($subjects, 'name'),
+        'subject_details' => $subjects,
+        'citescore' => $m['citescore'] ?? null, 'citescore_year' => $m['citescore_year'] ?? null,
+        'citescore_tracker' => $m['citescore_tracker'] ?? null, 'citescore_tracker_year' => $m['citescore_tracker_year'] ?? null,
+        'quartile' => $m['quartile'] ?? null, 'quartile_year' => $m['quartile_year'] ?? null,
+        'quartile_percentile' => $m['percentile'] ?? null,
+        'quartile_subject' => $m['best_subject']['name'] ?? null,
+        'sjr' => $m['sjr'] ?? null, 'sjr_year' => $m['sjr_year'] ?? null,
+        'snip' => $m['snip'] ?? null, 'snip_year' => $m['snip_year'] ?? null,
+        'coverage_start' => $j['coverage_start'] ?? null, 'coverage_end' => $j['coverage_end'] ?? null,
+        'open_access' => isset($j['open_access']) ? in_array((string) $j['open_access'], ['1', 'true'], true) : null,
+        'country' => null,
         'publication_type' => $j['publication_type'] ?? 'Journal',
     ];
 }

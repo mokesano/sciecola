@@ -91,7 +91,7 @@ $sources = [];
 if ((int) ($profile['citations'] ?? 0) > 0) {
     $sources[] = [
         // Sangia Wizdam Score kini selalu ada (hasil tersimpan / perkiraan): hanya hasil langsung sangia-apis yang menandai sumber Scopus.
-        'source' => (($profile['sangiaWizdamScore']['source'] ?? '') === 'api') ? 'Scopus (sangia-apis)' : 'OpenAlex',
+        'source' => (($profile['sangiaWizdamScore']['source'] ?? '') === 'api') ? 'Scopus (Sangia)' : 'OpenAlex',
         'count'  => (int) $profile['citations'],
     ];
 }

@@ -223,6 +223,12 @@ final class SangiaApiClient
         return defined('SANGIA_API_KEY') ? (string) SANGIA_API_KEY : (string) (getenv('SANGIA_API_KEY') ?: '');
     }
 
+    /** Alamat dasar sangia-apis (tanpa /api/v1), untuk pemanggil lain seperti HarvestBridge. */
+    public static function base(): string
+    {
+        return self::baseUrl();
+    }
+
     private static function baseUrl(): string
     {
         if (defined('SANGIA_API_BASE')) {

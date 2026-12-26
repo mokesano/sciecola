@@ -14,6 +14,7 @@ import { LookupLoader } from '../components/shared/GitLoader';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { doiFromPath, doiPath } from '../utils/doi';
 import RichText, { plainText } from '../components/shared/RichText';
+import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQuartiles';
 
 /*
  * Profil artikel (/doi/10.xxxx/…). Data dari api/wrapper/article_profile.php?doi=…
@@ -26,9 +27,6 @@ import RichText, { plainText } from '../components/shared/RichText';
  *    /api/v1/citation/doi bila belum ada, lalu menyimpannya ke database).
  */
 
-const QUARTILE_TONE = {
-  Q1: 'from-emerald-400 to-teal-600', Q2: 'from-cyan-400 to-sky-600', Q3: 'from-amber-300 to-orange-500', Q4: 'from-rose-400 to-pink-600',
-};
 const COMPONENTS = ['keyword', 'similarity', 'substantive', 'causal'];
 
 const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
@@ -218,6 +216,8 @@ const ArticleProfile = () => {
 
   const a = article;
   const j = a.journal ?? {};
+  // subjek asal kuartil terbaik (daftar subjek diurutkan backend: terbaik dulu)
+  const bestSubject = (j.subjectQuartiles ?? []).find((s) => s.quartile === j.quartile)?.name ?? null;
   const authors = Array.isArray(a.authors) ? a.authors : [];
   const sdgs = Array.isArray(a.sdgs) ? a.sdgs : [];
   const radarItems = sdgs.filter((s) => s.components);
@@ -265,7 +265,7 @@ const ArticleProfile = () => {
             <div className="mb-5 flex flex-wrap items-center gap-2">
               {a.type && <span className="rounded-full border border-violet-400/30 bg-violet-400/10 px-3 py-1 text-[13px] font-medium text-violet-200">{t(`types.${a.type}`, { defaultValue: a.type })}</span>}
               {date && <span className="rounded-full border border-white/15 px-3 py-1 text-[13px] text-slate-300">{date}</span>}
-              {j.quartile && <span className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>{j.quartile}</span>}
+              {j.quartile && <span title={bestSubject ? t('journal.best_in', { name: bestSubject }) : undefined} className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>{j.quartile}</span>}
             </div>
 
             <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-5xl"><RichText text={a.title} /></h1>
@@ -491,12 +491,13 @@ const ArticleProfile = () => {
               {[
                 { k: 'name', v: j.name ? (j.issn ? <Link to={`/journals/${j.issn}`} className="text-indigo-700 hover:underline">{j.name}</Link> : j.name) : null },
                 { k: 'issn', v: [j.issn, j.eissn].filter(Boolean).join(' · ') || null, mono: true },
-                { k: 'quartile', v: j.quartile, mono: true },
+                // Kuartil Scopus ditetapkan per subjek: tampilkan yang terbaik beserta subjeknya
+                { k: 'quartile', v: j.quartile ? [j.quartile, bestSubject, j.quartileYear].filter(Boolean).join(' · ') : null },
                 { k: 'citescore', v: j.citescore != null ? fmt2(j.citescore) : null, mono: true },
                 { k: 'sjr', v: j.sjr != null ? Number(j.sjr).toLocaleString(locale, { maximumFractionDigits: 3 }) : null, mono: true },
                 { k: 'sinta', v: j.sinta },
                 { k: 'biblio', v: biblio || null },
-                { k: 'publisher', v: a.publisher },
+                { k: 'publisher', v: a.publisher || j.publisher },
                 { k: 'published', v: date },
                 { k: 'type', v: a.type ? t(`types.${a.type}`, { defaultValue: a.type }) : null },
               ].map((r) => (
@@ -507,6 +508,13 @@ const ArticleProfile = () => {
               ))}
             </dl>
             {!j.scopus && j.name && <p className="mt-3 text-[12px] text-slate-400">{t('journal.no_scopus')}</p>}
+            {(j.subjectQuartiles ?? []).length > 0 && (
+              <div className="mt-6">
+                <h3 className="mb-1 text-[16px] font-semibold text-slate-900">{t('journal.subjects_title')}</h3>
+                <p className="mb-4 text-[13px] text-slate-500">{t('journal.subjects_note')}</p>
+                <SubjectQuartiles subjects={j.subjectQuartiles} />
+              </div>
+            )}
           </Panel>
         </div>
 

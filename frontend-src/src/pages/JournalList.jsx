@@ -35,12 +35,21 @@ const toJournal = (row) => ({
   issn:      row.issn || null,
   publisher: row.publisher || null,
   country:   row.country || null,
+  // Kuartil Scopus berbasis subjek: kuartil terbaik jurnal + subjek dan tahunnya
   quartile:  isQ(row.quartile) ? row.quartile : null,
+  quartileSubject: row.quartile_subject || null,
+  quartileYear:    row.quartile_year || null,
+  subjectCount:    Array.isArray(row.subject_quartiles) ? row.subject_quartiles.length : 0,
   sjr:       typeof row.sjr === 'number' ? row.sjr : null,
   citescore: typeof row.citescore === 'number' ? row.citescore : null,
   articles:  Number(row.total_articles ?? 0),
   sdgFocus:  Array.isArray(row.focus_sdgs) ? row.focus_sdgs : [],
 });
+
+/** Keterangan kuartil: Scopus menetapkan kuartil per subjek; yang tampil adalah yang terbaik. */
+const quartileTitle = (j, t) => (j.quartile
+  ? t('card.quartile_title', { q: j.quartile, subject: j.quartileSubject ?? '—', year: j.quartileYear ?? '—' })
+  : undefined);
 
 const SdgChip = ({ n }) => (
   <span className="inline-flex h-6 w-6 items-center justify-center rounded-md text-[10px] font-bold text-white"
@@ -48,10 +57,10 @@ const SdgChip = ({ n }) => (
 );
 
 /** Ubin sampul: warna menurut kuartil, isi = kuartil (atau ikon buku). */
-const CoverTile = ({ quartile, className = 'h-14 w-11' }) => {
+const CoverTile = ({ quartile, title, className = 'h-14 w-11' }) => {
   const tone = QUARTILE_TONE[quartile ?? 'none'];
   return (
-    <div className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${tone.tile} text-white shadow-sm ${className}`}>
+    <div title={title} className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden rounded-lg bg-gradient-to-br ${tone.tile} text-white shadow-sm ${className}`}>
       <div className="pointer-events-none absolute inset-y-0 left-1 w-px bg-white/30" />
       {quartile
         ? <span className="font-mono text-[15px] font-bold leading-none">{quartile}</span>
@@ -71,7 +80,7 @@ const JournalCard = ({ j, t, fmt, fmt2, i, maxArticles }) => {
     <article className="viz-fade group flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg"
       style={at(Math.min(i, 12) * 45, 450)}>
       <div className="flex items-start gap-3">
-        <CoverTile quartile={j.quartile} />
+        <CoverTile quartile={j.quartile} title={quartileTitle(j, t)} />
         <div className="min-w-0 flex-1">
           <h3 className="line-clamp-2 text-[16px] font-semibold leading-snug text-slate-900">
             <JournalName j={j} />
@@ -80,6 +89,12 @@ const JournalCard = ({ j, t, fmt, fmt2, i, maxArticles }) => {
             {j.issn ? `ISSN ${j.issn}` : t('card.no_issn')}
           </p>
           <p className="truncate text-[13px] text-slate-500">{[j.publisher, j.country].filter(Boolean).join(' · ') || t('card.publisher_unknown')}</p>
+          {j.quartile && j.quartileSubject && (
+            <p className="mt-1 truncate text-[12px] text-slate-500" title={quartileTitle(j, t)}>
+              {t('card.best_quartile', { q: j.quartile, subject: j.quartileSubject })}
+              {j.subjectCount > 1 ? ` ${t('card.more_subjects', { n: j.subjectCount - 1 })}` : ''}
+            </p>
+          )}
         </div>
       </div>
 
@@ -132,7 +147,7 @@ const JournalRow = ({ j, t, fmt, fmt2, i, wide }) => (
   <li className={`viz-fade grid items-center gap-x-4 gap-y-2 py-3.5 ${wide ? 'grid-cols-[2.4fr_1fr_80px_80px_70px_auto]' : 'grid-cols-[1fr_auto]'}`}
     style={at(Math.min(i, 12) * 35, 400)}>
     <div className="flex min-w-0 items-center gap-3">
-      <CoverTile quartile={j.quartile} className="h-11 w-9" />
+      <CoverTile quartile={j.quartile} title={quartileTitle(j, t)} className="h-11 w-9" />
       <div className="min-w-0">
         <JournalName j={j} className="block truncate font-semibold text-slate-900" />
         <p className="truncate text-[13px] text-slate-500">

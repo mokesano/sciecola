@@ -43,7 +43,7 @@
       { "q": "Apa itu Sciecola?",
         "a": "Platform analisis dampak penelitian Indonesia yang mengukur kontribusi peneliti, artikel, institusi, dan jurnal menggunakan Sangia Wizdam Score — skor komposit dari 4 pilar: Akademik, Sosial, Ekonomi, dan SDG." },
       { "q": "Apa itu Sciecola AI Engine?",
-        "a": "Sciecola AI Engine adalah backend analitik AI (`api.sangia.org`) yang melakukan kalkulasi berat: SDG classification, impact score, trend analysis, dan policy recommendation. Engine ini tidak menyimpan data — semua persistensi dilakukan oleh Sciecola. Engine dikelola terpisah di repository `sangia-apis`." },
+        "a": "Sciecola AI Engine adalah backend analitik AI (`api.sangia.org`) yang melakukan kalkulasi berat: SDG classification, impact score, trend analysis, dan policy recommendation. Engine ini tidak menyimpan data — semua persistensi dilakukan oleh Sciecola. Engine dikelola terpisah di repository `Sangia APIs`." },
       { "q": "Mengapa ada dua server (PHP port 8000 dan Node port 3000)?",
         "a": "Saat development, PHP melayani halaman Twig dan REST API, sementara Vite dev server melayani React frontend dengan Hot Module Replacement (HMR). Di production, hanya PHP yang berjalan — React di-build menjadi file statis di `public/app/`." }
     ],

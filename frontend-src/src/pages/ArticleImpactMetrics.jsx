@@ -137,12 +137,15 @@ const ClassChip = ({ cls, t }) => (
   </span>
 );
 
-const Venue = ({ a }) => (
+const Venue = ({ a }) => {
+  const { t } = useTranslation('common_ui');
+  return (
   <span className="inline-flex flex-wrap gap-1">
     {a.sinta && <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700">SINTA {a.sinta.slice(1)}</span>}
-    {a.quartile && <span className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">{a.quartile}</span>}
+    {a.quartile && <span title={t('scopus_quartile.hint')} className="rounded bg-indigo-50 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-indigo-700">{a.quartile}</span>}
   </span>
-);
+  );
+};
 
 const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-[14px] text-slate-500">{children}</p>;
 

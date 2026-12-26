@@ -19,7 +19,9 @@ use Throwable;
  * @ingroup src
  * @brief Metrik jurnal dari sangia-apis disimpan ke tabel journals.
  *
- *   - Scopus (GET /api/v1/journal/metrics): cite_score, sjr_score, snip_score, quartile
+ *   - Scopus (GET /api/v1/journal/metrics): cite_score, sjr_score, snip_score, publisher,
+ *     scopus_source_id, kuartil per subjek (scopus_subjects, JSON) dan kuartil terbaiknya
+ *     (quartile 1–4, quartile_year). Kuartil Scopus berbasis subjek — lihat ScopusSerial.
  *   - SINTA  (GET /api/v1/sinta/score):     sinta_score, sinta_grade, sinta_journal_id
  *
  * step() dijalankan cron aplikasi untuk jurnal ber-ISSN yang punya artikel; storeScopus()
@@ -45,7 +47,7 @@ final class JournalMetrics
     public function step(float $budget = 25.0): array
     {
         if (!SangiaApiClient::configured()) {
-            return ['ran' => false, 'error' => 'sangia-apis belum dikonfigurasi'];
+            return ['ran' => false, 'error' => 'Sangia APIs belum dikonfigurasi'];
         }
         $deadline = microtime(true) + $budget;
         $out = ['ran' => false, 'scopus' => ['ok' => 0, 'not_found' => 0, 'unavailable' => 0], 'sinta' => ['ok' => 0, 'not_found' => 0, 'unavailable' => 0]];
@@ -113,23 +115,59 @@ final class JournalMetrics
             ->execute([date('Y-m-d H:i:s'), $status, $id]);
     }
 
+    /**
+     * Daftar kuartil per subjek yang rapi dari metrics.subject_areas (respons sangia-apis atau
+     * ScopusSerial::parse). Subjek tanpa peringkat Scopus tetap dicatat (quartile null).
+     * @return list<array{name:string,code:string,quartile:?string,percentile:?float,rank:?int,total:?int,year:?int}>
+     */
+    public static function subjects(array $metrics): array
+    {
+        $out = [];
+        foreach ((array) ($metrics['subject_areas'] ?? []) as $s) {
+            if (!is_array($s) || trim((string) ($s['name'] ?? '')) === '') {
+                continue;
+            }
+            $q = strtoupper((string) ($s['quartile'] ?? ''));
+            $out[] = [
+                'name'       => (string) $s['name'],
+                'code'       => (string) ($s['code'] ?? ''),
+                'quartile'   => preg_match('/^Q[1-4]$/', $q) ? $q : null,
+                'percentile' => is_numeric($s['percentile'] ?? null) ? (float) $s['percentile'] : null,
+                'rank'       => is_numeric($s['rank'] ?? null) ? (int) $s['rank'] : null,
+                'total'      => is_numeric($s['total'] ?? null) ? (int) $s['total'] : null,
+                'year'       => is_numeric($s['year'] ?? null) ? (int) $s['year'] : null,
+            ];
+        }
+        return $out;
+    }
+
     /** Simpan respons /api/v1/journal/metrics untuk jurnal $id. */
     public function storeScopus(int $id, array $res): void
     {
         $m = (array) ($res['metrics'] ?? []);
+        $j = (array) ($res['journal'] ?? []);
         $q = null;
         if (preg_match('/^Q([1-4])$/i', (string) ($m['quartile'] ?? ''), $mm)) {
             $q = (int) $mm[1];
         }
+        $subjects = self::subjects($m);
         $num = static fn ($v) => is_numeric($v) ? (float) $v : null;
+        $publisher = trim((string) ($j['publisher'] ?? ''));
         $this->pdo->prepare(
             "UPDATE journals SET cite_score = COALESCE(?, cite_score), sjr_score = COALESCE(?, sjr_score),
-                    snip_score = COALESCE(?, snip_score), quartile = COALESCE(?, quartile),
-                    publisher = COALESCE(publisher, ?), metrics_checked_at = ?, metrics_status = 'ok'
+                    snip_score = COALESCE(?, snip_score), quartile = ?, quartile_year = ?,
+                    scopus_subjects = COALESCE(?, scopus_subjects),
+                    publisher = COALESCE(?, publisher), scopus_source_id = COALESCE(?, scopus_source_id),
+                    metrics_checked_at = ?, metrics_status = 'ok'
              WHERE id = ?"
         )->execute([
-            $num($m['citescore'] ?? null), $num($m['sjr'] ?? null), $num($m['snip'] ?? null), $q,
-            ($res['journal']['publisher'] ?? null) ?: null, date('Y-m-d H:i:s'), $id,
+            $num($m['citescore'] ?? null), $num($m['sjr'] ?? null), $num($m['snip'] ?? null),
+            // kuartil terbaik terkini (bukan COALESCE: kuartil lama yang keliru ikut terganti)
+            $q, $q !== null && is_numeric($m['quartile_year'] ?? null) ? (int) $m['quartile_year'] : null,
+            $subjects ? json_encode($subjects, JSON_UNESCAPED_UNICODE) : null,
+            ($publisher !== '' && $publisher !== 'N/A') ? mb_substr($publisher, 0, 255) : null,
+            preg_match('/^\d{1,20}$/', (string) ($j['scopus_source_id'] ?? '')) ? (string) $j['scopus_source_id'] : null,
+            date('Y-m-d H:i:s'), $id,
         ]);
     }
 

@@ -141,7 +141,7 @@ final class ResearcherSources
     {
         $out = ['ran' => false, 'checked' => 0, 'ok' => 0, 'failed' => 0];
         if (!SangiaApiClient::configured()) {
-            return $out + ['error' => 'sangia-apis belum dikonfigurasi'];
+            return $out + ['error' => 'Sangia APIs belum dikonfigurasi'];
         }
         \Sciecola\Citation\CitationSchema::ensure($pdo);
         $deadline = microtime(true) + $budget;

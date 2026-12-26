@@ -97,7 +97,7 @@
     "title": "Journal and bibliography",
     "name": "Journal",
     "issn": "ISSN",
-    "quartile": "Quartile",
+    "quartile": "Best Scopus quartile",
     "citescore": "CiteScore",
     "sjr": "SJR",
     "sinta": "SINTA",
@@ -105,7 +105,10 @@
     "publisher": "Publisher",
     "published": "Published",
     "type": "Type",
-    "no_scopus": "Scopus journal metrics are unavailable; values shown come from the Sciecola database."
+    "no_scopus": "Scopus journal metrics are unavailable; values shown come from the Sciecola database.",
+    "best_in": "Best quartile, in {{name}}",
+    "subjects_title": "Scopus quartile by journal subject category",
+    "subjects_note": "Scopus assigns a quartile for each subject category of the journal (CiteScore percentile: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25)."
   },
   "authors": {
     "title": "{{n}} authors",

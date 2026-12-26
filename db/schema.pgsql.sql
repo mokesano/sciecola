@@ -82,6 +82,8 @@ CREATE TABLE IF NOT EXISTS journals (
   cite_score NUMERIC(10,4) NULL,
   h_index INTEGER NULL,
   quartile SMALLINT NULL,
+  quartile_year INTEGER NULL,
+  scopus_subjects TEXT NULL,
   sinta_score NUMERIC(10,4) NULL,
   sinta_grade VARCHAR(5) NULL,
   scopus_source_id VARCHAR(50) NULL,
@@ -1694,7 +1696,8 @@ COMMENT ON COLUMN researchers.orcid IS 'Format: 0000-0000-0000-000X';
 COMMENT ON COLUMN researchers.scopus_id IS 'Scopus Author ID';
 COMMENT ON COLUMN researchers.researcher_id IS 'ResearcherID / Web of Science';
 COMMENT ON COLUMN researchers.profile_cache_json IS 'Raw profile data dari sangia-apis ORCID endpoint';
-COMMENT ON COLUMN journals.quartile IS '1–4';
+COMMENT ON COLUMN journals.quartile IS '1–4: kuartil Scopus terbaik di antara kategori subjek jurnal';
+COMMENT ON COLUMN journals.scopus_subjects IS 'JSON kuartil Scopus per subjek: [{name,code,quartile,percentile,rank,total,year}]';
 COMMENT ON COLUMN journals.sinta_grade IS 'S1–S6';
 COMMENT ON COLUMN publications.doi IS 'Lowercase DOI as PK';
 COMMENT ON COLUMN publications.type IS 'journal-article | conference-paper | book | etc.';

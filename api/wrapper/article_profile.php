@@ -299,7 +299,8 @@ function getArticleFromDatabase($doi, bool $any = false) {
         $st = $pdo->prepare(
             'SELECT p.*, j.title AS journal_title, j.issn AS j_issn, j.e_issn AS j_eissn, j.quartile AS j_quartile,
                     j.cite_score AS j_citescore, j.sjr_score AS j_sjr, j.snip_score AS j_snip, j.sinta_grade AS j_sinta,
-                    j.metrics_checked_at AS j_mchecked
+                    j.metrics_checked_at AS j_mchecked, j.publisher AS j_publisher, j.quartile_year AS j_qyear,
+                    j.scopus_subjects AS j_subjects
              FROM publications p LEFT JOIN journals j ON j.id = p.journal_id WHERE p.doi = ?'
         );
         $st->execute([$doi]);
@@ -399,6 +400,9 @@ function getArticleFromDatabase($doi, bool $any = false) {
                 'issn'        => $norm($p['j_issn'] ?? null) ?? $norm($p['j_eissn'] ?? null),
                 'eissn'       => $norm($p['j_issn'] ?? null) ? $norm($p['j_eissn'] ?? null) : null,
                 'quartile'    => !empty($p['j_quartile']) ? 'Q' . (int) $p['j_quartile'] : null,
+                'quartile_year' => isset($p['j_qyear']) ? (int) $p['j_qyear'] : null,
+                'subjects'    => is_string($p['j_subjects'] ?? null) ? (json_decode($p['j_subjects'], true) ?: []) : [],
+                'publisher'   => $p['j_publisher'] ?: null,
                 'citescore'   => $p['j_citescore'] !== null ? (float) $p['j_citescore'] : null,
                 'sjr'         => $p['j_sjr'] !== null ? (float) $p['j_sjr'] : null,
                 'snip'        => $p['j_snip'] !== null ? (float) $p['j_snip'] : null,
@@ -436,6 +440,9 @@ function fetchScopusJournalData($issn) {
     $m = $res['metrics'] ?? [];
     return [
         'quartile'  => $m['quartile'] ?? null,
+        'quartile_year' => $m['quartile_year'] ?? null,
+        'subjects'  => \Sciecola\Journal\JournalMetrics::subjects($m),
+        'publisher' => $res['journal']['publisher'] ?? null,
         'citescore' => $m['citescore'] ?? null,
         'sjr'       => $m['sjr'] ?? null,
         'snip'      => $m['snip'] ?? null,
@@ -493,7 +500,11 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
             'name'       => $j['name'] ?? null,
             'issn'       => $j['issn'] ?? null,
             'eissn'      => $j['eissn'] ?? null,
+            // Kuartil Scopus berbasis subjek: quartile = terbaik, subjectQuartiles = per subjek
             'quartile'   => $q,
+            'quartileYear' => $scopus['quartile_year'] ?? $j['quartile_year'] ?? null,
+            'subjectQuartiles' => array_values($scopus['subjects'] ?? $j['subjects'] ?? []),
+            'publisher'  => $scopus['publisher'] ?? $j['publisher'] ?? null,
             'citescore'  => $scopus['citescore'] ?? $j['citescore'] ?? null,
             'sjr'        => $scopus['sjr'] ?? $j['sjr'] ?? null,
             'snip'       => $scopus['snip'] ?? $j['snip'] ?? null,

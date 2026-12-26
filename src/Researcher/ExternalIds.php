@@ -65,7 +65,98 @@ final class ExternalIds
         'researcher_id' => ['researcherid', 'researcher id', 'web of science researcherid'],
     ];
 
+    /**
+     * external-id-type ORCID (/v3.0/{orcid}/person → external-identifiers) → id_type Sciecola.
+     * Tipe lain (Loop profile, ISNI, SciProfiles, Ciência ID, dst.) tetap ditampilkan apa adanya.
+     */
+    private const ORCID_TYPE_MAP = [
+        'scopus author id'            => 'scopus',
+        'researcherid'                => 'researcher_id',
+        'researcher id'               => 'researcher_id',
+        'web of science researcherid' => 'researcher_id',
+        'loop profile'                => 'loop',
+        'sinta id'                    => 'sinta',
+        'sinta'                       => 'sinta',
+        'google scholar'              => 'google_scholar',
+    ];
+
+    /** Tautan profil per id_type bila ORCID tidak memberi external-id-url */
+    private const PROFILE_URLS = [
+        'scopus'         => 'https://www.scopus.com/authid/detail.uri?authorId=%s',
+        'researcher_id'  => 'https://www.webofscience.com/wos/author/record/%s',
+        'sinta'          => 'https://sinta.kemdikbud.go.id/authors/profile/%s',
+        'google_scholar' => 'https://scholar.google.com/citations?user=%s',
+        'loop'           => 'https://loop.frontiersin.org/people/%s',
+    ];
+
     private static bool $ensured = false;
+
+    /**
+     * Semua ID peneliti untuk profil: external-identifiers ORCID (personal_info.external_ids)
+     * digabung dengan ID yang diatur pemilik di /my-profile (user_external_ids).
+     * ID ORCID didahulukan; ID pemilik ditambahkan bila tipenya belum ada dari ORCID.
+     *
+     * @param list<array{type?:?string,value?:?string,url?:mixed}> $orcidIds
+     * @param array<string, array{value:string}> $owned hasil forOrcid()
+     * @return list<array{type:string,key:?string,value:string,url:?string,source:string}>
+     */
+    public static function merge(array $orcidIds, array $owned = []): array
+    {
+        $out  = [];
+        $seen = [];
+        foreach ($orcidIds as $e) {
+            $label = trim((string) ($e['type'] ?? ''));
+            $value = trim((string) ($e['value'] ?? ''));
+            if ($label === '' || $value === '') {
+                continue;
+            }
+            $key = self::ORCID_TYPE_MAP[strtolower($label)] ?? null;
+            $url = $e['url'] ?? null;
+            if (is_array($url)) { // ORCID v3: "external-id-url": {"value": "..."}
+                $url = $url['value'] ?? null;
+            }
+            $url = is_string($url) && preg_match('~^https?://~i', $url) ? $url : null;
+            $dup = strtolower(($key ?? $label) . '|' . $value);
+            if (isset($seen[$dup])) {
+                continue;
+            }
+            $seen[$dup] = true;
+            $out[] = [
+                'type'   => $label,
+                'key'    => $key,
+                'value'  => $value,
+                'url'    => $url ?? ($key !== null && isset(self::PROFILE_URLS[$key]) ? sprintf(self::PROFILE_URLS[$key], rawurlencode($value)) : null),
+                'source' => 'orcid',
+            ];
+        }
+        $have = array_filter(array_column($out, 'key'));
+        foreach ($owned as $frontKey => $row) {
+            $key   = self::TYPES[$frontKey] ?? null;
+            $value = trim((string) ($row['value'] ?? ''));
+            if ($key === null || $value === '' || in_array($key, $have, true)) {
+                continue;
+            }
+            $out[] = [
+                'type'   => $key,
+                'key'    => $key,
+                'value'  => $value,
+                'url'    => isset(self::PROFILE_URLS[$key]) ? sprintf(self::PROFILE_URLS[$key], rawurlencode($value)) : null,
+                'source' => 'sciecola',
+            ];
+        }
+        return $out;
+    }
+
+    /** Nilai pertama untuk id_type tertentu dari hasil merge(), null bila tidak ada. */
+    public static function pick(array $merged, string $key): ?string
+    {
+        foreach ($merged as $e) {
+            if (($e['key'] ?? null) === $key) {
+                return $e['value'];
+            }
+        }
+        return null;
+    }
 
     public static function ensure(PDO $pdo): void
     {

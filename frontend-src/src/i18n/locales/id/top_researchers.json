@@ -22,7 +22,7 @@
     "ranked": "Peneliti diperingkat",
     "median_score": "Median Wizdam Score",
     "top_score": "Wizdam Score tertinggi",
-    "scored_api": "Dihitung sangia-apis",
+    "scored_api": "Dihitung oleh Sangia",
     "verified": "Terverifikasi",
     "countries": "Negara"
   },
@@ -100,7 +100,7 @@
     "social": "Sosial — bobot {{w}}%: liputan media, kutipan kebijakan, dan penyebaran, diisi peneliti di Profil Saya.",
     "economic": "Ekonomi — bobot {{w}}%: adopsi industri, paten, alih teknologi, dan spin-off, diisi peneliti di Profil Saya.",
     "sdg": "SDG — bobot {{w}}%: cakupan dan keyakinan klasifikasi SDG dari 50 karya terbaru.",
-    "sources": "Skor diambil dari hasil sangia-apis yang tersimpan setiap kali profil peneliti dihitung. Peneliti yang belum pernah dihitung mendapat perkiraan (≈) dengan rumus yang sama dari data Sciecola; bedanya hanya pada pilar SDG, yang memakai klasifikasi SDG tersimpan. Pilar tanpa data dihitung 0, sama seperti di sangia-apis.",
+    "sources": "Skor diambil dari hasil Sangia yang tersimpan setiap kali profil peneliti dihitung. Peneliti yang belum pernah dihitung mendapat perkiraan (≈) dengan rumus yang sama dari data Sciecola; bedanya hanya pada pilar SDG, yang memakai klasifikasi SDG tersimpan. Pilar tanpa data dihitung 0, sama seperti di Sangia APIs.",
     "groups": "Negara peneliti diambil dari profilnya, atau dari negara institusinya bila kosong. Kode dan nama negara dinormalkan ke ISO 3166 agar masuk ke kelompok yang tepat.",
     "unplaced": "{{n}} peneliti belum memiliki data negara, sehingga hanya muncul di peringkat Global.",
     "verified": "Lencana biru = ORCID peneliti tertaut ke akun Sciecola dan dikonfirmasi lewat login ORCID (masuk dengan ORCID, atau \"Hubungkan ORCID\" di Pengaturan); ORCID yang diketik manual tidak diberi lencana. Profil yang dibuat privat oleh pemiliknya tidak diperingkat."
@@ -161,7 +161,7 @@
     "17": "Kemitraan untuk Mencapai Tujuan"
   },
   "source": {
-    "api": "Dihitung sangia-apis · {{d}}",
-    "estimate": "≈ Perkiraan dengan rumus yang sama (belum dihitung sangia-apis)"
+    "api": "Dihitung oleh Sangia · {{d}}",
+    "estimate": "≈ Perkiraan dengan rumus yang sama (belum dihitung oleh Sangia)"
   }
 }

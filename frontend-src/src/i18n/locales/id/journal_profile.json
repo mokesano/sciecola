@@ -58,9 +58,9 @@
   "scopus": {
     "title": "Metrik jurnal menurut Scopus",
     "unavailable_badge": "Scopus tidak tersedia",
-    "unavailable": "Metrik Scopus untuk jurnal ini tidak bisa diambil (jurnal tidak terindeks Scopus, atau kunci API Scopus/sangia-apis belum diatur). Nilai yang tampil berasal dari database Sciecola bila ada.",
+    "unavailable": "Metrik Scopus untuk jurnal ini tidak bisa diambil (jurnal tidak terindeks Scopus, atau kunci Scopus di Sangia APIs belum diatur). Nilai yang tampil berasal dari database Sciecola bila ada.",
     "citescore": "CiteScore",
-    "quartile": "Kuartil",
+    "quartile": "Kuartil terbaik",
     "sjr": "SJR",
     "snip": "SNIP",
     "coverage": "Cakupan",
@@ -141,5 +141,19 @@
     "sources": "Sumber data",
     "back": "Kembali ke Data Jurnal",
     "updated": "Diambil {{time}}"
+  },
+  "subjects": {
+    "title": "Kuartil Scopus per kategori subjek",
+    "note": "Scopus menetapkan kuartil untuk setiap kategori subjek (ASJC) berdasarkan persentil CiteScore jurnal di subjek itu: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25. Kuartil di atas adalah yang terbaik di antara subjek-subjek ini.",
+    "showing": "Menampilkan {{n}} kategori subjek",
+    "view": "Tampilan",
+    "grid": "Kartu",
+    "list": "Daftar",
+    "percentile": "Persentil {{v}}",
+    "rank": "Peringkat {{v}}",
+    "rank_of": "Peringkat {{v}} dari {{total}}",
+    "no_rank": "Belum ada peringkat CiteScore",
+    "code": "ASJC {{code}}",
+    "best_in": "Kuartil terbaik, di subjek {{name}}"
   }
 }

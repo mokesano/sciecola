@@ -12,6 +12,7 @@ import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { doiPath } from '../utils/doi';
 import RichText from '../components/shared/RichText';
+import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQuartiles';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
 
 /*
@@ -22,10 +23,6 @@ import { usePageTitleDetail } from '../components/shared/PageTitle';
  *    sitasi/artikel, h-index, penulis, tren per tahun, SDG, artikel & penulis teratas.
  *  - Field yang tidak diketahui bernilai null dan ditampilkan "—" atau disembunyikan.
  */
-
-const QUARTILE_TONE = {
-  Q1: 'from-emerald-400 to-teal-600', Q2: 'from-cyan-400 to-sky-600', Q3: 'from-amber-300 to-orange-500', Q4: 'from-rose-400 to-pink-600',
-};
 
 const extractISSNFromId = (journalId) => {
   if (!journalId) return null;
@@ -164,7 +161,8 @@ const JournalProfile = () => {
   ];
   const scopusTiles = [
     { k: 'citescore', v: fmt2(j.citescore), sub: j.citeScoreYear },
-    { k: 'quartile', v: j.quartile ?? '—', sub: j.quartileYear },
+    // Kuartil Scopus ditetapkan per subjek; ubin ini menampilkan kuartil terbaik + subjeknya.
+    { k: 'quartile', v: j.quartile ?? '—', sub: [j.quartileSubject, j.quartileYear].filter(Boolean).join(' · ') || null },
     { k: 'sjr', v: j.sjr != null ? Number(j.sjr).toLocaleString(locale, { maximumFractionDigits: 3 }) : '—' },
     { k: 'snip', v: j.snip != null ? Number(j.snip).toLocaleString(locale, { maximumFractionDigits: 3 }) : '—' },
     { k: 'coverage', v: j.coverageStart ? `${j.coverageStart}–${j.coverageEnd ?? t('scopus.now')}` : '—' },
@@ -202,7 +200,8 @@ const JournalProfile = () => {
 
             <div className="mb-5 flex flex-wrap items-center gap-2">
               {j.quartile && (
-                <span className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>
+                <span title={j.quartileSubject ? t('subjects.best_in', { name: j.quartileSubject }) : undefined}
+                  className={`rounded-md bg-gradient-to-br px-2.5 py-1 font-mono text-[12px] font-bold text-white ${QUARTILE_TONE[j.quartile] ?? 'from-slate-500 to-slate-700'}`}>
                   {j.quartile}{j.quartileYear ? ` · ${j.quartileYear}` : ''}
                 </span>
               )}
@@ -307,7 +306,13 @@ const JournalProfile = () => {
               </div>
             ))}
           </div>
-          {(j.subjectAreas ?? []).length > 0 && (
+          {(j.subjectQuartiles ?? []).length > 0 ? (
+            <div className="mt-8">
+              <h3 className="text-[16px] font-semibold text-slate-900">{t('subjects.title')}</h3>
+              <p className="mb-4 mt-1 text-[14px] text-slate-500">{t('subjects.note')}</p>
+              <SubjectQuartiles subjects={j.subjectQuartiles} />
+            </div>
+          ) : (j.subjectAreas ?? []).length > 0 && (
             <div className="mt-5 flex flex-wrap items-center gap-2">
               <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('scopus.subjects')}</span>
               {j.subjectAreas.map((s) => <span key={s} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{s}</span>)}

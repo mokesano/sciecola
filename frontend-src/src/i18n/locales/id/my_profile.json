@@ -168,9 +168,9 @@
   "wizdam": {
     "title": "Sangia Wizdam Score",
     "none": "Skor belum dapat dihitung. Perbarui data dari ORCID untuk menghitungnya.",
-    "estimate": "≈ perkiraan dari data Sciecola (belum dihitung sangia-apis)",
+    "estimate": "≈ perkiraan dari data Sciecola (belum dihitung oleh Sangia)",
     "estimate_short": "Perkiraan dari data Sciecola",
-    "api": "Dihitung sangia-apis · {{d}}",
+    "api": "Dihitung oleh Sangia · {{d}}",
     "missing": "Pilar {{p}} belum diisi sehingga dihitung 0.",
     "fill": "Isi sekarang →",
     "parts": {

@@ -85,6 +85,10 @@ function ca_task_stats(PDO $pdo): array
         return ['running' => count($running), 'page_open' => count($open)];
     });
     $stats['queue'] = ca_try(static fn (): array => \Sciecola\Sdg\CrawlRunner::counts(\Sciecola\Sdg\CrawlQueue::read()));
+    $stats['harvest'] = ca_try(static function () use ($pdo): array {
+        $h = \Sciecola\Harvest\HarvestBridge::status($pdo, 1, 1);
+        return empty($h['available']) ? ['available' => false] : ($h['counts'] + ['completed_24h' => $h['completed24h'], 'last_run_age' => $h['lastRunAge']]);
+    });
     $cit = ca_try(static fn (): array => (new \Sciecola\Citation\CitationEnricher($pdo))->stats());
     $stats['citations'] = array_diff_key($cit, ['citing_pending' => 1]);
     $stats['citing'] = isset($cit['citing_pending']) ? ['pending' => $cit['citing_pending'], 'links' => $cit['links'] ?? 0] : $cit;
@@ -99,6 +103,19 @@ function ca_task_stats(PDO $pdo): array
         'pending' => (new \Sciecola\Journal\IssnResolver($pdo))->pendingCount(),
         'with_articles' => $one('SELECT COUNT(*) FROM journals j WHERE EXISTS (SELECT 1 FROM publications p WHERE p.journal_id = j.id)'),
     ]);
+    $stats['expand'] = ca_try(static function () use ($one, $pdo): array {
+        if (!\Sciecola\Harvest\HarvestBridge::available($pdo)) {
+            return [];
+        }
+        try {
+            return [
+                'added'     => $one("SELECT COUNT(*) FROM harvest_seen_dois WHERE status = 'added'"),
+                'not_found' => $one("SELECT COUNT(*) FROM harvest_seen_dois WHERE status = 'not_found'"),
+            ];
+        } catch (\Throwable) {
+            return []; // tabel dibuat harvester saat tugas expand pertama berjalan
+        }
+    });
     $stats['researchers'] = ca_try(static fn (): array => [
         'profiles_ok'     => $one('SELECT COUNT(*) FROM ' . \Sciecola\Citation\CitationSchema::PROFILES . ' WHERE ok = 1'),
         'profiles_failed' => $one('SELECT COUNT(*) FROM ' . \Sciecola\Citation\CitationSchema::PROFILES . ' WHERE ok = 0'),
@@ -115,11 +132,18 @@ switch ($action) {
         $rot = AppCron::TASKS;
         $tasks = [];
         $stats = ca_task_stats($pdo);
+        // Tugas perayapan yang dikerjakan harvester sangia-apis: hasil terakhir dari harvest_runs
+        $harvesterOn = \Sciecola\Harvest\HarvestBridge::available($pdo);
+        $hres = $harvesterOn ? ca_try(static fn (): array => \Sciecola\Harvest\HarvestBridge::taskResults($pdo)) : [];
         foreach (AppCron::ALL_TASKS as $id) {
-            $last = $s['tasks'][$id] ?? null;
+            $byHarvester = $harvesterOn && in_array($id, \Sciecola\Harvest\HarvestBridge::TASKS, true);
+            if ($id === 'expand' && !$harvesterOn) {
+                continue; // hanya ada di harvester
+            }
+            $last = $byHarvester ? ($hres[$id] ?? null) : ($s['tasks'][$id] ?? null);
             $tasks[] = [
                 'id'         => $id,
-                'kind'       => in_array($id, ['sweep', 'queue'], true) ? 'every_round' : 'rotation',
+                'kind'       => $byHarvester ? 'harvester' : (in_array($id, AppCron::EVERY_ROUND, true) ? 'every_round' : 'rotation'),
                 'turns'      => count(array_keys($rot, $id, true)),
                 'lastAt'     => $last['at'] ?? null,
                 'lastResult' => $last['result'] ?? null,
@@ -145,6 +169,8 @@ switch ($action) {
                 'finishRequest'  => function_exists('fastcgi_finish_request') || function_exists('litespeed_finish_request'),
             ],
             'summary' => ca_try(static fn (): array => AppCronLog::summary($pdo)),
+            // Harvester sangia-apis (perayapan ORCID): antrean, putaran terakhir, riwayat, pekerjaan aktif
+            'harvester' => ca_try(static fn (): array => \Sciecola\Harvest\HarvestBridge::status($pdo)),
             'tasks'   => $tasks,
             'time'    => date('c'),
         ]);

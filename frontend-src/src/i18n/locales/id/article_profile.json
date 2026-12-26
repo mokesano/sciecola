@@ -97,7 +97,7 @@
     "title": "Jurnal dan bibliografi",
     "name": "Jurnal",
     "issn": "ISSN",
-    "quartile": "Kuartil",
+    "quartile": "Kuartil Scopus terbaik",
     "citescore": "CiteScore",
     "sjr": "SJR",
     "sinta": "SINTA",
@@ -105,7 +105,10 @@
     "publisher": "Penerbit",
     "published": "Tanggal terbit",
     "type": "Jenis",
-    "no_scopus": "Metrik Scopus jurnal tidak tersedia; nilai yang tampil berasal dari database Sciecola."
+    "no_scopus": "Metrik Scopus jurnal tidak tersedia; nilai yang tampil berasal dari database Sciecola.",
+    "best_in": "Kuartil terbaik, di subjek {{name}}",
+    "subjects_title": "Kuartil Scopus per kategori subjek jurnal",
+    "subjects_note": "Scopus menetapkan kuartil untuk setiap kategori subjek jurnal (persentil CiteScore: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25)."
   },
   "authors": {
     "title": "{{n}} penulis",

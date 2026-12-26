@@ -27,7 +27,9 @@ use PDO;
  *                                citing_cursor (halaman pengutip OpenAlex berikutnya; NULL = lengkap),
  *                                citing_openalex_id
  *   journals.+                   metrics_checked_at, metrics_status, sinta_checked_at,
- *                                sinta_status, sinta_journal_id
+ *                                sinta_status, sinta_journal_id, quartile_year,
+ *                                scopus_subjects (JSON kuartil Scopus per subjek: name, code,
+ *                                quartile, percentile, rank, year)
  *   researcher_external_profiles hasil lookup Scopus/SINTA lewat sangia-apis (dulu berkas
  *                                cache/external_profiles/*.json)
  */
@@ -35,7 +37,7 @@ final class CitationSchema
 {
     public const LINKS    = 'citation_links';
     public const PROFILES = 'researcher_external_profiles';
-    private const VERSION = 'v2';
+    private const VERSION = 'v3';
 
     private static bool $ready = false;
 
@@ -93,10 +95,25 @@ final class CitationSchema
             ['journals', 'sinta_checked_at', 'TIMESTAMP NULL'],
             ['journals', 'sinta_status', 'VARCHAR(16) NULL'],
             ['journals', 'sinta_journal_id', 'VARCHAR(20) NULL'],
+            ['journals', 'quartile_year', 'INTEGER NULL'],
+            ['journals', 'scopus_subjects', 'TEXT NULL'],
         ] as [$table, $column, $def]) {
             $ok = self::addColumn($pdo, $driver, $table, $column, $def) && ($ok ?? true);
         }
         self::index($pdo, $driver, 'idx_pub_citations_crawled', 'publications', 'citations_crawled_at');
+
+        // Sekali saja: metrik Scopus yang tersimpan sebelum kuartil per subjek dibaca dengan benar
+        // (kuartil selalu kosong) dijadwalkan diambil ulang oleh cron aplikasi (JournalMetrics).
+        $reset = dirname($marker) . '/.journal_quartile_reset_v1';
+        if (($ok ?? true) && !is_file($reset)) {
+            try {
+                $pdo->exec("UPDATE journals SET metrics_checked_at = NULL WHERE metrics_status = 'ok' AND scopus_subjects IS NULL");
+                @mkdir(dirname($reset), 0750, true);
+                @file_put_contents($reset, date('c'));
+            } catch (\Throwable $e) {
+                error_log('[CitationSchema] reset kuartil: ' . $e->getMessage());
+            }
+        }
 
         if ($driver === 'mysql' && ($ok ?? true)) { // penanda hanya bila semua kolom berhasil
             @mkdir(dirname($marker), 0750, true);

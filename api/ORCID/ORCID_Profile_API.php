@@ -292,7 +292,8 @@ function extractBasicInfo($person) {
             $info['external_ids'][] = array(
                 'type' => isset($ext_id['external-id-type']) ? $ext_id['external-id-type'] : null,
                 'value' => isset($ext_id['external-id-value']) ? $ext_id['external-id-value'] : null,
-                'url' => isset($ext_id['external-id-url']) ? $ext_id['external-id-url'] : null
+                // ORCID v3.0: "external-id-url" berbentuk {"value": "..."}
+                'url' => isset($ext_id['external-id-url']['value']) ? $ext_id['external-id-url']['value'] : null
             );
         }
     }

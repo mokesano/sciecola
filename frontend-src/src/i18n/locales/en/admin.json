@@ -291,7 +291,7 @@
     "ok": "Active",
     "not_set": "Not set",
     "env_note": "To change API keys, SMTP, or OAuth, edit the .env file on the server (cPanel → File Manager). This is deliberate: a compromised admin account cannot read or replace server credentials.",
-    "user_keys_note": "Developer API keys (wz_…) are issued and revoked by sangia-apis, not by this application.",
+    "user_keys_note": "Developer API keys (wz_…) are issued and revoked by Sangia APIs, not by this application.",
     "config": {
       "database": {
         "label": "Database",
@@ -326,7 +326,7 @@
         "env": "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"
       },
       "sangia_api": {
-        "label": "sangia-apis (impact analysis)",
+        "label": "Sangia APIs (impact analysis)",
         "env": "SANGIA_API_BASE, SANGIA_API_KEY"
       },
       "scopus_api": {
@@ -516,7 +516,7 @@
     "running_now": "Running…",
     "loading": "Loading…",
     "warn": {
-      "api": "sangia-apis is not configured (SANGIA_API_BASE / SANGIA_API_KEY in .env): citations, journal metrics and Scopus/SINTA profiles cannot be fetched.",
+      "api": "Sangia APIs is not configured (SANGIA_API_BASE / SANGIA_API_KEY in .env): citations, journal metrics and Scopus/SINTA profiles cannot be fetched.",
       "finish": "This server cannot send the response first (fastcgi/litespeed_finish_request unavailable): visitor-triggered cron rounds still run, but profile analysis does not continue in the background after the response."
     },
     "card": {
@@ -538,7 +538,8 @@
     "last": "Last:",
     "kind": {
       "every_round": "Every round",
-      "rotation": "Rotating · {{n}} turns"
+      "rotation": "Rotating · {{n}} turns",
+      "harvester": "by Sangia APIs"
     },
     "task": {
       "sweep": {
@@ -551,7 +552,7 @@
       },
       "citations": {
         "name": "Citations & references",
-        "desc": "25 articles per turn via sangia-apis /citation/batch (OpenAlex + Crossref): citation counts, citations per year, references and the first page of citing works."
+        "desc": "25 articles per turn via Sangia APIs /citation/batch (OpenAlex + Crossref): citation counts, citations per year, references and the first page of citing works."
       },
       "citing": {
         "name": "Remaining citing works",
@@ -568,6 +569,14 @@
       "researchers": {
         "name": "Scopus & SINTA profiles",
         "desc": "Scopus/SINTA profiles of researchers whose IDs are known, stored in the database."
+      },
+      "harvest": {
+        "name": "Harvester monitor",
+        "desc": "Monitors crawling by Sangia APIs. As the priority-3 trigger (depends on visitors), it triggers the harvester when the server cron (priority 1) and the external trigger (priority 2) have not run for more than 15 minutes."
+      },
+      "expand": {
+        "name": "Article expansion",
+        "desc": "Citing and referenced works not yet stored become new articles (Crossref metadata + SDG), and their co-authors' ORCIDs are queued."
       }
     },
     "stat": {
@@ -589,7 +598,10 @@
       "profiles_ok": "Profiles stored",
       "profiles_failed": "Failed/none",
       "progress": "Progress",
-      "error": "Error"
+      "error": "Error",
+      "completed_24h": "Completed 24 h",
+      "added": "Became articles",
+      "not_found": "Unknown"
     },
     "result": {
       "never": "Never run.",
@@ -602,7 +614,12 @@
       "citing": "{{a}} articles continued, {{links}} citing works stored, {{done}} now complete.",
       "journals": "Scopus: {{sok}} stored, {{snf}} not found · SINTA: {{iok}} stored, {{inf}} not found.",
       "issn": "{{checked}} journals checked, {{found}} ISSNs found; {{left}} left.",
-      "researchers": "{{checked}} profiles checked: {{ok}} stored, {{failed}} failed/none."
+      "researchers": "{{checked}} profiles checked: {{ok}} stored, {{failed}} failed/none.",
+      "forwarded": "{{n}} ORCID jobs moved to the Sangia APIs harvester.",
+      "harvest": "Harvester runs on its own; {{n}} active jobs.",
+      "harvest_triggered": "Harvester triggered (fallback); {{n}} active jobs.",
+      "delegated": "The Sangia APIs harvester was triggered for this task; results appear in the harvester history.",
+      "expand": "{{checked}} citing/referenced works checked: {{added}} became articles, {{nf}} unknown; {{disc}} new ORCIDs queued."
     },
     "chart_title": "Round duration",
     "chart_lead": "Last 50 rounds, in seconds; green = worked, grey = nothing to do, red = error.",
@@ -631,6 +648,86 @@
       "grid": "Cards",
       "list": "List"
     },
-    "last_worked": "Last worked {{time}}:"
+    "last_worked": "Last worked {{time}}:",
+    "harvester": {
+      "title": "Sangia APIs harvester",
+      "lead": "All crawling — ORCID, Scopus Author IDs, citations, references, citing works, journal metrics, ISSNs, Scopus/SINTA profiles — is done by Sangia APIs and saved straight to the database. Sciecola records requests and shows what the harvester does, for Sciecola users and external API users alike.",
+      "unavailable": "The Sangia APIs harvester is not active yet (the harvest_jobs table does not exist). Priority 1: register bin/harvest.php in cPanel Cron Jobs. Priority 2: an external trigger every 5 minutes to /api/v1/harvest/tick. Priority 3: this app cron triggers it once every 15 minutes. Until then Sciecola's local crawling is used.",
+      "warn_stale": "The harvester has not run for more than 15 minutes: the server cron (priority 1) and the external trigger (priority 2) seem inactive. The app cron triggers it as priority 3 while there are visitors.",
+      "warn_stale_nofallback": "The harvester has not run for more than 15 minutes, and the priority-3 trigger cannot be used because HARVEST_TICK_SECRET (or SANGIA_API_KEY) is not set in Sciecola's .env. Check the cPanel Cron Job and the external trigger.",
+      "never": "Never",
+      "ago_s": "{{n}} s ago",
+      "ago_m": "{{n}} min ago",
+      "ago_h": "{{n}} h ago",
+      "card": {
+        "last_run": "Last round",
+        "pending": "Pending",
+        "running": "Running",
+        "completed_24h": "Completed 24 h",
+        "failed": "Failed"
+      },
+      "completed_total": "{{n}} completed in total",
+      "jobs_title": "Harvester jobs",
+      "jobs_count": "Showing the {{n}} latest jobs",
+      "runs_title": "Harvester round history",
+      "runs_count": "Showing the last {{n}} rounds",
+      "job_progress": "{{off}} of {{total}} works",
+      "job_detail": "{{pubs}} articles saved · {{cls}} classified · {{sdg}} SDG rows · {{skip}} already known · {{disc}} new ORCIDs",
+      "run_job": "{{adv}} works advanced ({{off}}/{{total}})",
+      "run_idle": "No jobs.",
+      "more_jobs": "+{{n}} more jobs",
+      "refresh_enqueued": "{{n}} researchers scheduled for refresh.",
+      "job_status": {
+        "pending": "Pending",
+        "running": "Running",
+        "completed": "Completed",
+        "failed": "Failed",
+        "retry": "Retrying"
+      },
+      "trigger": {
+        "cli": "Priority 1 · Server cron",
+        "external": "Priority 2 · External trigger",
+        "sciecola": "Priority 3 · App cron"
+      },
+      "source": {
+        "refresh": "Refresh",
+        "api": "External API",
+        "discovery": "Discovery"
+      },
+      "type": {
+        "orcid": "ORCID",
+        "scopus_author": "Scopus Author ID"
+      },
+      "tasks_ran": "Tasks: {{list}}",
+      "discovered": "{{n}} new co-author ORCIDs queued."
+    }
+  },
+  "sdg_cfg": {
+    "title": "SDG Classification Settings",
+    "description": "Weights and thresholds of the Sangia APIs SDG classifier used for every Sciecola work crawled by the harvester. Weights must total 100%.",
+    "version": "Base version",
+    "max_sdgs": "Max SDGs per work",
+    "preset_note": "Choosing a version fills in that version's default weights and thresholds; you can adjust them afterwards.",
+    "versions": {
+      "v1": "v1 — keyword + similarity",
+      "v2": "v2 — bilingual dictionary",
+      "v3": "v3 — contributor types",
+      "v4": "v4 — substantive & causal",
+      "v5": "v5 — causal-boosted (stable)"
+    },
+    "weights": {
+      "keyword": "Keyword",
+      "similarity": "Similarity (cosine)",
+      "substantive": "Substantive contribution",
+      "causal": "Causal relationship"
+    },
+    "thresholds": {
+      "thresholdMin": "Minimum threshold",
+      "thresholdConfidence": "Confidence threshold",
+      "thresholdHigh": "High threshold"
+    },
+    "applies": "Applies from the next harvester round to new works. External API users still choose v1–v5 themselves.",
+    "weights_total": "SDG weights must total 100%",
+    "saved": "SDG settings saved. The harvester uses them from its next round."
   }
 }

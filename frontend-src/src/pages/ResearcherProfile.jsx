@@ -39,6 +39,8 @@ import AnalysisDialog, { AnalysisBadge, useProfileAnalysis } from '../components
 const isOrcid = (v) => isValidOrcid(v);
 const isSangiaId = (v) => /^[1-9]\d{7,10}$/.test(String(v ?? ''));
 const ID_LABELS = { orcid: 'ORCID', scopus: 'Scopus ID', sinta: 'SINTA ID', researcherid: 'ResearcherID', sangiaid: 'Sangia ID' };
+/** Label ID eksternal yang dikenali (ExternalIds::merge, kunci id_type); tipe lain memakai label ORCID-nya. */
+const EXT_LABELS = { google_scholar: 'Google Scholar', loop: 'Loop' };
 
 const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
   <span className={`inline-flex ${size} shrink-0 items-center justify-center rounded-md font-bold text-white`}
@@ -240,12 +242,17 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
     { k: 'coauthors', v: st.coauthors ?? null },
   ];
 
+  const externalUrl = (key) => (profile.externalIds ?? []).find((e) => e.key === key && e.url)?.url ?? null;
   const ids = [
     profile.orcid && { k: 'orcid', v: profile.orcid, href: `https://orcid.org/${profile.orcid}` },
     ins.sangiaId && { k: 'sangiaid', v: ins.sangiaId, to: `/sangiaid/${ins.sangiaId}` },
     profile.scopusId && { k: 'scopus', v: profile.scopusId, href: profile.socialLinks?.scopus || `https://www.scopus.com/authid/detail.uri?authorId=${profile.scopusId}` },
     profile.sintaId && { k: 'sinta', v: profile.sintaId, href: `https://sinta.kemdikbud.go.id/authors/profile/${profile.sintaId}` },
-    profile.researcherId && { k: 'researcherid', v: profile.researcherId },
+    profile.researcherId && { k: 'researcherid', v: profile.researcherId, href: externalUrl('researcher_id') || `https://www.webofscience.com/wos/author/record/${profile.researcherId}` },
+    // ID lain dari ORCID (external-identifiers: Loop, ISNI, SciProfiles, …) atau dari /my-profile
+    ...(profile.externalIds ?? [])
+      .filter((e) => !['scopus', 'sinta', 'researcher_id'].includes(e.key))
+      .map((e) => ({ k: `ext-${e.type}-${e.value}`, label: EXT_LABELS[e.key] ?? e.type, v: e.value, href: e.url || undefined, src: e.source })),
     sourceType !== 'orcid' && sourceType !== 'sangiaid' && !profile.orcid && { k: sourceType, v: idValue },
   ].filter(Boolean);
 
@@ -501,7 +508,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                 {ids.map((r) => (
                   <div key={r.k} className="grid grid-cols-[130px_1fr] gap-3 px-4 py-2.5 text-[14px]">
-                    <dt className="text-slate-500">{t(`ids.${r.k}`, { defaultValue: ID_LABELS[r.k] ?? r.k })}</dt>
+                    <dt className="truncate text-slate-500" title={r.src === 'sciecola' ? t('ids.from_owner') : undefined}>{r.label ?? t(`ids.${r.k}`, { defaultValue: ID_LABELS[r.k] ?? r.k })}</dt>
                     <dd className="min-w-0 truncate font-mono text-slate-900">
                       {r.href ? <a href={r.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-indigo-700">{r.v}<ExternalLink className="h-3 w-3" /></a>
                         : r.to ? <Link to={r.to} className="hover:text-indigo-700">{r.v}</Link> : r.v}

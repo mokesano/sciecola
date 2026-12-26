@@ -98,7 +98,7 @@ const Leaderboard = () => {
   };
   const extraBadge = (x) => (type === 'journals' && (x.quartile || x.sinta) ? (
     <span className="flex gap-1">
-      {x.quartile && <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">Q{x.quartile}</span>}
+      {x.quartile && <span title={t('common_ui:scopus_quartile.hint')} className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">Q{x.quartile}</span>}
       {x.sinta && <span className="rounded-md bg-emerald-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-emerald-700">{x.sinta}</span>}
     </span>
   ) : null);

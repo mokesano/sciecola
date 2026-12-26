@@ -14,6 +14,16 @@ import AppCronAdmin from '../components/admin/AppCronAdmin';
 import { useAppSettings, applyUiSettings } from '../context/AppSettingsContext';
 
 /** Bagian halaman Admin, sekaligus segmen alamat /admin/{bagian}. */
+/** Bobot bawaan per versi pengklasifikasi SDG sangia-apis (wizdam-apis/core/Modules/SDG/Config/VersionConfig.php). */
+const SDG_PRESETS = {
+  v1: { keyword: 0.50, similarity: 0.50, substantive: 0.00, causal: 0.00, thresholdMin: 0.15, thresholdConfidence: 0.25, thresholdHigh: 0.55 },
+  v2: { keyword: 0.45, similarity: 0.45, substantive: 0.05, causal: 0.05, thresholdMin: 0.18, thresholdConfidence: 0.27, thresholdHigh: 0.55 },
+  v3: { keyword: 0.40, similarity: 0.40, substantive: 0.10, causal: 0.10, thresholdMin: 0.20, thresholdConfidence: 0.28, thresholdHigh: 0.58 },
+  v4: { keyword: 0.35, similarity: 0.30, substantive: 0.20, causal: 0.15, thresholdMin: 0.20, thresholdConfidence: 0.30, thresholdHigh: 0.60 },
+  v5: { keyword: 0.30, similarity: 0.30, substantive: 0.20, causal: 0.20, thresholdMin: 0.20, thresholdConfidence: 0.30, thresholdHigh: 0.60 },
+};
+const SDG_WEIGHT_KEYS = ['keyword', 'similarity', 'substantive', 'causal'];
+
 const ADMIN_SECTIONS = ['dashboard', 'impact-config', 'api-security', 'user-management', 'content-moderation', 'premium',
   'payments', 'opportunity-curation', 'ui-customization', 'system', 'app-cron', 'crawl-queue', 'cache-migration', 'audit'];
 
@@ -77,6 +87,8 @@ const Admin = () => {
   const [wisWeights, setWisWeights] = useState({
     academic: 0.40, social: 0.25, economic: 0.20, sdg: 0.15
   });
+  // Klasifikasi SDG oleh sangia-apis untuk Sciecola (AppSettings grup "sdg"; dibaca harvester).
+  const [sdgSettings, setSdgSettings] = useState({ ...SDG_PRESETS.v5, version: 'v5', maxSdgs: 7 });
 
   // Status konfigurasi server (.env) — hanya dibaca, rahasia tidak pernah dikirim ke browser.
   const [serverConfig, setServerConfig] = useState([]);
@@ -140,6 +152,7 @@ const Admin = () => {
   const applyServerSettings = (st) => {
     if (!st) return;
     setWisWeights(st.impact);
+    if (st.sdg) setSdgSettings(st.sdg);
     setContentSettings(st.content);
     setUiSettings(st.ui);
     setSystemSettings(st.system);
@@ -401,6 +414,11 @@ const Admin = () => {
     if (Math.abs(total - 1.0) > 0.01) { showToast(t('settings_api.weights_total'), 'error'); return; }
     await saveGroup('impact', wisWeights, t('settings_api.saved_wis'));
   };
+  const saveSdgSettings = async () => {
+    const total = SDG_WEIGHT_KEYS.reduce((a, k) => a + Number(sdgSettings[k] || 0), 0);
+    if (Math.abs(total - 1.0) > 0.01) { showToast(t('sdg_cfg.weights_total'), 'error'); return; }
+    await saveGroup('sdg', sdgSettings, t('sdg_cfg.saved'));
+  };
   const saveContentSettings = () => saveGroup('content', contentSettings, t('settings_api.saved_content'));
   const saveUiSettings = async () => {
     if (await saveGroup('ui', uiSettings, t('settings_api.saved_ui'))) applyUiSettings(uiSettings);
@@ -533,6 +551,46 @@ const Admin = () => {
               <div className="mt-6 p-4 bg-indigo-50 rounded-lg border border-indigo-200">
                 <p className="text-[15px] text-indigo-800"><strong>{t('wis.formula')}</strong> Sangia Wizdam Score = (Academic × {Math.round(wisWeights.academic * 100)}%) + (Social × {Math.round(wisWeights.social * 100)}%) + (Economic × {Math.round(wisWeights.economic * 100)}%) + (SDG × {Math.round(wisWeights.sdg * 100)}%)</p>
                 <p className="text-sm text-indigo-600 mt-1">{t('wis.total_prefix')} {(Object.values(wisWeights).reduce((a, b) => a + b, 0) * 100).toFixed(1)}%{Math.abs(Object.values(wisWeights).reduce((a, b) => a + b, 0) - 1.0) > 0.01 && <span className="text-red-600 ml-2">{t('wis.must_be_100')}</span>}</p>
+              </div>
+            </div>
+
+            {/* Klasifikasi SDG sangia-apis untuk Sciecola: dibaca harvester dari app_settings (grup sdg) */}
+            <SectionHeader title={t('sdg_cfg.title')} description={t('sdg_cfg.description')} action={<button onClick={saveSdgSettings} disabled={loading} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-[15px] font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors">{t('action.save')}</button>} />
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
+              <div className="flex flex-wrap items-end gap-4">
+                <label className="block">
+                  <span className="block text-[15px] font-medium text-gray-700 mb-2">{t('sdg_cfg.version')}</span>
+                  <select value={sdgSettings.version} onChange={(e) => setSdgSettings((prev) => ({ ...prev, version: e.target.value, ...SDG_PRESETS[e.target.value] }))}
+                    className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[15px]">
+                    {Object.keys(SDG_PRESETS).map((v) => <option key={v} value={v}>{t(`sdg_cfg.versions.${v}`)}</option>)}
+                  </select>
+                </label>
+                <label className="block">
+                  <span className="block text-[15px] font-medium text-gray-700 mb-2">{t('sdg_cfg.max_sdgs')}</span>
+                  <input type="number" min="1" max="17" value={sdgSettings.maxSdgs} onChange={(e) => setSdgSettings((prev) => ({ ...prev, maxSdgs: Math.max(1, Math.min(17, parseInt(e.target.value || '1', 10))) }))}
+                    className="w-24 px-3 py-2 bg-white border border-gray-200 rounded-lg text-[15px]" />
+                </label>
+                <p className="text-sm text-gray-500">{t('sdg_cfg.preset_note')}</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {SDG_WEIGHT_KEYS.map((key) => (
+                  <div key={key}>
+                    <label className="block text-[15px] font-medium text-gray-700 mb-2">{t(`sdg_cfg.weights.${key}`)} ({Math.round(Number(sdgSettings[key] || 0) * 100)}%)</label>
+                    <input type="range" min="0" max="1" step="0.05" value={sdgSettings[key]} onChange={(e) => setSdgSettings((prev) => ({ ...prev, [key]: parseFloat(e.target.value) }))} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
+                  </div>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {['thresholdMin', 'thresholdConfidence', 'thresholdHigh'].map((key) => (
+                  <div key={key}>
+                    <label className="block text-[15px] font-medium text-gray-700 mb-2">{t(`sdg_cfg.thresholds.${key}`)} ({Math.round(Number(sdgSettings[key] || 0) * 100)}%)</label>
+                    <input type="range" min="0" max="1" step="0.05" value={sdgSettings[key]} onChange={(e) => setSdgSettings((prev) => ({ ...prev, [key]: parseFloat(e.target.value) }))} className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
+                  </div>
+                ))}
+              </div>
+              <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                <p className="text-sm text-indigo-700">{t('wis.total_prefix')} {(SDG_WEIGHT_KEYS.reduce((a, k) => a + Number(sdgSettings[k] || 0), 0) * 100).toFixed(0)}%{Math.abs(SDG_WEIGHT_KEYS.reduce((a, k) => a + Number(sdgSettings[k] || 0), 0) - 1.0) > 0.01 && <span className="text-red-600 ml-2">{t('wis.must_be_100')}</span>}</p>
+                <p className="text-sm text-indigo-700 mt-1">{t('sdg_cfg.applies')}</p>
               </div>
             </div>
           </div>

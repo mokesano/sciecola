@@ -686,7 +686,7 @@ LOOP:
                 <h3 className="text-lg font-semibold text-gray-900 mb-3">{t('api.example')}</h3>
                 <CodeBlock code={codeSnippets.apiKeyExample} id="api-key-example" language="plaintext" />
                 <p className="text-[15px] text-gray-600 mt-2">
-                  <code className="bg-gray-100 px-1.5 py-0.5 rounded">SANGIA_SHARED_SECRET</code> harus sama antara sangia-sciecola dan sangia-apis untuk validasi silang.
+                  <code className="bg-gray-100 px-1.5 py-0.5 rounded">SANGIA_SHARED_SECRET</code> harus sama antara sangia-sciecola dan Sangia APIs untuk validasi silang.
                 </p>
               </div>
             </section>

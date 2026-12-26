@@ -21,7 +21,16 @@ use Throwable;
  *   sweep       analisis profil yang terhenti (halaman ditutup, proses server habis) dititipkan
  *               ke antrean crawl dengan offset terakhirnya (ProfileAnalysis::sweep())
  *   queue       antrean crawl satu putaran (CrawlRunner::process()), sama seperti tombol
- *               "Proses Antrian Sekarang" di Admin; dilewati bila admin sedang memproses
+ *               "Proses Antrian Sekarang" di Admin; dilewati bila admin sedang memproses.
+ *               Pekerjaan ORCID dipindahkan ke harvester sangia-apis bila tersedia
+ *               (CrawlQueue::forwardToHarvester), jadi Sciecola tidak merayapi ORCID sendiri.
+ *   harvest     pemantau harvester sangia-apis (harvest_jobs/harvest_runs) dan pemicu cadangan
+ *               terakhir bila harvester tidak berjalan (HarvestBridge::step)
+ *
+ * Bila harvester sangia-apis aktif (tabel harvest_jobs ada), tugas pengayaan bergiliran
+ * (citations, citing, journals, issn, researchers — juga expand) TIDAK dikerjakan Sciecola:
+ * semuanya dikerjakan harvester. Sciecola hanya memantaunya (Admin → Cron Aplikasi menampilkan
+ * hasil tiap tugas dari harvest_runs), dan "Jalankan" per tugas memicu harvester untuk tugas itu.
  *   lalu satu tugas pengayaan bergiliran (tugas tanpa pekerjaan dilewati ke berikutnya):
  *   citations   kutipan, referensi, halaman pertama pengutip tiap artikel (CitationEnricher →
  *               sangia-apis POST /api/v1/citation/batch)
@@ -46,7 +55,9 @@ final class AppCron
     /** Urutan giliran; kutipan & pengutip lanjutan mendapat lebih banyak giliran (pekerjaan terbanyak). */
     public const TASKS = ['citations', 'citing', 'journals', 'citations', 'issn', 'citing', 'citations', 'researchers'];
     /** Semua tugas yang dikenal (untuk halaman admin & "Jalankan sekarang"). */
-    public const ALL_TASKS = ['sweep', 'queue', 'citations', 'citing', 'journals', 'issn', 'researchers'];
+    public const ALL_TASKS = ['sweep', 'queue', 'harvest', 'citations', 'citing', 'expand', 'journals', 'issn', 'researchers'];
+    /** Tugas yang dijalankan setiap putaran (bukan bergiliran). */
+    public const EVERY_ROUND = ['sweep', 'queue', 'harvest'];
 
     public static function file(): string
     {
@@ -136,13 +147,16 @@ final class AppCron
         $started = date('Y-m-d H:i:s');
         $results = [];
         $msg = null;
-        foreach (['sweep', 'queue'] as $task) {
+        foreach (self::EVERY_ROUND as $task) {
             $results[$task] = self::runOne($task, self::BUDGET);
         }
         $next = (int) (self::state()['next_task'] ?? 0);
         try {
-            [$enrich, $next] = self::enrich($next, self::ENRICH_BUDGET);
-            $results += $enrich;
+            // Perayapan pengayaan dikerjakan harvester sangia-apis bila tersedia; Sciecola hanya memantau.
+            if (!self::harvesterActive()) {
+                [$enrich, $next] = self::enrich($next, self::ENRICH_BUDGET);
+                $results += $enrich;
+            }
         } catch (Throwable $e) {
             $msg = mb_substr($e->getMessage(), 0, 300);
             error_log('[AppCron] enrich: ' . $e->getMessage());
@@ -163,8 +177,25 @@ final class AppCron
         }
         $t0 = microtime(true);
         $started = date('Y-m-d H:i:s');
-        $results = [$task => self::runOne($task, self::ENRICH_BUDGET)];
+        if (in_array($task, \Sciecola\Harvest\HarvestBridge::TASKS, true) && self::harvesterActive()) {
+            // dikerjakan harvester: picu tugas itu di sangia-apis (jawaban 202, hasil terlihat di harvest_runs)
+            $code = \Sciecola\Harvest\HarvestBridge::trigger($task);
+            $results = [$task => ['ran' => true, 'delegated' => true, 'triggered' => $code === 202, 'http' => $code]
+                + ($code === 202 ? [] : ['error' => 'Pemicu harvester Sangia APIs gagal (HTTP ' . $code . ')'])];
+        } else {
+            $results = [$task => self::runOne($task, self::ENRICH_BUDGET)];
+        }
         return self::finish($t0, $started, $source, $results, null, []);
+    }
+
+    /** Harvester sangia-apis tersedia (tabel harvest_jobs ada di database bersama). */
+    public static function harvesterActive(): bool
+    {
+        try {
+            return \Sciecola\Harvest\HarvestBridge::available(\Sciecola\Database\Db::pdo());
+        } catch (Throwable) {
+            return false;
+        }
     }
 
     private static function finish(float $t0, string $started, string $source, array $results, ?string $msg, array $extra): array
@@ -201,9 +232,10 @@ final class AppCron
                         return ['ran' => false, 'skipped' => 'admin sedang memproses antrean'];
                     }
                     try {
+                        $forwarded = CrawlQueue::forwardToHarvester();
                         $c = CrawlRunner::counts(CrawlQueue::read());
                         if ($c['pending'] + $c['running'] === 0) {
-                            return ['ran' => false];
+                            return $forwarded > 0 ? ['ran' => true, 'forwarded' => $forwarded] : ['ran' => false];
                         }
                         $res = CrawlRunner::process(min(self::BUDGET, $budget));
                         $done = count(array_filter($res['touched'], static fn ($j) => $j['status'] === 'completed'));
@@ -212,6 +244,10 @@ final class AppCron
                     } finally {
                         CrawlRunner::release();
                     }
+                })(),
+                'harvest' => (static function (): array {
+                    $pdo = \Sciecola\Database\Connection::reconnect()->getPdo();
+                    return \Sciecola\Harvest\HarvestBridge::step($pdo);
                 })(),
                 default => self::enrichTask($task, $budget),
             };
@@ -239,6 +275,7 @@ final class AppCron
                 return ['ran' => true] + $res->fill(10, min(20.0, $left));
             })(),
             'researchers' => \Sciecola\Researcher\ResearcherSources::step($pdo, min(30.0, $left)),
+            'expand'      => ['ran' => false, 'skipped' => 'hanya dikerjakan harvester Sangia APIs'],
         };
     }
 

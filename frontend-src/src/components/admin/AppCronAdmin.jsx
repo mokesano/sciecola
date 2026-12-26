@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { adminFetch } from '../../utils/adminFetch';
+import HarvesterPanel from './HarvesterPanel';
 
 /**
  * Admin → Cron Aplikasi (/admin/app-cron): halaman mandiri untuk cron aplikasi
@@ -10,6 +11,7 @@ import { adminFetch } from '../../utils/adminFetch';
  *   - daftar tugas cron beserta progres datanya dan tombol "Jalankan"
  *   - grafik durasi putaran terakhir (Recharts)
  *   - log putaran (tabel app_cron_runs) dengan saring status/tugas dan "Muat lebih banyak"
+ *   - pemantau harvester sangia-apis (perayapan ORCID oleh sangia-apis, HarvesterPanel)
  * Data: api/wrapper/cron_admin.php (status | log | run).
  */
 
@@ -50,11 +52,15 @@ const n = (v) => Number(v ?? 0).toLocaleString('id-ID');
 function summarize(task, r, t) {
   if (!r) return t('app_cron.result.never');
   if (r.error) return `${t('app_cron.result.error')}: ${r.error}`;
+  if (r.delegated) return t('app_cron.result.delegated');
   if (r.skipped) return r.skipped;
   if (!r.ran) return t('app_cron.result.nothing');
   switch (task) {
     case 'sweep': return t('app_cron.result.sweep', { n: n(r.moved) });
-    case 'queue': return t('app_cron.result.queue', { jobs: n(r.jobs), done: n(r.completed), pending: n(r.pending) });
+    case 'queue': return (r.jobs ? t('app_cron.result.queue', { jobs: n(r.jobs), done: n(r.completed), pending: n(r.pending) }) : '')
+      + (r.forwarded ? `${r.jobs ? ' · ' : ''}${t('app_cron.result.forwarded', { n: n(r.forwarded) })}` : '');
+    case 'harvest': return r.triggered ? t('app_cron.result.harvest_triggered', { n: n(r.pending) }) : t('app_cron.result.harvest', { n: n(r.pending) });
+    case 'expand': return t('app_cron.result.expand', { checked: n(r.checked), added: n(r.added), nf: n(r.not_found), disc: n(r.discovered) });
     case 'citations': return t('app_cron.result.citations', { checked: n(r.checked), found: n(r.found), nf: n(r.not_found), links: n(r.links) });
     case 'citing': return t('app_cron.result.citing', { a: n(r.articles), links: n(r.links), done: n(r.completed) });
     case 'journals': return t('app_cron.result.journals', {
@@ -72,6 +78,9 @@ function statRows(task, s) {
   switch (task) {
     case 'sweep': return { rows: [['running', s.running], ['page_open', s.page_open]], pct: null };
     case 'queue': return { rows: [['pending', s.pending], ['running', s.running], ['completed', s.completed], ['failed', s.failed]], pct: null };
+    case 'harvest': return s.available === false ? { rows: [], pct: null } : {
+      rows: [['pending', s.pending], ['running', s.running], ['completed_24h', s.completed_24h], ['failed', s.failed]], pct: null,
+    };
     case 'citations': return {
       rows: [['articles', s.total], ['checked', (s.ok ?? 0) + (s.not_found ?? 0)], ['pending', s.pending], ['links', s.links]],
       pct: s.total ? Math.round((((s.ok ?? 0) + (s.not_found ?? 0)) / s.total) * 100) : null,
@@ -86,6 +95,7 @@ function statRows(task, s) {
       pct: s.with_articles ? Math.round(((s.with_articles - (s.pending ?? 0)) / s.with_articles) * 100) : null,
     };
     case 'researchers': return { rows: [['with_scopus', s.with_scopus], ['profiles_ok', s.profiles_ok], ['profiles_failed', s.profiles_failed]], pct: null };
+    case 'expand': return { rows: [['added', s.added], ['not_found', s.not_found]], pct: null };
     default: return { rows: [], pct: null };
   }
 }
@@ -112,7 +122,8 @@ const Pct = ({ pct }) => (pct === null || pct === undefined ? null : (
 
 function TaskItem({ task, t, grid, busy, onRun }) {
   const { rows, pct } = statRows(task.id, task.stats);
-  const kind = task.kind === 'every_round' ? t('app_cron.kind.every_round') : t('app_cron.kind.rotation', { n: task.turns });
+  const kind = task.kind === 'harvester' ? t('app_cron.kind.harvester')
+    : task.kind === 'every_round' ? t('app_cron.kind.every_round') : t('app_cron.kind.rotation', { n: task.turns });
   const last = task.lastResult;
   const tone = last?.error ? 'text-red-600' : last?.ran ? 'text-gray-700' : 'text-gray-500';
   // hasil terakhir yang bekerja, bila putaran terakhir kosong
@@ -343,6 +354,8 @@ export default function AppCronAdmin() {
           )}
         </section>
       )}
+
+      <HarvesterPanel data={status?.harvester} t={t} />
 
       {chartData.length > 1 && (
         <section className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">

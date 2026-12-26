@@ -58,9 +58,9 @@
   "scopus": {
     "title": "Journal metrics according to Scopus",
     "unavailable_badge": "Scopus unavailable",
-    "unavailable": "Scopus metrics for this journal could not be fetched (the journal is not indexed in Scopus, or the Scopus/sangia-apis API key is not configured). Values shown come from the Sciecola database where available.",
+    "unavailable": "Scopus metrics for this journal could not be fetched (the journal is not indexed in Scopus, or the Scopus key in Sangia APIs is not configured). Values shown come from the Sciecola database where available.",
     "citescore": "CiteScore",
-    "quartile": "Quartile",
+    "quartile": "Best quartile",
     "sjr": "SJR",
     "snip": "SNIP",
     "coverage": "Coverage",
@@ -141,5 +141,19 @@
     "sources": "Data sources",
     "back": "Back to Journals",
     "updated": "Fetched {{time}}"
+  },
+  "subjects": {
+    "title": "Scopus quartile by subject category",
+    "note": "Scopus assigns a quartile for each subject category (ASJC) from the journal's CiteScore percentile in that subject: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25. The quartile above is the best among these subjects.",
+    "showing": "Showing {{n}} subject categories",
+    "view": "View",
+    "grid": "Cards",
+    "list": "List",
+    "percentile": "Percentile {{v}}",
+    "rank": "Rank {{v}}",
+    "rank_of": "Rank {{v}} of {{total}}",
+    "no_rank": "No CiteScore rank yet",
+    "code": "ASJC {{code}}",
+    "best_in": "Best quartile, in {{name}}"
   }
 }

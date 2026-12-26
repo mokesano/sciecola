@@ -127,7 +127,7 @@ final class CitationEnricher
     public function step(): array
     {
         if (!SangiaApiClient::configured()) {
-            return ['ran' => false, 'error' => 'sangia-apis belum dikonfigurasi (SANGIA_API_BASE/SANGIA_API_KEY)'];
+            return ['ran' => false, 'error' => 'Sangia APIs belum dikonfigurasi (SANGIA_API_BASE/SANGIA_API_KEY)'];
         }
         if (($until = self::pausedUntil()) !== null) {
             return self::pausedResult($until);
@@ -196,7 +196,7 @@ final class CitationEnricher
     public function stepCiting(float $budget = 40.0): array
     {
         if (!SangiaApiClient::configured()) {
-            return ['ran' => false, 'error' => 'sangia-apis belum dikonfigurasi'];
+            return ['ran' => false, 'error' => 'Sangia APIs belum dikonfigurasi'];
         }
         if (($until = self::pausedUntil()) !== null) {
             return self::pausedResult($until);

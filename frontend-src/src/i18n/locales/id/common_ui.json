@@ -60,5 +60,8 @@
     "more": "Muat lebih banyak",
     "end": "Semua {{n}} data sudah ditampilkan",
     "end_plain": "Tidak ada lagi data untuk dimuat"
+  },
+  "scopus_quartile": {
+    "hint": "Kuartil Scopus terbaik jurnal. Scopus menetapkan kuartil per kategori subjek; rinciannya ada di profil jurnal."
   }
 }

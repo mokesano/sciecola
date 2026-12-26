@@ -113,7 +113,8 @@
     "scopus": "Scopus ID",
     "sinta": "SINTA ID",
     "researcherid": "ResearcherID",
-    "joined": "Bergabung"
+    "joined": "Bergabung",
+    "from_owner": "Diatur pemilik profil di Sciecola (tidak tercantum di ORCID)"
   },
   "facts": {
     "institution": "Institusi",
@@ -216,8 +217,8 @@
   },
   "wizdam": {
     "title": "Sangia Wizdam Score",
-    "source_api": "Dihitung sangia-apis · {{d}}",
-    "source_estimate": "Perkiraan dengan rumus yang sama dari data Sciecola (belum dihitung sangia-apis)",
+    "source_api": "Dihitung oleh Sangia · {{d}}",
+    "source_estimate": "Perkiraan dengan rumus yang sama dari data Sciecola (belum dihitung oleh Sangia)",
     "missing": "Belum ada data pilar {{p}} — dihitung 0. Peneliti dapat mengisinya di Profil Saya → Dampak Sosial & Ekonomi.",
     "parts": {
       "academic": "Akademik",

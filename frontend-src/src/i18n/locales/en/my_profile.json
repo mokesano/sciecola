@@ -168,9 +168,9 @@
   "wizdam": {
     "title": "Sangia Wizdam Score",
     "none": "The score cannot be computed yet. Refresh from ORCID to compute it.",
-    "estimate": "≈ estimate from Sciecola data (not yet computed by sangia-apis)",
+    "estimate": "≈ estimate from Sciecola data (not yet calculated by Sangia)",
     "estimate_short": "Estimate from Sciecola data",
-    "api": "Computed by sangia-apis · {{d}}",
+    "api": "Calculated by Sangia · {{d}}",
     "missing": "The {{p}} pillar is not filled in, so it counts as 0.",
     "fill": "Fill it in →",
     "parts": {

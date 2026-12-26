@@ -67,7 +67,10 @@
     "no_issn_title": "This journal's ISSN is not in the database yet. Its profile opens once the ISSN is completed from Crossref (Admin → Cache & DB).",
     "no_sdg": "No SDGs mapped yet",
     "publisher_unknown": "Publisher unknown",
-    "rel_title": "{{pct}}% of the journal with the most articles"
+    "rel_title": "{{pct}}% of the journal with the most articles",
+    "best_quartile": "{{q}} · {{subject}}",
+    "more_subjects": "(+{{n}} subjects)",
+    "quartile_title": "Best Scopus quartile {{q}} in {{subject}} ({{year}}). Scopus assigns quartiles per subject category."
   },
   "composition": {
     "title": "Dominant SDG spread",

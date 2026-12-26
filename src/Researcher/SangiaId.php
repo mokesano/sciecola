@@ -83,6 +83,7 @@ final class SangiaId
             $pdo->exec('CREATE UNIQUE INDEX uq_sangia_ids_orcid ON ' . self::TABLE . ' (orcid)');
             $pdo->exec('CREATE UNIQUE INDEX uq_sangia_ids_user ON ' . self::TABLE . ' (user_id)');
         }
+        self::alignCollation($pdo, self::TABLE);
 
         // 1) Akun tanpa ORCID yang kemudian menautkan ORCID: baris miliknya mendapat ORCID itu.
         try {
@@ -197,6 +198,52 @@ final class SangiaId
                 created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
             )');
             $pdo->exec('CREATE UNIQUE INDEX uq_sangia_author_key ON ' . self::AUTHOR_TABLE . ' (name_key)');
+        }
+        self::alignCollation($pdo, self::AUTHOR_TABLE);
+    }
+
+    /**
+     * MySQL/MariaDB: samakan charset & collation tabel dengan tabel researchers (utf8mb4).
+     *
+     * Tabel dibuat dengan CREATE TABLE tanpa CHARSET, sehingga di hosting yang database-nya
+     * berbawaan latin1 kolomnya ikut latin1. Nama penulis berhuruf di luar latin1 (ł, ø, ğ,
+     * aksara non-Latin, …) yang dikirim sebagai string utf8mb4 lalu memicu
+     * "SQLSTATE[HY000] 1271 Illegal mix of collations for operation 'in'" di forNames(), dan
+     * JOIN orcid dengan researchers bisa gagal serupa. Diperiksa sekali per tabel (penanda di
+     * cache/background), lalu ALTER TABLE … CONVERT TO bila perlu. Driver lain dilewati.
+     */
+    private static function alignCollation(PDO $pdo, string $table): void
+    {
+        try {
+            if ((string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'mysql') {
+                return;
+            }
+            $root = defined('ROOT_PATH') ? ROOT_PATH : dirname(__DIR__, 2);
+            $marker = $root . '/cache/background/collation_' . $table . '.done';
+            if (is_file($marker)) {
+                return;
+            }
+            $q = $pdo->prepare('SELECT TABLE_NAME, TABLE_COLLATION FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (?, ?)');
+            $q->execute([$table, 'researchers']);
+            $coll = [];
+            foreach ($q->fetchAll(PDO::FETCH_NUM) as [$t, $c]) {
+                $coll[strtolower((string) $t)] = (string) $c;
+            }
+            $want = $coll['researchers'] ?? '';
+            if (!str_starts_with($want, 'utf8mb4')) {
+                $want = 'utf8mb4_unicode_ci';
+            }
+            if (($coll[strtolower($table)] ?? $want) !== $want) {
+                $pdo->exec('ALTER TABLE ' . $table . ' CONVERT TO CHARACTER SET utf8mb4 COLLATE ' . preg_replace('/[^a-z0-9_]/', '', $want));
+                error_log("[SangiaId] {$table}: collation diubah ke {$want}");
+            }
+            if (!is_dir(dirname($marker))) {
+                @mkdir(dirname($marker), 0775, true);
+            }
+            @file_put_contents($marker, date('c') . ' ' . $want);
+        } catch (Throwable $e) {
+            error_log("[SangiaId] alignCollation {$table}: " . $e->getMessage());
         }
     }
 

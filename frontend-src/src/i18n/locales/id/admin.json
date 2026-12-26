@@ -291,7 +291,7 @@
     "ok": "Aktif",
     "not_set": "Belum diatur",
     "env_note": "Untuk mengubah kunci API, SMTP, atau OAuth, edit file .env di server (cPanel → File Manager). Ini disengaja: akun admin yang dibobol tidak bisa membaca atau mengganti kredensial server.",
-    "user_keys_note": "Kunci API untuk pengembang (wz_…) diterbitkan dan dicabut oleh sangia-apis, bukan oleh aplikasi ini.",
+    "user_keys_note": "Kunci API untuk pengembang (wz_…) diterbitkan dan dicabut oleh Sangia APIs, bukan oleh aplikasi ini.",
     "config": {
       "database": {
         "label": "Database",
@@ -326,7 +326,7 @@
         "env": "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"
       },
       "sangia_api": {
-        "label": "sangia-apis (analisis dampak)",
+        "label": "Sangia APIs (analisis dampak)",
         "env": "SANGIA_API_BASE, SANGIA_API_KEY"
       },
       "scopus_api": {
@@ -516,7 +516,7 @@
     "running_now": "Berjalan…",
     "loading": "Memuat…",
     "warn": {
-      "api": "sangia-apis belum dikonfigurasi (SANGIA_API_BASE / SANGIA_API_KEY di .env): kutipan, metrik jurnal, dan profil Scopus/SINTA tidak bisa diambil.",
+      "api": "Sangia APIs belum dikonfigurasi (SANGIA_API_BASE / SANGIA_API_KEY di .env): kutipan, metrik jurnal, dan profil Scopus/SINTA tidak bisa diambil.",
       "finish": "Server ini tidak bisa mengirim respons lebih dulu (fastcgi/litespeed_finish_request tidak tersedia): putaran cron dari kunjungan tetap berjalan, tetapi tanpa analisis profil di latar setelah respons."
     },
     "card": {
@@ -538,7 +538,8 @@
     "last": "Terakhir:",
     "kind": {
       "every_round": "Setiap putaran",
-      "rotation": "Bergiliran · {{n}} giliran"
+      "rotation": "Bergiliran · {{n}} giliran",
+      "harvester": "by Sangia APIs"
     },
     "task": {
       "sweep": {
@@ -551,7 +552,7 @@
       },
       "citations": {
         "name": "Kutipan & referensi",
-        "desc": "25 artikel per giliran lewat sangia-apis /citation/batch (OpenAlex + Crossref): jumlah kutipan, kutipan per tahun, referensi, dan halaman pertama pengutip."
+        "desc": "25 artikel per giliran lewat Sangia APIs /citation/batch (OpenAlex + Crossref): jumlah kutipan, kutipan per tahun, referensi, dan halaman pertama pengutip."
       },
       "citing": {
         "name": "Pengutip lanjutan",
@@ -568,6 +569,14 @@
       "researchers": {
         "name": "Profil Scopus & SINTA",
         "desc": "Profil Scopus/SINTA peneliti yang ID-nya diketahui, disimpan ke database."
+      },
+      "harvest": {
+        "name": "Pemantau harvester",
+        "desc": "Memantau perayapan oleh Sangia APIs. Sebagai pemicu prioritas 3 (bergantung pada pengunjung), memicu harvester bila cron server (prioritas 1) dan pemicu eksternal (prioritas 2) tidak berjalan lebih dari 15 menit."
+      },
+      "expand": {
+        "name": "Perluasan artikel",
+        "desc": "Karya pengutip dan rujukan yang belum ada dijadikan artikel baru (metadata Crossref + SDG), dan ORCID rekan penulisnya masuk antrean."
       }
     },
     "stat": {
@@ -589,7 +598,10 @@
       "profiles_ok": "Profil tersimpan",
       "profiles_failed": "Gagal/tidak ada",
       "progress": "Progres",
-      "error": "Galat"
+      "error": "Galat",
+      "completed_24h": "Selesai 24 jam",
+      "added": "Jadi artikel",
+      "not_found": "Tidak dikenal"
     },
     "result": {
       "never": "Belum pernah dijalankan.",
@@ -602,7 +614,12 @@
       "citing": "{{a}} artikel dilanjutkan, {{links}} pengutip disimpan, {{done}} kini lengkap.",
       "journals": "Scopus: {{sok}} tersimpan, {{snf}} tidak ditemukan · SINTA: {{iok}} tersimpan, {{inf}} tidak ditemukan.",
       "issn": "{{checked}} jurnal diperiksa, {{found}} ISSN ditemukan; {{left}} tersisa.",
-      "researchers": "{{checked}} profil diperiksa: {{ok}} tersimpan, {{failed}} gagal/tidak ada."
+      "researchers": "{{checked}} profil diperiksa: {{ok}} tersimpan, {{failed}} gagal/tidak ada.",
+      "forwarded": "{{n}} pekerjaan ORCID dipindah ke harvester Sangia APIs.",
+      "harvest": "Harvester berjalan sendiri; {{n}} pekerjaan aktif.",
+      "harvest_triggered": "Harvester dipicu (cadangan); {{n}} pekerjaan aktif.",
+      "delegated": "Harvester Sangia APIs dipicu untuk tugas ini; hasilnya muncul di riwayat harvester.",
+      "expand": "{{checked}} karya kutipan/referensi diperiksa: {{added}} jadi artikel, {{nf}} tidak dikenal; {{disc}} ORCID baru diantre."
     },
     "chart_title": "Durasi putaran",
     "chart_lead": "50 putaran terakhir, dalam detik; hijau = bekerja, abu-abu = tidak ada pekerjaan, merah = galat.",
@@ -631,6 +648,86 @@
       "grid": "Kartu",
       "list": "Daftar"
     },
-    "last_worked": "Terakhir bekerja {{time}}:"
+    "last_worked": "Terakhir bekerja {{time}}:",
+    "harvester": {
+      "title": "Harvester Sangia APIs",
+      "lead": "Semua perayapan — ORCID, Scopus Author ID, kutipan, referensi, pengutip, metrik jurnal, ISSN, profil Scopus/SINTA — dikerjakan Sangia APIs dan langsung disimpan ke database. Sciecola mencatat permintaan dan menampilkan apa yang dikerjakan harvester, untuk pengguna Sciecola maupun pengguna API eksternal.",
+      "unavailable": "Harvester Sangia APIs belum aktif (tabel harvest_jobs belum ada). Prioritas 1: daftarkan bin/harvest.php di Cron Jobs cPanel. Prioritas 2: pemicu eksternal tiap 5 menit ke /api/v1/harvest/tick. Prioritas 3: cron aplikasi ini memicunya sekali tiap 15 menit. Sampai harvester aktif, perayapan lokal Sciecola tetap dipakai.",
+      "warn_stale": "Harvester tidak berjalan lebih dari 15 menit: cron server (prioritas 1) dan pemicu eksternal (prioritas 2) tampaknya tidak aktif. Cron aplikasi memicunya sebagai prioritas 3 selama ada pengunjung.",
+      "warn_stale_nofallback": "Harvester tidak berjalan lebih dari 15 menit, dan pemicu prioritas 3 tidak bisa dipakai karena HARVEST_TICK_SECRET (atau SANGIA_API_KEY) belum diisi di .env Sciecola. Periksa Cron Jobs cPanel dan pemicu eksternal.",
+      "never": "Belum pernah",
+      "ago_s": "{{n}} detik lalu",
+      "ago_m": "{{n}} menit lalu",
+      "ago_h": "{{n}} jam lalu",
+      "card": {
+        "last_run": "Putaran terakhir",
+        "pending": "Menunggu",
+        "running": "Dikerjakan",
+        "completed_24h": "Selesai 24 jam",
+        "failed": "Gagal"
+      },
+      "completed_total": "Total selesai {{n}}",
+      "jobs_title": "Pekerjaan harvester",
+      "jobs_count": "Menampilkan {{n}} pekerjaan terbaru",
+      "runs_title": "Riwayat putaran harvester",
+      "runs_count": "Menampilkan {{n}} putaran terakhir",
+      "job_progress": "{{off}} dari {{total}} karya",
+      "job_detail": "{{pubs}} artikel tersimpan · {{cls}} diklasifikasi · {{sdg}} baris SDG · {{skip}} sudah ada · {{disc}} ORCID baru",
+      "run_job": "{{adv}} karya maju ({{off}}/{{total}})",
+      "run_idle": "Tidak ada pekerjaan.",
+      "more_jobs": "+{{n}} pekerjaan lain",
+      "refresh_enqueued": "{{n}} peneliti dijadwalkan disegarkan.",
+      "job_status": {
+        "pending": "Menunggu",
+        "running": "Dikerjakan",
+        "completed": "Selesai",
+        "failed": "Gagal",
+        "retry": "Diulang"
+      },
+      "trigger": {
+        "cli": "Prioritas 1 · Cron server",
+        "external": "Prioritas 2 · Pemicu eksternal",
+        "sciecola": "Prioritas 3 · Cron aplikasi"
+      },
+      "source": {
+        "refresh": "Penyegaran",
+        "api": "API eksternal",
+        "discovery": "Penemuan"
+      },
+      "type": {
+        "orcid": "ORCID",
+        "scopus_author": "Scopus Author ID"
+      },
+      "tasks_ran": "Tugas: {{list}}",
+      "discovered": "{{n}} ORCID rekan penulis baru diantre."
+    }
+  },
+  "sdg_cfg": {
+    "title": "Konfigurasi Klasifikasi SDG",
+    "description": "Bobot dan ambang pengklasifikasi SDG Sangia APIs yang dipakai untuk semua karya Sciecola yang dirayapi harvester. Total bobot harus 100%.",
+    "version": "Versi dasar",
+    "max_sdgs": "SDG maksimum per karya",
+    "preset_note": "Memilih versi mengisi bobot & ambang bawaan versi itu; Anda bisa menyesuaikannya lagi.",
+    "versions": {
+      "v1": "v1 — kata kunci + kemiripan",
+      "v2": "v2 — kamus dwibahasa",
+      "v3": "v3 — tipe kontributor",
+      "v4": "v4 — substantif & kausal",
+      "v5": "v5 — kausal diperkuat (stabil)"
+    },
+    "weights": {
+      "keyword": "Kata kunci",
+      "similarity": "Kemiripan (cosine)",
+      "substantive": "Kontribusi substantif",
+      "causal": "Hubungan kausal"
+    },
+    "thresholds": {
+      "thresholdMin": "Ambang minimum",
+      "thresholdConfidence": "Ambang keyakinan",
+      "thresholdHigh": "Ambang tinggi"
+    },
+    "applies": "Berlaku pada putaran harvester berikutnya untuk karya baru. Pengguna API eksternal tetap memilih versi v1–v5 sendiri.",
+    "weights_total": "Total bobot SDG harus 100%",
+    "saved": "Konfigurasi SDG disimpan. Harvester memakainya pada putaran berikutnya."
   }
 }

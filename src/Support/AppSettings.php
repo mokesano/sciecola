@@ -114,6 +114,20 @@ final class AppSettings
             'economic' => 0.20,
             'sdg'      => 0.15,
         ],
+        // Klasifikasi SDG oleh sangia-apis untuk Sciecola (harvester membaca grup ini dari
+        // app_settings: wizdam-apis/src/Harvest/SdgSettings.php). Versi dasar + bobot (total 100%)
+        // + jumlah SDG maksimum per karya + ambang. Bawaan = versi v5 sangia-apis.
+        'sdg' => [
+            'version'             => 'v5',
+            'keyword'             => 0.30,
+            'similarity'          => 0.30,
+            'substantive'         => 0.20,
+            'causal'              => 0.20,
+            'maxSdgs'             => 7,
+            'thresholdMin'        => 0.20,
+            'thresholdConfidence' => 0.30,
+            'thresholdHigh'       => 0.60,
+        ],
     ];
 
     /** Grup yang boleh dibaca siapa pun (dipakai frontend sebelum login). */
@@ -196,6 +210,15 @@ final class AppSettings
                 throw new \InvalidArgumentException('Total bobot harus 100%.');
             }
         }
+        if ($group === 'sdg') {
+            $sum = (float) $new['keyword'] + (float) $new['similarity'] + (float) $new['substantive'] + (float) $new['causal'];
+            if (abs($sum - 1.0) > 0.011) {
+                throw new \InvalidArgumentException('Total bobot SDG harus 100%.');
+            }
+            if (!($new['thresholdMin'] <= $new['thresholdConfidence'] && $new['thresholdConfidence'] <= $new['thresholdHigh'])) {
+                throw new \InvalidArgumentException('Ambang SDG harus berurutan: minimum ≤ keyakinan ≤ tinggi.');
+            }
+        }
         $pdo = Db::pdo();
         if (!$pdo) {
             throw new \RuntimeException('Database tidak dapat dihubungi');
@@ -219,6 +242,15 @@ final class AppSettings
             return filter_var($value, FILTER_VALIDATE_BOOLEAN);
         }
         if ($group === 'impact') {
+            return round(max(0.0, min(1.0, (float) $value)), 2);
+        }
+        if ($group === 'sdg') {
+            if ($key === 'version') {
+                return in_array($value, ['v1', 'v2', 'v3', 'v4', 'v5'], true) ? $value : $default;
+            }
+            if ($key === 'maxSdgs') {
+                return max(1, min(17, (int) $value));
+            }
             return round(max(0.0, min(1.0, (float) $value)), 2);
         }
         if ($key === 'sessionTimeoutMinutes') {

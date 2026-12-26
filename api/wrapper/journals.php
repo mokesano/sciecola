@@ -141,14 +141,18 @@ function loadJournalsFromDb(): array {
         12 => 'Responsible Consumption', 13 => 'Climate Action', 14 => 'Life Below Water',
         15 => 'Life on Land', 16 => 'Peace & Justice', 17 => 'Partnerships'];
     try {
+        // kolom quartile_year / scopus_subjects dibuat CitationSchema (sekali, otomatis)
+        \Sciecola\Citation\CitationSchema::ensure($pdo);
         $year = (int) date('Y');
         $rows = $pdo->query(
             "SELECT j.id, j.title, j.issn, j.e_issn, j.publisher, j.country, j.cite_score, j.quartile, j.sjr_score, j.snip_score,
+                    j.quartile_year, j.scopus_subjects,
                     COUNT(p.doi) AS total_articles,
                     SUM(CASE WHEN p.publication_year = {$year} THEN 1 ELSE 0 END) AS articles_this_year
              FROM journals j
              LEFT JOIN publications p ON p.journal_id = j.id
-             GROUP BY j.id, j.title, j.issn, j.e_issn, j.publisher, j.country, j.cite_score, j.quartile, j.sjr_score, j.snip_score
+             GROUP BY j.id, j.title, j.issn, j.e_issn, j.publisher, j.country, j.cite_score, j.quartile, j.sjr_score, j.snip_score,
+                      j.quartile_year, j.scopus_subjects
              HAVING COUNT(p.doi) > 0"
         )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -173,6 +177,12 @@ function loadJournalsFromDb(): array {
             }
             // URL detail jurnal = /journals/{ISSN}. Jurnal yang ISSN-nya belum ada di database
             // (masih dicari IssnResolver) mendapat id null: tidak ada tautan /journals/j{id} lagi.
+            // Kuartil Scopus berbasis subjek: quartile = terbaik di antara subjeknya
+            $subjects = is_string($r['scopus_subjects'] ?? null) ? (json_decode($r['scopus_subjects'], true) ?: []) : [];
+            $bestSubject = null;
+            foreach ($subjects as $sbj) {
+                if (!empty($sbj['quartile'])) { $bestSubject = $sbj; break; }
+            }
             $pIssn = \Sciecola\Journal\IssnResolver::normalize($r['issn']) ?? ($r['issn'] ?: null);
             $eIssn = \Sciecola\Journal\IssnResolver::normalize($r['e_issn']) ?? ($r['e_issn'] ?: null);
             $items[] = [
@@ -181,10 +191,13 @@ function loadJournalsFromDb(): array {
                 'issn'               => $pIssn ?? $eIssn,
                 'e_issn'             => $eIssn,
                 'publisher'          => $r['publisher'],
-                'subject'            => '',
+                'subject'            => $subjects[0]['name'] ?? '',
                 'country'            => $r['country'],
                 'citescore'          => $r['cite_score'] !== null ? (float) $r['cite_score'] : null,
                 'quartile'           => $r['quartile'] !== null ? 'Q' . (int) $r['quartile'] : null,
+                'quartile_year'      => $r['quartile_year'] !== null ? (int) $r['quartile_year'] : null,
+                'quartile_subject'   => $bestSubject['name'] ?? null,
+                'subject_quartiles'  => $subjects,
                 'sjr'                => $r['sjr_score'] !== null ? (float) $r['sjr_score'] : null,
                 'snip'               => $r['snip_score'] !== null ? (float) $r['snip_score'] : null,
                 'total_articles'     => (int) $r['total_articles'],

@@ -60,5 +60,8 @@
     "more": "Load more",
     "end": "All {{n}} items are shown",
     "end_plain": "Nothing more to load"
+  },
+  "scopus_quartile": {
+    "hint": "The journal's best Scopus quartile. Scopus assigns quartiles per subject category; see the journal profile for details."
   }
 }

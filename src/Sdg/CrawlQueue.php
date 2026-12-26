@@ -63,6 +63,12 @@ final class CrawlQueue
         if ($type === 'orcid' && !\Sciecola\Support\Orcid::valid($identifier)) {
             throw new \InvalidArgumentException('ORCID tidak valid: ' . $identifier);
         }
+        // Perayapan ORCID dikerjakan harvester sangia-apis bila tersedia (src/Harvest/HarvestBridge.php);
+        // Sciecola hanya mencatat permintaannya ke harvest_jobs.
+        if ($type === 'orcid' && \Sciecola\Harvest\HarvestBridge::available($pdo = \Sciecola\Database\Db::pdo())) {
+            $h = \Sciecola\Harvest\HarvestBridge::enqueue($pdo, $identifier, $priority, $source);
+            return ['job_id' => 'harvest-' . $h['id'], 'duplicate' => $h['duplicate'], 'harvester' => true];
+        }
         $queue = self::read();
         foreach ($queue as $job) {
             if (($job['identifier'] ?? '') === $identifier && in_array($job['status'] ?? '', ['pending', 'running'], true)) {
@@ -88,6 +94,41 @@ final class CrawlQueue
             ?: strcmp((string) ($a['created_at'] ?? ''), (string) ($b['created_at'] ?? '')));
         self::write($queue);
         return ['job_id' => $jobId, 'duplicate' => false];
+    }
+
+    /**
+     * Memindahkan pekerjaan ORCID di antrean berkas ke harvester sangia-apis (bila tersedia).
+     * Entri tetap ada dengan status "forwarded" + harvest_job_id agar terlihat di Admin → Crawl Queue.
+     * Pemanggil wajib memegang kunci antrean (CrawlRunner::acquire()).
+     * @return int jumlah pekerjaan yang dipindahkan
+     */
+    public static function forwardToHarvester(): int
+    {
+        $pdo = \Sciecola\Database\Db::pdo();
+        if (!\Sciecola\Harvest\HarvestBridge::available($pdo)) {
+            return 0;
+        }
+        $queue = self::read();
+        $n = 0;
+        foreach ($queue as $i => $job) {
+            if (($job['type'] ?? '') !== 'orcid' || !in_array($job['status'] ?? '', ['pending', 'running'], true)) {
+                continue;
+            }
+            try {
+                $h = \Sciecola\Harvest\HarvestBridge::enqueue($pdo, (string) $job['identifier'], (int) ($job['priority'] ?? 5), 'queue:' . ($job['source'] ?? 'admin'));
+            } catch (\Throwable $e) {
+                error_log('[CrawlQueue] forward ' . ($job['identifier'] ?? '') . ': ' . $e->getMessage());
+                continue;
+            }
+            $queue[$i]['status'] = 'forwarded';
+            $queue[$i]['harvest_job_id'] = $h['id'];
+            $queue[$i]['updated_at'] = date('c');
+            $n++;
+        }
+        if ($n > 0) {
+            self::write($queue);
+        }
+        return $n;
     }
 
     /** Pekerjaan pending/running untuk identifier ini, atau null. */
