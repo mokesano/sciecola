@@ -89,6 +89,8 @@ const Admin = () => {
   });
   // Klasifikasi SDG oleh sangia-apis untuk Sciecola (AppSettings grup "sdg"; dibaca harvester).
   const [sdgSettings, setSdgSettings] = useState({ ...SDG_PRESETS.v5, version: 'v5', maxSdgs: 7 });
+  // Ambang wawasan /insights (AppSettings grup "insights"; dibaca api/wrapper/insights.php).
+  const [insightSettings, setInsightSettings] = useState({ years: 5, minBase: 5, minSdg: 20, minGroup: 50, alpha: 0.05, groupCards: 3 });
 
   // Status konfigurasi server (.env) — hanya dibaca, rahasia tidak pernah dikirim ke browser.
   const [serverConfig, setServerConfig] = useState([]);
@@ -153,6 +155,7 @@ const Admin = () => {
     if (!st) return;
     setWisWeights(st.impact);
     if (st.sdg) setSdgSettings(st.sdg);
+    if (st.insights) setInsightSettings(st.insights);
     setContentSettings(st.content);
     setUiSettings(st.ui);
     setSystemSettings(st.system);
@@ -419,6 +422,7 @@ const Admin = () => {
     if (Math.abs(total - 1.0) > 0.01) { showToast(t('sdg_cfg.weights_total'), 'error'); return; }
     await saveGroup('sdg', sdgSettings, t('sdg_cfg.saved'));
   };
+  const saveInsightSettings = () => saveGroup('insights', insightSettings, t('insight_cfg.saved'));
   const saveContentSettings = () => saveGroup('content', contentSettings, t('settings_api.saved_content'));
   const saveUiSettings = async () => {
     if (await saveGroup('ui', uiSettings, t('settings_api.saved_ui'))) applyUiSettings(uiSettings);
@@ -591,6 +595,39 @@ const Admin = () => {
               <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
                 <p className="text-sm text-indigo-700">{t('wis.total_prefix')} {(SDG_WEIGHT_KEYS.reduce((a, k) => a + Number(sdgSettings[k] || 0), 0) * 100).toFixed(0)}%{Math.abs(SDG_WEIGHT_KEYS.reduce((a, k) => a + Number(sdgSettings[k] || 0), 0) - 1.0) > 0.01 && <span className="text-red-600 ml-2">{t('wis.must_be_100')}</span>}</p>
                 <p className="text-sm text-indigo-700 mt-1">{t('sdg_cfg.applies')}</p>
+              </div>
+            </div>
+
+            {/* Ambang wawasan /insights: dibaca api/wrapper/insights.php dari app_settings (grup insights) */}
+            <SectionHeader title={t('insight_cfg.title')} description={t('insight_cfg.description')} action={<button onClick={saveInsightSettings} disabled={loading} className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-[15px] font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors">{t('action.save')}</button>} />
+            <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+                {[
+                  { key: 'years', min: 3, max: 10 },
+                  { key: 'minBase', min: 1, max: 1000 },
+                  { key: 'minSdg', min: 5, max: 10000 },
+                  { key: 'minGroup', min: 10, max: 100000 },
+                  { key: 'groupCards', min: 0, max: 10 },
+                ].map(({ key, min, max }) => (
+                  <label key={key} className="block">
+                    <span className="block text-[15px] font-medium text-gray-700 mb-1">{t(`insight_cfg.fields.${key}`)}</span>
+                    <span className="block text-sm text-gray-500 mb-2">{t(`insight_cfg.hints.${key}`)}</span>
+                    <input type="number" min={min} max={max} value={insightSettings[key]}
+                      onChange={(e) => setInsightSettings((prev) => ({ ...prev, [key]: Math.max(min, Math.min(max, parseInt(e.target.value || String(min), 10))) }))}
+                      className="w-32 px-3 py-2 bg-white border border-gray-200 rounded-lg text-[15px]" />
+                  </label>
+                ))}
+                <label className="block">
+                  <span className="block text-[15px] font-medium text-gray-700 mb-1">{t('insight_cfg.fields.alpha')}</span>
+                  <span className="block text-sm text-gray-500 mb-2">{t('insight_cfg.hints.alpha')}</span>
+                  <select value={String(insightSettings.alpha)} onChange={(e) => setInsightSettings((prev) => ({ ...prev, alpha: parseFloat(e.target.value) }))}
+                    className="px-3 py-2 bg-white border border-gray-200 rounded-lg text-[15px]">
+                    {['0.01', '0.05', '0.1'].map((a) => <option key={a} value={a}>{t('insight_cfg.alpha_option', { a: a.replace('.', ','), c: Math.round((1 - Number(a)) * 100) })}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+                <p className="text-sm text-indigo-700">{t('insight_cfg.applies')}</p>
               </div>
             </div>
           </div>

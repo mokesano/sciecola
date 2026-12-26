@@ -27,6 +27,8 @@ use Sciecola\Database\Db;
  *   content → frontend (sembunyikan halaman jurnal/institusi/peneliti dari pengunjung)
  *   ui      → frontend (warna utama/sekunder, jenis huruf)
  *   impact  → SangiaApiClient::impact (bobot Sangia Wizdam Score dikirim ke sangia-apis)
+ *   insights → api/wrapper/insights.php (/insights): periode tren, publikasi minimal, ukuran
+ *             minimal negara/institusi, tingkat signifikansi (alpha), jumlah kartu per kelompok
  *   contact → halaman Kontak (/contact) dan api/wrapper/contact.php. Kolom kosong tidak
  *             ditampilkan; notifyEmail (penerima pesan formulir) tidak pernah dikirim ke publik.
  */
@@ -127,6 +129,16 @@ final class AppSettings
             'thresholdMin'        => 0.20,
             'thresholdConfidence' => 0.30,
             'thresholdHigh'       => 0.60,
+        ],
+        // Ambang wawasan /insights (api/wrapper/insights.php). Wawasan yang datanya di bawah ambang
+        // atau perubahannya tidak signifikan secara statistik (p ≥ alpha) tidak ditampilkan.
+        'insights' => [
+            'years'      => 5,    // periode tren: tahun lengkap terakhir (3–10)
+            'minBase'    => 5,    // publikasi minimal per tahun (rata-rata jendela awal) / per SDG dalam kelompok
+            'minSdg'     => 20,   // publikasi minimal per SDG untuk perbandingan sitasi & kolaborasi
+            'minGroup'   => 50,   // publikasi minimal negara/institusi untuk kartu "SDG paling khas"
+            'alpha'      => 0.05, // tingkat signifikansi: 0.01 | 0.05 | 0.1
+            'groupCards' => 3,    // kartu per kelompok (negara, institusi); 0 = tidak ditampilkan
         ],
     ];
 
@@ -252,6 +264,17 @@ final class AppSettings
                 return max(1, min(17, (int) $value));
             }
             return round(max(0.0, min(1.0, (float) $value)), 2);
+        }
+        if ($group === 'insights') {
+            return match ($key) {
+                'years'      => max(3, min(10, (int) $value)),
+                'minBase'    => max(1, min(1000, (int) $value)),
+                'minSdg'     => max(5, min(10000, (int) $value)),
+                'minGroup'   => max(10, min(100000, (int) $value)),
+                'alpha'      => in_array((float) $value, [0.01, 0.05, 0.1], true) ? (float) $value : $default,
+                'groupCards' => max(0, min(10, (int) $value)),
+                default      => $default,
+            };
         }
         if ($key === 'sessionTimeoutMinutes') {
             return max(15, min(43200, (int) $value));

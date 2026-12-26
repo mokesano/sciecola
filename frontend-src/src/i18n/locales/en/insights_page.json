@@ -26,7 +26,8 @@
     "top_sdg": "Top SDG",
     "cross": "Cross-SDG",
     "insights": "Insights",
-    "period": "Trend period"
+    "period": "Trend period",
+    "alpha": "Significance"
   },
   "spectrum": {
     "title": "Publications by SDG"
@@ -89,6 +90,18 @@
     "cross": {
       "title": "Cross-SDG research",
       "text": "{{n}} publications ({{share}}% of {{mapped}}) map to two or more SDGs. The most frequent pair is SDG {{p1}} ({{name1}}) and SDG {{p2}} ({{name2}}), {{pairN}} publications."
+    },
+    "overall_ns": {
+      "title": "SDG publications are relatively stable",
+      "text": "An average of {{avgB}} SDG publications per year in {{b1}}–{{b2}} versus {{avgA}} in {{a1}}–{{a2}} ({{pct}}%). This difference is within random variation (p = {{p}}), so it does not yet indicate a change in direction."
+    },
+    "country_focus": {
+      "title": "Most distinctive SDG in {{countryName}}: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) appears in {{share}}% of publications with authors from {{countryName}} ({{n}} of {{total}}), {{lq}}× its share across all data ({{overall}}%)."
+    },
+    "institution_focus": {
+      "title": "Most distinctive SDG at {{institution}}: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) appears in {{share}}% of {{institution}} publications ({{n}} of {{total}}), {{lq}}× its share across all data ({{overall}}%)."
     }
   },
   "sdg_names": {
@@ -109,5 +122,7 @@
     "15": "Life on Land",
     "16": "Peace, Justice and Strong Institutions",
     "17": "Partnerships for the Goals"
-  }
+  },
+  "sig_note": "Statistically significant (p = {{p}}).",
+  "method_sig": "Share-change, citation-impact, collaboration and \"most distinctive SDG\" cards only appear when the difference is statistically significant (two-proportion or mean test, alpha {{alpha}}). Because a publication can map to several SDGs, p-values are approximate."
 }

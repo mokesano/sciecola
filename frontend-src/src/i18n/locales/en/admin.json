@@ -746,5 +746,28 @@
     "applies": "Applies from the next harvester round to new works. External API users still choose v1–v5 themselves.",
     "weights_total": "SDG weights must total 100%",
     "saved": "SDG settings saved. The harvester uses them from its next round."
+  },
+  "insight_cfg": {
+    "title": "Insight thresholds (/insights)",
+    "description": "Data limits and statistical tests for insight cards. Cards whose data fall below a threshold, or whose change is not significant, are not shown.",
+    "saved": "Insight thresholds saved.",
+    "fields": {
+      "years": "Trend period (years)",
+      "minBase": "Minimum publications per year",
+      "minSdg": "Minimum publications per SDG",
+      "minGroup": "Minimum publications per country/institution",
+      "groupCards": "Cards per country/institution",
+      "alpha": "Significance level (alpha)"
+    },
+    "hints": {
+      "years": "Latest complete years used for trends (3–10).",
+      "minBase": "Minimum average over the first two years for a change to be computed; also the minimum per SDG within a country/institution.",
+      "minSdg": "For citation-impact and cross-country collaboration comparisons.",
+      "minGroup": "Countries/institutions below this get no \"most distinctive SDG\" card.",
+      "groupCards": "Number of \"most distinctive SDG\" cards for countries and for institutions; 0 = hidden.",
+      "alpha": "Changes or differences with a p-value above alpha are treated as chance."
+    },
+    "alpha_option": "{{a}} ({{c}}% confidence)",
+    "applies": "Applies to /insights and the insight cards on the home page. API results are cached by the browser/CDN for up to 10 minutes, so changes may take a moment to appear."
   }
 }

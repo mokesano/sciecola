@@ -746,5 +746,28 @@
     "applies": "Berlaku pada putaran harvester berikutnya untuk karya baru. Pengguna API eksternal tetap memilih versi v1–v5 sendiri.",
     "weights_total": "Total bobot SDG harus 100%",
     "saved": "Konfigurasi SDG disimpan. Harvester memakainya pada putaran berikutnya."
+  },
+  "insight_cfg": {
+    "title": "Ambang Wawasan (/insights)",
+    "description": "Batas data dan uji statistik untuk kartu wawasan. Kartu yang datanya di bawah ambang atau perubahannya tidak signifikan tidak ditampilkan.",
+    "saved": "Ambang wawasan disimpan.",
+    "fields": {
+      "years": "Periode tren (tahun)",
+      "minBase": "Publikasi minimal per tahun",
+      "minSdg": "Publikasi minimal per SDG",
+      "minGroup": "Publikasi minimal negara/institusi",
+      "groupCards": "Kartu per negara/institusi",
+      "alpha": "Tingkat signifikansi (alpha)"
+    },
+    "hints": {
+      "years": "Tahun lengkap terakhir yang dipakai untuk tren (3–10).",
+      "minBase": "Rata-rata minimal di dua tahun awal agar perubahan dihitung; juga minimal per SDG dalam satu negara/institusi.",
+      "minSdg": "Untuk perbandingan dampak sitasi dan kolaborasi lintas negara.",
+      "minGroup": "Negara/institusi di bawah ini tidak diberi kartu \"SDG paling khas\".",
+      "groupCards": "Jumlah kartu \"SDG paling khas\" untuk negara dan untuk institusi; 0 = tidak ditampilkan.",
+      "alpha": "Perubahan atau perbedaan dengan nilai p di atas alpha dianggap kebetulan."
+    },
+    "alpha_option": "{{a}} (keyakinan {{c}}%)",
+    "applies": "Berlaku untuk /insights dan kartu wawasan di beranda. Hasil API disimpan browser/CDN hingga 10 menit, jadi perubahan bisa butuh waktu sebentar untuk terlihat."
   }
 }

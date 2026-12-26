@@ -26,7 +26,8 @@
     "top_sdg": "SDG terbanyak",
     "cross": "Lintas SDG",
     "insights": "Wawasan",
-    "period": "Periode tren"
+    "period": "Periode tren",
+    "alpha": "Signifikansi"
   },
   "spectrum": {
     "title": "Sebaran publikasi per SDG"
@@ -89,6 +90,18 @@
     "cross": {
       "title": "Riset lintas SDG",
       "text": "{{n}} publikasi ({{share}}% dari {{mapped}}) terpetakan ke dua SDG atau lebih. Pasangan tersering: SDG {{p1}} ({{name1}}) dan SDG {{p2}} ({{name2}}), {{pairN}} publikasi."
+    },
+    "overall_ns": {
+      "title": "Publikasi ber-SDG relatif stabil",
+      "text": "Rata-rata {{avgB}} publikasi ber-SDG per tahun pada {{b1}}–{{b2}} dibanding {{avgA}} pada {{a1}}–{{a2}} ({{pct}}%). Perbedaan ini masih dalam batas variasi acak (p = {{p}}), jadi belum menunjukkan perubahan arah."
+    },
+    "country_focus": {
+      "title": "SDG paling khas di {{countryName}}: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) muncul di {{share}}% publikasi berpenulis dari {{countryName}} ({{n}} dari {{total}}), {{lq}}× porsinya di seluruh data ({{overall}}%)."
+    },
+    "institution_focus": {
+      "title": "SDG paling khas di {{institution}}: SDG {{sdg}}",
+      "text": "SDG {{sdg}} ({{name}}) muncul di {{share}}% publikasi {{institution}} ({{n}} dari {{total}}), {{lq}}× porsinya di seluruh data ({{overall}}%)."
     }
   },
   "sdg_names": {
@@ -109,5 +122,7 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
-  }
+  },
+  "sig_note": "Signifikan secara statistik (p = {{p}}).",
+  "method_sig": "Kartu perubahan porsi, dampak sitasi, kolaborasi, dan \"SDG paling khas\" hanya muncul bila perbedaannya signifikan secara statistik (uji dua proporsi atau uji rata-rata, alpha {{alpha}}). Karena satu publikasi bisa terpetakan ke beberapa SDG, nilai p adalah pendekatan."
 }
