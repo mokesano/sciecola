@@ -92,8 +92,10 @@ function rm_stats(): array
         'sdgs_covered' => rm_scalar($db, "SELECT COUNT(DISTINCT ws.sdg_number) FROM researchers r
                                              JOIN publication_authors pa ON pa.orcid = r.orcid
                                              JOIN work_sdgs ws ON ws.doi = pa.doi WHERE {$notBusy}"),
-        'institutions' => rm_scalar($db, "SELECT COUNT(DISTINCT r.institution_id) FROM researchers r
-                                             WHERE r.institution_id IS NOT NULL AND {$notBusy}"),
+        // semua afiliasi peneliti (utama + artikel terbaru)
+        'institutions' => rm_scalar($db, "SELECT COUNT(DISTINCT m.institution_id) FROM researchers r
+                                             JOIN (" . \Sciecola\Institution\Canonical::membersSql($db->getPdo()) . ") m ON m.orcid = r.orcid
+                                             WHERE {$notBusy}"),
     ];
     if (count(array_filter($data, static fn ($v) => $v !== null)) === 0) {
         rm_fail('UNAVAILABLE', 'Ringkasan peneliti belum tersedia.', 503);

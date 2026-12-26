@@ -6,7 +6,7 @@
   },
   "header": {
     "title": "Analisis Tren Penelitian",
-    "subtitle": "Tren publikasi, sitasi, SDG, dan kolaborasi yang dihitung dari data publikasi di database."
+    "subtitle": "Tren publikasi, sitasi, SDG, dan kolaborasi lintas negara, dihitung langsung dari publikasi di database Sciecola."
   },
   "filter": {
     "sdg_all": "Semua SDGs",
@@ -19,7 +19,8 @@
       "years_10": "10 Tahun Terakhir"
     },
     "show_insights": "Tampilkan Insights",
-    "hide_insights": "Sembunyikan Insights"
+    "hide_insights": "Sembunyikan Insights",
+    "period_label": "Periode"
   },
   "loading": "Memuat data tren...",
   "retry": "Coba lagi",
@@ -27,35 +28,43 @@
   "insights": {
     "title": "Temuan dari Data",
     "not_enough": "Data belum cukup untuk menarik temuan. Temuan muncul setelah ada publikasi dalam minimal dua tahun lengkap.",
-    "f_publications": "Jumlah publikasi berubah {{delta}} dari {{from}} ke {{to}}.",
-    "f_citations": "Rata-rata sitasi per publikasi berubah {{delta}} dari {{from}} ke {{to}}.",
+    "f_publications": "Jumlah publikasi berubah {{delta}} dari {{from}} ke {{to}} ({{a}} → {{b}}).",
+    "f_citations": "Rata-rata sitasi per publikasi: {{a}} untuk terbitan {{from}} dan {{b}} untuk terbitan {{to}}. Artikel yang lebih baru belum sempat banyak dikutip, jadi selisih ini bukan ukuran naik-turunnya dampak.",
     "f_top_sdgs": "SDG dengan publikasi terbanyak: {{list}}.",
-    "f_fastest": "Pertumbuhan tercepat: SDG {{sdg}} ({{name}}), {{delta}}.",
-    "f_collab": "Pada {{year}}, {{pct}}% publikasi yang negaranya diketahui ({{known}} dari {{total}}) melibatkan penulis dari lebih dari satu negara.",
-    "f_projection": "Bila tren linear berlanjut, jumlah publikasi pada {{year}} diperkirakan sekitar {{value}}.",
+    "f_fastest": "Pertumbuhan tercepat: SDG {{sdg}} {{name}}, {{delta}} ({{a}} → {{b}} publikasi, {{from}}–{{to}}).",
+    "f_collab": "Pada {{year}}, {{pct}}% publikasi yang negara penulisnya diketahui ({{n}} dari {{known}}; total {{total}}) melibatkan penulis dari lebih dari satu negara.",
     "source_note": "Dihitung dari {{total}} publikasi di database.",
-    "partial_note": "Tahun {{year}} belum lengkap (ditandai *) dan tidak dipakai untuk menghitung pertumbuhan maupun proyeksi."
+    "partial_note": "Tahun {{year}} belum lengkap (ditandai *) dan tidak dipakai untuk menghitung pertumbuhan maupun proyeksi.",
+    "f_best_citation": "Rata-rata tertinggi pada terbitan {{year}} ({{avg}} sitasi per publikasi).",
+    "f_partners": "Negara yang paling sering terlibat dalam kolaborasi lintas negara: {{list}}.",
+    "f_projection_up": "Garis tren linear {{from}}–{{to}} naik sekitar {{slope}} publikasi per tahun; bila berlanjut, sekitar {{value}} publikasi pada {{year}} dan {{endValue}} pada {{end}}.",
+    "f_projection_down": "Garis tren linear {{from}}–{{to}} turun sekitar {{slope}} publikasi per tahun; bila berlanjut, sekitar {{value}} publikasi pada {{year}} dan {{endValue}} pada {{end}}.",
+    "f_projection_flat": "Garis tren linear {{from}}–{{to}} datar; bila berlanjut, sekitar {{value}} publikasi pada {{year}} dan {{endValue}} pada {{end}}.",
+    "f_partial_so_far": "Sejauh ini {{year}} sudah mencatat {{value}} publikasi.",
+    "filter_note": "Hanya publikasi yang terpetakan ke SDG {{sdg}} ({{name}})."
   },
   "yearly": {
     "title": "Publikasi & Sitasi per Tahun",
     "publications": "Jumlah publikasi",
     "avg_citations": "Rata-rata sitasi per publikasi",
     "delta_pubs": "Perubahan jumlah publikasi {{from}}–{{to}}",
-    "delta_cites": "Perubahan rata-rata sitasi {{from}}–{{to}}",
     "no_data": {
       "title": "Belum ada data publikasi",
       "subtitle": "Data muncul setelah cache dimigrasikan ke database."
-    }
+    },
+    "avg_cites_pair": "Rata-rata sitasi per publikasi, terbitan {{from}} → {{to}}",
+    "citation_note": "Sitasi dihitung per tahun terbit: artikel yang lebih tua sudah lebih lama dikutip, sehingga garis rata-rata sitasi wajar menurun ke tahun-tahun terakhir."
   },
   "projection": {
     "title": "Proyeksi Jumlah Publikasi",
     "actual": "Aktual",
     "projected": "Proyeksi",
-    "method": "Regresi linear dari tahun-tahun lengkap. Hanya gambaran arah tren, bukan prediksi yang pasti.",
+    "method": "Garis tren = regresi linear dari tahun lengkap {{from}}–{{to}} (paling banyak 8 tahun terakhir), diteruskan dua tahun. Jumlah per tahun mencerminkan publikasi yang terekam di Sciecola; tahun terakhir bisa belum lengkap terindeks. Gambaran arah tren, bukan prediksi pasti.",
     "no_data": {
       "title": "Proyeksi belum tersedia",
       "subtitle": "Perlu data minimal tiga tahun lengkap."
-    }
+    },
+    "r2": "Kecocokan garis R² = {{r2}}."
   },
   "topics_growth": {
     "title": "Pertumbuhan Publikasi per SDG",
@@ -68,9 +77,11 @@
   },
   "topic_cards": {
     "title": "SDG Teratas",
-    "subtitle": "Berdasarkan pertumbuhan dan jumlah publikasi pada periode terpilih",
+    "subtitle": "SDG dengan publikasi terbanyak pada periode terpilih, beserta pertumbuhannya",
     "growth_label": "Pertumbuhan",
-    "publications": "Publikasi"
+    "publications": "Publikasi",
+    "share": "Porsi",
+    "from_to": "{{from}}: {{a}} → {{to}}: {{b}} publikasi"
   },
   "field_trends": {
     "title": "Tren Publikasi per SDG (5 Teratas)",
@@ -83,19 +94,57 @@
     "title": "Tren Kolaborasi",
     "national": "Satu negara",
     "international": "Lintas negara",
-    "method": "Negara penulis diambil dari afiliasi ORCID peneliti. Publikasi tanpa data negara tidak dihitung.",
+    "method": "Negara diambil dari afiliasi semua penulis pada artikel; {{known}} dari {{total}} publikasi memiliki data negara.",
     "no_data": {
       "title": "Data kolaborasi belum tersedia",
-      "subtitle": "Muncul setelah profil peneliti memiliki afiliasi dengan informasi negara."
-    }
+      "subtitle": "Muncul setelah afiliasi penulis artikel dikumpulkan harvester Sangia APIs."
+    },
+    "sources": "Afiliasi artikel: {{a}} publikasi; negara peneliti terdata (cadangan): {{b}} publikasi."
   },
   "top_countries": {
     "title": "Negara Mitra",
-    "home": "Negara terbanyak: {{country}} (tidak ditampilkan)",
-    "collaborations": "Publikasi",
+    "collaborations": "Publikasi lintas negara",
     "no_data": {
-      "title": "Belum ada negara mitra",
-      "subtitle": "Muncul setelah ada penulis dari negara lain."
-    }
+      "title": "Belum ada kolaborasi lintas negara",
+      "subtitle": "Muncul setelah ada publikasi dengan penulis dari lebih dari satu negara."
+    },
+    "method": "Jumlah publikasi lintas negara ({{n}} publikasi) yang melibatkan penulis dari negara tersebut."
+  },
+  "status": {
+    "loading": "Memuat data",
+    "live": "Live",
+    "unavailable": "Data belum tersedia",
+    "updated": "Diperbarui {{at}}",
+    "source": "Database Sciecola"
+  },
+  "kpi": {
+    "publications": "Publikasi",
+    "growth": "Perubahan {{from}}–{{to}}",
+    "projection": "Proyeksi {{year}}",
+    "top_sdg": "SDG terbanyak",
+    "intl": "Lintas negara",
+    "countries": "Negara kolaborasi"
+  },
+  "spectrum": {
+    "title": "Sebaran publikasi per SDG"
+  },
+  "sdg_names": {
+    "1": "Tanpa Kemiskinan",
+    "2": "Tanpa Kelaparan",
+    "3": "Kehidupan Sehat dan Sejahtera",
+    "4": "Pendidikan Berkualitas",
+    "5": "Kesetaraan Gender",
+    "6": "Air Bersih dan Sanitasi Layak",
+    "7": "Energi Bersih dan Terjangkau",
+    "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+    "9": "Industri, Inovasi dan Infrastruktur",
+    "10": "Berkurangnya Kesenjangan",
+    "11": "Kota dan Permukiman Berkelanjutan",
+    "12": "Konsumsi dan Produksi Bertanggung Jawab",
+    "13": "Penanganan Perubahan Iklim",
+    "14": "Ekosistem Lautan",
+    "15": "Ekosistem Daratan",
+    "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
+    "17": "Kemitraan untuk Mencapai Tujuan"
   }
 }

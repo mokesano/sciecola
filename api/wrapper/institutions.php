@@ -55,18 +55,18 @@ try {
 }
 
 /** Subquery: jumlah peneliti per institusi. */
-function researcherAgg(): string {
-    return 'SELECT institution_id, COUNT(*) AS researchers FROM researchers WHERE institution_id IS NOT NULL GROUP BY institution_id';
+function researcherAgg(PDO $pdo): string {
+    // semua afiliasi peneliti (utama + artikel terbaru): peneliti berafiliasi ganda terhitung di keduanya
+    return 'SELECT m.institution_id, COUNT(DISTINCT m.orcid) AS researchers FROM (' . Canonical::membersSql($pdo) . ') m GROUP BY m.institution_id';
 }
 
 /** Subquery: publikasi unik, sitasi, tahun terakhir per institusi (lewat ORCID peneliti berafiliasi). */
-function publicationAgg(): string {
+function publicationAgg(PDO $pdo): string {
     return 'SELECT x.institution_id, COUNT(*) AS publications, COALESCE(SUM(x.citation_count), 0) AS citations, MAX(x.publication_year) AS last_year
-            FROM (SELECT DISTINCT r.institution_id, p.doi, p.citation_count, p.publication_year
-                  FROM researchers r
-                  JOIN publication_authors pa ON pa.orcid = r.orcid
-                  JOIN publications p ON p.doi = pa.doi
-                  WHERE r.institution_id IS NOT NULL) x
+            FROM (SELECT DISTINCT m.institution_id, p.doi, p.citation_count, p.publication_year
+                  FROM (' . Canonical::membersSql($pdo) . ') m
+                  JOIN publication_authors pa ON pa.orcid = m.orcid
+                  JOIN publications p ON p.doi = pa.doi) x
             GROUP BY x.institution_id';
 }
 
@@ -76,11 +76,11 @@ function sdgByInstitution(PDO $pdo, array $ids): array {
     $place = implode(',', array_fill(0, count($ids), '?'));
     $st = $pdo->prepare(
         "SELECT y.institution_id, y.sdg_number, COUNT(*) AS n
-         FROM (SELECT DISTINCT r.institution_id, ws.doi, ws.sdg_number
-               FROM researchers r
-               JOIN publication_authors pa ON pa.orcid = r.orcid
+         FROM (SELECT DISTINCT m.institution_id, ws.doi, ws.sdg_number
+               FROM (" . Canonical::membersSql($pdo) . ") m
+               JOIN publication_authors pa ON pa.orcid = m.orcid
                JOIN work_sdgs ws ON ws.doi = pa.doi
-               WHERE r.institution_id IN ($place)) y
+               WHERE m.institution_id IN ($place)) y
          GROUP BY y.institution_id, y.sdg_number"
     );
     $st->execute(array_values($ids));
@@ -137,8 +137,8 @@ function getInstitutions(PDO $pdo): array {
     $stmt = $pdo->prepare(
         "SELECT i.*, ra.researchers, pa.publications, pa.citations, pa.last_year
          FROM institutions i
-         LEFT JOIN (" . researcherAgg() . ") ra ON ra.institution_id = i.id
-         LEFT JOIN (" . publicationAgg() . ") pa ON pa.institution_id = i.id
+         LEFT JOIN (" . researcherAgg($pdo) . ") ra ON ra.institution_id = i.id
+         LEFT JOIN (" . publicationAgg($pdo) . ") pa ON pa.institution_id = i.id
          $whereClause
          ORDER BY $orderBy
          LIMIT " . (int) $limit . ' OFFSET ' . (int) $offset
@@ -189,8 +189,8 @@ function institutionFacets(PDO $pdo): array {
     $top = $pdo->query(
         'SELECT i.' . PublicCode::COLUMN . ' AS code, i.name, i.acronym, i.country, ra.researchers, pa.publications, pa.citations
          FROM institutions i
-         LEFT JOIN (' . researcherAgg() . ') ra ON ra.institution_id = i.id
-         LEFT JOIN (' . publicationAgg() . ') pa ON pa.institution_id = i.id
+         LEFT JOIN (' . researcherAgg($pdo) . ') ra ON ra.institution_id = i.id
+         LEFT JOIN (' . publicationAgg($pdo) . ') pa ON pa.institution_id = i.id
          WHERE COALESCE(pa.publications, 0) > 0 OR COALESCE(ra.researchers, 0) > 0
          ORDER BY COALESCE(pa.publications, 0) DESC, COALESCE(ra.researchers, 0) DESC, i.id
          LIMIT 80'
@@ -199,7 +199,7 @@ function institutionFacets(PDO $pdo): array {
     $countries = $pdo->query(
         'SELECT i.country, COUNT(*) AS institutions, COALESCE(SUM(ra.researchers), 0) AS researchers
          FROM institutions i
-         LEFT JOIN (' . researcherAgg() . ') ra ON ra.institution_id = i.id
+         LEFT JOIN (' . researcherAgg($pdo) . ') ra ON ra.institution_id = i.id
          WHERE i.country IS NOT NULL AND i.country <> \'\' AND ' . Canonical::activeSql($pdo, 'i') . '
          GROUP BY i.country
          ORDER BY institutions DESC, i.country'
@@ -211,8 +211,8 @@ function institutionFacets(PDO $pdo): array {
     foreach ($pdo->query(
         "SELECT i.country, COUNT(DISTINCT pa.doi) AS n
          FROM institutions i
-         JOIN researchers r ON r.institution_id = i.id
-         JOIN publication_authors pa ON pa.orcid = r.orcid
+         JOIN (" . Canonical::membersSql($pdo) . ") m ON m.institution_id = i.id
+         JOIN publication_authors pa ON pa.orcid = m.orcid
          WHERE i.country IS NOT NULL AND i.country <> ''
          GROUP BY i.country"
     )->fetchAll(PDO::FETCH_ASSOC) as $r) {
@@ -230,9 +230,9 @@ function institutionFacets(PDO $pdo): array {
     return [
         'status'       => 'success',
         'institutions' => $one('SELECT COUNT(*) FROM institutions WHERE ' . Canonical::activeSql($pdo, '')),
-        'active'       => $one('SELECT COUNT(DISTINCT r.institution_id) FROM researchers r JOIN publication_authors pa ON pa.orcid = r.orcid WHERE r.institution_id IS NOT NULL'),
-        'researchers'  => $one('SELECT COUNT(*) FROM researchers WHERE institution_id IS NOT NULL'),
-        'publications' => $one('SELECT COUNT(DISTINCT pa.doi) FROM researchers r JOIN publication_authors pa ON pa.orcid = r.orcid WHERE r.institution_id IS NOT NULL'),
+        'active'       => $one('SELECT COUNT(DISTINCT m.institution_id) FROM (' . Canonical::membersSql($pdo) . ') m JOIN publication_authors pa ON pa.orcid = m.orcid'),
+        'researchers'  => $one('SELECT COUNT(DISTINCT m.orcid) FROM (' . Canonical::membersSql($pdo) . ') m'),
+        'publications' => $one('SELECT COUNT(DISTINCT pa.doi) FROM (' . Canonical::membersSql($pdo) . ') m JOIN publication_authors pa ON pa.orcid = m.orcid'),
         'countries'    => array_map(fn ($r) => [
             'country' => $r['country'], 'institutions' => (int) $r['institutions'],
             'researchers' => (int) $r['researchers'], 'publications' => $pubByCountry[$r['country']] ?? 0,

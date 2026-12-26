@@ -71,11 +71,14 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
     $inst = $st->fetch(PDO::FETCH_ASSOC);
 
     // Publikasi unik institusi: DOI yang salah satu penulisnya peneliti berafiliasi ke institusi ini.
+    // Keanggotaan = afiliasi utama + semua afiliasi artikel terbaru (peneliti berafiliasi ganda
+    // terhitung di setiap institusinya) — Sciecola\Institution\Canonical::membersSql.
+    $members = \Sciecola\Institution\Canonical::membersSql($pdo);
     $pubSql = 'SELECT DISTINCT p.doi, p.title, p.publication_year, p.citation_count, p.journal_id
-               FROM researchers r
-               JOIN publication_authors pa ON pa.orcid = r.orcid
+               FROM (' . $members . ') m
+               JOIN publication_authors pa ON pa.orcid = m.orcid
                JOIN publications p ON p.doi = pa.doi
-               WHERE r.institution_id = ?';
+               WHERE m.institution_id = ?';
     $st = $pdo->prepare($pubSql . ' ORDER BY p.citation_count DESC, p.publication_year DESC, p.doi');
     $st->execute([$id]);
     $pubs = $st->fetchAll(PDO::FETCH_ASSOC);
@@ -127,9 +130,10 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
     $st = $pdo->prepare(
         'SELECT r.orcid, r.name, r.h_index, COUNT(DISTINCT p.doi) AS n, COALESCE(SUM(p.citation_count), 0) AS c
          FROM researchers r
+         JOIN (' . $members . ') m ON m.orcid = r.orcid
          LEFT JOIN publication_authors pa ON pa.orcid = r.orcid
          LEFT JOIN publications p ON p.doi = pa.doi
-         WHERE r.institution_id = ?
+         WHERE m.institution_id = ?
          GROUP BY r.orcid, r.name, r.h_index
          ORDER BY n DESC, c DESC, r.name
          LIMIT 12'
@@ -139,7 +143,7 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
         'orcid' => $r['orcid'], 'name' => $r['name'], 'articles' => (int) $r['n'],
         'citations' => (int) $r['c'], 'hIndex' => profileNz($r['h_index']),
     ], $st->fetchAll(PDO::FETCH_ASSOC));
-    $st = $pdo->prepare('SELECT COUNT(*) FROM researchers WHERE institution_id = ?');
+    $st = $pdo->prepare('SELECT COUNT(DISTINCT m.orcid) FROM (' . $members . ') m WHERE m.institution_id = ?');
     $st->execute([$id]);
     $researcherTotal = (int) $st->fetchColumn();
 
@@ -184,7 +188,7 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
         'SELECT i2.' . PublicCode::COLUMN . ' AS code, i2.name, i2.country, COUNT(DISTINCT pa2.doi) AS shared
          FROM (' . $pubSql . ') mine
          JOIN publication_authors pa2 ON pa2.doi = mine.doi
-         JOIN researchers r2 ON r2.orcid = pa2.orcid
+         JOIN (' . $members . ') r2 ON r2.orcid = pa2.orcid
          JOIN institutions i2 ON i2.id = r2.institution_id
          WHERE r2.institution_id <> ?
          GROUP BY i2.id, i2.' . PublicCode::COLUMN . ', i2.name, i2.country
@@ -199,8 +203,8 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
         'SELECT COUNT(DISTINCT r2.institution_id)
          FROM (' . $pubSql . ') mine
          JOIN publication_authors pa2 ON pa2.doi = mine.doi
-         JOIN researchers r2 ON r2.orcid = pa2.orcid
-         WHERE r2.institution_id IS NOT NULL AND r2.institution_id <> ?'
+         JOIN (' . $members . ') r2 ON r2.orcid = pa2.orcid
+         WHERE r2.institution_id <> ?'
     );
     $st->execute([$id, $id]);
     $collabTotal = (int) $st->fetchColumn();

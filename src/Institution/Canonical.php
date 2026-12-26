@@ -70,6 +70,36 @@ final class Canonical
         return self::aliasesReady($pdo) ? $idCol . ' IN (SELECT institution_id FROM institution_aliases WHERE alias LIKE ?)' : '';
     }
 
+    /**
+     * Tabel turunan keanggotaan peneliti–institusi (kolom orcid, institution_id): afiliasi utama
+     * (researchers.institution_id) DIGABUNG dengan semua afiliasi pada artikel terbaru
+     * (researcher_affiliations), sehingga peneliti dengan dua afiliasi terhitung di kedua
+     * institusinya. Tanpa tabel researcher_affiliations: afiliasi utama saja.
+     * Pakai sebagai "FROM (" . Canonical::membersSql($pdo) . ") m".
+     */
+    public static function membersSql(PDO $pdo): string
+    {
+        $primary = 'SELECT orcid, institution_id FROM researchers WHERE institution_id IS NOT NULL';
+        return self::currentReady($pdo)
+            ? $primary . ' UNION SELECT orcid, institution_id FROM researcher_affiliations WHERE institution_id IS NOT NULL'
+            : $primary;
+    }
+
+    private static ?bool $current = null;
+
+    /** Tabel researcher_affiliations sudah ada. */
+    public static function currentReady(PDO $pdo): bool
+    {
+        if (self::$current === null) {
+            try {
+                self::$current = $pdo->query('SELECT orcid FROM researcher_affiliations WHERE 1 = 0') !== false;
+            } catch (Throwable) {
+                self::$current = false;
+            }
+        }
+        return self::$current;
+    }
+
     /** Ikuti merged_into sampai institusi kanonik. */
     public static function resolve(PDO $pdo, int $id): int
     {

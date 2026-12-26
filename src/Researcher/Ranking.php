@@ -189,7 +189,8 @@ final class Ranking
         $b = self::base($pdo);
         \Sciecola\Institution\PublicCode::ensure($pdo);
         $members = [];
-        foreach ($pdo->query('SELECT institution_id, orcid FROM researchers WHERE institution_id IS NOT NULL')->fetchAll(PDO::FETCH_NUM) as [$iid, $o]) {
+        // semua afiliasi peneliti (utama + artikel terbaru): berafiliasi ganda terhitung di keduanya
+        foreach ($pdo->query(\Sciecola\Institution\Canonical::membersSql($pdo))->fetchAll(PDO::FETCH_NUM) as [$o, $iid]) {
             $members[(int) $iid][] = strtoupper((string) $o);
         }
         $rows = [];
@@ -307,7 +308,7 @@ final class Ranking
         }
         arsort($countries);
         return [
-            'groups' => array_map(static fn ($g, $n) => ['id' => $g, 'kind' => CountryGroups::kind($g), 'count' => $n], array_keys($groups), array_values($groups)),
+            'groups' => array_map(static fn ($g, $n) => ['id' => $g, 'kind' => CountryGroups::kind($g), 'count' => $n], array_keys($groups), array_values($groups)), // $g Error: Expected type 'string'. Found 'int'.
             'countries' => $countries,
         ];
     }

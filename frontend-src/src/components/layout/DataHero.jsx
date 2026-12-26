@@ -21,6 +21,7 @@ import { CountUp, Reveal, SignalField, Sparkline, at } from '../shared/Viz';
  *    raw (angka) + format → angka berjalan naik saat tampil; tanpa raw, value ditampilkan apa adanya
  *  - spectrum { title, items: [{ key, label, value, color }] }  — opsional
  *  - actions                                         elemen opsional di kanan judul
+ *  - containerClass                                  kelas lebar konten (bawaan max-w-7xl); mis. lebar navbar
  * Isi hanya dengan data yang benar-benar diketahui.
  */
 
@@ -60,7 +61,7 @@ const KpiTile = ({ k }) => {
     : <div className={cls}>{body}</div>;
 };
 
-const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status = {}, kpis = [], spectrum, actions }) => {
+const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status = {}, kpis = [], spectrum, actions, containerClass = 'mx-auto max-w-7xl px-4 sm:px-6 lg:px-8' }) => {
   const total = spectrum ? spectrum.items.reduce((a, b) => a + (b.value || 0), 0) : 0;
   const heroRef = useRef(null);
   return (
@@ -76,7 +77,7 @@ const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status =
       />
       <div className="pointer-events-none absolute inset-x-0 top-[60px] h-px bg-gradient-to-r from-transparent via-cyan-400/50 to-transparent" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className={`relative ${containerClass}`}>
         {/* Baris status */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 py-3 font-mono text-[11px] uppercase tracking-[0.18em]">
           <nav className="flex items-center gap-2 text-slate-500">
@@ -115,7 +116,7 @@ const DataHero = ({ homeLabel, trail = [], breadcrumb, title, subtitle, status =
         <SignalField hostRef={heroRef} />
       </div>
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className={`relative ${containerClass}`}>
 
         {/* Strip KPI */}
         {kpis.length > 0 && (

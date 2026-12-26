@@ -5,8 +5,8 @@
     "current": "Trends Analysis"
   },
   "header": {
-    "title": "Research Trends Analysis",
-    "subtitle": "Publication, citation, SDG, and collaboration trends calculated from the publication data in the database."
+    "title": "Research Trend Analysis",
+    "subtitle": "Publication, citation, SDG and cross-country collaboration trends, computed directly from the publications in the Sciecola database."
   },
   "filter": {
     "sdg_all": "All SDGs",
@@ -19,7 +19,8 @@
       "years_10": "Last 10 Years"
     },
     "show_insights": "Show Insights",
-    "hide_insights": "Hide Insights"
+    "hide_insights": "Hide Insights",
+    "period_label": "Period"
   },
   "loading": "Loading trends data...",
   "retry": "Try again",
@@ -27,40 +28,48 @@
   "insights": {
     "title": "Findings from the Data",
     "not_enough": "Not enough data yet. Findings appear once there are publications in at least two complete years.",
-    "f_publications": "The number of publications changed {{delta}} from {{from}} to {{to}}.",
-    "f_citations": "Average citations per publication changed {{delta}} from {{from}} to {{to}}.",
+    "f_publications": "Publication count changed {{delta}} from {{from}} to {{to}} ({{a}} → {{b}}).",
+    "f_citations": "Average citations per publication: {{a}} for {{from}} publications and {{b}} for {{to}} publications. Newer articles have had less time to be cited, so this difference does not measure rising or falling impact.",
     "f_top_sdgs": "SDGs with the most publications: {{list}}.",
-    "f_fastest": "Fastest growth: SDG {{sdg}} ({{name}}), {{delta}}.",
-    "f_collab": "In {{year}}, {{pct}}% of publications with known countries ({{known}} of {{total}}) involved authors from more than one country.",
-    "f_projection": "If the linear trend continues, publications in {{year}} are estimated at about {{value}}.",
+    "f_fastest": "Fastest growth: SDG {{sdg}} {{name}}, {{delta}} ({{a}} → {{b}} publications, {{from}}–{{to}}).",
+    "f_collab": "In {{year}}, {{pct}}% of publications with known author countries ({{n}} of {{known}}; {{total}} in total) involved authors from more than one country.",
     "source_note": "Calculated from {{total}} publications in the database.",
-    "partial_note": "{{year}} is incomplete (marked *) and is not used for growth or projections."
+    "partial_note": "{{year}} is incomplete (marked *) and is not used for growth or projections.",
+    "f_best_citation": "The highest average is for {{year}} publications ({{avg}} citations per publication).",
+    "f_partners": "Countries most often involved in cross-country collaboration: {{list}}.",
+    "f_projection_up": "The {{from}}–{{to}} linear trend rises by about {{slope}} publications per year; if it continues, about {{value}} publications in {{year}} and {{endValue}} in {{end}}.",
+    "f_projection_down": "The {{from}}–{{to}} linear trend falls by about {{slope}} publications per year; if it continues, about {{value}} publications in {{year}} and {{endValue}} in {{end}}.",
+    "f_projection_flat": "The {{from}}–{{to}} linear trend is flat; if it continues, about {{value}} publications in {{year}} and {{endValue}} in {{end}}.",
+    "f_partial_so_far": "So far {{year}} has recorded {{value}} publications.",
+    "filter_note": "Only publications mapped to SDG {{sdg}} ({{name}})."
   },
   "yearly": {
     "title": "Publications & Citations per Year",
     "publications": "Publications",
     "avg_citations": "Average citations per publication",
     "delta_pubs": "Change in publications {{from}}–{{to}}",
-    "delta_cites": "Change in average citations {{from}}–{{to}}",
     "no_data": {
       "title": "No publication data yet",
       "subtitle": "Data appears once the cache is migrated to the database."
-    }
+    },
+    "avg_cites_pair": "Average citations per publication, {{from}} → {{to}} publications",
+    "citation_note": "Citations are grouped by publication year: older articles have been citable for longer, so the average-citation line naturally declines toward recent years."
   },
   "projection": {
     "title": "Publication Projection",
     "actual": "Actual",
     "projected": "Projected",
-    "method": "Linear regression over complete years. A rough indication of direction, not a precise forecast.",
+    "method": "Trend line = linear regression over complete years {{from}}–{{to}} (at most the last 8), extended two years. Yearly counts reflect publications recorded in Sciecola; the latest year may not be fully indexed yet. An indication of direction, not a firm prediction.",
     "no_data": {
       "title": "Projection not available",
       "subtitle": "Needs at least three complete years of data."
-    }
+    },
+    "r2": "Line fit R² = {{r2}}."
   },
   "topics_growth": {
     "title": "Publication Growth per SDG",
     "growth_pct": "Growth (%)",
-    "method": "Compares publications in {{from}} and {{to}}; only SDGs with at least 3 publications in the first year.",
+    "method": "Publication counts in {{from}} vs {{to}}; only SDGs with at least 3 publications in the first year.",
     "no_data": {
       "title": "No growth data yet",
       "subtitle": "Needs SDG-classified publications in at least two complete years."
@@ -68,9 +77,11 @@
   },
   "topic_cards": {
     "title": "Top SDGs",
-    "subtitle": "By growth and number of publications in the selected period",
+    "subtitle": "SDGs with the most publications in the selected period, with their growth",
     "growth_label": "Growth",
-    "publications": "Publications"
+    "publications": "Publications",
+    "share": "Share",
+    "from_to": "{{from}}: {{a}} → {{to}}: {{b}} publications"
   },
   "field_trends": {
     "title": "Publication Trend per SDG (Top 5)",
@@ -83,19 +94,57 @@
     "title": "Collaboration Trend",
     "national": "Single country",
     "international": "Multi-country",
-    "method": "Author countries come from researchers' ORCID affiliations. Publications without country data are not counted.",
+    "method": "Countries come from the affiliations of all authors on each article; {{known}} of {{total}} publications have country data.",
     "no_data": {
-      "title": "Collaboration data not available",
-      "subtitle": "Appears once researcher profiles have affiliations with country information."
-    }
+      "title": "Collaboration data not available yet",
+      "subtitle": "Appears once article author affiliations are collected by the Sangia APIs harvester."
+    },
+    "sources": "Article affiliations: {{a}} publications; recorded researchers’ countries (fallback): {{b}} publications."
   },
   "top_countries": {
     "title": "Partner Countries",
-    "home": "Most common country: {{country}} (not shown)",
-    "collaborations": "Publications",
+    "collaborations": "Cross-country publications",
     "no_data": {
-      "title": "No partner countries yet",
-      "subtitle": "Appears once there are authors from other countries."
-    }
+      "title": "No cross-country collaboration yet",
+      "subtitle": "Appears once there are publications with authors from more than one country."
+    },
+    "method": "Number of cross-country publications ({{n}} in total) involving authors from each country."
+  },
+  "status": {
+    "loading": "Loading data",
+    "live": "Live",
+    "unavailable": "Data unavailable",
+    "updated": "Updated {{at}}",
+    "source": "Sciecola database"
+  },
+  "kpi": {
+    "publications": "Publications",
+    "growth": "Change {{from}}–{{to}}",
+    "projection": "Projection {{year}}",
+    "top_sdg": "Top SDG",
+    "intl": "Cross-country",
+    "countries": "Collaborating countries"
+  },
+  "spectrum": {
+    "title": "Publications by SDG"
+  },
+  "sdg_names": {
+    "1": "No Poverty",
+    "2": "Zero Hunger",
+    "3": "Good Health and Well-being",
+    "4": "Quality Education",
+    "5": "Gender Equality",
+    "6": "Clean Water and Sanitation",
+    "7": "Affordable and Clean Energy",
+    "8": "Decent Work and Economic Growth",
+    "9": "Industry, Innovation and Infrastructure",
+    "10": "Reduced Inequalities",
+    "11": "Sustainable Cities and Communities",
+    "12": "Responsible Consumption and Production",
+    "13": "Climate Action",
+    "14": "Life Below Water",
+    "15": "Life on Land",
+    "16": "Peace, Justice and Strong Institutions",
+    "17": "Partnerships for the Goals"
   }
 }
