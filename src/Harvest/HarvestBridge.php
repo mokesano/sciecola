@@ -42,7 +42,7 @@ final class HarvestBridge
     /** Pemicu cadangan dipakai bila putaran terakhir lebih tua dari ini (detik). */
     public const FALLBACK_AFTER = 900;
     /** Tugas pengayaan yang dikerjakan harvester (Sangia\Api\Harvest\Harvester::ALL_TASKS). */
-    public const TASKS = ['citations', 'citing', 'expand', 'journals', 'issn', 'researchers'];
+    public const TASKS = ['citations', 'citing', 'expand', 'journals', 'issn', 'researchers', 'affiliations', 'ror'];
 
     private static ?bool $available = null;
 

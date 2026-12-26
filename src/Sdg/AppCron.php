@@ -28,7 +28,7 @@ use Throwable;
  *               terakhir bila harvester tidak berjalan (HarvestBridge::step)
  *
  * Bila harvester sangia-apis aktif (tabel harvest_jobs ada), tugas pengayaan bergiliran
- * (citations, citing, journals, issn, researchers — juga expand) TIDAK dikerjakan Sciecola:
+ * (citations, citing, journals, issn, researchers — juga expand, affiliations, ror) TIDAK dikerjakan Sciecola:
  * semuanya dikerjakan harvester. Sciecola hanya memantaunya (Admin → Cron Aplikasi menampilkan
  * hasil tiap tugas dari harvest_runs), dan "Jalankan" per tugas memicu harvester untuk tugas itu.
  *   lalu satu tugas pengayaan bergiliran (tugas tanpa pekerjaan dilewati ke berikutnya):
@@ -55,7 +55,7 @@ final class AppCron
     /** Urutan giliran; kutipan & pengutip lanjutan mendapat lebih banyak giliran (pekerjaan terbanyak). */
     public const TASKS = ['citations', 'citing', 'journals', 'citations', 'issn', 'citing', 'citations', 'researchers'];
     /** Semua tugas yang dikenal (untuk halaman admin & "Jalankan sekarang"). */
-    public const ALL_TASKS = ['sweep', 'queue', 'harvest', 'citations', 'citing', 'expand', 'journals', 'issn', 'researchers'];
+    public const ALL_TASKS = ['sweep', 'queue', 'harvest', 'citations', 'citing', 'expand', 'journals', 'issn', 'researchers', 'affiliations', 'ror'];
     /** Tugas yang dijalankan setiap putaran (bukan bergiliran). */
     public const EVERY_ROUND = ['sweep', 'queue', 'harvest'];
 
@@ -275,7 +275,7 @@ final class AppCron
                 return ['ran' => true] + $res->fill(10, min(20.0, $left));
             })(),
             'researchers' => \Sciecola\Researcher\ResearcherSources::step($pdo, min(30.0, $left)),
-            'expand'      => ['ran' => false, 'skipped' => 'hanya dikerjakan harvester Sangia APIs'],
+            'expand', 'affiliations', 'ror' => ['ran' => false, 'skipped' => 'hanya dikerjakan harvester Sangia APIs'],
         };
     }
 

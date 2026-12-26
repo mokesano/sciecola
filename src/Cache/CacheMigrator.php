@@ -62,6 +62,9 @@ class CacheMigrator
         $this->cacheDir = rtrim($cacheDir, '/\\');
         $this->driver   = (string) $pdo->getAttribute(PDO::ATTR_DRIVER_NAME);
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        // diperiksa di sini, di luar transaksi (PostgreSQL membatalkan transaksi bila kueri gagal)
+        \Sciecola\Institution\Canonical::ready($pdo);
+        \Sciecola\Institution\Canonical::aliasesReady($pdo);
     }
 
     // =========================================================================
@@ -535,12 +538,28 @@ class CacheMigrator
         if ($aff === null) {
             return;
         }
+        // Afiliasi dari artikel terbaru (harvester Sangia APIs) diutamakan: ORCID hanya mengisi
+        // selama peneliti belum punya afiliasi artikel (researchers.affiliation_source = article).
+        $canonical = \Sciecola\Institution\Canonical::ready($this->pdo);
+        if ($canonical && $this->fetchValue('SELECT affiliation_source FROM researchers WHERE orcid = ?', [$orcid]) === 'article') {
+            return;
+        }
         $instId = null;
         if ($aff['name'] !== '') {
             $instId = $this->fetchValue(
                 'SELECT id FROM institutions WHERE name = ? AND (country = ? OR country IS NULL) ORDER BY id LIMIT 1',
                 [self::cut($aff['name'], 255), $aff['country']]
             );
+            if (!$instId && \Sciecola\Institution\Canonical::aliasesReady($this->pdo)) {
+                // nama lain dari ROR (mis. "Universitas Hasanuddin" untuk "Hasanuddin University")
+                $instId = $this->fetchValue(
+                    "SELECT institution_id FROM institution_aliases WHERE LOWER(alias) = LOWER(?) AND kind <> 'acronym' ORDER BY institution_id LIMIT 1",
+                    [self::cut($aff['name'], 255)]
+                );
+            }
+            if ($instId && $canonical) {
+                $instId = \Sciecola\Institution\Canonical::resolve($this->pdo, (int) $instId); // duplikat yang digabung → kanonik
+            }
             if (!$instId) {
                 $this->pdo->prepare('INSERT INTO institutions (name, country, city) VALUES (?, ?, ?)')
                     ->execute([self::cut($aff['name'], 255), $aff['country'], self::cut($aff['city'], 100)]);

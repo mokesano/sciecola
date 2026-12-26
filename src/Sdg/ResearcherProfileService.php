@@ -112,6 +112,27 @@ final class ResearcherProfileService
         }
 
         $profile = self::derive($orcid, $personal, $allWorks, $totalWorks, $impactData ?? [], $scopusId);
+        // Afiliasi tampilan = afiliasi pada artikel terbitan paling baru (dikumpulkan harvester
+        // Sangia APIs, institusi disinkronkan dengan ROR). Afiliasi ORCID hanya cadangan selama
+        // artikel peneliti belum diperiksa.
+        $profile['affiliationSource'] = $profile['affiliations'] ? 'orcid' : null;
+        $article = $idPdo !== null ? \Sciecola\Institution\Canonical::affiliations($idPdo, $orcid) : null;
+        if ($article !== null) {
+            $profile['affiliations'] = array_map(static fn (array $a): array => [
+                'country' => $a['country'] !== null ? (self::COUNTRY_MAP[$a['country']] ?? $a['country']) : null,
+            ] + $a + [
+                'department' => null, 'role' => null, 'is_current' => false, 'articles' => 0, 'percentage' => 0, 'logo' => null,
+            ], $article['items']);
+            $profile['affiliationSource'] = 'article';
+            $profile['affiliationDoi']    = $article['doi'];
+            $profile['affiliationYear']   = $article['year'];
+            $first = $article['items'][0];
+            $profile['univ'] = $first['name'];
+            if ($first['country'] !== null) {
+                $profile['country']  = self::COUNTRY_MAP[$first['country']] ?? $first['country'];
+                $profile['location'] = $first['city'] ? $first['city'] . ', ' . $profile['country'] : $profile['country'];
+            }
+        }
         $profile['externalIds']  = $externalIds;
         $profile['researcherId'] = \Sciecola\Researcher\ExternalIds::pick($externalIds, 'researcher_id');
         $profile['sintaId']      = \Sciecola\Researcher\ExternalIds::pick($externalIds, 'sinta');

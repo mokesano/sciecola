@@ -68,6 +68,10 @@ function summarize(task, r, t) {
     }) + (r.scopus?.error || r.sinta?.error ? ` · ${r.scopus?.error || r.sinta?.error}` : '');
     case 'issn': return t('app_cron.result.issn', { checked: n(r.checked), found: n((r.found ?? 0) + (r.merged ?? 0)), left: n(r.remaining) });
     case 'researchers': return t('app_cron.result.researchers', { checked: n(r.checked), ok: n(r.ok), failed: n(r.failed) });
+    case 'affiliations': return t('app_cron.result.affiliations', { checked: n(r.checked), found: n(r.found), res: n(r.researchers), left: n(r.remaining) })
+      + (r.error ? ` · ${r.error}` : '');
+    case 'ror': return t('app_cron.result.ror', { synced: n((r.synced ?? 0) + (r.matched ?? 0)), merged: n(r.merged), raw: n(r.raw_linked), nf: n(r.not_found) })
+      + (r.error ? ` · ${r.error}` : '');
     default: return JSON.stringify(r);
   }
 }
@@ -96,6 +100,14 @@ function statRows(task, s) {
     };
     case 'researchers': return { rows: [['with_scopus', s.with_scopus], ['profiles_ok', s.profiles_ok], ['profiles_failed', s.profiles_failed]], pct: null };
     case 'expand': return { rows: [['added', s.added], ['not_found', s.not_found]], pct: null };
+    case 'affiliations': return {
+      rows: [['researchers', s.researchers], ['from_article', s.from_article], ['no_affil', s.no_affil]],
+      pct: s.researchers ? Math.round(((s.from_article ?? 0) / s.researchers) * 100) : null,
+    };
+    case 'ror': return {
+      rows: [['institutions', s.institutions], ['with_ror', s.with_ror], ['merged', s.merged], ['ror_not_found', s.not_found]],
+      pct: s.institutions ? Math.round((((s.with_ror ?? 0) + (s.not_found ?? 0)) / s.institutions) * 100) : null,
+    };
     default: return { rows: [], pct: null };
   }
 }

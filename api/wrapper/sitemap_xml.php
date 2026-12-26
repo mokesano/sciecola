@@ -32,7 +32,7 @@ if (defined('DB_HOST') && DB_HOST) {
             fetchDynamicSitemapUrls($pdo, 'publications', 'doi', '/doi/', 'created_at', 5000, 'weekly', '0.7'),
             fetchDynamicSitemapUrls($pdo, 'researchers', 'orcid', '/orcid/', 'created_at', 5000, 'weekly', '0.7'),
             fetchDynamicSitemapUrls($pdo, 'journals', 'COALESCE(issn, e_issn)', '/journals/', 'created_at', 3000, 'weekly', '0.6'),
-            fetchDynamicSitemapUrls($pdo, 'institutions', 'public_code', '/institutions/', 'created_at', 3000, 'weekly', '0.6')
+            fetchDynamicSitemapUrls($pdo, 'institutions', 'public_code', '/institutions/', 'created_at', 3000, 'weekly', '0.6', \Sciecola\Institution\Canonical::activeSql($pdo, ''))
         );
     } catch (Throwable $e) {
         // Keep static URLs only.
@@ -66,11 +66,12 @@ function getStaticSitemapUrls(string $lastmod): array {
     ];
 }
 
-function fetchDynamicSitemapUrls(PDO $pdo, string $table, string $idField, string $prefix, string $lastmodField, int $limit, string $changefreq, string $priority): array {
+/** $extraWhere: syarat SQL tambahan (mis. institusi kanonik saja); '' = tanpa syarat. */
+function fetchDynamicSitemapUrls(PDO $pdo, string $table, string $idField, string $prefix, string $lastmodField, int $limit, string $changefreq, string $priority, string $extraWhere = ''): array {
     $rows = [];
     try {
-        $sql = sprintf('SELECT %s AS id, COALESCE(DATE(%s), CURDATE()) AS lastmod FROM %s WHERE %s IS NOT NULL AND %s <> "" ORDER BY %s DESC LIMIT %d',
-            $idField, $lastmodField, $table, $idField, $idField, $lastmodField, $limit);
+        $sql = sprintf('SELECT %s AS id, COALESCE(DATE(%s), CURDATE()) AS lastmod FROM %s WHERE %s IS NOT NULL AND %s <> ""%s ORDER BY %s DESC LIMIT %d',
+            $idField, $lastmodField, $table, $idField, $idField, $extraWhere !== '' ? ' AND ' . $extraWhere : '', $lastmodField, $limit);
         $stmt = $pdo->query($sql);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
     } catch (Throwable $e) {

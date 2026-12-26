@@ -82,7 +82,7 @@ function fetchPlatformStats(PDO $pdo): array
         'articles'     => ps_scalar($pdo, 'SELECT COUNT(DISTINCT doi) FROM work_sdgs'),
         'researchers'  => ps_scalar($pdo, 'SELECT COUNT(*) FROM researchers'),
         'journals'     => ps_scalar($pdo, 'SELECT COUNT(*) FROM journals'),
-        'institutions' => ps_scalar($pdo, 'SELECT COUNT(*) FROM institutions'),
+        'institutions' => ps_scalar($pdo, 'SELECT COUNT(*) FROM institutions WHERE ' . \Sciecola\Institution\Canonical::activeSql($pdo, '')),
         'sdgs'         => ps_scalar($pdo, 'SELECT COUNT(DISTINCT sdg_number) FROM work_sdgs'),
         'citations'    => ps_scalar($pdo, 'SELECT COALESCE(SUM(citation_count), 0) FROM publications'),
     ];

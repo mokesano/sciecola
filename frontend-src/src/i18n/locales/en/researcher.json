@@ -104,6 +104,8 @@
     "bio": "Biography",
     "keywords": "Interests & keywords",
     "affiliations": "Affiliations (ORCID)",
+    "affiliations_article": "Affiliations (latest article)",
+    "affiliation_from": "As listed in the article published in {{year}}:",
     "current": "Current"
   },
   "ids": {

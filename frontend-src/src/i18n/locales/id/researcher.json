@@ -104,6 +104,8 @@
     "bio": "Biografi",
     "keywords": "Minat & kata kunci",
     "affiliations": "Afiliasi (ORCID)",
+    "affiliations_article": "Afiliasi (artikel terbaru)",
+    "affiliation_from": "Sesuai artikel terbit {{year}}:",
     "current": "Saat ini"
   },
   "ids": {

@@ -545,18 +545,33 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               )}
               {affiliations.length > 0 && (
                 <div>
-                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('identity.affiliations')}</p>
+                  <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">
+                    {t(profile.affiliationSource === 'article' ? 'identity.affiliations_article' : 'identity.affiliations')}
+                  </p>
                   <ul className="space-y-2">
                     {affiliations.map((a, i) => (
                       <li key={`${a.name}-${i}`} className="flex items-start justify-between gap-3 rounded-xl border border-slate-200 px-4 py-3">
                         <div className="min-w-0">
-                          <p className="font-medium text-slate-900">{a.name}</p>
-                          <p className="text-[13px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ') || '—'}</p>
+                          {a.code
+                            ? <Link to={`/institutions/${a.code}`} className="font-medium text-slate-900 hover:text-emerald-700">{a.name}</Link>
+                            : <p className="font-medium text-slate-900">{a.name}</p>}
+                          <p className="text-[13px] text-slate-500">
+                            {(profile.affiliationSource === 'article' ? [a.city, a.country] : [a.role, a.department]).filter(Boolean).join(' · ') || '—'}
+                          </p>
                         </div>
                         {a.is_current && <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-medium text-emerald-700">{t('identity.current')}</span>}
+                        {a.rorId && (
+                          <a href={a.rorId} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-[11px] text-slate-600 hover:bg-slate-200">ROR</a>
+                        )}
                       </li>
                     ))}
                   </ul>
+                  {profile.affiliationSource === 'article' && profile.affiliationDoi && (
+                    <p className="mt-2 text-[12px] text-slate-500">
+                      {t('identity.affiliation_from', { year: profile.affiliationYear ?? '—' })}{' '}
+                      <Link to={`/doi/${profile.affiliationDoi}`} className="font-mono text-slate-600 underline-offset-2 hover:underline">{profile.affiliationDoi}</Link>
+                    </p>
+                  )}
                 </div>
               )}
             </div>

@@ -116,6 +116,31 @@ function ca_task_stats(PDO $pdo): array
             return []; // tabel dibuat harvester saat tugas expand pertama berjalan
         }
     });
+    // Afiliasi dari artikel & sinkronisasi ROR (tabel dibuat harvester saat pertama berjalan)
+    $stats['affiliations'] = ca_try(static function () use ($one): array {
+        try {
+            return [
+                'researchers'  => $one('SELECT COUNT(*) FROM researchers'),
+                'from_article' => $one("SELECT COUNT(*) FROM researchers WHERE affiliation_source = 'article'"),
+                'no_affil'     => $one('SELECT COUNT(*) FROM researchers WHERE institution_id IS NULL'),
+                'checked'      => $one("SELECT COUNT(*) FROM affiliation_lookups WHERE status = 'ok'"),
+            ];
+        } catch (\Throwable) {
+            return [];
+        }
+    });
+    $stats['ror'] = ca_try(static function () use ($one): array {
+        try {
+            return [
+                'institutions' => $one('SELECT COUNT(*) FROM institutions WHERE merged_into IS NULL'),
+                'with_ror'     => $one('SELECT COUNT(*) FROM institutions WHERE merged_into IS NULL AND ror_id IS NOT NULL'),
+                'merged'       => $one('SELECT COUNT(*) FROM institutions WHERE merged_into IS NOT NULL'),
+                'not_found'    => $one("SELECT COUNT(*) FROM institutions WHERE merged_into IS NULL AND ror_status = 'not_found'"),
+            ];
+        } catch (\Throwable) {
+            return [];
+        }
+    });
     $stats['researchers'] = ca_try(static fn (): array => [
         'profiles_ok'     => $one('SELECT COUNT(*) FROM ' . \Sciecola\Citation\CitationSchema::PROFILES . ' WHERE ok = 1'),
         'profiles_failed' => $one('SELECT COUNT(*) FROM ' . \Sciecola\Citation\CitationSchema::PROFILES . ' WHERE ok = 0'),
@@ -137,7 +162,7 @@ switch ($action) {
         $hres = $harvesterOn ? ca_try(static fn (): array => \Sciecola\Harvest\HarvestBridge::taskResults($pdo)) : [];
         foreach (AppCron::ALL_TASKS as $id) {
             $byHarvester = $harvesterOn && in_array($id, \Sciecola\Harvest\HarvestBridge::TASKS, true);
-            if ($id === 'expand' && !$harvesterOn) {
+            if (in_array($id, ['expand', 'affiliations', 'ror'], true) && !$harvesterOn) {
                 continue; // hanya ada di harvester
             }
             $last = $byHarvester ? ($hres[$id] ?? null) : ($s['tasks'][$id] ?? null);

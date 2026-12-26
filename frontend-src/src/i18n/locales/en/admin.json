@@ -577,6 +577,14 @@
       "expand": {
         "name": "Article expansion",
         "desc": "Citing and referenced works not yet stored become new articles (Crossref metadata + SDG), and their co-authors' ORCIDs are queued."
+      },
+      "affiliations": {
+        "name": "Affiliations from articles",
+        "desc": "Each author's affiliation is taken from the article itself (OpenAlex, Crossref as fallback). The affiliation shown for a researcher is the one on their most recently published article, independent of ORCID."
+      },
+      "ror": {
+        "name": "ROR sync",
+        "desc": "Institutions are matched with ROR: canonical name, other names, country, city. Institutions that turn out to be the same (e.g. Universitas Hasanuddin = Hasanuddin University) are merged."
       }
     },
     "stat": {
@@ -601,7 +609,14 @@
       "error": "Error",
       "completed_24h": "Completed 24 h",
       "added": "Became articles",
-      "not_found": "Unknown"
+      "not_found": "Unknown",
+      "researchers": "Researchers",
+      "from_article": "Affiliation from article",
+      "no_affil": "No affiliation",
+      "institutions": "Institutions",
+      "with_ror": "With ROR",
+      "merged": "Merged",
+      "ror_not_found": "Not in ROR"
     },
     "result": {
       "never": "Never run.",
@@ -619,7 +634,9 @@
       "harvest": "Harvester runs on its own; {{n}} active jobs.",
       "harvest_triggered": "Harvester triggered (fallback); {{n}} active jobs.",
       "delegated": "The Sangia APIs harvester was triggered for this task; results appear in the harvester history.",
-      "expand": "{{checked}} citing/referenced works checked: {{added}} became articles, {{nf}} unknown; {{disc}} new ORCIDs queued."
+      "expand": "{{checked}} citing/referenced works checked: {{added}} became articles, {{nf}} unknown; {{disc}} new ORCIDs queued.",
+      "affiliations": "{{checked}} articles checked ({{found}} with affiliations); {{res}} researchers updated; {{left}} remaining.",
+      "ror": "{{synced}} institutions synced, {{merged}} merged, {{raw}} affiliation texts linked; {{nf}} not found in ROR."
     },
     "chart_title": "Round duration",
     "chart_lead": "Last 50 rounds, in seconds; green = worked, grey = nothing to do, red = error.",

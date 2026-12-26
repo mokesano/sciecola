@@ -75,7 +75,10 @@ final class PublicCode
         self::$ensured = true;
     }
 
-    /** id internal dari kode publik; null bila tidak ada. */
+    /**
+     * id internal dari kode publik; null bila tidak ada. Kode institusi yang sudah digabung ke
+     * institusi kanonik (ROR sama; Canonical) menghasilkan id institusi kanonik.
+     */
     public static function resolve(PDO $pdo, string $code): ?int
     {
         if (!self::valid($code)) {
@@ -85,6 +88,6 @@ final class PublicCode
         $st = $pdo->prepare('SELECT id FROM institutions WHERE ' . self::COLUMN . ' = ?');
         $st->execute([$code]);
         $id = $st->fetchColumn();
-        return $id === false ? null : (int) $id;
+        return $id === false ? null : Canonical::resolve($pdo, (int) $id);
     }
 }

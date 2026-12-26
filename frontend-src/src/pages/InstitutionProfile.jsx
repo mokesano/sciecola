@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight, Building2, Download, ExternalLink, Globe2, LayoutGrid, List, MapPin, Quote, Users } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
@@ -41,6 +41,7 @@ const ViewToggle = ({ view, setView, t }) => (
 
 const InstitutionProfile = () => {
   const { institutionId: code } = useParams();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation('institution_profile');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale));
@@ -63,8 +64,11 @@ const InstitutionProfile = () => {
     try {
       const res = await fetch(`/api/institution_profile.php?id=${encodeURIComponent(code)}`);
       const d = await res.json().catch(() => null);
-      if (res.ok && d?.status === 'success') setData(d);
-      else setError(res.status === 404 ? 'not_found' : res.status === 400 ? 'invalid' : 'failed');
+      if (res.ok && d?.status === 'success') {
+        setData(d);
+        // kode institusi yang sudah digabung (ROR sama) → alamat institusi kanoniknya
+        if (d.institution?.id && d.institution.id !== code) navigate(`/institutions/${d.institution.id}`, { replace: true });
+      } else setError(res.status === 404 ? 'not_found' : res.status === 400 ? 'invalid' : 'failed');
     } catch (err) {
       console.error('[InstitutionProfile] fetch failed:', err);
       setError('failed');

@@ -72,7 +72,7 @@ function buildSitemap(): array
             ],
             [
                 'title' => 'Institusi Aktif',
-                'links' => fetchDynamicLinks($pdo, 'institutions', 'public_code', 'name', '/institutions/', 8, 'id'),
+                'links' => fetchDynamicLinks($pdo, 'institutions', 'public_code', 'name', '/institutions/', 8, 'id', \Sciecola\Institution\Canonical::activeSql($pdo, '')),
             ],
         ];
 
@@ -84,15 +84,17 @@ function buildSitemap(): array
     }
 }
 
-function fetchDynamicLinks(PDO $pdo, string $table, string $idField, string $labelField, string $pathPrefix, int $limit, string $sortField): array
+/** $extraWhere: syarat SQL tambahan (mis. institusi kanonik saja); '' = tanpa syarat. */
+function fetchDynamicLinks(PDO $pdo, string $table, string $idField, string $labelField, string $pathPrefix, int $limit, string $sortField, string $extraWhere = ''): array
 {
     $sql = sprintf(
-        'SELECT %s AS item_id, %s AS item_label FROM %s WHERE %s IS NOT NULL AND %s <> "" ORDER BY %s DESC LIMIT %d',
+        'SELECT %s AS item_id, %s AS item_label FROM %s WHERE %s IS NOT NULL AND %s <> ""%s ORDER BY %s DESC LIMIT %d',
         $idField,
         $labelField,
         $table,
         $idField,
         $idField,
+        $extraWhere !== '' ? ' AND ' . $extraWhere : '',
         $sortField,
         $limit
     );

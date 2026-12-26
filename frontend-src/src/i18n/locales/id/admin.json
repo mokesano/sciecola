@@ -577,6 +577,14 @@
       "expand": {
         "name": "Perluasan artikel",
         "desc": "Karya pengutip dan rujukan yang belum ada dijadikan artikel baru (metadata Crossref + SDG), dan ORCID rekan penulisnya masuk antrean."
+      },
+      "affiliations": {
+        "name": "Afiliasi dari artikel",
+        "desc": "Afiliasi setiap penulis diambil dari artikelnya (OpenAlex, cadangan Crossref). Afiliasi peneliti yang ditampilkan = afiliasi pada artikel terbitan paling baru, tidak bergantung pada ORCID."
+      },
+      "ror": {
+        "name": "Sinkronisasi ROR",
+        "desc": "Institusi dicocokkan dengan ROR: nama kanonik, nama lain, negara, kota. Institusi yang ternyata sama (mis. Universitas Hasanuddin = Hasanuddin University) digabung."
       }
     },
     "stat": {
@@ -601,7 +609,14 @@
       "error": "Galat",
       "completed_24h": "Selesai 24 jam",
       "added": "Jadi artikel",
-      "not_found": "Tidak dikenal"
+      "not_found": "Tidak dikenal",
+      "researchers": "Peneliti",
+      "from_article": "Afiliasi dari artikel",
+      "no_affil": "Tanpa afiliasi",
+      "institutions": "Institusi",
+      "with_ror": "Ber-ROR",
+      "merged": "Digabung",
+      "ror_not_found": "Tidak di ROR"
     },
     "result": {
       "never": "Belum pernah dijalankan.",
@@ -619,7 +634,9 @@
       "harvest": "Harvester berjalan sendiri; {{n}} pekerjaan aktif.",
       "harvest_triggered": "Harvester dipicu (cadangan); {{n}} pekerjaan aktif.",
       "delegated": "Harvester Sangia APIs dipicu untuk tugas ini; hasilnya muncul di riwayat harvester.",
-      "expand": "{{checked}} karya kutipan/referensi diperiksa: {{added}} jadi artikel, {{nf}} tidak dikenal; {{disc}} ORCID baru diantre."
+      "expand": "{{checked}} karya kutipan/referensi diperiksa: {{added}} jadi artikel, {{nf}} tidak dikenal; {{disc}} ORCID baru diantre.",
+      "affiliations": "{{checked}} artikel diperiksa ({{found}} berafiliasi); {{res}} peneliti diperbarui; {{left}} tersisa.",
+      "ror": "{{synced}} institusi disinkronkan, {{merged}} digabung, {{raw}} teks afiliasi ditautkan; {{nf}} tidak ditemukan di ROR."
     },
     "chart_title": "Durasi putaran",
     "chart_lead": "50 putaran terakhir, dalam detik; hijau = bekerja, abu-abu = tidak ada pekerjaan, merah = galat.",

@@ -26,6 +26,7 @@ error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 
+use Sciecola\Institution\Canonical;
 use Sciecola\Institution\PublicCode;
 
 try {
@@ -106,14 +107,19 @@ function getInstitutions(PDO $pdo): array {
     $limit   = min(200, max(1, (int) ($_GET['limit'] ?? 25)));
     $offset  = ($page - 1) * $limit;
 
-    $where = [];
+    $where = [Canonical::activeSql($pdo, 'i')]; // duplikat yang sudah digabung (ROR sama) tidak tampil
     $params = [];
     if ($country !== '') { $where[] = 'i.country = ?'; $params[] = $country; }
     if ($type !== '')    { $where[] = 'i.type = ?';    $params[] = $type; }
     if ($search !== '') {
         $like = '%' . addcslashes($search, '%_\\') . '%';
-        $where[] = '(i.name LIKE ? OR i.acronym LIKE ? OR i.city LIKE ?)';
+        // juga nama lain institusi (ROR: nama bahasa lain, alias, akronim; nama yang digabung)
+        $alias = Canonical::aliasSearchSql($pdo, 'i.id');
+        $where[] = '(i.name LIKE ? OR i.acronym LIKE ? OR i.city LIKE ?' . ($alias !== '' ? ' OR ' . $alias : '') . ')';
         array_push($params, $like, $like, $like);
+        if ($alias !== '') {
+            $params[] = $like;
+        }
     }
     $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 
@@ -194,7 +200,7 @@ function institutionFacets(PDO $pdo): array {
         'SELECT i.country, COUNT(*) AS institutions, COALESCE(SUM(ra.researchers), 0) AS researchers
          FROM institutions i
          LEFT JOIN (' . researcherAgg() . ') ra ON ra.institution_id = i.id
-         WHERE i.country IS NOT NULL AND i.country <> \'\'
+         WHERE i.country IS NOT NULL AND i.country <> \'\' AND ' . Canonical::activeSql($pdo, 'i') . '
          GROUP BY i.country
          ORDER BY institutions DESC, i.country'
     )->fetchAll(PDO::FETCH_ASSOC);
@@ -216,14 +222,14 @@ function institutionFacets(PDO $pdo): array {
     $types = [];
     try {
         $types = array_map(fn ($r) => ['type' => $r['type'], 'institutions' => (int) $r['n']],
-            $pdo->query("SELECT type, COUNT(*) AS n FROM institutions WHERE type IS NOT NULL AND type <> '' GROUP BY type ORDER BY n DESC")->fetchAll(PDO::FETCH_ASSOC));
+            $pdo->query("SELECT type, COUNT(*) AS n FROM institutions WHERE type IS NOT NULL AND type <> '' AND " . Canonical::activeSql($pdo, '') . " GROUP BY type ORDER BY n DESC")->fetchAll(PDO::FETCH_ASSOC));
     } catch (Throwable) {
         // kolom type berasal dari schema_extended_infrastructure.sql; bisa belum ada
     }
 
     return [
         'status'       => 'success',
-        'institutions' => $one('SELECT COUNT(*) FROM institutions'),
+        'institutions' => $one('SELECT COUNT(*) FROM institutions WHERE ' . Canonical::activeSql($pdo, '')),
         'active'       => $one('SELECT COUNT(DISTINCT r.institution_id) FROM researchers r JOIN publication_authors pa ON pa.orcid = r.orcid WHERE r.institution_id IS NOT NULL'),
         'researchers'  => $one('SELECT COUNT(*) FROM researchers WHERE institution_id IS NOT NULL'),
         'publications' => $one('SELECT COUNT(DISTINCT pa.doi) FROM researchers r JOIN publication_authors pa ON pa.orcid = r.orcid WHERE r.institution_id IS NOT NULL'),
