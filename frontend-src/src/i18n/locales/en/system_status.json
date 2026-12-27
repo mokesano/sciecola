@@ -25,8 +25,8 @@
   "refresh": "Refresh",
   "ago": { "now": "just now", "s": "{{n}} seconds ago", "m": "{{n}} minutes ago", "h": "{{n}} hours ago", "d": "{{n}} days ago" },
   "sources": {
-    "label": "Data sources",
-    "internal": "Internal checks",
+    "label": "Sources",
+    "internal": "Internal",
     "uptimerobot": "UptimeRobot",
     "statuspage": "Atlassian Statuspage",
     "off": "not connected",

@@ -348,7 +348,8 @@ const SystemStatus = () => {
             <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur sm:p-6">
               <div className="flex items-center gap-4">
                 <span className="relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: `${tone(overall).dot}26` }}>
-                  {overall === 'operational' && <span className="absolute inset-0 animate-ping rounded-2xl opacity-20" style={{ backgroundColor: tone(overall).dot }} />}
+                  {/* denyut sama dengan titik peta monitoring (WorldPointMap): 2,5 detik, linear */}
+                  {overall === 'operational' && <span className="status-pulse absolute inset-0 rounded-2xl" style={{ backgroundColor: tone(overall).dot }} />}
                   <OverallIcon className="relative h-7 w-7" style={{ color: tone(overall).dot }} />
                 </span>
                 <div className="min-w-0">
