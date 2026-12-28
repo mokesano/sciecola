@@ -131,7 +131,9 @@
     "no_orcid": "Tanpa ORCID",
     "more": "dan {{n}} lainnya",
     "all": "Tampilkan semua {{n}} penulis",
-    "less": "Ringkas"
+    "less": "Ringkas",
+    "panel_title": "Penulis dan afiliasi",
+    "count": "{{n}} penulis · {{a}} afiliasi"
   },
   "related": {
     "title": "Artikel dengan SDG serupa",
@@ -225,7 +227,9 @@
   },
   "affiliations": {
     "all": "Tampilkan semua {{n}} afiliasi",
-    "less": "Ringkas"
+    "less": "Ringkas",
+    "title": "Indeks afiliasi",
+    "empty": "Afiliasi penulis artikel ini belum tersedia (belum diproses harvester afiliasi Sangia APIs)."
   },
   "biblio": {
     "title": "Abstrak & data terbitan",

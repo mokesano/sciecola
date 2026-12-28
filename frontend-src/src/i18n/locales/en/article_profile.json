@@ -131,7 +131,9 @@
     "no_orcid": "No ORCID",
     "more": "and {{n}} more",
     "all": "Show all {{n}} authors",
-    "less": "Show fewer"
+    "less": "Show fewer",
+    "panel_title": "Authors and affiliations",
+    "count": "{{n}} authors · {{a}} affiliations"
   },
   "related": {
     "title": "Articles with similar SDGs",
@@ -225,7 +227,9 @@
   },
   "affiliations": {
     "all": "Show all {{n}} affiliations",
-    "less": "Show fewer"
+    "less": "Show fewer",
+    "title": "Affiliation index",
+    "empty": "Author affiliations for this article are not available yet (not yet processed by the Sangia APIs affiliation harvester)."
   },
   "biblio": {
     "title": "Abstract & publication data",

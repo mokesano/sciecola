@@ -54,8 +54,8 @@ export default function ArticleSdgDrawer({ sdg: s, all, onPick, onClose }) {
       {/* Radar: empat komponen setiap SDG yang ditetapkan; SDG ini disorot, klik SDG lain untuk berpindah */}
       {all.some((x) => x.components) && (
         <Section title={t('asd.radar_title')} lead={t('asd.radar_lead')}>
-          <div className="mx-auto max-w-[380px] rounded-2xl bg-[#0a0718] p-4">
-            <SdgRadar items={all.filter((x) => x.components)} selected={s.sdg} onSelect={(n) => onPick?.(n)} className="w-full"
+          <div className="mx-auto max-w-[380px] px-2">
+            <SdgRadar tone="light" items={all.filter((x) => x.components)} selected={s.sdg} onSelect={(n) => onPick?.(n)} className="w-full"
               labels={{
                 aria: t('radar.aria'), confidence: t('radar.confidence'),
                 level: (l) => tc(`sdg_analysis.levels.${levelKey(l) ?? 'low'}`),

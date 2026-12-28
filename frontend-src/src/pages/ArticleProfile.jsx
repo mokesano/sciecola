@@ -24,10 +24,12 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
  * Profil artikel (/doi/10.xxxx/…). Data dari api/wrapper/article_profile.php?doi=…
  *
  * Urutan bagian mengikuti tujuan halaman (identitas artikel lebih dulu):
- *   Hero   judul · penulis dengan nomor afiliasi · indeks afiliasi bernomor · jurnal · DOI
+ *   Hero   judul · penulis (> 3 penulis: ke-1, ke-2, …, terakhir) · jurnal · DOI
  *          kaki hero: sitasi (klik = panel samping: per tahun & per sumber), referensi, SDG,
- *          penulis, kuartil jurnal, tahun (klik = ke bagiannya); sel tanpa nilai tidak ditampilkan
- *   AP-01  Jurnal dan bibliografi · AP-02 Abstrak
+ *          kepercayaan tertinggi, peringkat sitasi, penulis, kuartil jurnal, tahun (klik = ke bagiannya)
+ *   AP-00  Penulis lengkap (Kartu/Daftar) + indeks afiliasi bernomor — tidak dirender bila artikel
+ *          belum punya data afiliasi
+ *   AP-01  Abstrak · AP-02 Jurnal dan bibliografi (+ cara mengutip, kuartil per subjek)
  *   AP-03  SDG — kartu logo SDG (gradasi = tingkat keyakinan, ikon tingkat & tipe kontribusi);
  *          sorot = keterangan, klik = panel samping analisis lengkap (ArticleSdgDrawer)
  *   AP-04  Referensi · AP-05 Kutipan (daftar artikel pengutip) — tiap butir: judul lalu penulis ·
@@ -81,59 +83,106 @@ const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
 const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{children}</p>;
 const viewLabels = (t) => ({ label: t('related.view_label'), grid: t('related.view_grid'), list: t('related.view_list') });
 
-/* ─── Penulis & afiliasi (hero) ───────────────────────────────────────────── */
+/* ─── Penulis & afiliasi ─────────────────────────────────────────────────── */
 
-const AUTHORS_SHOWN = 12;
-const AFFS_SHOWN = 6;
+const AFFS_SHOWN = 8;
+const profileOf = (p) => (p.orcid ? `/orcid/${p.orcid}` : p.sangiaId ? `/sangiaid/${p.sangiaId}` : null);
 
-const AuthorsLine = ({ authors, t, multiAff }) => {
-  const [all, setAll] = useState(false);
-  const shown = all ? authors : authors.slice(0, AUTHORS_SHOWN);
+const AuthorName = ({ p, className, multiAff, t, dark = false }) => (
+  <>
+    {profileOf(p)
+      ? <Link to={profileOf(p)} className={className}>{p.name}</Link>
+      : <span className={className}>{p.name}</span>}
+    {multiAff && (p.aff ?? []).length > 0 && <sup className={`ml-0.5 font-mono text-[10px] ${dark ? 'text-violet-300' : 'text-violet-600'}`}>{p.aff.join(',')}</sup>}
+    {p.orcid && <a href={`https://orcid.org/${p.orcid}`} target="_blank" rel="noopener noreferrer" title={`ORCID ${p.orcid}`} className="ml-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-lime-500 align-[1px] text-[7px] font-bold text-white">iD</a>}
+    {p.corresponding && <Mail className={`ml-1 inline h-3.5 w-3.5 align-[-2px] ${dark ? 'text-violet-300' : 'text-violet-500'}`} aria-label={t('authors.corresponding')} />}
+  </>
+);
+
+/** Baris penulis di hero: > 3 penulis → penulis ke-1, ke-2, …, penulis terakhir; daftar lengkap di AP-00. */
+const HeroAuthors = ({ authors, t, multiAff }) => {
+  const short = authors.length > 3;
+  const shown = short ? [authors[0], authors[1], null, authors[authors.length - 1]] : authors;
   return (
     <p className="mt-5 text-[15px] leading-relaxed text-slate-300">
       {shown.map((p, k) => (
-        <React.Fragment key={`${p.name}-${k}`}>
+        <React.Fragment key={p ? `${p.name}-${k}` : 'gap'}>
           {k > 0 && ', '}
-          {p.orcid || p.sangiaId
-            ? <Link to={p.orcid ? `/orcid/${p.orcid}` : `/sangiaid/${p.sangiaId}`} className="text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300">{p.name}</Link>
-            : <span className="text-slate-100">{p.name}</span>}
-          {multiAff && (p.aff ?? []).length > 0 && <sup className="ml-0.5 font-mono text-[10px] text-violet-300">{p.aff.join(',')}</sup>}
-          {p.orcid && <a href={`https://orcid.org/${p.orcid}`} target="_blank" rel="noopener noreferrer" title={`ORCID ${p.orcid}`} className="ml-1 inline-flex h-3.5 w-3.5 items-center justify-center rounded-full bg-lime-500 align-[1px] text-[7px] font-bold text-white">iD</a>}
-          {p.corresponding && <Mail className="ml-1 inline h-3.5 w-3.5 align-[-2px] text-violet-300" aria-label={t('authors.corresponding')} />}
+          {p ? <AuthorName p={p} multiAff={multiAff} t={t} dark className={profileOf(p) ? 'text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300' : 'text-slate-100'} />
+            : <span className="text-slate-500">…</span>}
         </React.Fragment>
       ))}
-      {authors.length > AUTHORS_SHOWN && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="ml-2 inline-flex items-center gap-1 text-[13px] font-medium text-violet-300 hover:text-white">
-          {all ? t('authors.less') : t('authors.all', { n: authors.length })}<ChevronDown className={`h-3.5 w-3.5 transition-transform ${all ? 'rotate-180' : ''}`} />
-        </button>
-      )}
     </p>
   );
 };
 
+/** Indeks afiliasi bernomor (nomor = superskrip di nama penulis). */
 const AffiliationIndex = ({ affiliations, t, numbered }) => {
   const [all, setAll] = useState(false);
   if (!affiliations.length) return null;
   const shown = all ? affiliations : affiliations.slice(0, AFFS_SHOWN);
   return (
-    <div className="mt-4">
-      <ol className="space-y-1 text-[13px] leading-snug text-slate-400">
+    <div>
+      <ol className="space-y-1.5 text-[14px] leading-snug text-slate-700">
         {shown.map((f) => (
-          <li key={f.n} className="flex gap-2">
-            {numbered && <span className="w-5 shrink-0 text-right font-mono text-[11px] text-violet-300">{f.n}</span>}
+          <li key={f.n} className="flex gap-2.5">
+            {numbered && <sup className="mt-1.5 w-5 shrink-0 text-right font-mono text-[11px] text-violet-600">{f.n}</sup>}
             <span className="min-w-0">
-              {f.code ? <Link to={`/institutions/${f.code}`} className="text-slate-200 hover:text-white">{f.name}</Link> : <span className="text-slate-300">{f.name}</span>}
+              {f.code ? <Link to={`/institutions/${f.code}`} className="text-slate-900 hover:text-indigo-700">{f.name}</Link> : <span className="text-slate-900">{f.name}</span>}
               {[f.city, f.country].filter(Boolean).length > 0 && <span className="text-slate-500"> · {[f.city, f.country].filter(Boolean).join(', ')}</span>}
             </span>
           </li>
         ))}
       </ol>
       {affiliations.length > AFFS_SHOWN && (
-        <button type="button" onClick={() => setAll((v) => !v)} className="mt-1.5 inline-flex items-center gap-1 pl-7 text-[12px] font-medium text-violet-300 hover:text-white">
+        <button type="button" onClick={() => setAll((v) => !v)} className="mt-2 inline-flex items-center gap-1 pl-7 text-[13px] font-medium text-indigo-700 hover:underline">
           {all ? t('affiliations.less') : t('affiliations.all', { n: affiliations.length })}<ChevronDown className={`h-3.5 w-3.5 transition-transform ${all ? 'rotate-180' : ''}`} />
         </button>
       )}
     </div>
+  );
+};
+
+/** AP-00: semua penulis (Kartu/Daftar) beserta indeks afiliasinya. */
+const AuthorsPanel = ({ authors, affiliations, multiAff, t, fmt, refEl }) => {
+  const [view, setView] = useState('list');
+  const role = (p, k) => [(p.position || k + 1) === 1 && t('authors.first'), p.corresponding && t('authors.corresponding')].filter(Boolean).join(' · ');
+  return (
+    <Panel className="p-6 sm:p-8">
+      <div ref={refEl} className="scroll-mt-24" />
+      <Eyebrow code="AP-00">{t('eyebrow.authors')}</Eyebrow>
+      <h2 className="mb-5 text-xl font-semibold text-slate-900">{t('authors.panel_title')}</h2>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{t('authors.count', { n: fmt(authors.length), a: fmt(affiliations.length) })}</p>
+        <ViewToggle view={view} setView={setView} labels={viewLabels(t)} />
+      </div>
+      {view === 'grid' ? (
+        <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {authors.map((p, k) => (
+            <li key={`${p.name}-${k}`} className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
+              <span className="w-6 pt-0.5 text-right font-mono text-[12px] text-slate-400">{p.position || k + 1}</span>
+              <div className="min-w-0 flex-1">
+                <p className="font-medium text-slate-900"><AuthorName p={p} multiAff={multiAff} t={t} className="hover:text-indigo-700" /></p>
+                <p className="truncate font-mono text-[11px] text-slate-400">{[role(p, k), p.orcid ? `ORCID ${p.orcid}` : t('authors.no_orcid')].filter(Boolean).join(' · ')}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-[15px] leading-relaxed text-slate-700">
+          {authors.map((p, k) => (
+            <React.Fragment key={`${p.name}-${k}`}>
+              {k > 0 && ', '}
+              <AuthorName p={p} multiAff={multiAff} t={t} className={profileOf(p) ? 'font-medium text-slate-900 hover:text-indigo-700' : 'font-medium text-slate-900'} />
+            </React.Fragment>
+          ))}
+        </p>
+      )}
+      <div className="mt-6 border-t border-slate-100 pt-5">
+        <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('affiliations.title')}</p>
+        <AffiliationIndex affiliations={affiliations} t={t} numbered={multiAff} />
+      </div>
+    </Panel>
   );
 };
 
@@ -315,7 +364,7 @@ const ArticleProfile = () => {
   const navigate = useNavigate();
   const wide = useMediaQuery('(min-width: 1024px)');
   const doi = useMemo(() => doiFromPath(location.pathname), [location.pathname]);
-  const refs = { biblio: useRef(null), sdg: useRef(null), references: useRef(null), citations: useRef(null) };
+  const refs = { authors: useRef(null), biblio: useRef(null), sdg: useRef(null), references: useRef(null), citations: useRef(null) };
 
   const [article, setArticle] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -397,6 +446,7 @@ const ArticleProfile = () => {
   const affiliations = Array.isArray(a.affiliations) ? a.affiliations : [];
   // satu afiliasi untuk semua penulis → tanpa nomor indeks
   const multiAff = affiliations.length > 1;
+  const hasAffPanel = authors.length > 0 && affiliations.length > 0;
   const sdgs = Array.isArray(a.sdgs) ? a.sdgs : [];
   const candidates = Array.isArray(a.candidates) ? a.candidates : [];
   const related = Array.isArray(a.related) ? a.related : [];
@@ -410,14 +460,32 @@ const ArticleProfile = () => {
   const sdgItem = sdgOpen !== null ? sdgs.find((s) => s.sdg === sdgOpen) : null;
   const go = (k) => () => refs[k].current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
+  const topConf = sdgs.reduce((m, s) => Math.max(m, s.confidence ?? 0), 0);
   const readout = [
     { k: 'citations', v: citations, open: () => setCitesOpen(true) },
+    { k: 'rank', v: a.citationRank ? t('stats.rank_value', { pct: a.citationRank.percentile }) : null, text: true, suffix: a.citationRank ? ` · ${a.citationRank.year}` : '', open: () => setCitesOpen(true) },
     { k: 'references', v: links && !links.failed ? links.referencesTotal ?? 0 : null, to: 'references' },
     { k: 'sdgs', v: sdgs.length, to: 'sdg' },
+    { k: 'confidence', v: sdgs.length ? `${Math.round(topConf * 100)}%` : null, text: true, to: 'sdg' },
     { k: 'authors', v: authors.length },
     { k: 'quartile', v: j.quartile ?? (j.sinta ? `SINTA ${j.sinta}` : null), text: true, to: 'biblio', title: bestSubject ? t('journal.best_in', { name: bestSubject }) : undefined },
     { k: 'year', v: a.year ? String(a.year) : null, text: true },
-  ].filter((s) => s.v !== null || s.k === 'references');
+  ].filter((s) => s.v !== null || ['references', 'rank', 'confidence'].includes(s.k));
+
+  // Cara mengutip (gaya APA): Nama, A. B., … (Tahun). Judul. Jurnal, Vol(No), hlm. https://doi.org/…
+  const apaName = (n) => {
+    const p = String(n).trim().split(/\s+/);
+    if (p.length < 2) return p[0] ?? '';
+    return `${p[p.length - 1]}, ${p.slice(0, -1).map((w) => `${w[0]}.`).join(' ')}`;
+  };
+  const apaAuthors = authors.length > 20
+    ? `${authors.slice(0, 19).map((p) => apaName(p.name)).join(', ')}, … ${apaName(authors[authors.length - 1].name)}`
+    : authors.map((p) => apaName(p.name)).join(', ').replace(/, ([^,]+)$/, authors.length > 1 ? ', & $1' : ', $1');
+  const cite = [
+    apaAuthors && `${apaAuthors} `, `(${a.year ?? 'n.d.'}). `, `${plainText(a.title)}. `,
+    j.name && `${j.name}`, a.volume && `, ${a.volume}`, a.issue && `(${a.issue})`, a.pages && `, ${a.pages}`, j.name && '. ',
+    `https://doi.org/${a.doi}`,
+  ].filter(Boolean).join('');
 
   const copy = async (what, text) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(null), 1500); } catch { /* abaikan */ }
@@ -453,8 +521,7 @@ const ArticleProfile = () => {
 
             <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-[42px]"><RichText text={a.title} /></h1>
 
-            {authors.length > 0 && <AuthorsLine authors={authors} t={t} multiAff={multiAff} />}
-            <AffiliationIndex affiliations={affiliations} t={t} numbered={multiAff} />
+            {authors.length > 0 && <HeroAuthors authors={authors} t={t} multiAff={multiAff} />}
 
             <p className="mt-5 text-[15px] text-slate-400">
               {j.name && (j.issn
@@ -485,7 +552,7 @@ const ArticleProfile = () => {
 
         {/* Kaki hero: angka yang langsung bermakna; klik = ke bagiannya */}
         <div className="relative border-t border-white/10">
-          <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-3 sm:px-6 lg:px-8 ${readout.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
+          <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 lg:px-8 ${readout.length >= 8 ? 'lg:grid-cols-8' : readout.length === 7 ? 'lg:grid-cols-7' : 'lg:grid-cols-6'}`}>
             {readout.map((s, i) => {
               const body = (
                 <>
@@ -493,7 +560,7 @@ const ArticleProfile = () => {
                     {s.v === null || s.v === undefined ? '—' : s.text ? s.v : <CountUp value={s.v} format={fmt} />}
                   </span>
                   <span className={`mt-2 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] ${s.to || s.open ? 'text-slate-400 group-hover:text-violet-300' : 'text-slate-500'}`}>
-                    {t(`stats.${s.k}`)}{(s.to || s.open) && <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />}
+                    {t(`stats.${s.k}`)}{s.suffix ?? ''}{(s.to || s.open) && <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />}
                   </span>
                 </>
               );
@@ -507,10 +574,28 @@ const ArticleProfile = () => {
       </section>
 
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
-        {/* AP-01 Jurnal dan bibliografi */}
+        {/* AP-00 Penulis lengkap & indeks afiliasi — hanya bila artikel sudah punya data afiliasi */}
+        {hasAffPanel && <AuthorsPanel authors={authors} affiliations={affiliations} multiAff={multiAff} t={t} fmt={fmt} refEl={refs.authors} />}
+
+        {/* AP-01 Abstrak */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="AP-01">{t('eyebrow.abstract')}</Eyebrow>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('abstract.title')}</h2>
+          {a.abstract
+            ? <RichText block as="div" text={a.abstract} className="max-w-4xl text-[16px] leading-relaxed text-slate-700" />
+            : <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('abstract.empty')}</p>}
+          {(a.keywords ?? []).length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.keywords')}</span>
+              {a.keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}
+            </div>
+          )}
+        </Panel>
+
+        {/* AP-02 Jurnal dan bibliografi */}
         <Panel className="p-6 sm:p-8">
           <div ref={refs.biblio} className="scroll-mt-24" />
-          <Eyebrow code="AP-01">{t('eyebrow.journal')}</Eyebrow>
+          <Eyebrow code="AP-02">{t('eyebrow.journal')}</Eyebrow>
           <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('journal.title')}</h2>
           <dl className="grid gap-px overflow-hidden rounded-xl bg-slate-200 ring-1 ring-slate-200 sm:grid-cols-2">
             {[
@@ -533,26 +618,20 @@ const ArticleProfile = () => {
             ))}
           </dl>
           {!j.scopus && j.name && <p className="mt-3 text-[12px] text-slate-400">{t('journal.no_scopus')}</p>}
+          <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{t('biblio.cite')}</p>
+              <button type="button" onClick={() => copy('cite', cite)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-indigo-700 hover:bg-indigo-50">
+                {copied === 'cite' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied === 'cite' ? t('biblio.copied') : t('biblio.copy')}
+              </button>
+            </div>
+            <p className="text-[14px] leading-relaxed text-slate-700">{cite}</p>
+          </div>
           {(j.subjectQuartiles ?? []).length > 0 && (
             <div className="mt-6">
               <h3 className="mb-1 text-[16px] font-semibold text-slate-900">{t('journal.subjects_title')}</h3>
               <p className="mb-4 text-[13px] text-slate-500">{t('journal.subjects_note')}</p>
               <SubjectQuartiles subjects={j.subjectQuartiles} />
-            </div>
-          )}
-        </Panel>
-
-        {/* AP-02 Abstrak */}
-        <Panel className="p-6 sm:p-8">
-          <Eyebrow code="AP-02">{t('eyebrow.abstract')}</Eyebrow>
-          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('abstract.title')}</h2>
-          {a.abstract
-            ? <RichText block as="div" text={a.abstract} className="max-w-4xl text-[16px] leading-relaxed text-slate-700" />
-            : <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('abstract.empty')}</p>}
-          {(a.keywords ?? []).length > 0 && (
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.keywords')}</span>
-              {a.keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}
             </div>
           )}
         </Panel>
