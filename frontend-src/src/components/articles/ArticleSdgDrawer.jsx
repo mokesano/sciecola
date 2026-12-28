@@ -1,17 +1,19 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import SideDrawer from '../shared/SideDrawer';
+import SdgRadar from './SdgRadar';
 import { SDG_COLORS } from '../collaboration/NetworkCanvas';
 import {
-  ComponentBars, CoSdgs, Evidence, KeywordChips, Kpi, Section, SdgLogo, contributorKey, levelKey,
+  COMPONENTS, ComponentBars, CoSdgs, Evidence, KeywordChips, Kpi, Section, SdgLogo, contributorKey, levelKey,
 } from '../shared/SdgAnalysis';
 
 export { contributorKey, levelKey } from '../shared/SdgAnalysis';
 
 /*
  * Panel samping satu SDG pada profil artikel. Urutan bagian sama dengan panel SDG profil peneliti
- * (shared/SdgAnalysis.jsx): ringkasan & 4 angka → skor komponen → bukti (kata kunci, kutipan teks,
- * pernyataan sebab-akibat, jalur kontribusi) → SDG yang menyertai → catatan metode.
+ * (shared/SdgAnalysis.jsx): ringkasan & 4 angka → skor komponen (+ radar komponen semua SDG
+ * artikel ini) → bukti (kata kunci, kutipan teks, pernyataan sebab-akibat, jalur kontribusi)
+ * → SDG yang menyertai → catatan metode.
  * Data sudah ada di respons article_profile.php (sdgs[]), tanpa permintaan tambahan.
  */
 
@@ -48,6 +50,20 @@ export default function ArticleSdgDrawer({ sdg: s, all, onPick, onClose }) {
       <Section title={tc('sdg_analysis.comp_title')} lead={t('asd.comp_lead')}>
         <ComponentBars components={s.components} color={col} t={tc} fmt={fmt} />
       </Section>
+
+      {/* Radar: empat komponen setiap SDG yang ditetapkan; SDG ini disorot, klik SDG lain untuk berpindah */}
+      {all.some((x) => x.components) && (
+        <Section title={t('asd.radar_title')} lead={t('asd.radar_lead')}>
+          <div className="mx-auto max-w-[380px] rounded-2xl bg-[#0a0718] p-4">
+            <SdgRadar items={all.filter((x) => x.components)} selected={s.sdg} onSelect={(n) => onPick?.(n)} className="w-full"
+              labels={{
+                aria: t('radar.aria'), confidence: t('radar.confidence'),
+                level: (l) => tc(`sdg_analysis.levels.${levelKey(l) ?? 'low'}`),
+                axes: Object.fromEntries(COMPONENTS.map((k) => [k, tc(`sdg_analysis.comp.${k}`)])),
+              }} />
+          </div>
+        </Section>
+      )}
 
       {/* 3 Bukti */}
       <Section title={tc('sdg_analysis.evidence_title')} lead={t('asd.evidence_lead')}>

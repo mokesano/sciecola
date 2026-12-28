@@ -64,6 +64,7 @@ function NetworkPane({ orcid, name, t, fmt, onClose }) {
               open: t('coauthors.net_open'),
               legend_center: t('coauthors.legend_center'), legend_orcid: t('coauthors.legend_orcid'),
               legend_noorcid: t('coauthors.legend_noorcid'), legend_link: t('coauthors.legend_link'),
+              zoom_in: t('coauthors.net_zoom_in'), zoom_out: t('coauthors.net_zoom_out'), reset: t('coauthors.net_reset'), hint: t('coauthors.net_hint'),
             }} />
           <p className="mt-3 text-[12px] leading-relaxed text-slate-500">{t('coauthors.net_note', { links: fmt(coLinks), works: fmt(d.works) })}</p>
         </div>

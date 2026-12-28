@@ -134,7 +134,11 @@
     "legend_orcid": "Co-author with ORCID",
     "legend_noorcid": "Co-author without ORCID",
     "legend_link": "Wrote together",
-    "net_note": "Dot size = joint works with this researcher; the closer to the centre, the more often they collaborate. {{links}} purple lines connect co-authors who also wrote together within the {{works}} works on the profile."
+    "net_note": "Dot size = joint works with this researcher; the closer to the centre, the more often they collaborate. {{links}} purple lines connect co-authors who also wrote together within the {{works}} works on the profile.",
+    "net_zoom_in": "Zoom in",
+    "net_zoom_out": "Zoom out",
+    "net_reset": "Reset view",
+    "net_hint": "Scroll or pinch to zoom, drag the background to pan, drag a dot to move it; all names show when zoomed in."
   },
   "venues": {
     "title": "Publication venues",

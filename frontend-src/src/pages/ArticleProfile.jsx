@@ -26,14 +26,14 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
  * Urutan bagian mengikuti tujuan halaman (identitas artikel lebih dulu):
  *   Hero   judul · penulis dengan nomor afiliasi · indeks afiliasi bernomor · jurnal · DOI
  *          kaki hero: sitasi (klik = panel samping: per tahun & per sumber), referensi, SDG,
- *          penulis, afiliasi, tahun (klik = ke bagiannya)
- *   AP-01  Bibliografi — abstrak, kata kunci, data terbitan, cara mengutip, kuartil subjek jurnal
- *   AP-02  SDG — kartu logo SDG (gradasi = tingkat keyakinan, ikon tingkat & tipe kontribusi);
+ *          penulis, kuartil jurnal, tahun (klik = ke bagiannya); sel tanpa nilai tidak ditampilkan
+ *   AP-01  Jurnal dan bibliografi · AP-02 Abstrak
+ *   AP-03  SDG — kartu logo SDG (gradasi = tingkat keyakinan, ikon tingkat & tipe kontribusi);
  *          sorot = keterangan, klik = panel samping analisis lengkap (ArticleSdgDrawer)
- *   AP-03  Referensi (bernomor) · AP-04 Kutipan (daftar artikel pengutip) — format daftar pustaka:
- *          penulis (tahun). Judul. Jurnal, volume(nomor), halaman. DOI — 10 per halaman,
- *          pilihan 25–200, Kartu/Daftar. Data bibliografi: src/Citation/CitationMeta.php
- *   AP-05  Artikel terkait
+ *   AP-04  Referensi · AP-05 Kutipan (daftar artikel pengutip) — tiap butir: judul lalu penulis ·
+ *          jurnal, volume(nomor), halaman · DOI — 10 per halaman, pilihan 25–200, Kartu/Daftar.
+ *          Data bibliografi: src/Citation/CitationMeta.php
+ *   AP-06  Artikel terkait
  * Pengutip & referensi dimuat sesudah profil tampil (…&citations=1); halaman berikutnya
  * lewat …&citations=1&kind=…&offset=N&limit=M.
  */
@@ -207,7 +207,7 @@ const SdgCards = ({ sdgs, t, onOpen }) => {
 
 /* ─── Referensi & pengutip: 10 per halaman (pilihan 25–200), Kartu/Daftar ───── */
 
-/** "A. Nama, B. Nama, … et al." — maksimal 6 nama ditampilkan. */
+/** "Nama A, Nama B, … dkk." — maksimal 6 nama ditampilkan. */
 const authorsText = (r, t) => {
   const names = r.authors ?? [];
   const more = Math.max(0, (r.authorCount ?? names.length) - Math.min(6, names.length));
@@ -219,7 +219,7 @@ const venueText = (r) => {
   return [r.journal, vi || null, r.pages ? String(r.pages).replace(/-/g, '–') : null].filter(Boolean).join(', ') || null;
 };
 
-const LinkList = ({ kind, doi, first, total, t, fmt }) => {
+const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
   const [view, setView] = useState('list');
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -251,7 +251,6 @@ const LinkList = ({ kind, doi, first, total, t, fmt }) => {
     ? <Link to={doiPath(r.doi)} className="hover:text-indigo-700"><RichText text={r.title || r.doi} /></Link>
     : <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-700">{r.title ? <RichText text={r.title} /> : r.doi}</a>);
   const shownTo = offset + (items?.length ?? 0);
-  const numbered = kind === 'references';
 
   return (
     <>
@@ -261,29 +260,30 @@ const LinkList = ({ kind, doi, first, total, t, fmt }) => {
       </div>
       {!items ? <p className="py-10 text-center text-slate-500">{t('links.loading')}</p> : view === 'grid' ? (
         <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${busy ? 'opacity-60' : ''}`}>
-          {items.map((r, i) => (
+          {items.map((r) => (
             <article key={r.doi} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
-              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">{[numbered && `[${offset + i + 1}]`, r.year].filter(Boolean).join(' · ') || '—'}</p>
+              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+                <span>{r.year ?? '—'}</span>
+                {r.citations != null && <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>}
+              </div>
               <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900">{link(r)}</h3>
-              {r.authors?.length > 0 && <p className="mt-1.5 line-clamp-2 text-[13px] text-slate-600">{authorsText(r, t)}</p>}
-              {venueText(r) && <p className="mt-1 text-[13px] italic text-slate-500">{venueText(r)}</p>}
-              <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="mt-auto truncate pt-3 font-mono text-[12px] text-indigo-700 hover:underline">https://doi.org/{r.doi}</a>
+              {r.authors?.length > 0 && <p className="mt-1 line-clamp-2 text-[13px] text-slate-600">{authorsText(r, t)}</p>}
+              <p className="mt-auto pt-3 text-[12px] text-slate-500">{[venueText(r), r.doi].filter(Boolean).join(' · ')}</p>
             </article>
           ))}
         </div>
       ) : (
         <ol className={`divide-y divide-slate-100 ${busy ? 'opacity-60' : ''}`}>
           {items.map((r, i) => (
-            <li key={r.doi} className={`grid gap-x-3 py-3.5 ${numbered ? 'grid-cols-[40px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
-              {numbered && <span className="pt-0.5 text-right font-mono text-[13px] text-slate-400">[{offset + i + 1}]</span>}
-              {/* gaya daftar pustaka: Penulis (Tahun). Judul. Jurnal, Vol(No), hlm. DOI */}
-              <p className="min-w-0 text-[14px] leading-relaxed text-slate-700">
-                {r.authors?.length > 0 && <>{authorsText(r, t)} </>}
-                {r.year && <>({r.year}). </>}
-                <span className="font-semibold text-slate-900">{link(r)}</span>.{' '}
-                {venueText(r) && <span className="italic text-slate-600">{venueText(r)}. </span>}
-                <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-[12px] text-indigo-700 hover:underline">https://doi.org/{r.doi}</a>
-              </p>
+            <li key={r.doi} className="grid items-center gap-x-4 gap-y-1 py-3" style={{ gridTemplateColumns: wide ? '36px 52px minmax(0, 1fr) auto' : '28px minmax(0, 1fr) auto' }}>
+              <span className="font-mono text-[12px] text-slate-400">{offset + i + 1}</span>
+              {wide && <span className="font-mono text-[13px] text-slate-500">{r.year ?? '—'}</span>}
+              <div className="min-w-0">
+                <p className="line-clamp-2 font-semibold leading-snug text-slate-900">{link(r)}</p>
+                {/* penulis · jurnal, volume(nomor), halaman · DOI */}
+                <p className="mt-0.5 line-clamp-2 text-[12px] text-slate-500">{[!wide && r.year, r.authors?.length > 0 && authorsText(r, t), venueText(r), r.doi].filter(Boolean).join(' · ')}</p>
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-slate-300" />
             </li>
           ))}
         </ol>
@@ -410,48 +410,18 @@ const ArticleProfile = () => {
   const sdgItem = sdgOpen !== null ? sdgs.find((s) => s.sdg === sdgOpen) : null;
   const go = (k) => () => refs[k].current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-  // Cara mengutip (gaya APA): Nama, A. B., … (Tahun). Judul. Jurnal, Vol(No), hlm. https://doi.org/…
-  const apaName = (n) => {
-    const p = String(n).trim().split(/\s+/);
-    if (p.length < 2) return p[0] ?? '';
-    return `${p[p.length - 1]}, ${p.slice(0, -1).map((w) => `${w[0]}.`).join(' ')}`;
-  };
-  const apaAuthors = authors.length > 20
-    ? `${authors.slice(0, 19).map((p) => apaName(p.name)).join(', ')}, … ${apaName(authors[authors.length - 1].name)}`
-    : authors.map((p) => apaName(p.name)).join(', ').replace(/, ([^,]+)$/, authors.length > 1 ? ', & $1' : ', $1');
-  const cite = [
-    apaAuthors && `${apaAuthors} `, `(${a.year ?? 'n.d.'}). `, `${plainText(a.title)}. `,
-    j.name && `${j.name}`, a.volume && `, ${a.volume}`, a.issue && `(${a.issue})`, a.pages && `, ${a.pages}`, j.name && '. ',
-    `https://doi.org/${a.doi}`,
-  ].filter(Boolean).join('');
-
   const readout = [
     { k: 'citations', v: citations, open: () => setCitesOpen(true) },
     { k: 'references', v: links && !links.failed ? links.referencesTotal ?? 0 : null, to: 'references' },
     { k: 'sdgs', v: sdgs.length, to: 'sdg' },
     { k: 'authors', v: authors.length },
-    { k: 'affiliations', v: affiliations.length || null },
+    { k: 'quartile', v: j.quartile ?? (j.sinta ? `SINTA ${j.sinta}` : null), text: true, to: 'biblio', title: bestSubject ? t('journal.best_in', { name: bestSubject }) : undefined },
     { k: 'year', v: a.year ? String(a.year) : null, text: true },
-  ];
+  ].filter((s) => s.v !== null || s.k === 'references');
 
   const copy = async (what, text) => {
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(null), 1500); } catch { /* abaikan */ }
   };
-
-  const facts = [
-    { k: 'name', v: j.name ? (j.issn ? <Link to={`/journals/${j.issn}`} className="text-indigo-700 hover:underline">{j.name}</Link> : j.name) : null },
-    { k: 'biblio', v: biblio || null },
-    { k: 'published', v: date },
-    { k: 'type', v: a.type ? t(`types.${a.type}`, { defaultValue: a.type }) : null },
-    { k: 'publisher', v: a.publisher || j.publisher },
-    { k: 'issn', v: [j.issn, j.eissn].filter(Boolean).join(' · ') || null, mono: true },
-    // Kuartil Scopus ditetapkan per subjek: tampilkan yang terbaik beserta subjeknya
-    { k: 'quartile', v: j.quartile ? [j.quartile, bestSubject, j.quartileYear].filter(Boolean).join(' · ') : null },
-    { k: 'citescore', v: j.citescore != null ? fmt2(j.citescore) : null, mono: true },
-    { k: 'sjr', v: j.sjr != null ? Number(j.sjr).toLocaleString(locale, { maximumFractionDigits: 3 }) : null, mono: true },
-    { k: 'sinta', v: j.sinta },
-    { k: 'doi', v: <a href={`https://doi.org/${a.doi}`} target="_blank" rel="noopener noreferrer" className="break-all text-indigo-700 hover:underline">{a.doi}</a>, mono: true },
-  ].filter((r) => r.v);
 
   return (
     <main className="w-full bg-slate-50/50 pb-16">
@@ -515,7 +485,7 @@ const ArticleProfile = () => {
 
         {/* Kaki hero: angka yang langsung bermakna; klik = ke bagiannya */}
         <div className="relative border-t border-white/10">
-          <Reveal className="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-3 sm:px-6 lg:grid-cols-6 lg:px-8">
+          <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-3 sm:px-6 lg:px-8 ${readout.length >= 6 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'}`}>
             {readout.map((s, i) => {
               const body = (
                 <>
@@ -529,7 +499,7 @@ const ArticleProfile = () => {
               );
               const cell = 'viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0';
               return s.to || s.open ? (
-                <button key={s.k} type="button" onClick={s.open ?? go(s.to)} className={`${cell} group text-left hover:bg-white/[0.04]`} style={at(i * 70, 500)}>{body}</button>
+                <button key={s.k} type="button" onClick={s.open ?? go(s.to)} title={s.title} className={`${cell} group text-left hover:bg-white/[0.04]`} style={at(i * 70, 500)}>{body}</button>
               ) : <div key={s.k} className={cell} style={at(i * 70, 500)}>{body}</div>;
             })}
           </Reveal>
@@ -537,45 +507,34 @@ const ArticleProfile = () => {
       </section>
 
       <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
-        {/* AP-01 Bibliografi */}
-        <Panel className="scroll-mt-24 p-6 sm:p-8">
+        {/* AP-01 Jurnal dan bibliografi */}
+        <Panel className="p-6 sm:p-8">
           <div ref={refs.biblio} className="scroll-mt-24" />
-          <Eyebrow code="AP-01">{t('eyebrow.biblio')}</Eyebrow>
-          <h2 className="mb-5 text-xl font-semibold text-slate-900">{t('biblio.title')}</h2>
-          <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">
-            <div className="min-w-0">
-              <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.title')}</p>
-              {a.abstract
-                ? <RichText block as="div" text={a.abstract} className="text-[16px] leading-relaxed text-slate-700" />
-                : <Empty>{t('abstract.empty')}</Empty>}
-              {(a.keywords ?? []).length > 0 && (
-                <div className="mt-6 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.keywords')}</span>
-                  {a.keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}
-                </div>
-              )}
-              <div className="mt-7 rounded-xl border border-slate-200 bg-slate-50 p-4">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">{t('biblio.cite')}</p>
-                  <button type="button" onClick={() => copy('cite', cite)} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12px] font-medium text-indigo-700 hover:bg-indigo-50">
-                    {copied === 'cite' ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied === 'cite' ? t('biblio.copied') : t('biblio.copy')}
-                  </button>
-                </div>
-                <p className="text-[14px] leading-relaxed text-slate-700">{cite}</p>
+          <Eyebrow code="AP-01">{t('eyebrow.journal')}</Eyebrow>
+          <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('journal.title')}</h2>
+          <dl className="grid gap-px overflow-hidden rounded-xl bg-slate-200 ring-1 ring-slate-200 sm:grid-cols-2">
+            {[
+              { k: 'name', v: j.name ? (j.issn ? <Link to={`/journals/${j.issn}`} className="text-indigo-700 hover:underline">{j.name}</Link> : j.name) : null },
+              { k: 'issn', v: [j.issn, j.eissn].filter(Boolean).join(' · ') || null, mono: true },
+              // Kuartil Scopus ditetapkan per subjek: tampilkan yang terbaik beserta subjeknya
+              { k: 'quartile', v: j.quartile ? [j.quartile, bestSubject, j.quartileYear].filter(Boolean).join(' · ') : null },
+              { k: 'citescore', v: j.citescore != null ? fmt2(j.citescore) : null, mono: true },
+              { k: 'sjr', v: j.sjr != null ? Number(j.sjr).toLocaleString(locale, { maximumFractionDigits: 3 }) : null, mono: true },
+              { k: 'sinta', v: j.sinta },
+              { k: 'biblio', v: biblio || null },
+              { k: 'publisher', v: a.publisher || j.publisher },
+              { k: 'published', v: date },
+              { k: 'type', v: a.type ? t(`types.${a.type}`, { defaultValue: a.type }) : null },
+            ].map((r) => (
+              <div key={r.k} className="bg-white px-4 py-3">
+                <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t(`journal.${r.k}`)}</dt>
+                <dd className={`mt-1 text-[15px] ${r.v ? 'text-slate-900' : 'text-slate-400'} ${r.mono ? 'font-mono' : ''}`}>{r.v || '—'}</dd>
               </div>
-            </div>
-            <dl className="divide-y divide-slate-100 self-start rounded-xl border border-slate-200">
-              {facts.map((r) => (
-                <div key={r.k} className="grid grid-cols-[130px_1fr] gap-3 px-4 py-2.5 text-[14px]">
-                  <dt className="text-slate-500">{t(`journal.${r.k}`)}</dt>
-                  <dd className={`min-w-0 text-slate-900 ${r.mono ? 'font-mono text-[13px]' : ''}`}>{r.v}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
+            ))}
+          </dl>
           {!j.scopus && j.name && <p className="mt-3 text-[12px] text-slate-400">{t('journal.no_scopus')}</p>}
           {(j.subjectQuartiles ?? []).length > 0 && (
-            <div className="mt-8">
+            <div className="mt-6">
               <h3 className="mb-1 text-[16px] font-semibold text-slate-900">{t('journal.subjects_title')}</h3>
               <p className="mb-4 text-[13px] text-slate-500">{t('journal.subjects_note')}</p>
               <SubjectQuartiles subjects={j.subjectQuartiles} />
@@ -583,9 +542,24 @@ const ArticleProfile = () => {
           )}
         </Panel>
 
-        {/* AP-02 SDG — panel tanpa overflow-hidden agar keterangan sorot tidak terpotong */}
+        {/* AP-02 Abstrak */}
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code="AP-02">{t('eyebrow.abstract')}</Eyebrow>
+          <h2 className="mb-4 text-xl font-semibold text-slate-900">{t('abstract.title')}</h2>
+          {a.abstract
+            ? <RichText block as="div" text={a.abstract} className="max-w-4xl text-[16px] leading-relaxed text-slate-700" />
+            : <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('abstract.empty')}</p>}
+          {(a.keywords ?? []).length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('abstract.keywords')}</span>
+              {a.keywords.map((k) => <span key={k} className="rounded-full bg-slate-100 px-3 py-1 text-[13px] text-slate-700">{k}</span>)}
+            </div>
+          )}
+        </Panel>
+
+        {/* AP-03 SDG — panel tanpa overflow-hidden agar keterangan sorot tidak terpotong */}
         <div ref={refs.sdg} className="relative scroll-mt-24 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-          <Eyebrow code="AP-02">{t('eyebrow.analysis')}</Eyebrow>
+          <Eyebrow code="AP-03">{t('eyebrow.analysis')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('analysis.title')}</h2>
           <p className="mb-4 text-[14px] text-slate-500">{t('analysis.lead_click')}</p>
           {sdgs.length > 0 && (
@@ -624,10 +598,10 @@ const ArticleProfile = () => {
           )}
         </div>
 
-        {/* AP-03 Referensi */}
+        {/* AP-04 Referensi */}
         <Panel className="p-6 sm:p-8">
           <div ref={refs.references} className="scroll-mt-24" />
-          <Eyebrow code="AP-03">{t('eyebrow.references')}</Eyebrow>
+          <Eyebrow code="AP-04">{t('eyebrow.references')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('references.title')}</h2>
           <p className="mb-5 text-[14px] text-slate-500">{t('references.lead')}</p>
           {!links ? <p className="py-10 text-center text-slate-500">{t('links.loading')}</p>
@@ -635,10 +609,10 @@ const ArticleProfile = () => {
               : <LinkList kind="references" doi={a.doi} first={links.references ?? []} total={links.referencesTotal ?? 0} t={t} fmt={fmt} wide={wide} />}
         </Panel>
 
-        {/* AP-04 Kutipan: daftar artikel pengutip (jumlah, per tahun, per sumber → panel Sitasi di kaki hero) */}
+        {/* AP-05 Kutipan: daftar artikel pengutip (jumlah, per tahun, per sumber → panel Sitasi di kaki hero) */}
         <Panel className="p-6 sm:p-8">
           <div ref={refs.citations} className="scroll-mt-24" />
-          <Eyebrow code="AP-04">{t('eyebrow.cited_by')}</Eyebrow>
+          <Eyebrow code="AP-05">{t('eyebrow.cited_by')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('cited_by.title')}</h2>
           <p className="mb-6 text-[14px] text-slate-500">{t('cited_by.lead')}</p>
           {!links ? <p className="py-10 text-center text-slate-500">{t('links.loading')}</p>
@@ -646,9 +620,9 @@ const ArticleProfile = () => {
               : <LinkList kind="cited_by" doi={a.doi} first={links.citedBy ?? []} total={links.citedByTotal ?? 0} t={t} fmt={fmt} wide={wide} />}
         </Panel>
 
-        {/* AP-05 Artikel terkait */}
+        {/* AP-06 Artikel terkait */}
         <Panel className="p-6 sm:p-8">
-          <Eyebrow code="AP-05">{t('eyebrow.related')}</Eyebrow>
+          <Eyebrow code="AP-06">{t('eyebrow.related')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('related.title')}</h2>
           <p className="mb-5 text-[14px] text-slate-500">{t('related.lead')}</p>
           <div className="mb-4 flex items-center justify-between gap-3">

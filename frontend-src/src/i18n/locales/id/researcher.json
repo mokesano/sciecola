@@ -134,7 +134,11 @@
     "legend_orcid": "Rekan ber-ORCID",
     "legend_noorcid": "Rekan tanpa ORCID",
     "legend_link": "Pernah menulis bersama",
-    "net_note": "Ukuran titik = jumlah karya bersama dengan peneliti ini; makin dekat ke tengah, makin sering berkolaborasi. {{links}} garis ungu menghubungkan rekan yang juga menulis bersama dalam {{works}} karya di profil."
+    "net_note": "Ukuran titik = jumlah karya bersama dengan peneliti ini; makin dekat ke tengah, makin sering berkolaborasi. {{links}} garis ungu menghubungkan rekan yang juga menulis bersama dalam {{works}} karya di profil.",
+    "net_zoom_in": "Perbesar",
+    "net_zoom_out": "Perkecil",
+    "net_reset": "Atur ulang tampilan",
+    "net_hint": "Gulir atau cubit untuk memperbesar, seret latar untuk menggeser, seret titik untuk memindahkannya; semua nama tampil saat diperbesar."
   },
   "venues": {
     "title": "Venue publikasi",

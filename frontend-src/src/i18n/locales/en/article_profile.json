@@ -52,7 +52,8 @@
     "authors": "Authors",
     "year": "Year published",
     "references": "References",
-    "affiliations": "Affiliations"
+    "affiliations": "Affiliations",
+    "quartile": "Journal quartile"
   },
   "eyebrow": {
     "abstract": "Abstract",
