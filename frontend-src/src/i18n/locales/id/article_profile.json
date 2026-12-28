@@ -22,7 +22,8 @@
   "hero": {
     "copy": "Salin tautan DOI",
     "open_publisher": "Buka di penerbit",
-    "see_analysis": "Lihat analisis SDG"
+    "see_analysis": "Lihat analisis SDG",
+    "see_biblio": "Lihat bibliografi"
   },
   "radar": {
     "aria": "Radar komponen klasifikasi SDG artikel",
@@ -46,20 +47,23 @@
     "citations": "Sitasi",
     "rank": "Peringkat sitasi",
     "rank_value": "Melampaui {{pct}}%",
-    "sdgs": "SDG ditetapkan",
+    "sdgs": "SDG terpetakan",
     "confidence": "Kepercayaan tertinggi",
     "authors": "Penulis",
-    "year": "Tahun terbit"
+    "year": "Tahun terbit",
+    "references": "Referensi",
+    "affiliations": "Afiliasi"
   },
   "eyebrow": {
     "abstract": "Abstrak",
-    "analysis": "Analisis SDG",
+    "analysis": "SDG",
     "citations": "Sitasi",
     "journal": "Jurnal",
     "authors": "Penulis",
     "related": "Artikel terkait",
-    "cited_by": "Dikutip oleh",
-    "references": "Referensi"
+    "cited_by": "Kutipan",
+    "references": "Referensi",
+    "biblio": "Bibliografi"
   },
   "abstract": {
     "title": "Abstrak",
@@ -67,7 +71,7 @@
     "keywords": "Kata kunci bukti"
   },
   "analysis": {
-    "title": "Mengapa artikel ini dipetakan ke SDG tersebut",
+    "title": "SDG yang dipetakan pada artikel ini",
     "lead": "Skor kepercayaan, empat komponen penilaian mesin SDG Sciecola, dan kutipan teks yang menjadi bukti.",
     "empty": "Artikel ini belum dipetakan ke SDG mana pun.",
     "level": "tingkat {{level}}",
@@ -75,14 +79,21 @@
     "no_detail": "Rincian analisis tidak tersimpan",
     "pathway": "Jalur kontribusi",
     "evidence": "Bukti dalam teks",
-    "candidates": "SDG lain yang ikut dievaluasi tetapi skornya di bawah ambang penetapan:"
+    "candidates": "SDG lain yang ikut dievaluasi tetapi skornya di bawah ambang penetapan:",
+    "count": "{{n}} SDG ditetapkan",
+    "lead_click": "Hasil mesin SDG Sciecola. Warna kartu makin pekat = tingkat keyakinan makin tinggi. Sorot kartu untuk keterangan singkat; klik untuk melihat dasar dan analisis lengkapnya.",
+    "tip_conf": "keyakinan {{pct}}",
+    "tip_click": "Klik untuk dasar & analisis lengkap"
   },
   "citations": {
     "title": "Jumlah sitasi",
     "lead": "Angka terbaik dari beberapa sumber sitasi.",
     "rank": "Lebih banyak disitasi daripada {{pct}}% dari {{n}} artikel Sciecola yang terbit pada {{year}}.",
     "no_rank": "Belum ada pembanding dari tahun terbit yang sama.",
-    "sources": "Per sumber"
+    "sources": "Per sumber",
+    "total": "Total kutipan",
+    "by_year": "Kutipan per tahun",
+    "by_year_empty": "Sebaran kutipan per tahun belum tersedia."
   },
   "sources": {
     "crossref": "Crossref",
@@ -108,14 +119,17 @@
     "no_scopus": "Metrik Scopus jurnal tidak tersedia; nilai yang tampil berasal dari database Sciecola.",
     "best_in": "Kuartil terbaik, di subjek {{name}}",
     "subjects_title": "Kuartil Scopus per kategori subjek jurnal",
-    "subjects_note": "Scopus menetapkan kuartil untuk setiap kategori subjek jurnal (persentil CiteScore: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25)."
+    "subjects_note": "Scopus menetapkan kuartil untuk setiap kategori subjek jurnal (persentil CiteScore: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25).",
+    "doi": "DOI"
   },
   "authors": {
     "title": "{{n}} penulis",
     "first": "Penulis pertama",
     "corresponding": "Penulis korespondensi",
     "no_orcid": "Tanpa ORCID",
-    "more": "dan {{n}} lainnya"
+    "more": "dan {{n}} lainnya",
+    "all": "Tampilkan semua {{n}} penulis",
+    "less": "Ringkas"
   },
   "related": {
     "title": "Artikel dengan SDG serupa",
@@ -167,18 +181,23 @@
     "17": "Kemitraan untuk Mencapai Tujuan"
   },
   "cited_by": {
-    "title": "Artikel yang mengutip",
-    "lead": "Semua artikel yang mengutip, dihimpun dari OpenAlex, Crossref, OpenCitations, Semantic Scholar, dan PubMed; terbaru lebih dulu."
+    "title": "Kutipan artikel ini",
+    "lead": "Jumlah kutipan, perkembangannya per tahun, sumbernya, dan daftar artikel yang mengutip (dari OpenAlex, Crossref, OpenCitations, Semantic Scholar, dan PubMed; terbaru lebih dulu).",
+    "empty": "Belum ada artikel pengutip yang tercatat."
   },
   "references": {
     "title": "Daftar referensi",
-    "lead": "Artikel yang dikutip oleh artikel ini, dari Crossref, OpenAlex, OpenCitations, dan Semantic Scholar."
+    "lead": "Artikel yang dikutip oleh artikel ini, dari Crossref, OpenAlex, OpenCitations, dan Semantic Scholar.",
+    "empty": "Belum ada referensi yang tercatat untuk artikel ini."
   },
   "links": {
     "showing": "Menampilkan {{n}} dari {{total}}",
     "in_sciecola": "di Sciecola",
     "more": "Tampilkan {{n}} lagi",
-    "loading": "Memuat…"
+    "loading": "Memuat…",
+    "range": "{{from}}–{{to}} dari {{total}}",
+    "per_page": "Per halaman",
+    "failed": "Daftar referensi dan kutipan belum bisa dimuat. Coba muat ulang halaman."
   },
   "contributor": {
     "active": {
@@ -200,5 +219,41 @@
   },
   "legend": {
     "level": "Tingkat keyakinan:"
+  },
+  "affiliations": {
+    "all": "Tampilkan semua {{n}} afiliasi",
+    "less": "Ringkas"
+  },
+  "biblio": {
+    "title": "Abstrak & data terbitan",
+    "cite": "Cara mengutip (APA)",
+    "copy": "Salin",
+    "copied": "Tersalin"
+  },
+  "asd": {
+    "eyebrow": "Analisis SDG {{n}}",
+    "subtitle": "Dasar pemetaan SDG pada artikel ini",
+    "close": "Tutup",
+    "explain": "Mesin SDG Sciecola memetakan artikel ini ke SDG {{n}} — {{name}} — dengan keyakinan {{conf}}%, berdasarkan judul, abstrak, dan kata kunci artikel.",
+    "explain_level": "Tingkat keyakinannya {{level}}.",
+    "explain_type": "Artikel ini tergolong {{type}}: {{desc}}.",
+    "k_conf": "Keyakinan",
+    "k_level": "Tingkat",
+    "k_type": "Tipe kontribusi",
+    "k_evidence": "Bukti teks",
+    "comp_title": "Empat skor komponen",
+    "comp_lead": "Komponen yang membentuk skor keyakinan, skala 0–1.",
+    "comp_keyword_desc": "kecocokan kata kunci SDG di teks artikel",
+    "comp_similarity_desc": "kemiripan teks dengan deskripsi target SDG",
+    "comp_substantive_desc": "kedalaman bahasan tema SDG",
+    "comp_causal_desc": "pernyataan dampak/sebab-akibat terhadap SDG",
+    "radar_title": "Perbandingan dengan SDG lain",
+    "radar_lead": "Keempat komponen setiap SDG yang ditetapkan; SDG ini disorot. Klik titik SDG lain untuk berpindah.",
+    "evidence_lead": "Kutipan teks artikel tempat kata kunci SDG ditemukan (disorot).",
+    "causal": "Pernyataan sebab-akibat",
+    "method_title": "Catatan metode",
+    "m1": "Klasifikasi memakai mesin SDG Sciecola; satu artikel bisa dipetakan ke beberapa SDG.",
+    "m2": "Tingkat keyakinan (tinggi, sedang, rendah) dan tipe kontribusi berasal dari mesin yang sama dengan profil peneliti.",
+    "m3": "SDG yang skornya di bawah ambang penetapan tampil sebagai kandidat di bawah kartu SDG."
   }
 }

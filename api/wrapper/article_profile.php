@@ -18,8 +18,11 @@ declare(strict_types=1);
  *     diambil, sangia-apis GET /api/v1/citation/doi?limit=0 (semua sumber, semua pengutip)
  *     dipanggil dulu dan hasilnya disimpan ke database; sisa pengutip OpenAlex yang belum
  *     terambil dilanjutkan cron aplikasi. Dipanggil halaman artikel setelah profil tampil.
- * GET /api/article_profile.php?doi=…&citations=1&kind=cited_by|references&offset=N
- *     halaman berikutnya dari daftar tersimpan (tombol "Tampilkan lebih banyak").
+ * GET /api/article_profile.php?doi=…&citations=1&kind=cited_by|references&offset=N[&limit=10..200]
+ *     satu halaman dari daftar tersimpan (pagination daftar referensi & kutipan; bawaan 200).
+ *
+ * Afiliasi penulis (authors[].aff = nomor indeks, affiliations = daftar indeks bernomor) dari
+ * publication_affiliations (harvester afiliasi Sangia APIs; institusi disinkronkan dengan ROR).
  *
  * Sumber data:
  * - Database Sciecola (publications, publication_authors, work_sdgs, journals) bila DOI tersimpan
@@ -63,7 +66,7 @@ try {
         $kind = in_array($_GET['kind'] ?? '', ['cited_by', 'references'], true) ? (string) $_GET['kind'] : null;
         $out = $kind === null
             ? articleCitationLinks(strtolower($doi))
-            : articleCitationPage(strtolower($doi), $kind, max(0, (int) ($_GET['offset'] ?? 0)));
+            : articleCitationPage(strtolower($doi), $kind, max(0, (int) ($_GET['offset'] ?? 0)), max(1, min(200, (int) ($_GET['limit'] ?? 200))));
         echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
@@ -158,21 +161,96 @@ function articleCitationLinks(string $doi): array {
     ];
 }
 
-/** Halaman berikutnya (200) dari pengutip atau referensi tersimpan. */
-function articleCitationPage(string $doi, string $kind, int $offset): array {
+/** Satu halaman (≤ 200) dari pengutip atau referensi tersimpan. */
+function articleCitationPage(string $doi, string $kind, int $offset, int $limit = 200): array {
     $pdo = \Sciecola\Database\Db::pdo();
     if ($pdo === null) {
         return ['status' => 'error', 'message' => 'Database tidak tersedia'];
     }
-    $links = (new \Sciecola\Citation\CitationStore($pdo))->linksFor($doi, 200, $offset, $kind);
+    $links = (new \Sciecola\Citation\CitationStore($pdo))->linksFor($doi, $limit, $offset, $kind);
     return [
         'status' => 'success',
         'doi'    => $doi,
         'kind'   => $kind,
         'offset' => $offset,
+        'limit'  => $limit,
         'items'  => $links[$kind],
         'total'  => $links[$kind . '_total'],
     ];
+}
+
+/**
+ * Afiliasi penulis untuk satu artikel dari publication_affiliations. Institusi yang sama dipakai
+ * bersama (satu nomor indeks), urut menurut kemunculan pertama pada urutan penulis.
+ * author_position (0-based, urutan authorships) dicocokkan ke publication_authors.sequence (1-based),
+ * cadangannya nama penulis. Tabel belum dibuat harvester → tanpa afiliasi.
+ * @return array{0:array,1:list<array{n:int,name:string,code:?string,rorId:?string,country:?string,city:?string}>}
+ */
+function articleAffiliations(PDO $pdo, string $doi, array $authors): array {
+    try {
+        \Sciecola\Institution\PublicCode::ensure($pdo);
+        $merged = \Sciecola\Institution\Canonical::ready($pdo);
+        $code = \Sciecola\Institution\PublicCode::COLUMN;
+        $st = $pdo->prepare(
+            'SELECT pa.author_position, pa.author_name, pa.raw_name, pa.country AS raw_country,
+                    COALESCE(m.id, i.id) AS inst_id, COALESCE(m.name, i.name) AS name, COALESCE(m.' . $code . ', i.' . $code . ') AS code,
+                    COALESCE(m.ror_id, i.ror_id) AS ror_id, COALESCE(m.country, i.country) AS country, COALESCE(m.city, i.city) AS city
+               FROM publication_affiliations pa
+               LEFT JOIN institutions i ON i.id = pa.institution_id
+               LEFT JOIN institutions m ON ' . ($merged ? 'm.id = i.merged_into' : '1 = 0') . '
+              WHERE pa.doi = ? ORDER BY pa.author_position, pa.id'
+        );
+        $st->execute([strtolower($doi)]);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+    } catch (Throwable) {
+        return [$authors, []];
+    }
+    if ($rows === []) {
+        return [$authors, []];
+    }
+    $norm = static fn ($s) => trim(preg_replace('/\s+/', ' ', preg_replace('/[^\p{L}\p{N} ]+/u', ' ', mb_strtolower((string) $s)) ?? '') ?? '');
+    $byPos = [];
+    $byName = [];
+    foreach ($authors as $k => $p) {
+        $byPos[(int) ($p['position'] ?? 0)] = $k;
+        $byName[$norm($p['name'] ?? '')] ??= $k;
+    }
+    $perAuthor = [];
+    $info = [];
+    foreach ($rows as $r) {
+        $name = trim((string) ($r['name'] ?? '')) ?: trim((string) ($r['raw_name'] ?? ''));
+        if ($name === '') {
+            continue;
+        }
+        $k = $byPos[(int) $r['author_position'] + 1] ?? $byName[$norm($r['author_name'] ?? '')] ?? null;
+        if ($k === null) {
+            continue;
+        }
+        $key = $r['inst_id'] !== null ? 'i' . $r['inst_id'] : 'r' . $norm($name);
+        $info[$key] ??= [
+            'name' => $name, 'code' => !empty($r['code']) ? (string) $r['code'] : null,
+            'rorId' => !empty($r['ror_id']) ? (string) $r['ror_id'] : null,
+            'country' => !empty($r['country']) ? (string) $r['country'] : (!empty($r['raw_country']) ? (string) $r['raw_country'] : null),
+            'city' => !empty($r['city']) ? (string) $r['city'] : null,
+        ];
+        $perAuthor[$k][$key] = true;
+    }
+    // nomor indeks menurut urutan penulis
+    $index = [];
+    foreach (array_keys($authors) as $k) {
+        foreach (array_keys($perAuthor[$k] ?? []) as $key) {
+            $index[$key] ??= count($index) + 1;
+        }
+    }
+    foreach ($authors as $k => &$p) {
+        $p['aff'] = array_map(static fn ($key) => $index[$key], array_keys($perAuthor[$k] ?? []));
+    }
+    unset($p);
+    $list = [];
+    foreach ($index as $key => $n) {
+        $list[] = ['n' => $n] + $info[$key];
+    }
+    return [$authors, $list];
 }
 
 /**
@@ -482,6 +560,7 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
             error_log('[article_profile] sangiaid: ' . $e->getMessage());
         }
     }
+    [$authors, $affiliations] = $pdo !== null && $authors ? articleAffiliations($pdo, (string) $a['doi'], $authors) : [$authors, []];
 
     return [
         'status'          => 'success',
@@ -496,6 +575,7 @@ function buildArticleProfileResponse(array $a, array $scopus = []) {
         'pages'           => $a['pages'],
         'publisher'       => $a['publisher'],
         'authors'         => $authors,
+        'affiliations'    => $affiliations,
         'journal'         => [
             'name'       => $j['name'] ?? null,
             'issn'       => $j['issn'] ?? null,

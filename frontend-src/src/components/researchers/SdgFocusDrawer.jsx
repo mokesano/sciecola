@@ -30,7 +30,7 @@ export const SdgIcon = ({ n, className = 'h-7 w-7' }) => (
 );
 
 /** Konteks bukti dari mesin: bagian [[…]] = kata yang cocok, disorot. */
-const Evidence = ({ text, color }) => (
+export const Evidence = ({ text, color }) => (
   <>
     {String(text).split(/(\[\[.*?\]\])/g).map((part, k) => (part.startsWith('[[')
       ? <mark key={k} className="rounded px-0.5 font-semibold text-slate-900" style={{ backgroundColor: `${color}33` }}>{part.slice(2, -2)}</mark>
@@ -38,7 +38,7 @@ const Evidence = ({ text, color }) => (
   </>
 );
 
-const Kpi = ({ label, value, hint }) => (
+export const Kpi = ({ label, value, hint }) => (
   <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5">
     <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-500">{label}</p>
     <p className="mt-1 font-mono text-[18px] font-semibold text-slate-900">{value}</p>
@@ -46,7 +46,7 @@ const Kpi = ({ label, value, hint }) => (
   </div>
 );
 
-const Section = ({ title, lead, children }) => (
+export const Section = ({ title, lead, children }) => (
   <section className="border-t border-slate-100 pt-5">
     <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
     {lead && <p className="mt-1 text-[13px] leading-relaxed text-slate-500">{lead}</p>}
@@ -59,7 +59,7 @@ const Tip = ({ active, payload, render }) => (active && payload?.length ? (
 ) : null);
 
 /** Batang mendatar (Recharts) untuk distribusi berlabel. */
-const HBars = ({ rows, fmt, dec = 0, max }) => (
+export const HBars = ({ rows, fmt, dec = 0, max }) => (
   <ResponsiveContainer width="100%" height={Math.max(60, rows.length * 34)}>
     <BarChart layout="vertical" data={rows} margin={{ top: 0, right: 44, bottom: 0, left: 0 }} barCategoryGap={8}>
       <XAxis type="number" hide domain={[0, max ?? 'auto']} />

@@ -22,7 +22,8 @@
   "hero": {
     "copy": "Copy DOI link",
     "open_publisher": "Open at publisher",
-    "see_analysis": "See SDG analysis"
+    "see_analysis": "See SDG analysis",
+    "see_biblio": "See bibliography"
   },
   "radar": {
     "aria": "Radar of the article's SDG classification components",
@@ -46,20 +47,23 @@
     "citations": "Citations",
     "rank": "Citation rank",
     "rank_value": "Beats {{pct}}%",
-    "sdgs": "SDGs assigned",
+    "sdgs": "SDGs mapped",
     "confidence": "Highest confidence",
     "authors": "Authors",
-    "year": "Year published"
+    "year": "Year published",
+    "references": "References",
+    "affiliations": "Affiliations"
   },
   "eyebrow": {
     "abstract": "Abstract",
-    "analysis": "SDG analysis",
+    "analysis": "SDGs",
     "citations": "Citations",
     "journal": "Journal",
     "authors": "Authors",
     "related": "Related articles",
-    "cited_by": "Cited by",
-    "references": "References"
+    "cited_by": "Citations",
+    "references": "References",
+    "biblio": "Bibliography"
   },
   "abstract": {
     "title": "Abstract",
@@ -67,7 +71,7 @@
     "keywords": "Evidence keywords"
   },
   "analysis": {
-    "title": "Why this article maps to these SDGs",
+    "title": "SDGs mapped to this article",
     "lead": "Confidence score, the four components scored by the Sciecola SDG engine, and the text passages used as evidence.",
     "empty": "This article has not been mapped to any SDG.",
     "level": "{{level}} level",
@@ -75,14 +79,21 @@
     "no_detail": "Analysis details were not stored",
     "pathway": "Contribution pathway",
     "evidence": "Evidence in the text",
-    "candidates": "Other SDGs that were evaluated but scored below the assignment threshold:"
+    "candidates": "Other SDGs that were evaluated but scored below the assignment threshold:",
+    "count": "{{n}} SDGs assigned",
+    "lead_click": "Results of the Sciecola SDG engine. A deeper card colour means higher confidence. Hover a card for a short note; click it to see the basis and full analysis.",
+    "tip_conf": "{{pct}} confidence",
+    "tip_click": "Click for the basis & full analysis"
   },
   "citations": {
     "title": "Citation count",
     "lead": "Best figure across several citation sources.",
     "rank": "Cited more than {{pct}}% of the {{n}} Sciecola articles published in {{year}}.",
     "no_rank": "No comparison from the same publication year yet.",
-    "sources": "By source"
+    "sources": "By source",
+    "total": "Total citations",
+    "by_year": "Citations per year",
+    "by_year_empty": "Citations per year are not available yet."
   },
   "sources": {
     "crossref": "Crossref",
@@ -108,14 +119,17 @@
     "no_scopus": "Scopus journal metrics are unavailable; values shown come from the Sciecola database.",
     "best_in": "Best quartile, in {{name}}",
     "subjects_title": "Scopus quartile by journal subject category",
-    "subjects_note": "Scopus assigns a quartile for each subject category of the journal (CiteScore percentile: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25)."
+    "subjects_note": "Scopus assigns a quartile for each subject category of the journal (CiteScore percentile: Q1 ≥ 75, Q2 50–74, Q3 25–49, Q4 < 25).",
+    "doi": "DOI"
   },
   "authors": {
     "title": "{{n}} authors",
     "first": "First author",
     "corresponding": "Corresponding author",
     "no_orcid": "No ORCID",
-    "more": "and {{n}} more"
+    "more": "and {{n}} more",
+    "all": "Show all {{n}} authors",
+    "less": "Show fewer"
   },
   "related": {
     "title": "Articles with similar SDGs",
@@ -167,18 +181,23 @@
     "17": "Partnerships for the Goals"
   },
   "cited_by": {
-    "title": "Citing articles",
-    "lead": "Every citing article, gathered from OpenAlex, Crossref, OpenCitations, Semantic Scholar and PubMed; newest first."
+    "title": "Citations of this article",
+    "lead": "How many times it is cited, the trend per year, the sources, and the list of citing articles (from OpenAlex, Crossref, OpenCitations, Semantic Scholar and PubMed; latest first).",
+    "empty": "No citing articles recorded yet."
   },
   "references": {
-    "title": "Reference list",
-    "lead": "Articles cited by this article, from Crossref, OpenAlex, OpenCitations and Semantic Scholar."
+    "title": "References",
+    "lead": "Articles cited by this article, from Crossref, OpenAlex, OpenCitations and Semantic Scholar.",
+    "empty": "No references recorded for this article yet."
   },
   "links": {
     "showing": "Showing {{n}} of {{total}}",
     "in_sciecola": "in Sciecola",
     "more": "Show {{n}} more",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "range": "{{from}}–{{to}} of {{total}}",
+    "per_page": "Per page",
+    "failed": "References and citations could not be loaded yet. Try reloading the page."
   },
   "contributor": {
     "active": {
@@ -200,5 +219,41 @@
   },
   "legend": {
     "level": "Confidence level:"
+  },
+  "affiliations": {
+    "all": "Show all {{n}} affiliations",
+    "less": "Show fewer"
+  },
+  "biblio": {
+    "title": "Abstract & publication data",
+    "cite": "How to cite (APA)",
+    "copy": "Copy",
+    "copied": "Copied"
+  },
+  "asd": {
+    "eyebrow": "SDG {{n}} analysis",
+    "subtitle": "Basis for mapping this article to the SDG",
+    "close": "Close",
+    "explain": "The Sciecola SDG engine maps this article to SDG {{n}} — {{name}} — with {{conf}}% confidence, based on the article’s title, abstract and keywords.",
+    "explain_level": "Its confidence level is {{level}}.",
+    "explain_type": "The article counts as {{type}}: {{desc}}.",
+    "k_conf": "Confidence",
+    "k_level": "Level",
+    "k_type": "Contributor type",
+    "k_evidence": "Text evidence",
+    "comp_title": "Four component scores",
+    "comp_lead": "Components that make up the confidence score, on a 0–1 scale.",
+    "comp_keyword_desc": "match of SDG keywords in the article text",
+    "comp_similarity_desc": "text similarity to the SDG target descriptions",
+    "comp_substantive_desc": "depth of discussion of SDG themes",
+    "comp_causal_desc": "impact / cause-and-effect statements toward the SDG",
+    "radar_title": "Compared with the other SDGs",
+    "radar_lead": "The four components of every assigned SDG; this SDG is highlighted. Click another SDG to switch.",
+    "evidence_lead": "Passages of the article where SDG keywords were found (highlighted).",
+    "causal": "Cause-and-effect statements",
+    "method_title": "Method notes",
+    "m1": "Classification uses the Sciecola SDG engine; one article can be mapped to several SDGs.",
+    "m2": "Confidence levels (high, medium, low) and contributor types come from the same engine as the researcher profile.",
+    "m3": "SDGs scoring below the assignment threshold appear as candidates under the SDG cards."
   }
 }

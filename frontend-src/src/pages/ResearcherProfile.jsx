@@ -66,7 +66,7 @@ const OpenPanel = ({ children, className = '' }) => (
 /** Deret angka di kaki hero. Butir dengan `onClick` (h-index, i10, rekan penulis) membuka panel samping. */
 const Readout = ({ items, cols = 'lg:grid-cols-7', t, fmt, fmt2 }) => (
   <div className="relative border-t border-white/10">
-    <Reveal className={`mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid grid-cols-2 sm:grid-cols-4 ${cols}`}>
+    <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:grid-cols-4 sm:px-6 ${cols} lg:px-8`}>
       {items.map((r, i) => {
         const value = (
           <>
@@ -412,7 +412,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
         <div className="pointer-events-none absolute inset-0 opacity-40"
           style={{ backgroundImage: 'linear-gradient(135deg, rgba(148,163,184,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px', maskImage: 'linear-gradient(90deg, transparent, black 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)' }} />
 
-        <div className={`relative mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid gap-8 py-12 lg:items-center lg:py-14 ${wizdam ? 'lg:grid-cols-[1fr_1.05fr]' : ''}`}>
+        <div className={`relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:items-center lg:px-8 lg:py-14 ${wizdam ? 'lg:grid-cols-[1fr_1.05fr]' : ''}`}>
           <div className="min-w-0">
             <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
               <Link to="/" className="shrink-0 hover:text-cyan-300">{t('breadcrumb.home')}</Link>
@@ -483,7 +483,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
         <Readout items={readout} cols="lg:grid-cols-8" t={t} fmt={fmt} fmt2={fmt2} />
       </section>
 
-      <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 space-y-8 pt-10">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
         <p className="text-[13px] text-slate-500">
           {author ? t('author.note', { v: (profile.nameVariants ?? [profile.name]).join(' · ') }) : ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
           {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
@@ -686,7 +686,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
       <section className="relative overflow-hidden bg-[#070b12] pt-[60px] text-white">
         <div className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(ellipse at 78% 60%, rgba(16,185,129,0.12), transparent 50%), radial-gradient(ellipse at 15% 0%, rgba(139,92,246,0.14), transparent 50%)' }} />
-        <div className="relative mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid gap-8 py-12 lg:grid-cols-[1fr_1fr] lg:items-center lg:py-14">
+        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-8 lg:py-14">
           <div className="min-w-0">
             <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
               <Link to="/" className="shrink-0 hover:text-emerald-300">{t('breadcrumb.home')}</Link>
@@ -725,7 +725,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
         <Readout items={readout} cols="lg:grid-cols-6" t={(k) => t(k.replace(/^stats\./, 'account.'))} fmt={fmt} fmt2={fmt} />
       </section>
 
-      <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 space-y-8 pt-10">
+      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
         <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
           <Panel className="p-6 sm:p-8">
             <Eyebrow code="A-01">{t('account.eyebrow_posts')}</Eyebrow>
