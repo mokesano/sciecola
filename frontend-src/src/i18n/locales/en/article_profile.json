@@ -179,5 +179,26 @@
     "in_sciecola": "in Sciecola",
     "more": "Show {{n}} more",
     "loading": "Loading…"
+  },
+  "contributor": {
+    "active": {
+      "label": "Active contributor",
+      "desc": "research makes a substantive contribution to the SDG (strong causal links & impact orientation)"
+    },
+    "relevant": {
+      "label": "Relevant contributor",
+      "desc": "research is clearly relevant to the SDG"
+    },
+    "discussant": {
+      "label": "Discussant",
+      "desc": "research discusses SDG-related themes"
+    },
+    "not_relevant": {
+      "label": "Not relevant",
+      "desc": "relevance to the SDG is not yet sufficient"
+    }
+  },
+  "legend": {
+    "level": "Confidence level:"
   }
 }

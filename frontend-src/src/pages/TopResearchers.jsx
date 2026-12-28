@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { ChevronDown, LayoutGrid, List, Search, Trophy, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import ImpactDecomposition, { PARTS } from '../components/rankings/ImpactDecomposition';
@@ -100,7 +101,8 @@ const TopResearchers = () => {
   const sortLabel = t(`sort.${sort}`);
   const est = (x) => (x.wizdam?.source === 'estimate' ? '≈' : '');
   const sws = (x) => `${est(x)}${fmt1(x.score.total)}`;
-  const metricOf = (x) => (sort === 'hindex' ? fmt(x.hIndex) : sort === 'citations' ? fmt(x.citations) : sort === 'publications' ? fmt(x.publications) : sws(x));
+  const hv = (x) => <HirschValue orcid={x.orcid} name={x.name} shown={x.hIndex}>{fmt(x.hIndex)}</HirschValue>;
+  const metricOf = (x) => (sort === 'hindex' ? hv(x) : sort === 'citations' ? fmt(x.citations) : sort === 'publications' ? fmt(x.publications) : sws(x));
   const subOf = (x) => [x.institution?.name, x.country ? `${countryFlag(x.country)} ${countryName(x.country, lang)}` : null].filter(Boolean).join(' · ');
   const sourceOf = (x) => (x.wizdam?.source === 'api'
     ? t('source.api', { d: x.wizdam.calculatedAt ? new Date(x.wizdam.calculatedAt.replace(' ', 'T')).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—' })
@@ -122,7 +124,7 @@ const TopResearchers = () => {
       </span>
     ),
     stats: [
-      { label: t('cols.hindex'), value: fmt(x.hIndex) },
+      { label: t('cols.hindex'), value: hv(x) },
       { label: t('cols.citations'), value: fmt(x.citations) },
       { label: t('cols.publications'), value: fmt(x.publications) },
     ],
@@ -288,7 +290,7 @@ const TopResearchers = () => {
                     <ScoreBar score={x.score} className="mt-2 h-2.5" />
                   </div>
                   <dl className="mt-4 grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-3 ring-1 ring-inset ring-slate-100">
-                    {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)], ['intl', x.intlShare != null ? `${Math.round(x.intlShare)}%` : '—']].map(([k, v]) => (
+                    {[['hindex', hv(x)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)], ['intl', x.intlShare != null ? `${Math.round(x.intlShare)}%` : '—']].map(([k, v]) => (
                       <div key={k} className="text-center"><dd className="font-mono text-[14px] font-semibold text-slate-900">{v}</dd><dt className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{t(`cols.${k}`)}</dt></div>
                     ))}
                   </dl>
@@ -316,7 +318,7 @@ const TopResearchers = () => {
                       {wide && (
                         <>
                           <span className="flex items-center gap-2"><ScoreBar score={x.score} className="h-2 flex-1" /><span className="w-12 text-right font-mono text-[14px] font-semibold text-slate-900">{sws(x)}</span></span>
-                          {[['hindex', fmt(x.hIndex)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)]].map(([k, v]) => (
+                          {[['hindex', hv(x)], ['citations', fmt(x.citations)], ['publications', fmt(x.publications)]].map(([k, v]) => (
                             <span key={k} className="text-right"><span className="block font-mono text-[14px] font-semibold text-slate-900">{v}</span><span className="block font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`cols.${k}`)}</span></span>
                           ))}
                         </>

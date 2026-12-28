@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { BadgeCheck, ExternalLink, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
@@ -401,7 +402,10 @@ const MyProfile = () => {
           {readout.map((r, i) => (
             <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)} title={t(`readout_desc.${r.k}`)}>
               <p className="font-mono text-[24px] font-semibold leading-none text-white">
-                {r.v === null || r.v === undefined ? '—' : <CountUp value={r.v} format={fmt} />}
+                {r.v === null || r.v === undefined ? '—'
+                  : (r.k === 'h_index' || r.k === 'i10') && user?.orcid
+                    ? <HirschValue orcid={user.orcid} name={profile.name} focus={r.k === 'i10' ? 'i10' : 'h'} shown={r.v}><CountUp value={r.v} format={fmt} /></HirschValue>
+                    : <CountUp value={r.v} format={fmt} />}
                 {r.suffix && <span className="text-[14px] text-slate-500">{r.suffix}</span>}
               </p>
               <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`readout.${r.k}`)}</p>

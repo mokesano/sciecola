@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../researchers/HirschDrawer';
 import {
   LayoutDashboard, User, BookOpen, Bookmark, BarChart3, Mail, Bell, Settings,
   Search, ArrowRight, Link2,
@@ -201,7 +202,9 @@ export default function UserHome() {
                     <p className="text-xl font-bold mt-1 tabular-nums">
                       {['publications', 'citations', 'hindex'].includes(k.key) && profileState === 'loading'
                         ? <span className="inline-block h-6 w-12 rounded bg-white/10 animate-pulse align-middle" />
-                        : fmt(k.value)}
+                        : k.key === 'hindex' && user?.orcid
+                          ? <HirschValue orcid={user.orcid} name={user?.name} shown={k.value}>{fmt(k.value)}</HirschValue>
+                          : fmt(k.value)}
                     </p>
                   </Link>
                 ))}

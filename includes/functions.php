@@ -249,7 +249,7 @@ function route_api_wrapper(): void {
         'my_articles.php', 'my_collections.php', 'my_impact_inputs.php', 'my_profile.php',
         'monitoring.php', 'my_statistics.php', 'notifications.php', 'partners.php', 'payments.php', 'payment_webhook.php', 'platform_stats.php', 'platform_timeline.php', 'premium.php',
         'profile_analysis.php', 'profile_lookup.php', 'projects.php', 'proxy.php', 'public_activity.php',
-        'researcher_distribution.php', 'researcher_profile.php', 'researchers.php',
+        'researcher_distribution.php', 'researcher_hirsch.php', 'researcher_profile.php', 'researchers.php',
         'research_matching.php', 'sdg_distribution.php', 'system_status.php', 'sdg_explorer.php', 'sdgs_cluster.php', 'sitemap.php',
         'sponsors.php', 'team_member_profile.php', 'teams.php', 'top_researchers.php', 'track.php',
         'trends_analysis.php', 'user_preferences.php',

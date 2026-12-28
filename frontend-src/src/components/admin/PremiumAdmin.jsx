@@ -13,7 +13,7 @@ import PremiumBadge from '../premium/PremiumBadge';
  */
 
 const FEATURES = ['verified_listing', 'featured_listing', 'partner_showcase', 'institution_report',
-  'data_export', 'priority_matching', 'analysis_quota'];
+  'data_export', 'priority_matching', 'analysis_quota', 'works_pagination'];
 const TIERS = ['sponsor', 'partner', 'collaborator'];
 const STATE_CLS = { active: 'bg-emerald-100 text-emerald-800', scheduled: 'bg-blue-100 text-blue-800', expired: 'bg-gray-100 text-gray-600', cancelled: 'bg-red-100 text-red-700' };
 const input = 'w-full rounded-lg border border-gray-200 px-3 py-2 text-[15px] focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none';

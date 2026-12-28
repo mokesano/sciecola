@@ -7,6 +7,9 @@ import {
 } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import HirschCurve from '../components/researchers/HirschCurve';
+import { HirschValue, useHirsch } from '../components/researchers/HirschDrawer';
+import Pagination from '../components/shared/Pagination';
+import { usePremium } from '../hooks/usePremium';
 import { PARTS as WIZDAM_PARTS } from '../components/rankings/ImpactDecomposition';
 import VerifiedBadge from '../components/researchers/VerifiedBadge';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
@@ -64,9 +67,13 @@ const Readout = ({ items, cols = 'lg:grid-cols-7', t, fmt, fmt2 }) => (
       {items.map((r, i) => (
         <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
           <p className="font-mono text-[24px] font-semibold leading-none text-white">
-            {r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />}
+            {(() => {
+              const node = r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />;
+              return r.wrap && r.v !== null && r.v !== undefined ? r.wrap(node) : node;
+            })()}
           </p>
           <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
+          {r.sub && <p className="mt-1 text-[11px] leading-snug text-slate-400" title={r.subTitle}>{r.sub}</p>}
         </div>
       ))}
     </Reveal>
@@ -75,9 +82,24 @@ const Readout = ({ items, cols = 'lg:grid-cols-7', t, fmt, fmt2 }) => (
 
 const Empty = ({ children }) => <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{children}</p>;
 
-/** Daftar karya (paling disitasi / terbaru) dengan pilihan Kartu/Daftar. */
-const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) => {
+/** Ukuran halaman kartu karya: 10 gratis; 25–200 = fitur premium works_pagination (bila premium aktif). */
+const WORK_SIZES = [10, 25, 50, 100, 150, 200];
+
+/** Daftar karya (paling disitasi / terbaru) dengan pilihan Kartu/Daftar dan pagination (10 per halaman). */
+const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty, maxC }) => {
   const [view, setView] = useState('list');
+  const premium = usePremium();
+  // Premium mati, fitur tidak dicentang, anggota aktif, atau admin → semua ukuran boleh dipakai.
+  const unlocked = !premium.enabled || !premium.features?.works_pagination || !!premium.me || !!premium.is_admin;
+  const [size, setSize] = useState(10);
+  const [page, setPage] = useState(1);
+  const [askPremium, setAskPremium] = useState(false);
+  const total = allWorks.length;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const current = Math.min(page, pages);
+  const offset = (current - 1) * size;
+  const works = allWorks.slice(offset, offset + size);
+  useEffect(() => { if (!unlocked && size > 10) setSize(10); }, [unlocked, size]);
   const href = (w) => (w.doi ? doiPath(w.doi) : null);
   const Title = ({ w, className }) => (href(w)
     ? <Link to={href(w)} className={`${className} hover:text-indigo-700`}><RichText text={w.title} /></Link>
@@ -88,7 +110,9 @@ const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) =
       <h2 className="mb-1 text-xl font-semibold text-slate-900">{title}</h2>
       <p className="mb-5 text-[14px] text-slate-500">{lead}</p>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">{t('works.showing', { n: fmt(works.length) })}</p>
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+          {total > 0 ? t('works.showing_range', { from: fmt(offset + 1), to: fmt(offset + works.length), total: fmt(total) }) : t('works.showing', { n: fmt(0) })}
+        </p>
         <ViewToggle view={view} setView={setView} t={t} />
       </div>
       {works.length === 0 ? <Empty>{empty}</Empty> : view === 'grid' ? (
@@ -109,7 +133,7 @@ const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) =
         <Reveal key="l" as="ol" className="divide-y divide-slate-100">
           {works.map((w, i) => (
             <li key={`${w.doi ?? i}`} className="viz-fade grid grid-cols-[28px_1fr_auto] gap-3 py-3.5" style={at(i * 30, 400)}>
-              <span className="pt-0.5 font-mono text-[12px] text-slate-400">{i + 1}</span>
+              <span className="pt-0.5 font-mono text-[12px] text-slate-400">{offset + i + 1}</span>
               <div className="min-w-0">
                 <Title w={w} className="line-clamp-2 text-[15px] font-medium leading-snug text-slate-900" />
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
@@ -126,6 +150,21 @@ const WorkPanel = ({ code, eyebrow, title, lead, works, t, fmt, empty, maxC }) =
             </li>
           ))}
         </Reveal>
+      )}
+      {total > 10 && (
+        <Pagination className="mt-5" page={current} totalPages={pages} total={total} pageSize={size}
+          onPageChange={setPage} onPageSizeChange={(n) => { setSize(n); setPage(1); }} pageSizes={WORK_SIZES}
+          lockedSizes={unlocked ? [] : WORK_SIZES.filter((n) => n > 10)} onLockedSize={() => setAskPremium(true)} />
+      )}
+      {askPremium && (
+        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
+          <p className="flex items-center gap-2 font-semibold text-amber-900"><Lock className="h-4 w-4" />{t('works.premium_title')}</p>
+          <p className="mt-1 text-[14px] text-amber-800">{t('works.premium_desc')}</p>
+          <div className="mt-3 flex gap-2">
+            <Link to="/premium" className="rounded-lg bg-amber-500 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-amber-600">{t('works.premium_cta')}</Link>
+            <button type="button" onClick={() => setAskPremium(false)} className="rounded-lg px-3 py-1.5 text-[13px] text-amber-800 hover:bg-amber-100">{t('works.premium_close')}</button>
+          </div>
+        </div>
       )}
     </Panel>
   );
@@ -215,6 +254,10 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
   const [coView, setCoView] = useState('grid');
   const [copied, setCopied] = useState(false);
   const premiumTier = usePremiumTier(profile.orcid || '');
+  const hirsch = useHirsch();
+  const hirschWrap = (focus, shownV) => (profile.orcid
+    ? (node) => <HirschValue orcid={profile.orcid} name={profile.name} focus={focus} shown={shownV}>{node}</HirschValue>
+    : null);
 
   const ins = useMemo(() => rawInsight ?? fallbackInsight(profile), [rawInsight, profile]);
   const st = ins.stats ?? {};
@@ -234,9 +277,11 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
   const readout = [
     { k: 'wizdam', v: wizdam ? wizdam.composite : null, dec: true },
     { k: 'works', v: totalWorks },
-    { k: 'citations', v: citations },
-    { k: 'hindex', v: h },
-    { k: 'i10', v: st.i10 ?? profile.i10Index ?? null },
+    { k: 'citations', v: citations,
+      // jumlah sitasi berasal dari sekian dokumen pengutip berbeda (citation_links)
+      sub: st.citingDocuments != null ? t('stats_sub.citing', { n: fmt(st.citingDocuments) }) : null, subTitle: t('stats_sub.citing_title') },
+    { k: 'hindex', v: h, wrap: hirschWrap('h', h) },
+    { k: 'i10', v: st.i10 ?? profile.i10Index ?? null, wrap: hirschWrap('i10', st.i10 ?? profile.i10Index ?? null) },
     { k: 'cpp', v: st.cpp, dec: true },
     { k: 'sdgs', v: (ins.sdgs ?? []).length },
     { k: 'coauthors', v: st.coauthors ?? null },
@@ -364,7 +409,15 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
               <h2 className="text-xl font-semibold text-slate-900">{t('curve.title')}</h2>
               <p className="mt-1 text-[14px] text-slate-500">{t('curve.lead', { h: fmt(h) })}</p>
             </div>
-            {ins.curve?.length > 0 && <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
+            <div className="flex flex-col items-end gap-2">
+              {ins.curve?.length > 0 && <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
+              {profile.orcid && hirsch && (
+                <button type="button" onClick={() => hirsch.open({ orcid: profile.orcid }, { name: profile.name, focus: 'h', shown: h })}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-[13px] font-medium text-cyan-800 hover:bg-cyan-100">
+                  {t('curve.open_drawer')} <ArrowUpRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
           <HirschCurve tone="light" curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
             onOpen={(c) => navigate(doiPath(c.doi))}

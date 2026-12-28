@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import toast from 'react-hot-toast';
 import {
   Search, MapPin, Building2, SlidersHorizontal, Share2, MessageSquare, ExternalLink, Link2,
@@ -171,7 +172,7 @@ function MatchCard({ m, rank, t, onProfile, onMessage, onCopy }) {
         {[['h_index', m.h_index, Award], ['publications', m.publications, BookOpen], ['collaborations', m.collaborations, Users]].map(([k, v, Icon]) => (
           <div key={k} className="flex flex-col-reverse px-2 py-3">
             <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t(`card.${k}`)}</dt>
-            <dd className="flex items-center justify-center gap-1.5 font-mono text-lg font-semibold tabular-nums text-white"><Icon className="h-3.5 w-3.5 text-cyan-300" />{v ?? 0}</dd>
+            <dd className="flex items-center justify-center gap-1.5 font-mono text-lg font-semibold tabular-nums text-white"><Icon className="h-3.5 w-3.5 text-cyan-300" />{k === 'h_index' ? <HirschValue orcid={m.orcid} name={m.name} shown={v ?? 0}>{v ?? 0}</HirschValue> : (v ?? 0)}</dd>
           </div>
         ))}
       </dl>

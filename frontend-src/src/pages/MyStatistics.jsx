@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Radar, Line, Legend } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { downloadCsv } from '../hooks/usePremium';
@@ -163,7 +164,11 @@ const MyStatistics = () => {
               <span className="text-[15px] text-gray-600 font-medium">{t(`cards.${stat.key}`)}</span>
             </div>
             <div className="flex items-end gap-2">
-              <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {stat.key === 'hindex' && user?.orcid
+                  ? <HirschValue orcid={user.orcid} name={user?.name} shown={stat.value}>{stat.value}</HirschValue>
+                  : stat.value}
+              </p>
 {stat.growth && (
                             <span className="text-sm flex items-end gap-1 font-bold text-green-600">
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

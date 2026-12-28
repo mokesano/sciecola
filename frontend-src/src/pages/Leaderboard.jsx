@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { BookOpen, Building2, LayoutGrid, List, Medal, UserRound, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import GroupArena from '../components/rankings/GroupArena';
@@ -73,6 +74,12 @@ const Leaderboard = () => {
   const metricLower = isWizdam ? metricLabel : metricLabel.toLowerCase(); // nama skor ditulis apa adanya
   const est = (x) => (type === 'researchers' && x.wizdam?.source === 'estimate' ? '≈' : '');
   const valueOf = (x) => `${isWizdam ? est(x) : ''}${fmtV(x.value)}`;
+  /** h-index / i10-index yang bisa diklik → panel kurva Hirsch (peneliti: ORCID, institusi: kode publik). */
+  const hirschable = type === 'researchers' || type === 'institutions';
+  const hv = (x, focus, node, shown) => (hirschable
+    ? <HirschValue orcid={type === 'researchers' ? x.orcid : undefined} institution={type === 'institutions' ? x.id : undefined} name={x.name} focus={focus} shown={shown}>{node}</HirschValue>
+    : node);
+  const valueEl = (x) => (metric === 'hindex' || metric === 'i10' ? hv(x, metric === 'i10' ? 'i10' : 'h', valueOf(x), x.value) : valueOf(x));
   const chooseType = (v) => { setType(v); setMetric(DEFAULT_METRIC[v]); };
   const chooseGroup = (g) => { setGroup(g); setCountry(''); };
   const chooseContinent = (c) => { setContinent(c); setCountry(''); };
@@ -89,10 +96,10 @@ const Leaderboard = () => {
   const statsOf = (x) => {
     const base = [
       ...(type === 'researchers' ? [['wizdam', `${est(x)}${fmt2(x.score?.total)}`]] : []),
-      ['citations', fmt(x.citations)], ['hindex', fmt(x.hIndex)], ['publications', fmt(x.publications)],
+      ['citations', fmt(x.citations)], ['hindex', hv(x, 'h', fmt(x.hIndex), x.hIndex)], ['publications', fmt(x.publications)],
       ...(type === 'institutions' ? [['researchers', fmt(x.researchers)]] : []),
       ...(type === 'journals' ? [['citescore', fmt2(x.citescore)], ['sjr', fmt2(x.sjr)]] : []),
-      ...(type === 'researchers' ? [['i10', fmt(x.i10)], ['cpp', fmt2(x.cpp)]] : []),
+      ...(type === 'researchers' ? [['i10', hv(x, 'i10', fmt(x.i10), x.i10)], ['cpp', fmt2(x.cpp)]] : []),
     ];
     return base.filter(([k]) => k !== metric).slice(0, 3).map(([k, v]) => ({ label: t(`metrics.${type}.${k}`), value: v }));
   };
@@ -107,7 +114,7 @@ const Leaderboard = () => {
     key: `${x.rank}-${x.orcid ?? x.id ?? x.name}`, rank: x.rank, title: titleOf(x), href: hrefOf(x), verified: !!x.verified,
     sub: subOf(x) || null,
     meta: [type === 'journals' && x.id ? `ISSN ${x.id}` : sidOf(x), filtered ? t('global_rank', { n: fmt(x.globalRank) }) : null].filter(Boolean).join(' · ') || null,
-    value: valueOf(x), valueLabel: metricLabel, badge: extraBadge(x), stats: statsOf(x),
+    value: valueEl(x), valueLabel: metricLabel, badge: extraBadge(x), stats: statsOf(x),
   })), [data, lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const s = data?.summary;
@@ -257,7 +264,7 @@ const Leaderboard = () => {
                   <article key={`${x.rank}`} className="viz-fade rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-lg" style={at(Math.min(i, 12) * 35, 420)}>
                     <div className="flex items-start justify-between gap-2">
                       <span className="font-mono text-[20px] font-semibold text-slate-900">#{x.rank}</span>
-                      <span className="text-right"><span className="block font-mono text-[18px] font-semibold text-slate-900">{valueOf(x)}</span><span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{metricLabel}</span></span>
+                      <span className="text-right"><span className="block font-mono text-[18px] font-semibold text-slate-900">{valueEl(x)}</span><span className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{metricLabel}</span></span>
                     </div>
                     <h3 className="mt-2 flex min-w-0 items-center gap-1.5 text-[15px] font-semibold text-slate-900">
                       {to ? <Link to={to} className="truncate hover:text-indigo-700">{titleOf(x)}</Link> : <span className="truncate">{titleOf(x)}</span>}
@@ -290,7 +297,7 @@ const Leaderboard = () => {
                     </span>
                     <span className={wide ? 'flex items-center gap-2' : 'text-right'}>
                       {wide && <span className="h-1.5 flex-1 rounded-full bg-slate-100"><span className="block h-full rounded-full bg-violet-500" style={{ width: `${pct}%` }} /></span>}
-                      <span className="font-mono text-[15px] font-semibold text-slate-900">{valueOf(x)}</span>
+                      <span className="font-mono text-[15px] font-semibold text-slate-900">{valueEl(x)}</span>
                     </span>
                     {wide && statsOf(x).map((st) => <span key={st.label} className="text-right"><span className="block font-mono text-[13px] text-slate-800">{st.value}</span><span className="block font-mono text-[9px] uppercase tracking-[0.1em] text-slate-400">{st.label}</span></span>)}
                   </li>

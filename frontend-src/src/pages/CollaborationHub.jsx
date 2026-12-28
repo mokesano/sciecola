@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import {
   ArrowRight, ArrowUpRight, Check, FolderKanban, LayoutGrid, List, MapPin, Network, Search, Send, Sparkles, UserSearch, X,
 } from 'lucide-react';
@@ -184,7 +185,7 @@ const ResearcherCard = ({ r, t, fmt, onInvite, i, rank, maxCollab }) => {
             { k: 'citations', v: r.citations },
           ].map((m) => (
             <div key={m.k} className="px-2 py-2.5 text-center">
-              <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{fmt(m.v)}</p>
+              <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{m.k === 'h' ? <HirschValue orcid={r.orcid} name={r.name} shown={m.v}>{fmt(m.v)}</HirschValue> : fmt(m.v)}</p>
               <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
             </div>
           ))}
@@ -230,12 +231,12 @@ const ResearcherRow = ({ r, t, fmt, onInvite, i, rank, wide }) => (
     </div>
     {wide ? [{ k: 'collabs', v: r.collaborations }, { k: 'h', v: r.hIndex }, { k: 'citations', v: r.citations }].map((m) => (
       <div key={m.k} className="text-right">
-        <p className="font-mono text-[14px] font-semibold text-slate-900">{fmt(m.v)}</p>
+        <p className="font-mono text-[14px] font-semibold text-slate-900">{m.k === 'h' ? <HirschValue orcid={r.orcid} name={r.name} shown={m.v}>{fmt(m.v)}</HirschValue> : fmt(m.v)}</p>
         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
       </div>
     )) : (
       <p className="pl-[92px] font-mono text-[12px] text-slate-500">
-        {fmt(r.collaborations)} {t('card.collabs').toLowerCase()} · h {fmt(r.hIndex)} · {fmt(r.citations)} {t('card.citations').toLowerCase()}
+        {fmt(r.collaborations)} {t('card.collabs').toLowerCase()} · h <HirschValue orcid={r.orcid} name={r.name} shown={r.hIndex}>{fmt(r.hIndex)}</HirschValue> · {fmt(r.citations)} {t('card.citations').toLowerCase()}
       </p>
     )}
     <button type="button" onClick={() => onInvite(r)}

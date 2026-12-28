@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { ArrowUpRight, Building2, LayoutGrid, List, Search, UserRound, X } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import ResearcherConstellation from '../components/researchers/ResearcherConstellation';
@@ -82,7 +83,7 @@ const ResearcherCard = ({ r, t, fmt, fmt2, i, maxH }) => {
       </div>
       <div className="mt-3 overflow-hidden rounded-xl bg-slate-50 ring-1 ring-inset ring-slate-100">
         <div className="grid grid-cols-3 divide-x divide-slate-200/70">
-          {[{ k: 'hindex', v: fmt(r.hIndex) }, { k: 'publications', v: fmt(r.publications) }, { k: 'citations', v: fmt(r.citations) }].map((m) => (
+          {[{ k: 'hindex', v: <HirschValue orcid={r.orcid} name={r.name} shown={r.hIndex}>{fmt(r.hIndex)}</HirschValue> }, { k: 'publications', v: fmt(r.publications) }, { k: 'citations', v: fmt(r.citations) }].map((m) => (
             <div key={m.k} className="px-2 py-2.5 text-center">
               <p className="font-mono text-[17px] font-semibold leading-none text-slate-900">{m.v}</p>
               <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
@@ -126,14 +127,14 @@ const ResearcherRow = ({ r, t, fmt, i, rank, wide }) => (
         <div className="flex min-w-0 flex-wrap gap-1">{r.sdgs.slice(0, 3).map((s) => <SdgChip key={s.sdg} n={s.sdg} />)}</div>
         {[{ k: 'hindex', v: r.hIndex }, { k: 'publications', v: r.publications }, { k: 'citations', v: r.citations }].map((m) => (
           <div key={m.k} className="text-right">
-            <p className="font-mono text-[14px] font-semibold text-slate-900">{fmt(m.v)}</p>
+            <p className="font-mono text-[14px] font-semibold text-slate-900">{m.k === 'hindex' ? <HirschValue orcid={r.orcid} name={r.name} shown={m.v}>{fmt(m.v)}</HirschValue> : fmt(m.v)}</p>
             <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">{t(`card.${m.k}`)}</p>
           </div>
         ))}
       </>
     ) : (
       <p className="col-span-2 pl-[52px] font-mono text-[12px] text-slate-500">
-        h {fmt(r.hIndex)} · {fmt(r.publications)} {t('card.publications').toLowerCase()} · {fmt(r.citations)} {t('card.citations').toLowerCase()}
+        h <HirschValue orcid={r.orcid} name={r.name} shown={r.hIndex}>{fmt(r.hIndex)}</HirschValue> · {fmt(r.publications)} {t('card.publications').toLowerCase()} · {fmt(r.citations)} {t('card.citations').toLowerCase()}
       </p>
     )}
     <div className={wide ? 'justify-self-end' : 'col-start-2 row-start-1 justify-self-end'}>

@@ -179,5 +179,26 @@
     "in_sciecola": "di Sciecola",
     "more": "Tampilkan {{n}} lagi",
     "loading": "Memuat…"
+  },
+  "contributor": {
+    "active": {
+      "label": "Kontributor aktif",
+      "desc": "riset berkontribusi substantif pada SDG (hubungan sebab-akibat & orientasi dampak kuat)"
+    },
+    "relevant": {
+      "label": "Kontributor relevan",
+      "desc": "riset jelas relevan dengan SDG"
+    },
+    "discussant": {
+      "label": "Pembahas",
+      "desc": "riset membahas tema yang berkaitan dengan SDG"
+    },
+    "not_relevant": {
+      "label": "Tidak relevan",
+      "desc": "relevansi dengan SDG belum cukup"
+    }
+  },
+  "legend": {
+    "level": "Tingkat keyakinan:"
   }
 }

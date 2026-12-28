@@ -29,6 +29,47 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
 
 const COMPONENTS = ['keyword', 'similarity', 'substantive', 'causal'];
 
+/*
+ * Tingkat keyakinan (mesin SDG: Low | Middle | High) → kekuatan gradasi warna SDG pada kartu
+ * (rendah = warna dasar kartu, seperti skala "sedikit → banyak"), ditambah ikon batang sinyal.
+ * Tipe kontributor (Active Contributor | Relevant Contributor | Discutor | Not Relevant) → ikon SVG.
+ */
+const levelKey = (l) => {
+  const k = String(l ?? '').toLowerCase();
+  return k === 'high' ? 'high' : k === 'middle' || k === 'medium' ? 'middle' : k === 'low' ? 'low' : null;
+};
+const LEVEL_ALPHA = { low: null, middle: '24', high: '4d' };
+const levelBg = (level, col) => {
+  const a = LEVEL_ALPHA[levelKey(level)];
+  return a ? { backgroundImage: `linear-gradient(135deg, ${col}${a} 0%, ${col}0f 45%, #ffffff 85%)` } : undefined;
+};
+const LevelIcon = ({ level, color, className = 'h-4 w-4' }) => {
+  const n = { low: 1, middle: 2, high: 3 }[levelKey(level)] ?? 0;
+  return (
+    <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
+      {[0, 1, 2].map((i) => <rect key={i} x={2 + i * 5} y={11 - i * 4} width="3.2" height={3 + i * 4} rx="0.8" fill={i < n ? color : '#cbd5e1'} />)}
+    </svg>
+  );
+};
+const CONTRIBUTOR = {
+  'active contributor': { key: 'active', d: 'M9 1.5 3 9h4.5L7 14.5 13 7H8.5L9 1.5z' },
+  'relevant contributor': { key: 'relevant', d: 'M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zm0 2.6a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zm0 2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z' },
+  discutor: { key: 'discussant', d: 'M3 3h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5V11H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 3v1.2h6V6H5zm0 2.2v1.2h4V8.2H5z' },
+  'not relevant': { key: 'not_relevant', d: 'M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM4.8 7.4h6.4v1.2H4.8V7.4z' },
+};
+const ContributorIcon = ({ type, color, t }) => {
+  const c = CONTRIBUTOR[String(type ?? '').toLowerCase()];
+  if (!c) return null;
+  const label = t(`contributor.${c.key}.label`);
+  return (
+    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full ring-1 ring-inset" style={{ backgroundColor: `${color}14`, '--tw-ring-color': `${color}55` }}
+      title={`${label} — ${t(`contributor.${c.key}.desc`)}`}>
+      <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><path d={c.d} fill={color} fillRule="evenodd" /></svg>
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+};
+
 const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
   <span className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold text-white ${size}`}
     style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
@@ -389,7 +430,28 @@ const ArticleProfile = () => {
           <div ref={analysisRef} className="scroll-mt-24" />
           <Eyebrow code="AP-02">{t('eyebrow.analysis')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('analysis.title')}</h2>
-          <p className="mb-6 text-[14px] text-slate-500">{t('analysis.lead')}</p>
+          <p className="mb-3 text-[14px] text-slate-500">{t('analysis.lead')}</p>
+          {sdgs.length > 0 && (
+            <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12px] text-slate-500">
+              <span className="inline-flex items-center gap-2">
+                {t('legend.level')}
+                {['low', 'middle', 'high'].map((l) => (
+                  <span key={l} className="inline-flex items-center gap-1">
+                    <span className="h-3.5 w-6 rounded border border-slate-200" style={levelBg(l, '#4f46e5') ?? { backgroundColor: '#fff' }} />
+                    {t(`levels.${l}`)}
+                  </span>
+                ))}
+              </span>
+              <span className="inline-flex flex-wrap items-center gap-3">
+                {Object.values(CONTRIBUTOR).filter((c) => c.key !== 'not_relevant').map((c) => (
+                  <span key={c.key} className="inline-flex items-center gap-1" title={t(`contributor.${c.key}.desc`)}>
+                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true"><path d={c.d} fill="#475569" fillRule="evenodd" /></svg>
+                    {t(`contributor.${c.key}.label`)}
+                  </span>
+                ))}
+              </span>
+            </div>
+          )}
           {sdgs.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-300 py-8 text-center text-slate-500">{t('analysis.empty')}</p>
           ) : (
@@ -400,15 +462,24 @@ const ArticleProfile = () => {
                 return (
                   <article key={s.sdg} onClick={() => setSelected(s.sdg)}
                     className={`cursor-pointer rounded-2xl border bg-white p-5 transition-all ${on ? 'border-transparent shadow-lg ring-2' : 'border-slate-200 hover:border-slate-300'}`}
-                    style={on ? { '--tw-ring-color': col } : undefined}>
+                    style={{ ...(levelBg(s.level, col) ?? {}), ...(on ? { '--tw-ring-color': col } : {}) }}
+                    title={s.level ? t('analysis.level', { level: t(`levels.${String(s.level).toLowerCase()}`, { defaultValue: s.level }) }) : undefined}>
                     <div className="flex items-start gap-3">
                       <SdgChip n={s.sdg} size="h-10 w-10 text-[14px]" />
                       <div className="min-w-0 flex-1">
                         <h3 className="font-semibold text-slate-900">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</h3>
-                        <p className="mt-0.5 text-[13px] text-slate-500">
-                          {[s.level && t('analysis.level', { level: t(`levels.${String(s.level).toLowerCase()}`, { defaultValue: s.level }) }),
-                            s.contributorType && t('analysis.contributor', { type: s.contributorType })].filter(Boolean).join(' · ') || t('analysis.no_detail')}
-                        </p>
+                        {/* tingkat keyakinan & tipe kontribusi sebagai ikon (teks lengkap di tooltip & pembaca layar) */}
+                        <div className="mt-1 flex items-center gap-2">
+                          {s.level && (
+                            <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-white/70 px-2 ring-1 ring-inset ring-slate-200"
+                              title={t('analysis.level', { level: t(`levels.${String(s.level).toLowerCase()}`, { defaultValue: s.level }) })}>
+                              <LevelIcon level={s.level} color={col} />
+                              <span className="sr-only">{t('analysis.level', { level: t(`levels.${String(s.level).toLowerCase()}`, { defaultValue: s.level }) })}</span>
+                            </span>
+                          )}
+                          <ContributorIcon type={s.contributorType} color={col} t={t} />
+                          {!s.level && !s.contributorType && <span className="text-[13px] text-slate-500">{t('analysis.no_detail')}</span>}
+                        </div>
                       </div>
                       <span className="font-mono text-[22px] font-semibold text-slate-900">{s.confidence != null ? `${Math.round(s.confidence * 100)}%` : '—'}</span>
                     </div>

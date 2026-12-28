@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
 import ScrollToTop from './components/shared/ScrollToTop';
 import { PageTitleProvider } from './components/shared/PageTitle';
+import { HirschProvider } from './components/researchers/HirschDrawer';
 import { PageTracker } from './hooks/usePageTracking';
 import { AppCronTrigger } from './hooks/useAppCron';
 
@@ -254,6 +255,8 @@ function App() {
 
           {/* Judul tab browser mengikuti halaman yang dibuka */}
           <PageTitleProvider>
+          {/* Panel samping kurva Hirsch: klik h-index / i10-index di halaman mana pun */}
+          <HirschProvider>
           {/* Pengatur Lalu Lintas Halaman */}
           <Suspense fallback={<RouteFallback />}>
           <Routes>
@@ -408,6 +411,7 @@ function App() {
             <Route path="*" element={<NotFound404 />} />
           </Routes>
           </Suspense>
+          </HirschProvider>
           </PageTitleProvider>
         </ErrorBoundary>
       </Router>

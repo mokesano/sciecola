@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { ArrowLeft, ArrowUpRight, Building2, Download, ExternalLink, Globe2, LayoutGrid, List, MapPin, Quote, Users } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import ResearchSkyline from '../components/institutions/ResearchSkyline';
@@ -225,7 +226,9 @@ const InstitutionProfile = () => {
             {readout.map((r, i) => (
               <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
                 <p className="font-mono text-[24px] font-semibold leading-none text-white">
-                  {r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />}
+                  {r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v)
+                    : r.k === 'hindex' && code ? <HirschValue institution={code} name={inst.name} shown={r.v}><CountUp value={r.v} format={fmt} /></HirschValue>
+                      : <CountUp value={r.v} format={fmt} />}
                 </p>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
               </div>
@@ -305,7 +308,7 @@ const InstitutionProfile = () => {
                       </div>
                     </div>
                     <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-                      {[{ k: 'pubs', v: fmt(r.articles) }, { k: 'cites', v: fmt(r.citations) }, { k: 'hindex', v: r.hIndex ?? '—' }].map((m) => (
+                      {[{ k: 'pubs', v: fmt(r.articles) }, { k: 'cites', v: fmt(r.citations) }, { k: 'hindex', v: r.hIndex != null ? <HirschValue orcid={r.orcid} name={r.name} shown={r.hIndex}>{r.hIndex}</HirschValue> : '—' }].map((m) => (
                         <div key={m.k} className="rounded-lg bg-slate-50 py-2">
                           <p className="font-mono text-[15px] font-semibold text-slate-900">{m.v}</p>
                           <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-slate-400">{t(`researchers.${m.k}`)}</p>
@@ -325,7 +328,7 @@ const InstitutionProfile = () => {
                       <p className="truncate font-mono text-[11px] text-slate-400">{r.orcid}</p>
                     </div>
                     <p className="text-right font-mono text-[13px] text-slate-600">
-                      <span className="font-semibold text-slate-900">{fmt(r.articles)}</span> {t('researchers.pubs').toLowerCase()} · {fmt(r.citations)} {t('researchers.cites').toLowerCase()}{r.hIndex != null ? ` · h ${r.hIndex}` : ''}
+                      <span className="font-semibold text-slate-900">{fmt(r.articles)}</span> {t('researchers.pubs').toLowerCase()} · {fmt(r.citations)} {t('researchers.cites').toLowerCase()}{r.hIndex != null && <> · h <HirschValue orcid={r.orcid} name={r.name} shown={r.hIndex}>{r.hIndex}</HirschValue></>}
                     </p>
                   </li>
                 ))}

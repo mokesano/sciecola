@@ -51,6 +51,10 @@
     "analysis_quota": {
       "title": "Unlimited re-analysis",
       "desc": "Non-members can re-run SDG analysis {{count}} times a day; members without limit. Stored data stays open to everyone."
+    },
+    "works_pagination": {
+      "title": "Works per page on profiles",
+      "desc": "The \"Most cited works\" and \"Latest works\" cards on researcher profiles: 10 works per page free; 25, 50, 100, 150 and 200 per page for members."
     }
   },
   "page": {

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { HirschValue } from '../components/researchers/HirschDrawer';
 import { ArrowUpRight } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import RichText from '../components/shared/RichText';
@@ -180,7 +181,11 @@ const Dashboard = () => {
             const inner = (
               <>
                 <p className="text-[13px] text-slate-500" title={t(`tiles_desc.${x.k}`)}>{t(`tiles.${x.k}`)}</p>
-                <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900">{x.raw ? x.v : fmt(x.v)}</p>
+                <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900">
+                  {(x.k === 'h_index' || x.k === 'i10') && user?.orcid
+                    ? <HirschValue orcid={user.orcid} name={p?.name} focus={x.k === 'i10' ? 'i10' : 'h'} shown={x.v}>{fmt(x.v)}</HirschValue>
+                    : x.raw ? x.v : fmt(x.v)}
+                </p>
               </>
             );
             return x.to

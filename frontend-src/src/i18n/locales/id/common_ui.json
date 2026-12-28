@@ -53,7 +53,8 @@
     "showing": "Menampilkan {{from}}–{{to}} dari {{total}}",
     "per_page": "Baris per halaman",
     "nav": "Navigasi halaman",
-    "page": "Halaman {{n}}"
+    "page": "Halaman {{n}}",
+    "premium": "premium"
   },
   "infinite": {
     "loading": "Memuat…",

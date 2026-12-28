@@ -20,7 +20,8 @@ use Throwable;
  *
  * Melengkapi `profile` (yang bentuknya dipakai juga oleh Dashboard/MyProfile) tanpa mengubahnya:
  *  - tren per tahun (publikasi, terpetakan SDG, sitasi), kurva Hirsch, SDG per karya
- *  - karya paling disitasi & terbaru, venue (dengan ISSN bila tercatat)
+ *  - karya paling disitasi & terbaru (lengkap; halaman 10 per tampilan di frontend), venue (dengan ISSN)
+ *  - jumlah dokumen pengutip yang berbeda (citation_links) di samping jumlah sitasi
  *  - rekan penulis TANPA peneliti itu sendiri (daftar collaborators lama ikut memuat dirinya)
  *  - sangiaid, institusi Sciecola (kode publik), posisi sitasi di antara peneliti Sciecola
  * Pengaturan privasi pemilik (ProfilePrivacy) tetap berlaku untuk daftar karya, rekan, dan afiliasi.
@@ -139,6 +140,7 @@ final class ProfileInsight
         $sangiaId = null;
         $institution = null;
         $standing = null;
+        $citingDocs = ['documents' => null, 'links' => null];
         if ($pdo) {
             try {
                 $sangiaId = SangiaId::forOrcid($pdo, $orcid);
@@ -182,6 +184,25 @@ final class ProfileInsight
                 $standing = Metrics::citationPercentile($pdo, $orcid);
             } catch (Throwable) {
             }
+            // Dokumen pengutip yang berbeda (satu dokumen bisa mengutip beberapa karya peneliti ini)
+            try {
+                $dois = array_values(array_unique(array_filter(array_map(static fn ($x) => $x['doi'] ? strtolower((string) $x['doi']) : null, $list))));
+                if ($dois) {
+                    $docs = [];
+                    $links = 0;
+                    foreach (array_chunk($dois, 400) as $chunk) {
+                        $st = $pdo->prepare('SELECT citing_doi FROM citation_links WHERE cited_doi IN (' . implode(',', array_fill(0, count($chunk), '?')) . ')');
+                        $st->execute($chunk);
+                        while (($d = $st->fetchColumn()) !== false) {
+                            $docs[strtolower((string) $d)] = true;
+                            $links++;
+                        }
+                    }
+                    $citingDocs = ['documents' => count($docs), 'links' => $links];
+                }
+            } catch (Throwable) {
+                // tabel citation_links belum ada
+            }
         }
         foreach ($venueList as &$v) {
             unset($v['dois']);
@@ -199,6 +220,9 @@ final class ProfileInsight
             'stats'       => [
                 'analyzed'         => $n,
                 'citations'        => $total,
+                // dokumen berbeda yang mengutip karya-karya ini (terekam di citation_links) dan jumlah tautannya
+                'citingDocuments'  => $citingDocs['documents'],
+                'citationLinks'    => $citingDocs['links'],
                 'hIndex'           => $h,
                 'i10'              => count(array_filter($cites, static fn ($c) => $c >= 10)),
                 'cpp'              => $n > 0 ? round($total / $n, 2) : null,
@@ -215,8 +239,9 @@ final class ProfileInsight
             'yearly'    => array_values($years),
             'curve'     => $curve,
             'sdgs'      => array_map(static fn ($s, $c) => ['sdg' => (int) $s, 'works' => $c, 'share' => $n ? round($c / $n * 100, 1) : 0], array_keys($sdgWorks), array_values($sdgWorks)),
-            'topCited'  => $hidePubs ? [] : array_slice($topCited, 0, 10),
-            'recent'    => $hidePubs ? [] : array_slice($recent, 0, 10),
+            // daftar lengkap; frontend menampilkan 10 per halaman (25–200 per halaman = fitur premium works_pagination)
+            'topCited'  => $hidePubs ? [] : $topCited,
+            'recent'    => $hidePubs ? [] : $recent,
             'coauthors' => $hideCollab ? [] : $coauthors,
             'venues'    => $hidePubs ? [] : $venueList,
             'hidden'    => ['publications' => $hidePubs, 'collaborations' => $hideCollab, 'affiliations' => $hideAff],

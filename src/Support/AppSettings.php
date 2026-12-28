@@ -74,6 +74,7 @@ final class AppSettings
             'f_data_export'            => true,   // unduh statistik pribadi (CSV)
             'f_priority_matching'      => true,   // prioritas di Pencocokan Riset
             'f_analysis_quota'         => true,   // kuota analisis ulang SDG harian
+            'f_works_pagination'       => true,   // kartu karya profil peneliti: 25–200 karya per halaman (gratis 10)
             'quotaVerifiedSponsor'     => 12,     // peluang terverifikasi gratis per tahun
             'quotaVerifiedPartner'     => 6,
             'quotaVerifiedCollaborator'=> 3,

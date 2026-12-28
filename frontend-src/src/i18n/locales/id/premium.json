@@ -51,6 +51,10 @@
     "analysis_quota": {
       "title": "Analisis ulang tanpa batas",
       "desc": "Non-anggota dapat menganalisis ulang SDG {{count}} kali per hari; anggota tanpa batas. Data tersimpan tetap terbuka untuk semua."
+    },
+    "works_pagination": {
+      "title": "Karya per halaman di profil",
+      "desc": "Kartu \"Karya paling disitasi\" dan \"Karya terbaru\" di profil peneliti: 10 karya per halaman gratis; 25, 50, 100, 150, dan 200 per halaman untuk anggota."
     }
   },
   "page": {

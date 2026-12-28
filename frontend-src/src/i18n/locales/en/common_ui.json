@@ -53,7 +53,8 @@
     "showing": "Showing {{from}}–{{to}} of {{total}}",
     "per_page": "Rows per page",
     "nav": "Pagination",
-    "page": "Page {{n}}"
+    "page": "Page {{n}}",
+    "premium": "premium"
   },
   "infinite": {
     "loading": "Loading…",

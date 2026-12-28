@@ -8,10 +8,12 @@ import { useTranslation } from 'react-i18next';
  *
  * Halaman pertama dan terakhir selalu tampil, ditambah dua halaman di kiri-kanan halaman aktif;
  * celah di antaranya ditandai "…". Di sebelahnya: ringkasan "Menampilkan 26–50 dari 1.234"
- * dan pilihan baris per halaman (25, 50, 100, 150, 200).
+ * dan pilihan baris per halaman (10, 25, 50, 100, 150, 200; bawaan 25).
+ * `lockedSizes` (opsional): ukuran yang tampil terkunci (fitur premium) — tetap terlihat di pilihan,
+ * tetapi memilihnya memanggil `onLockedSize(n)` alih-alih mengganti ukuran halaman.
  */
 
-export const PAGE_SIZES = [25, 50, 100, 150, 200];
+export const PAGE_SIZES = [10, 25, 50, 100, 150, 200];
 export const DEFAULT_PAGE_SIZE = 25;
 
 /** Daftar butir navigasi: angka halaman atau 'gap-l' / 'gap-r' untuk "…". */
@@ -42,6 +44,8 @@ export default function Pagination({
   onPageChange,
   onPageSizeChange,
   pageSizes = PAGE_SIZES,
+  lockedSizes = [],
+  onLockedSize,
   className = '',
 }) {
   const { t, i18n } = useTranslation('common_ui');
@@ -64,10 +68,13 @@ export default function Pagination({
             <span>{t('pagination.per_page')}</span>
             <select
               value={pageSize}
-              onChange={(e) => onPageSizeChange(Number(e.target.value))}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (lockedSizes.includes(n)) onLockedSize?.(n); else onPageSizeChange(n);
+              }}
               className="h-9 rounded border border-slate-300 bg-white px-2 text-[14px] text-slate-800 focus:border-sky-600 focus:outline-none focus:ring-2 focus:ring-sky-600/30"
             >
-              {pageSizes.map((n) => <option key={n} value={n}>{n}</option>)}
+              {pageSizes.map((n) => <option key={n} value={n}>{lockedSizes.includes(n) ? `${n} · ${t('pagination.premium')}` : n}</option>)}
             </select>
           </label>
         )}
