@@ -9,7 +9,7 @@ export default function ViewToggle({ view, setView, labels, size = 'md' }) {
       {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
         <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)} title={labels[v]}
           className={`inline-flex items-center gap-1.5 rounded-lg font-medium transition-colors ${pad} ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
-          <Icon className="h-4 w-4" /><span className="hidden sm:inline">{labels[v]}</span>
+          <Icon className="h-4 w-4" /><span>{labels[v]}</span>
         </button>
       ))}
     </div>

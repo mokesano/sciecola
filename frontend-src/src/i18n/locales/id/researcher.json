@@ -11,7 +11,8 @@
     "cta_share": "Salin tautan profil",
     "copied": "Tautan disalin",
     "verified": "Terverifikasi: ORCID dikonfirmasi lewat login ORCID",
-    "verified_chip": "Terverifikasi"
+    "verified_chip": "Terverifikasi",
+    "cta_network": "Jejaring rekan penulis"
   },
   "curve": {
     "title": "Kurva Hirsch · sitasi per karya",
@@ -118,7 +119,22 @@
     "showing_none": "0 rekan penulis",
     "no_match": "Tidak ada rekan penulis yang cocok.",
     "joint_short": "karya",
-    "last": "terakhir {{y}}"
+    "last": "terakhir {{y}}",
+    "mode_label": "Tampilan rekan penulis",
+    "mode_list": "Daftar",
+    "mode_network": "Jejaring",
+    "net_count": "{{n}} rekan teratas dari {{total}}",
+    "net_size": "Jumlah rekan di grafik",
+    "net_top": "{{n}} teratas",
+    "net_aria": "Grafik jejaring rekan penulis: peneliti di tengah dan {{n}} rekan teratas",
+    "net_joint": "{{n}} karya bersama",
+    "net_peers": "terhubung dengan {{n}} rekan lain di grafik",
+    "net_open": "Klik untuk membuka profilnya",
+    "legend_center": "Peneliti ini",
+    "legend_orcid": "Rekan ber-ORCID",
+    "legend_noorcid": "Rekan tanpa ORCID",
+    "legend_link": "Pernah menulis bersama",
+    "net_note": "Ukuran titik = jumlah karya bersama dengan peneliti ini; makin dekat ke tengah, makin sering berkolaborasi. {{links}} garis ungu menghubungkan rekan yang juga menulis bersama dalam {{works}} karya di profil."
   },
   "venues": {
     "title": "Venue publikasi",

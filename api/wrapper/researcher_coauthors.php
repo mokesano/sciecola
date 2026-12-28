@@ -14,6 +14,9 @@ declare(strict_types=1);
  *
  * GET /api/researcher_coauthors.php?orcid=0000-0002-3027-5254&page=1&per_page=24&q=nama
  *   → { status, total, page, per_page, pages, works, items: [{ name, orcid, works, lastYear, sangiaId, institution }] }
+ * GET /api/researcher_coauthors.php?orcid=…&view=network&limit=40
+ *   → { status, view: 'network', total, works, name, nodes: [{ id, name, orcid, works, lastYear, sangiaId }], links: [{ source, target, works }] }
+ *   (jejaring ego: node 0 = peneliti itu sendiri; ProfileInsight::coauthorNetwork)
  * Karya yang dihitung sama dengan profil (ResearcherProfileService::storedWorks), aturan sama dengan
  * ProfileInsight::coauthorList. Pengaturan privasi pemilik profil berlaku (kolaborasi disembunyikan → 403).
  */
@@ -60,7 +63,25 @@ try {
     if ($stored === null) {
         $out(['status' => 'empty', 'total' => 0, 'items' => []]);
     }
-    $all = ProfileInsight::coauthorList($orcid, $stored['works'], ProfileInsight::selfNames($pdo, $orcid, $stored['profile']));
+    $selfNames = ProfileInsight::selfNames($pdo, $orcid, $stored['profile']);
+
+    if (($_GET['view'] ?? '') === 'network') {
+        $net = ProfileInsight::coauthorNetwork($orcid, $stored['works'], $selfNames, (int) ($_GET['limit'] ?? 40));
+        try {
+            $ids    = SangiaId::forOrcids($pdo, array_values(array_filter(array_column($net['nodes'], 'orcid'))));
+            $byName = SangiaId::forNames($pdo, array_column(array_filter($net['nodes'], static fn ($c) => !$c['orcid']), 'name'));
+            foreach ($net['nodes'] as &$c) {
+                $c['sangiaId'] = $c['orcid'] ? ($ids[$c['orcid']] ?? null) : ($byName[$c['name']] ?? null);
+            }
+            unset($c);
+        } catch (Throwable $e) {
+            error_log('[researcher_coauthors] network ids: ' . $e->getMessage());
+        }
+        $out(['status' => 'success', 'view' => 'network', 'total' => $net['total'], 'works' => count($stored['works']),
+            'name' => (string) ($stored['profile']['name'] ?? ''), 'nodes' => $net['nodes'], 'links' => $net['links']]);
+    }
+
+    $all = ProfileInsight::coauthorList($orcid, $stored['works'], $selfNames);
 
     $q = mb_strtolower(trim((string) ($_GET['q'] ?? '')));
     if ($q !== '') {

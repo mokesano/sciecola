@@ -5,21 +5,78 @@ import { Building2, Users } from 'lucide-react';
 import SideDrawer from '../shared/SideDrawer';
 import ViewToggle from '../shared/ViewToggle';
 import Pagination from '../shared/Pagination';
+import { Segmented } from '../shared/Viz';
+import CoauthorNetwork from './CoauthorNetwork';
 
 /*
- * Panel samping "Rekan penulis": semua rekan penulis peneliti (bukan hanya 16 teratas di profil),
- * dengan pencarian nama/ORCID, tampilan Kartu/Daftar, dan halaman.
- * Data: /api/researcher_coauthors.php (ProfileInsight::coauthorList atas karya yang sama dengan profil).
+ * Panel samping "Rekan penulis" (dibuka dari profil peneliti), dua pilihan:
+ *   · Daftar   — semua rekan penulis, pencarian nama/ORCID, tampilan Kartu/Daftar, halaman
+ *   · Jejaring — grafik jejaring ego: rekan teratas dan siapa menulis bersama siapa
+ * Data: /api/researcher_coauthors.php (ProfileInsight::coauthorList / coauthorNetwork atas karya
+ * yang sama dengan profil).
  */
 
 const PER_PAGE = 24;
 const initials = (n) => String(n ?? '').split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 const toOf = (c) => (c.orcid ? `/orcid/${c.orcid}` : c.sangiaId ? `/sangiaid/${c.sangiaId}` : null);
 
-export default function CoauthorDrawer({ orcid, name, onClose }) {
+const NET_SIZES = [25, 50, 80];
+
+/** Grafik jejaring ego (mode "Jejaring"). */
+function NetworkPane({ orcid, name, t, fmt, onClose }) {
+  const [limit, setLimit] = useState(25);
+  const [state, setState] = useState({ loading: true, data: null, error: null });
+  useEffect(() => {
+    const ctrl = new AbortController();
+    setState((s) => ({ ...s, loading: true, error: null }));
+    fetch(`/api/researcher_coauthors.php?orcid=${encodeURIComponent(orcid)}&view=network&limit=${limit}`, { signal: ctrl.signal, credentials: 'same-origin' })
+      .then((r) => r.json())
+      .then((d) => setState({ loading: false, data: d, error: d.status === 'error' ? (d.code === 'hidden' ? 'hidden' : 'error') : null }))
+      .catch((e) => { if (e?.name !== 'AbortError') setState({ loading: false, data: null, error: 'error' }); });
+    return () => ctrl.abort();
+  }, [orcid, limit]);
+  const d = state.data;
+  const nodes = d?.nodes ?? [];
+  const coLinks = (d?.links ?? []).filter((l) => l.source !== 0).length;
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
+          {nodes.length ? t('coauthors.net_count', { n: fmt(nodes.length), total: fmt(d.total) }) : t('coauthors.showing_none')}
+        </p>
+        <Segmented label={t('coauthors.net_size')} value={limit} onChange={setLimit}
+          options={NET_SIZES.map((n) => ({ value: n, label: t('coauthors.net_top', { n }) }))} />
+      </div>
+      {state.error ? (
+        <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{t(state.error === 'hidden' ? 'coauthors.hidden' : 'hirsch.error')}</p>
+      ) : state.loading && !d ? (
+        <p className="py-16 text-center text-slate-500">{t('hirsch.loading')}</p>
+      ) : nodes.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{t('coauthors.empty')}</p>
+      ) : (
+        <div className={state.loading ? 'opacity-60' : ''}>
+          <CoauthorNetwork key={limit} nodes={nodes} links={d.links} centerName={name || d.name} fmt={fmt} onNavigate={onClose}
+            labels={{
+              aria: t('coauthors.net_aria', { n: nodes.length }),
+              joint: (n) => t('coauthors.net_joint', { n: fmt(n) }),
+              last: (y) => t('coauthors.last', { y }),
+              peers: (n) => t('coauthors.net_peers', { n }),
+              open: t('coauthors.net_open'),
+              legend_center: t('coauthors.legend_center'), legend_orcid: t('coauthors.legend_orcid'),
+              legend_noorcid: t('coauthors.legend_noorcid'), legend_link: t('coauthors.legend_link'),
+            }} />
+          <p className="mt-3 text-[12px] leading-relaxed text-slate-500">{t('coauthors.net_note', { links: fmt(coLinks), works: fmt(d.works) })}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default function CoauthorDrawer({ orcid, name, onClose, initialMode = 'list' }) {
   const { t, i18n } = useTranslation('researcher');
   const locale = (i18n.language || 'id').slice(0, 2) === 'id' ? 'id-ID' : 'en-US';
   const fmt = useCallback((v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale)), [locale]);
+  const [mode, setMode] = useState(initialMode);
   const [view, setView] = useState('list');
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
@@ -64,10 +121,17 @@ export default function CoauthorDrawer({ orcid, name, onClose }) {
       eyebrow={t('coauthors.drawer_eyebrow')} title={name} subtitle={d?.works ? t('coauthors.drawer_sub', { n: fmt(d.works) }) : null}
       icon={<span className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700"><Users className="h-5 w-5" /></span>}
       toolbar={(
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('coauthors.search')}
-          aria-label={t('coauthors.search')}
-          className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-[14px] text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Segmented label={t('coauthors.mode_label')} value={mode} onChange={setMode}
+            options={[{ value: 'list', label: t('coauthors.mode_list') }, { value: 'network', label: t('coauthors.mode_network') }]} />
+          {mode === 'list' && (
+            <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('coauthors.search')}
+              aria-label={t('coauthors.search')}
+              className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-[14px] text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          )}
+        </div>
       )}>
+      {mode === 'network' ? <NetworkPane orcid={orcid} name={name} t={t} fmt={fmt} onClose={onClose} /> : (<>
       <div className="flex items-center justify-between gap-3">
         <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500">
           {total ? t('coauthors.range', { from: fmt(from), to: fmt(to), total: fmt(total) }) : t('coauthors.showing_none')}
@@ -114,6 +178,7 @@ export default function CoauthorDrawer({ orcid, name, onClose }) {
       )}
 
       {d?.pages > 1 && <Pagination variant="nav" page={d.page} totalPages={d.pages} total={total} pageSize={d.per_page} onPageChange={setPage} className="pt-1" />}
+      </>)}
     </SideDrawer>
   );
 }

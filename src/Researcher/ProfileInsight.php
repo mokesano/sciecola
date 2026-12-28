@@ -278,6 +278,52 @@ final class ProfileInsight
         return array_values($co);
     }
 
+    /**
+     * Jejaring ego rekan penulis: peneliti di tengah, $limit rekan teratas (karya bersama terbanyak),
+     * dan garis antar-rekan yang pernah menulis bersama dalam karya peneliti ini.
+     * @return array{nodes:list<array>,links:list<array{source:int,target:int,works:int}>,total:int}
+     */
+    public static function coauthorNetwork(string $orcid, array $works, array $selfNames, int $limit = 40): array
+    {
+        $all = self::coauthorList($orcid, $works, $selfNames);
+        $top = array_slice($all, 0, max(5, min(80, $limit)));
+        $index = [];
+        foreach ($top as $i => $c) {
+            $index[$c['orcid'] ?? self::norm($c['name'])] = $i + 1; // 0 = peneliti itu sendiri
+        }
+        $orcid = strtoupper($orcid);
+        $pairs = [];
+        foreach ($works as $w) {
+            $ids = [];
+            foreach ((is_array($w['contributors'] ?? null) ? $w['contributors'] : []) as $p) {
+                $po = strtoupper(trim((string) ($p['orcid'] ?? '')));
+                $key = $po !== '' ? $po : self::norm((string) ($p['name'] ?? ''));
+                if (isset($index[$key])) {
+                    $ids[$index[$key]] = true;
+                }
+            }
+            $ids = array_keys($ids);
+            sort($ids);
+            $n = count($ids);
+            for ($a = 0; $a < $n; $a++) {
+                for ($b = $a + 1; $b < $n; $b++) {
+                    $k = $ids[$a] . '-' . $ids[$b];
+                    $pairs[$k] = ($pairs[$k] ?? 0) + 1;
+                }
+            }
+        }
+        $links = [];
+        foreach ($top as $i => $c) {
+            $links[] = ['source' => 0, 'target' => $i + 1, 'works' => (int) $c['works']];
+        }
+        foreach ($pairs as $k => $cnt) {
+            [$a, $b] = array_map('intval', explode('-', $k));
+            $links[] = ['source' => $a, 'target' => $b, 'works' => $cnt];
+        }
+        $nodes = array_map(static fn ($c, $i) => $c + ['id' => $i + 1], $top, array_keys($top));
+        return ['nodes' => $nodes, 'links' => $links, 'total' => count($all)];
+    }
+
     private static function norm(string $s): string
     {
         $s = mb_strtolower(trim($s));

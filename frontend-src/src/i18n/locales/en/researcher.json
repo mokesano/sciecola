@@ -11,7 +11,8 @@
     "cta_share": "Copy profile link",
     "copied": "Link copied",
     "verified": "Verified: ORCID confirmed via ORCID sign-in",
-    "verified_chip": "Verified"
+    "verified_chip": "Verified",
+    "cta_network": "Co-author network"
   },
   "curve": {
     "title": "Hirsch curve · citations per work",
@@ -118,7 +119,22 @@
     "showing_none": "0 co-authors",
     "no_match": "No matching co-authors.",
     "joint_short": "works",
-    "last": "latest {{y}}"
+    "last": "latest {{y}}",
+    "mode_label": "Co-author view",
+    "mode_list": "List",
+    "mode_network": "Network",
+    "net_count": "Top {{n}} of {{total}} co-authors",
+    "net_size": "Co-authors in the graph",
+    "net_top": "Top {{n}}",
+    "net_aria": "Co-author network graph: the researcher in the centre and the top {{n}} co-authors",
+    "net_joint": "{{n}} joint works",
+    "net_peers": "linked to {{n}} other co-authors in the graph",
+    "net_open": "Click to open their profile",
+    "legend_center": "This researcher",
+    "legend_orcid": "Co-author with ORCID",
+    "legend_noorcid": "Co-author without ORCID",
+    "legend_link": "Wrote together",
+    "net_note": "Dot size = joint works with this researcher; the closer to the centre, the more often they collaborate. {{links}} purple lines connect co-authors who also wrote together within the {{works}} works on the profile."
   },
   "venues": {
     "title": "Publication venues",
