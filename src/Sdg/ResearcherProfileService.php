@@ -186,6 +186,18 @@ final class ResearcherProfileService
     // =========================================================================
 
     /** @return array{0:array,1:list<array>,2:int}|null */
+    /**
+     * Karya peneliti yang tersimpan di database — pemilihan yang sama dengan tampilan profil
+     * (≤ MAX_WORKS, terbaru dulu). Dipakai panel samping rekan penulis & SDG
+     * (api/wrapper/researcher_coauthors.php, researcher_sdg.php) agar angkanya sama dengan profil.
+     * @return array{profile:array,works:array,total:int}|null
+     */
+    public static function storedWorks(string $orcid): ?array
+    {
+        $loaded = self::fromDatabase(strtoupper(trim($orcid)));
+        return $loaded === null ? null : ['profile' => $loaded[0], 'works' => $loaded[1], 'total' => (int) $loaded[2]];
+    }
+
     private static function fromDatabase(string $orcid): ?array
     {
         $pdo = Db::pdo();

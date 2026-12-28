@@ -38,7 +38,8 @@
     "i10": "i10-index",
     "cpp": "Sitasi/karya",
     "sdgs": "SDG",
-    "coauthors": "Rekan penulis"
+    "coauthors": "Rekan penulis",
+    "citing": "Dokumen pengutip"
   },
   "note": {
     "main": "Metrik dihitung dari {{a}} karya yang dianalisis Sciecola (dari {{n}} karya di profil). Sitasi diambil dari sumber terbaik yang tercatat per DOI.",
@@ -53,7 +54,8 @@
     "coauthors": "Jejaring",
     "venues": "Venue",
     "identity": "Identitas",
-    "curve": "Dampak sitasi"
+    "curve": "Dampak sitasi",
+    "works": "Karya"
   },
   "trend": {
     "title": "Karya per tahun",
@@ -68,9 +70,14 @@
     "tip_cites": "sitasi dari karya tahun ini"
   },
   "sdg": {
-    "title": "SDG dalam karya",
+    "title": "Fokus SDG",
     "lead": "Jumlah karya per SDG dari {{n}} karya yang dianalisis (satu karya bisa memuat beberapa SDG).",
-    "empty": "Belum ada karya yang terpetakan ke SDG."
+    "empty": "Belum ada karya yang terpetakan ke SDG.",
+    "lead_click": "SDG dalam {{n}} karya yang dianalisis. Sorot ikon untuk keterangan singkat; klik untuk melihat dasar dan hasil analisisnya.",
+    "count": "{{n}} SDG terpetakan",
+    "tip": "{{n}} karya · {{pct}} dari karya yang dianalisis",
+    "tip_click": "Klik untuk dasar & analisis lengkap",
+    "open": "Buka analisis SDG {{n}} · {{name}}"
   },
   "works": {
     "showing": "{{n}} karya",
@@ -84,18 +91,34 @@
     "hidden": "Pemilik profil menyembunyikan daftar publikasinya.",
     "showing_range": "{{from}}–{{to}} dari {{total}} karya",
     "premium_title": "Tampilan 25–200 karya per halaman",
-    "premium_desc": "Menampilkan lebih dari 10 karya per halaman adalah layanan premium. Anda tetap bisa menelusuri semua karya 10 per halaman.",
+    "premium_desc": "Menampilkan lebih dari 10 karya per halaman adalah layanan premium. Semua karya tetap bisa ditelusuri 10 per halaman.",
     "premium_cta": "Lihat layanan premium",
-    "premium_close": "Tutup"
+    "premium_close": "Tutup",
+    "title": "Daftar karya",
+    "order_label": "Urutan karya",
+    "order_top": "Paling disitasi",
+    "order_recent": "Terbaru",
+    "per_page": "Per halaman",
+    "premium_short": "premium"
   },
   "coauthors": {
     "title": "Rekan penulis",
     "lead": "Penulis yang paling sering muncul bersama peneliti ini (peneliti itu sendiri tidak dihitung).",
-    "showing": "Menampilkan {{n}} dari {{total}} rekan penulis",
+    "showing": "{{n}} teratas dari {{total}} rekan penulis",
     "no_orcid": "ORCID tidak tercatat",
     "joint": "Karya bersama",
     "empty": "Belum ada rekan penulis tercatat.",
-    "hidden": "Pemilik profil menyembunyikan kolaborasinya."
+    "hidden": "Pemilik profil menyembunyikan kolaborasinya.",
+    "see_all": "Lihat semua {{n}} rekan penulis",
+    "open_all": "Lihat semua rekan penulis",
+    "drawer_eyebrow": "Semua rekan penulis",
+    "drawer_sub": "Dihitung dari {{n}} karya di profil",
+    "search": "Cari nama atau ORCID…",
+    "range": "{{from}}–{{to}} dari {{total}} rekan penulis",
+    "showing_none": "0 rekan penulis",
+    "no_match": "Tidak ada rekan penulis yang cocok.",
+    "joint_short": "karya",
+    "last": "terakhir {{y}}"
   },
   "venues": {
     "title": "Venue publikasi",
@@ -339,10 +362,61 @@
       "34": "Kedokteran Hewan",
       "35": "Kedokteran Gigi",
       "36": "Profesi Kesehatan"
-    }
+    },
+    "k_citing_docs": "Dokumen pengutip",
+    "locked_title": "Analisis Hirsch adalah layanan premium",
+    "locked_desc": "Angka h-index dan i10-index tetap terbuka untuk semua. Kurva Hirsch beserta analisis lanjutannya tersedia untuk anggota premium.",
+    "locked_cta": "Lihat layanan premium",
+    "locked_l1": "Kurva Hirsch: sitasi setiap karya dan titik h-index-nya",
+    "locked_l2": "Versi ternormalisasi umur & bidang (indeks sitasi relatif terhadap karya seangkatan sebidang)",
+    "locked_l3": "Arah waktu h-index, i10-index, dan sitasi per tahun",
+    "locked_l4": "Karya yang paling dekat menaikkan h-index atau masuk i10, serta dampak per bidang"
   },
   "stats_sub": {
-    "citing": "dari {{n}} dokumen pengutip",
     "citing_title": "Dokumen berbeda yang mengutip karya peneliti ini (terekam dari tautan sitasi yang sudah dirayap)"
+  },
+  "sdgd": {
+    "eyebrow": "Fokus SDG · SDG {{n}}",
+    "empty": "Belum ada karya peneliti ini yang terpetakan ke SDG ini.",
+    "explain": "{{n}} dari {{total}} karya di profil ({{pct}}%) dipetakan ke SDG {{sdg}} — {{name}} — oleh mesin SDG Sciecola, berdasarkan judul, abstrak, dan kata kunci karya.",
+    "explain_role": "Menurut sebaran tipe kontribusinya, peneliti ini tergolong {{role}}: {{desc}}.",
+    "k_works": "Karya",
+    "k_works_hint": "{{pct}}% dari karya di profil",
+    "k_citations": "Sitasi karya ini",
+    "k_conf": "Keyakinan rata-rata",
+    "k_conf_hint": "skor mesin SDG per karya",
+    "k_period": "Rentang tahun",
+    "level_title": "Tingkat keyakinan",
+    "level_lead": "Seberapa kuat bukti SDG ini di setiap karya (tinggi, sedang, rendah).",
+    "type_title": "Tipe kontribusi",
+    "type_lead": "Peran karya terhadap SDG ini menurut mesin SDG. Peran dominan: kontributor aktif bila ≥ 30% karya aktif; kontributor relevan bila aktif + relevan ≥ 50%; selain itu pembahas.",
+    "comp_title": "Skor komponen (rata-rata)",
+    "comp_lead": "Komponen yang membentuk skor SDG, skala 0–1.",
+    "comp_keyword": "Kata kunci",
+    "comp_keyword_desc": "kecocokan kata kunci SDG di teks karya",
+    "comp_similarity": "Kemiripan",
+    "comp_similarity_desc": "kemiripan teks dengan deskripsi target SDG",
+    "comp_substantive": "Substansi",
+    "comp_substantive_desc": "kedalaman bahasan tema SDG",
+    "comp_causal": "Hubungan sebab-akibat",
+    "comp_causal_desc": "pernyataan dampak/sebab-akibat terhadap SDG",
+    "year_title": "Karya per tahun",
+    "year_tip": "{{n}} karya",
+    "evidence_title": "Bukti & jalur kontribusi",
+    "evidence_lead": "Kata kunci SDG yang paling sering ditemukan dan jalur kontribusi dominan (angka = jumlah karya).",
+    "pathway": "Jalur",
+    "n_works": "{{n}} karya",
+    "co_title": "SDG yang menyertai",
+    "co_lead": "SDG lain yang juga terpetakan pada karya-karya ini. Klik untuk membuka analisisnya.",
+    "works_title": "Karya terpetakan",
+    "works_lead": "Diurutkan menurut keyakinan; kutipan bukti dari teks karya, kata kunci SDG disorot.",
+    "works_hidden": "Pemilik profil menyembunyikan daftar publikasinya; judul dan kutipan bukti tidak ditampilkan.",
+    "title_hidden": "Judul disembunyikan",
+    "cites": "{{n}} sitasi",
+    "level_chip": "keyakinan {{l}}",
+    "conf_short": "yakin",
+    "m1": "Pemetaan SDG memakai mesin SDG Sciecola (versi klasifikasi terbaru per karya); satu karya bisa memuat beberapa SDG.",
+    "m2": "Karya yang dihitung sama dengan profil peneliti (karya tertaut di database Sciecola, terbaru dulu).",
+    "m3": "Keyakinan = skor gabungan komponen; tingkat tinggi/sedang/rendah dan tipe kontribusi berasal dari mesin yang sama dengan halaman artikel."
   }
 }

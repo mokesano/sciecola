@@ -55,6 +55,10 @@
     "works_pagination": {
       "title": "Karya per halaman di profil",
       "desc": "Kartu \"Karya paling disitasi\" dan \"Karya terbaru\" di profil peneliti: 10 karya per halaman gratis; 25, 50, 100, 150, dan 200 per halaman untuk anggota."
+    },
+    "hirsch_analysis": {
+      "title": "Analisis kurva Hirsch",
+      "desc": "Panel samping h-index & i10-index: kurva Hirsch, versi ternormalisasi umur & bidang, arah waktu, dan karya yang paling dekat menaikkan h-index. Angka h-index & i10-index tetap gratis."
     }
   },
   "page": {

@@ -129,7 +129,7 @@ final class HirschAnalysis
             }
             $works[strtolower((string) $r['doi'])] = [
                 'doi' => strtolower((string) $r['doi']), 'title' => $hideTitles ? null : (string) ($r['title'] ?? ''),
-                'year' => $y, 'citations' => $c, 'field' => $field, 'ref' => $ref,
+                'year' => $y, 'citations' => $c, 'field' => $field, 'refType' => $ref,
                 'expected' => $expected !== null ? round($expected, 2) : null,
                 'rci' => $expected !== null && $expected > 0 ? round($c / $expected, 2) : null,
                 'byYear' => $byYear,
@@ -247,7 +247,7 @@ final class HirschAnalysis
         foreach (array_slice($list, 0, self::MAX_CURVE) as $i => $w) {
             $curve[] = ['rank' => $i + 1, 'citations' => $w['citations'], 'year' => $w['year'], 'title' => $w['title'],
                         'doi' => $hideTitles ? null : $w['doi'], 'rci' => $w['rci'], 'expected' => $w['expected'],
-                        'field' => $w['field'], 'ref' => $w['ref']];
+                        'field' => $w['field'], 'refType' => $w['refType']];
         }
 
         return [

@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft, ArrowUpRight, BookOpen, Building2, Check, ExternalLink, Heart, LayoutGrid, Link2, List, Lock,
+  ArrowLeft, ArrowUpRight, BookOpen, Building2, Check, ExternalLink, Heart, Link2, Lock,
   MapPin, MessageSquare, Share2, UserRound, Users,
 } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
-import HirschCurve from '../components/researchers/HirschCurve';
-import { HirschValue, useHirsch } from '../components/researchers/HirschDrawer';
+import { useHirsch } from '../components/researchers/HirschDrawer';
+import CoauthorDrawer from '../components/researchers/CoauthorDrawer';
+import SdgFocusDrawer, { SdgIcon } from '../components/researchers/SdgFocusDrawer';
 import Pagination from '../components/shared/Pagination';
+import ViewToggle from '../components/shared/ViewToggle';
 import { usePremium } from '../hooks/usePremium';
 import { PARTS as WIZDAM_PARTS } from '../components/rankings/ImpactDecomposition';
 import VerifiedBadge from '../components/researchers/VerifiedBadge';
@@ -21,14 +23,15 @@ import { LookupLoader } from '../components/shared/GitLoader';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import { usePremiumTier } from '../hooks/usePremium';
 import { useTrackView } from '../hooks/useTrackActivity';
-import useMediaQuery from '../hooks/useMediaQuery';
 import { doiPath } from '../utils/doi';
 import { isValidOrcid, isOrcidTypo } from '../utils/orcid';
 import AnalysisDialog, { AnalysisBadge, useProfileAnalysis } from '../components/researchers/AnalysisDialog';
 
 /*
  * Profil peneliti. Satu halaman untuk semua jenis ID (api/wrapper/profile_lookup.php):
- *   /orcid/{orcid}           → profil ORCID + `insight` (tren, kurva Hirsch, SDG, karya, rekan, venue)
+ *   /orcid/{orcid}           → profil ORCID + `insight` (tren, SDG, karya, rekan, venue)
+ * Panel samping (kanan): h-index/i10 → kurva Hirsch (premium hirsch_analysis, HirschDrawer),
+ * Rekan penulis → semua rekan (CoauthorDrawer), kartu SDG → dasar & analisis SDG (SdgFocusDrawer).
  *   /sangiaid/{sangiaid}     → sangiaid milik peneliti ber-ORCID diarahkan ke /orcid/{orcid};
  *                              milik akun tanpa ORCID → profil akun (aktivitas komunitas);
  *                              milik penulis tanpa ORCID (per nama) → profil penulis, tampilan sama
@@ -50,32 +53,37 @@ const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
     style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
 );
 
-const ViewToggle = ({ view, setView, t }) => (
-  <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-white p-0.5" role="radiogroup" aria-label={t('view.label')}>
-    {[{ v: 'grid', Icon: LayoutGrid }, { v: 'list', Icon: List }].map(({ v, Icon }) => (
-      <button key={v} type="button" role="radio" aria-checked={view === v} onClick={() => setView(v)}
-        className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[14px] font-medium transition-colors ${view === v ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'}`}>
-        <Icon className="h-4 w-4" /> {t(`view.${v}`)}
-      </button>
-    ))}
+/** Panel putih tanpa overflow-hidden — agar keterangan sorot (tooltip) tidak terpotong. */
+const OpenPanel = ({ children, className = '' }) => (
+  <div className={`relative rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}>
+    <div className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent" />
+    {children}
   </div>
 );
 
+/** Deret angka di kaki hero. Butir dengan `onClick` (h-index, i10, rekan penulis) membuka panel samping. */
 const Readout = ({ items, cols = 'lg:grid-cols-7', t, fmt, fmt2 }) => (
   <div className="relative border-t border-white/10">
-    <Reveal className={`mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 md:grid-cols-4 ${cols} lg:px-8`}>
-      {items.map((r, i) => (
-        <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)}>
-          <p className="font-mono text-[24px] font-semibold leading-none text-white">
-            {(() => {
-              const node = r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />;
-              return r.wrap && r.v !== null && r.v !== undefined ? r.wrap(node) : node;
-            })()}
-          </p>
-          <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">{t(`stats.${r.k}`)}</p>
-          {r.sub && <p className="mt-1 text-[11px] leading-snug text-slate-400" title={r.subTitle}>{r.sub}</p>}
-        </div>
-      ))}
+    <Reveal className={`mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid grid-cols-2 sm:grid-cols-4 ${cols}`}>
+      {items.map((r, i) => {
+        const value = (
+          <>
+            <span className="block font-mono text-[24px] font-semibold leading-none text-white">
+              {r.v === null || r.v === undefined ? '—' : r.dec ? fmt2(r.v) : <CountUp value={r.v} format={fmt} />}
+            </span>
+            <span className={`mt-2 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] ${r.onClick ? 'text-slate-400 group-hover:text-cyan-300' : 'text-slate-500'}`}>
+              {t(`stats.${r.k}`)}{r.onClick && <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />}
+            </span>
+          </>
+        );
+        const cell = 'viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0';
+        return r.onClick ? (
+          <button key={r.k} type="button" onClick={r.onClick} title={r.title} style={at(i * 70, 500)}
+            className={`${cell} group text-left transition-colors hover:bg-white/[0.04] focus:outline-none focus-visible:bg-white/[0.06]`}>{value}</button>
+        ) : (
+          <div key={r.k} className={cell} style={at(i * 70, 500)} title={r.title}>{value}</div>
+        );
+      })}
     </Reveal>
   </div>
 );
@@ -85,8 +93,12 @@ const Empty = ({ children }) => <p className="rounded-xl border border-dashed bo
 /** Ukuran halaman kartu karya: 10 gratis; 25–200 = fitur premium works_pagination (bila premium aktif). */
 const WORK_SIZES = [10, 25, 50, 100, 150, 200];
 
-/** Daftar karya (paling disitasi / terbaru) dengan pilihan Kartu/Daftar dan pagination (10 per halaman). */
-const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty, maxC }) => {
+/**
+ * Satu panel karya dengan urutan "Paling disitasi" / "Terbaru". Baris atas: jumlah (kiri) lalu
+ * ukuran halaman + Kartu/Daftar (kanan); bawah: navigasi halaman ringkas saja.
+ */
+const WorkPanel = ({ code, top, recent, t, fmt, maxC }) => {
+  const [order, setOrder] = useState('top');
   const [view, setView] = useState('list');
   const premium = usePremium();
   // Premium mati, fitur tidak dicentang, anggota aktif, atau admin → semua ukuran boleh dipakai.
@@ -94,6 +106,7 @@ const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty,
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
   const [askPremium, setAskPremium] = useState(false);
+  const allWorks = order === 'top' ? top : recent;
   const total = allWorks.length;
   const pages = Math.max(1, Math.ceil(total / size));
   const current = Math.min(page, pages);
@@ -104,21 +117,51 @@ const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty,
   const Title = ({ w, className }) => (href(w)
     ? <Link to={href(w)} className={`${className} hover:text-indigo-700`}><RichText text={w.title} /></Link>
     : <span className={className}><RichText text={w.title} /></span>);
+  const pickSize = (n) => {
+    if (!unlocked && n > 10) { setAskPremium(true); return; }
+    setAskPremium(false); setSize(n); setPage(1);
+  };
   return (
     <Panel className="p-6 sm:p-8">
-      <Eyebrow code={code}>{eyebrow}</Eyebrow>
-      <h2 className="mb-1 text-xl font-semibold text-slate-900">{title}</h2>
-      <p className="mb-5 text-[14px] text-slate-500">{lead}</p>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
+      <Eyebrow code={code}>{t('eyebrow.works')}</Eyebrow>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold text-slate-900">{t('works.title')}</h2>
+          <p className="mt-1 text-[14px] text-slate-500">{t(order === 'top' ? 'works.top_lead' : 'works.recent_lead')}</p>
+        </div>
+        <Segmented label={t('works.order_label')} value={order} onChange={(v) => { setOrder(v); setPage(1); }}
+          options={[{ value: 'top', label: t('works.order_top') }, { value: 'recent', label: t('works.order_recent') }]} />
+      </div>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-slate-100 pb-4">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">
           {total > 0 ? t('works.showing_range', { from: fmt(offset + 1), to: fmt(offset + works.length), total: fmt(total) }) : t('works.showing', { n: fmt(0) })}
         </p>
-        <ViewToggle view={view} setView={setView} t={t} />
+        <div className="flex items-center gap-2">
+          {total > 10 && (
+            <label className="inline-flex items-center gap-2 text-[13px] text-slate-600">
+              <span className="hidden sm:inline">{t('works.per_page')}</span>
+              <select value={size} onChange={(e) => pickSize(Number(e.target.value))} aria-label={t('works.per_page')}
+                className="h-9 rounded-lg border border-slate-200 bg-white px-2 text-[13px] text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
+                {WORK_SIZES.map((n) => <option key={n} value={n}>{!unlocked && n > 10 ? `${n} · ${t('works.premium_short')}` : n}</option>)}
+              </select>
+            </label>
+          )}
+          <ViewToggle view={view} setView={setView} labels={{ label: t('view.label'), grid: t('view.grid'), list: t('view.list') }} />
+        </div>
       </div>
-      {works.length === 0 ? <Empty>{empty}</Empty> : view === 'grid' ? (
-        <Reveal key="g" className="grid gap-3 sm:grid-cols-2">
+      {askPremium && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3" role="status">
+          <p className="flex min-w-0 items-start gap-2 text-[13px] text-amber-900"><Lock className="mt-0.5 h-4 w-4 shrink-0" /><span><span className="font-semibold">{t('works.premium_title')}.</span> {t('works.premium_desc')}</span></p>
+          <div className="flex shrink-0 gap-2">
+            <Link to="/premium" className="rounded-lg bg-amber-500 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-amber-600">{t('works.premium_cta')}</Link>
+            <button type="button" onClick={() => setAskPremium(false)} className="rounded-lg px-3 py-1.5 text-[13px] text-amber-800 hover:bg-amber-100">{t('works.premium_close')}</button>
+          </div>
+        </div>
+      )}
+      {works.length === 0 ? <Empty>{t('works.empty')}</Empty> : view === 'grid' ? (
+        <Reveal key={`g-${order}-${current}`} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {works.map((w, i) => (
-            <article key={`${w.doi ?? i}`} className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-md" style={at(i * 40, 450)}>
+            <article key={`${w.doi ?? i}`} className="viz-fade flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:border-indigo-300 hover:shadow-md" style={at(i * 30, 400)}>
               <p className="font-mono text-[11px] text-slate-400">{[w.year, w.journal].filter(Boolean).join(' · ') || '—'}</p>
               <Title w={w} className="mt-1.5 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900" />
               <div className="mt-auto flex items-end justify-between gap-3 pt-4">
@@ -130,18 +173,18 @@ const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty,
           ))}
         </Reveal>
       ) : (
-        <Reveal key="l" as="ol" className="divide-y divide-slate-100">
+        <Reveal key={`l-${order}-${current}`} as="ol" className="divide-y divide-slate-100">
           {works.map((w, i) => (
-            <li key={`${w.doi ?? i}`} className="viz-fade grid grid-cols-[28px_1fr_auto] gap-3 py-3.5" style={at(i * 30, 400)}>
+            <li key={`${w.doi ?? i}`} className="viz-fade grid grid-cols-[28px_1fr_auto] gap-3 py-3.5 sm:grid-cols-[36px_1fr_96px]" style={at(i * 25, 380)}>
               <span className="pt-0.5 font-mono text-[12px] text-slate-400">{offset + i + 1}</span>
               <div className="min-w-0">
                 <Title w={w} className="line-clamp-2 text-[15px] font-medium leading-snug text-slate-900" />
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-500">
-                  {[w.year, w.journal].filter(Boolean).join(' · ')}
+                  <span className="min-w-0 truncate">{[w.year, w.journal].filter(Boolean).join(' · ')}</span>
                   {w.sdgs.slice(0, 4).map((n) => <SdgChip key={n} n={n} size="h-5 w-5 text-[9px]" />)}
                 </p>
               </div>
-              <div className="w-20 text-right">
+              <div className="w-16 text-right sm:w-auto">
                 <p className="font-mono text-[15px] font-semibold text-slate-900">{fmt(w.citations)}</p>
                 <div className="mt-1 h-1 rounded-full bg-slate-100">
                   <div className="h-full rounded-full bg-cyan-500" style={{ width: `${maxC > 0 ? Math.max(2, (w.citations / maxC) * 100) : 0}%` }} />
@@ -151,22 +194,58 @@ const WorkPanel = ({ code, eyebrow, title, lead, works: allWorks, t, fmt, empty,
           ))}
         </Reveal>
       )}
-      {total > 10 && (
-        <Pagination className="mt-5" page={current} totalPages={pages} total={total} pageSize={size}
-          onPageChange={setPage} onPageSizeChange={(n) => { setSize(n); setPage(1); }} pageSizes={WORK_SIZES}
-          lockedSizes={unlocked ? [] : WORK_SIZES.filter((n) => n > 10)} onLockedSize={() => setAskPremium(true)} />
-      )}
-      {askPremium && (
-        <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4" role="status">
-          <p className="flex items-center gap-2 font-semibold text-amber-900"><Lock className="h-4 w-4" />{t('works.premium_title')}</p>
-          <p className="mt-1 text-[14px] text-amber-800">{t('works.premium_desc')}</p>
-          <div className="mt-3 flex gap-2">
-            <Link to="/premium" className="rounded-lg bg-amber-500 px-3 py-1.5 text-[13px] font-semibold text-white hover:bg-amber-600">{t('works.premium_cta')}</Link>
-            <button type="button" onClick={() => setAskPremium(false)} className="rounded-lg px-3 py-1.5 text-[13px] text-amber-800 hover:bg-amber-100">{t('works.premium_close')}</button>
-          </div>
-        </div>
-      )}
+      <Pagination variant="nav" className="mt-5 border-t border-slate-100 pt-5" page={current} totalPages={pages} total={total} pageSize={size} onPageChange={setPage} />
     </Panel>
+  );
+};
+
+/** Fokus SDG: ikon SDG resmi; sorot = keterangan singkat, klik = panel samping dasar & analisisnya. */
+const SdgFocusGrid = ({ sdgs, t, fmt, locale, derived, onOpen }) => {
+  const [view, setView] = useState('grid');
+  const share = (x) => `${Number(x.share).toLocaleString(locale, { maximumFractionDigits: 1 })}%`;
+  const Tile = ({ x, children, className }) => (onOpen
+    ? <button type="button" onClick={() => onOpen(x.sdg)} className={`group relative text-left ${className}`} aria-label={t('sdg.open', { n: x.sdg, name: t(`sdg_names.${x.sdg}`) })}>{children}</button>
+    : <div className={`group relative ${className}`}>{children}</div>);
+  return (
+    <>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-500">{t('sdg.count', { n: fmt(sdgs.length) })}</p>
+        <ViewToggle view={view} setView={setView} labels={{ label: t('view.label'), grid: t('view.grid'), list: t('view.list') }} />
+      </div>
+      {view === 'grid' ? (
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-5">
+          {sdgs.map((x) => (
+            <Tile key={x.sdg} x={x} className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-2.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50">
+              <SdgIcon n={x.sdg} className="aspect-square h-auto w-full rounded-lg text-[16px]" />
+              <p className="mt-2 font-mono text-[15px] font-semibold leading-none text-slate-900">{derived ? share(x) : fmt(x.works)}</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400">{derived ? `SDG ${x.sdg}` : share(x)}</p>
+              {/* keterangan singkat saat disorot */}
+              <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-56 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-left text-[12px] leading-snug text-slate-100 shadow-xl group-hover:block group-focus-visible:block">
+                <span className="block font-semibold text-white">SDG {x.sdg} · {t(`sdg_names.${x.sdg}`)}</span>
+                <span className="mt-0.5 block text-slate-300">{derived ? share(x) : t('sdg.tip', { n: fmt(x.works), pct: share(x) })}</span>
+                {onOpen && <span className="mt-1 block text-cyan-300">{t('sdg.tip_click')}</span>}
+              </span>
+            </Tile>
+          ))}
+        </div>
+      ) : (
+        <ol className="divide-y divide-slate-100">
+          {sdgs.map((x, i) => (
+            <li key={x.sdg}>
+              <Tile x={x} className="grid w-full grid-cols-[24px_40px_1fr_auto] items-center gap-3 rounded-lg px-1 py-2.5 hover:bg-slate-50">
+                <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
+                <SdgIcon n={x.sdg} className="h-10 w-10" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-semibold text-slate-900">SDG {x.sdg} · {t(`sdg_names.${x.sdg}`)}</span>
+                  {!derived && <span className="block text-[12px] text-slate-500">{t('sdg.tip', { n: fmt(x.works), pct: share(x) })}</span>}
+                </span>
+                <span className="font-mono text-[14px] font-semibold text-slate-900">{derived ? share(x) : fmt(x.works)}</span>
+              </Tile>
+            </li>
+          ))}
+        </ol>
+      )}
+    </>
   );
 };
 
@@ -185,7 +264,6 @@ const fallbackInsight = (p) => {
     sangiaId: null, institution: null, standing: null,
     stats: { analyzed: pubs.length, citations: p.citations ?? null, hIndex: p.hIndex ?? null, i10: p.i10Index ?? null, cpp: null, coauthors: null, sdgShare: null, firstYear: p.firstPublication || null, lastYear: null },
     yearly: (p.publicationTrend ?? []).map((r) => ({ year: Number(r.year), publications: Number(r.count ?? 0), withSdg: 0, citations: 0 })),
-    curve: byCites.map((w, i) => ({ rank: i + 1, citations: w.citations, year: w.year, title: w.title, doi: w.doi })),
     sdgs: (p.sdgFocus ?? []).map((s) => ({ sdg: Number(s.sdg), works: Number(s.count ?? 0), share: Number(s.percentage ?? 0) })),
     topCited: byCites.slice(0, 10),
     recent: [...pubs].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)).slice(0, 10),
@@ -247,17 +325,14 @@ const WizdamCard = ({ w, t, locale, fmt2, author = false, className = 'mt-6 max-
 /* ─── profil peneliti ber-ORCID / ID eksternal / penulis tanpa ORCID ───────── */
 
 const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, locale, fmt, fmt2, author = false, analysis = null }) => {
-  const wide = useMediaQuery('(min-width: 1024px)');
-  const navigate = useNavigate();
   const worksRef = useRef(null);
   const [trendMode, setTrendMode] = useState('total');
   const [coView, setCoView] = useState('grid');
   const [copied, setCopied] = useState(false);
+  const [drawer, setDrawer] = useState(null); // { kind: 'coauthors' } | { kind: 'sdg', sdg }
+  const closeDrawer = useCallback(() => setDrawer(null), []);
   const premiumTier = usePremiumTier(profile.orcid || '');
   const hirsch = useHirsch();
-  const hirschWrap = (focus, shownV) => (profile.orcid
-    ? (node) => <HirschValue orcid={profile.orcid} name={profile.name} focus={focus} shown={shownV}>{node}</HirschValue>
-    : null);
 
   const ins = useMemo(() => rawInsight ?? fallbackInsight(profile), [rawInsight, profile]);
   const st = ins.stats ?? {};
@@ -274,17 +349,22 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
   const place = profile.location && profile.location !== 'Unknown' ? profile.location : null;
   const wizdam = profile.sangiaWizdamScore && typeof profile.sangiaWizdamScore.composite === 'number' ? profile.sangiaWizdamScore : null;
 
+  const i10 = st.i10 ?? profile.i10Index ?? null;
+  const openHirsch = (focus, shown) => (profile.orcid && hirsch
+    ? () => hirsch.open({ orcid: profile.orcid }, { name: profile.name, focus, shown })
+    : undefined);
+  const canCoauthors = !!profile.orcid && !ins.derived && !ins.hidden?.collaborations;
+  const canSdg = !!profile.orcid && !ins.derived;
   const readout = [
     { k: 'wizdam', v: wizdam ? wizdam.composite : null, dec: true },
     { k: 'works', v: totalWorks },
-    { k: 'citations', v: citations,
-      // jumlah sitasi berasal dari sekian dokumen pengutip berbeda (citation_links)
-      sub: st.citingDocuments != null ? t('stats_sub.citing', { n: fmt(st.citingDocuments) }) : null, subTitle: t('stats_sub.citing_title') },
-    { k: 'hindex', v: h, wrap: hirschWrap('h', h) },
-    { k: 'i10', v: st.i10 ?? profile.i10Index ?? null, wrap: hirschWrap('i10', st.i10 ?? profile.i10Index ?? null) },
-    { k: 'cpp', v: st.cpp, dec: true },
+    { k: 'citations', v: citations },
+    // dokumen berbeda yang mengutip karya peneliti ini (citation_links)
+    { k: 'citing', v: st.citingDocuments ?? null, title: t('stats_sub.citing_title') },
+    { k: 'hindex', v: h, onClick: openHirsch('h', h), title: t('hirsch.trigger_h') },
+    { k: 'i10', v: i10, onClick: i10 !== null ? openHirsch('i10', i10) : undefined, title: t('hirsch.trigger_i10') },
     { k: 'sdgs', v: (ins.sdgs ?? []).length },
-    { k: 'coauthors', v: st.coauthors ?? null },
+    { k: 'coauthors', v: st.coauthors ?? null, onClick: canCoauthors && st.coauthors ? () => setDrawer({ kind: 'coauthors' }) : undefined, title: t('coauthors.open_all') },
   ];
 
   const externalUrl = (key) => (profile.externalIds ?? []).find((e) => e.key === key && e.url)?.url ?? null;
@@ -323,14 +403,14 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
 
   return (
     <main className="w-full bg-slate-50/50 pb-16">
-      {/* ── Hero: identitas + Sangia Wizdam Score (kurva Hirsch ada di bagian pertama di bawah hero) ── */}
+      {/* ── Hero: identitas + Sangia Wizdam Score; kaki hero = deret metrik (sebagian membuka panel samping) ── */}
       <section className="relative overflow-hidden bg-[#06091a] pt-[60px] text-white">
         <div className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(ellipse at 80% 70%, rgba(34,211,238,0.14), transparent 50%), radial-gradient(ellipse at 15% 10%, rgba(139,92,246,0.16), transparent 50%)' }} />
         <div className="pointer-events-none absolute inset-0 opacity-40"
           style={{ backgroundImage: 'linear-gradient(135deg, rgba(148,163,184,0.08) 1px, transparent 1px)', backgroundSize: '28px 28px', maskImage: 'linear-gradient(90deg, transparent, black 60%)', WebkitMaskImage: 'linear-gradient(90deg, transparent, black 60%)' }} />
 
-        <div className={`relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:items-center lg:px-8 lg:py-14 ${wizdam ? 'lg:grid-cols-[1fr_1.05fr]' : ''}`}>
+        <div className={`relative mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid gap-8 py-12 lg:items-center lg:py-14 ${wizdam ? 'lg:grid-cols-[1fr_1.05fr]' : ''}`}>
           <div className="min-w-0">
             <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
               <Link to="/" className="shrink-0 hover:text-cyan-300">{t('breadcrumb.home')}</Link>
@@ -395,41 +475,13 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
         <Readout items={readout} cols="lg:grid-cols-8" t={t} fmt={fmt} fmt2={fmt2} />
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 space-y-8 pt-10">
         <p className="text-[13px] text-slate-500">
           {author ? t('author.note', { v: (profile.nameVariants ?? [profile.name]).join(' · ') }) : ins.derived ? t('note.derived') : t('note.main', { a: fmt(st.analyzed ?? 0), n: fmt(totalWorks) })}
           {profile.privacyFiltered && <span className="ml-2 inline-flex items-center gap-1 text-amber-700"><Lock className="h-3.5 w-3.5" />{t('note.privacy')}</span>}
         </p>
 
-        {/* P-00 Kurva Hirsch · sitasi per karya — Panel putih seperti bagian lain */}
-        <Panel className="p-6 sm:p-8">
-          <Eyebrow code="P-00">{t('eyebrow.curve')}</Eyebrow>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">{t('curve.title')}</h2>
-              <p className="mt-1 text-[14px] text-slate-500">{t('curve.lead', { h: fmt(h) })}</p>
-            </div>
-            <div className="flex flex-col items-end gap-2">
-              {ins.curve?.length > 0 && <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('curve.count', { n: fmt(ins.curve.length), total: fmt(st.analyzed ?? ins.curve.length) })}</p>}
-              {profile.orcid && hirsch && (
-                <button type="button" onClick={() => hirsch.open({ orcid: profile.orcid }, { name: profile.name, focus: 'h', shown: h })}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-[13px] font-medium text-cyan-800 hover:bg-cyan-100">
-                  {t('curve.open_drawer')} <ArrowUpRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          <HirschCurve tone="light" curve={ins.curve ?? []} h={h} fmt={fmt} height={wide ? 340 : 280}
-            onOpen={(c) => navigate(doiPath(c.doi))}
-            labels={{
-              aria: t('curve.aria', { h }), hint: t('curve.hint'), empty: t('curve.empty'),
-              x_axis: t('curve.x_axis'), y_axis: t('curve.y_axis'), i10_line: t('curve.i10_line'),
-              legend_core: t('curve.legend_core', { h }), legend_tail: t('curve.legend_tail'), legend_diag: t('curve.legend_diag'), legend_i10: t('curve.legend_i10'),
-              cites: (n) => t('curve.cites', { n }),
-            }} />
-        </Panel>
-
-        <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
+        <div className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
           {/* P-01 Produktivitas */}
           <Panel className="p-6 sm:p-8">
             <Eyebrow code="P-01">{t('eyebrow.trend')}</Eyebrow>
@@ -455,39 +507,30 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
             )}
           </Panel>
 
-          {/* P-02 SDG */}
-          <Panel className="p-6 sm:p-8">
+          {/* P-02 Fokus SDG — ikon SDG; sorot = keterangan, klik = dasar & analisis (panel samping) */}
+          <OpenPanel className="p-6 sm:p-8">
             <Eyebrow code="P-02">{t('eyebrow.sdg')}</Eyebrow>
             <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('sdg.title')}</h2>
-            <p className="mb-6 text-[14px] text-slate-500">{t('sdg.lead', { n: fmt(st.analyzed ?? 0) })}</p>
+            <p className="mb-5 text-[14px] text-slate-500">{t(canSdg ? 'sdg.lead_click' : 'sdg.lead', { n: fmt(st.analyzed ?? 0) })}</p>
             {(ins.sdgs ?? []).length === 0 ? <Empty>{t('sdg.empty')}</Empty> : (
-              <Lollipop max={ins.derived ? 100 : (st.analyzed || undefined)}
-                rows={ins.sdgs.slice(0, 10).map((x) => ({
-                  key: x.sdg, value: ins.derived ? x.share : x.works, color: SDG_COLORS[x.sdg],
-                  display: ins.derived ? `${x.share}%` : `${fmt(x.works)} · ${Number(x.share).toLocaleString(locale, { maximumFractionDigits: 1 })}%`,
-                  label: <span className="block truncate">SDG {x.sdg} <span className="font-normal text-slate-500">· {t(`sdg_names.${x.sdg}`)}</span></span>,
-                }))} />
+              <SdgFocusGrid sdgs={ins.sdgs} t={t} fmt={fmt} locale={locale} derived={!!ins.derived}
+                onOpen={canSdg ? (n) => setDrawer({ kind: 'sdg', sdg: n }) : null} />
             )}
-          </Panel>
+          </OpenPanel>
         </div>
 
-        {/* P-03 / P-04 Karya */}
+        {/* P-03 Karya — satu panel, urutan paling disitasi / terbaru */}
         <div ref={worksRef} className="scroll-mt-24" />
         {ins.hidden?.publications ? (
           <Panel className="p-6 sm:p-8"><Empty><Lock className="mx-auto mb-2 h-5 w-5" />{t('works.hidden')}</Empty></Panel>
         ) : (
-          <div className="grid items-start gap-8 xl:grid-cols-2">
-            <WorkPanel code="P-03" eyebrow={t('eyebrow.top')} title={t('works.top_title')} lead={t('works.top_lead')}
-              works={ins.topCited ?? []} t={t} fmt={fmt} empty={t('works.empty')} maxC={maxC} />
-            <WorkPanel code="P-04" eyebrow={t('eyebrow.recent')} title={t('works.recent_title')} lead={t('works.recent_lead')}
-              works={ins.recent ?? []} t={t} fmt={fmt} empty={t('works.empty')} maxC={maxC} />
-          </div>
+          <WorkPanel code="P-03" top={ins.topCited ?? []} recent={ins.recent ?? []} t={t} fmt={fmt} maxC={maxC} />
         )}
 
-        <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
-          {/* P-05 Rekan penulis */}
+        <div className="grid items-start gap-8 lg:grid-cols-[1.35fr_1fr]">
+          {/* P-04 Rekan penulis */}
           <Panel className="p-6 sm:p-8">
-            <Eyebrow code="P-05">{t('eyebrow.coauthors')}</Eyebrow>
+            <Eyebrow code="P-04">{t('eyebrow.coauthors')}</Eyebrow>
             <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('coauthors.title')}</h2>
             <p className="mb-5 text-[14px] text-slate-500">{t('coauthors.lead')}</p>
             {ins.hidden?.collaborations ? <Empty><Lock className="mx-auto mb-2 h-5 w-5" />{t('coauthors.hidden')}</Empty> : (
@@ -496,7 +539,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                   <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                     {t('coauthors.showing', { n: fmt((ins.coauthors ?? []).length), total: fmt(st.coauthors ?? (ins.coauthors ?? []).length) })}
                   </p>
-                  <ViewToggle view={coView} setView={setCoView} t={t} />
+                  <ViewToggle view={coView} setView={setCoView} labels={{ label: t('view.label'), grid: t('view.grid'), list: t('view.list') }} />
                 </div>
                 {(ins.coauthors ?? []).length === 0 ? <Empty>{t('coauthors.empty')}</Empty> : coView === 'grid' ? (
                   <Reveal key="cg" className="grid gap-3 sm:grid-cols-2">
@@ -531,13 +574,19 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                     ))}
                   </Reveal>
                 )}
+                {canCoauthors && (st.coauthors ?? 0) > (ins.coauthors ?? []).length && (
+                  <button type="button" onClick={() => setDrawer({ kind: 'coauthors' })}
+                    className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-[14px] font-semibold text-slate-800 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-800">
+                    <Users className="h-4 w-4" /> {t('coauthors.see_all', { n: fmt(st.coauthors) })} <ArrowUpRight className="h-4 w-4" />
+                  </button>
+                )}
               </>
             )}
           </Panel>
 
-          {/* P-06 Venue */}
+          {/* P-05 Venue */}
           <Panel className="p-6 sm:p-8">
-            <Eyebrow code="P-06">{t('eyebrow.venues')}</Eyebrow>
+            <Eyebrow code="P-05">{t('eyebrow.venues')}</Eyebrow>
             <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('venues.title')}</h2>
             <p className="mb-6 text-[14px] text-slate-500">{t('venues.lead', { n: fmt(st.venues ?? (ins.venues ?? []).length) })}</p>
             {(ins.venues ?? []).length === 0 ? <Empty>{ins.hidden?.publications ? t('works.hidden') : t('venues.empty')}</Empty> : (
@@ -551,9 +600,9 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
           </Panel>
         </div>
 
-        {/* P-07 Identitas */}
+        {/* P-06 Identitas */}
         <Panel className="p-6 sm:p-8">
-          <Eyebrow code="P-07">{t('eyebrow.identity')}</Eyebrow>
+          <Eyebrow code="P-06">{t('eyebrow.identity')}</Eyebrow>
           <h2 className="mb-6 text-xl font-semibold text-slate-900">{t('identity.title')}</h2>
           <div className="grid gap-10 lg:grid-cols-[1fr_1fr]">
             <div>
@@ -631,6 +680,12 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
           </div>
         </Panel>
       </div>
+
+      {drawer?.kind === 'coauthors' && <CoauthorDrawer orcid={profile.orcid} name={name} onClose={closeDrawer} />}
+      {drawer?.kind === 'sdg' && (
+        <SdgFocusDrawer key={drawer.sdg} orcid={profile.orcid} name={name} sdg={drawer.sdg} onClose={closeDrawer}
+          onPickSdg={(n) => setDrawer({ kind: 'sdg', sdg: n })} />
+      )}
     </main>
   );
 };
@@ -682,7 +737,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
       <section className="relative overflow-hidden bg-[#070b12] pt-[60px] text-white">
         <div className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(ellipse at 78% 60%, rgba(16,185,129,0.12), transparent 50%), radial-gradient(ellipse at 15% 0%, rgba(139,92,246,0.14), transparent 50%)' }} />
-        <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_1fr] lg:items-center lg:px-8 lg:py-14">
+        <div className="relative mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 grid gap-8 py-12 lg:grid-cols-[1fr_1fr] lg:items-center lg:py-14">
           <div className="min-w-0">
             <nav className="mb-8 flex min-w-0 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
               <Link to="/" className="shrink-0 hover:text-emerald-300">{t('breadcrumb.home')}</Link>
@@ -721,7 +776,7 @@ const AccountView = ({ profile: p, t, locale, fmt }) => {
         <Readout items={readout} cols="lg:grid-cols-6" t={(k) => t(k.replace(/^stats\./, 'account.'))} fmt={fmt} fmt2={fmt} />
       </section>
 
-      <div className="mx-auto max-w-7xl space-y-8 px-4 pt-10 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28 space-y-8 pt-10">
         <div className="grid items-start gap-8 lg:grid-cols-[1.4fr_1fr]">
           <Panel className="p-6 sm:p-8">
             <Eyebrow code="A-01">{t('account.eyebrow_posts')}</Eyebrow>

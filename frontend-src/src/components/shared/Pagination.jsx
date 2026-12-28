@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
  * dan pilihan baris per halaman (10, 25, 50, 100, 150, 200; bawaan 25).
  * `lockedSizes` (opsional): ukuran yang tampil terkunci (fitur premium) — tetap terlihat di pilihan,
  * tetapi memilihnya memanggil `onLockedSize(n)` alih-alih mengganti ukuran halaman.
+ * `variant="nav"`: hanya tombol navigasi (ringkas, satu halaman di kiri-kanan halaman aktif) — untuk
+ * kartu yang sudah menampilkan ringkasan & ukuran halaman di barisnya sendiri (profil peneliti, panel samping).
  */
 
 export const PAGE_SIZES = [10, 25, 50, 100, 150, 200];
@@ -35,6 +37,7 @@ export function pageItems(page, totalPages, siblings = 2) {
 }
 
 const box = 'inline-flex h-10 min-w-10 items-center justify-center rounded border px-3 text-[15px] transition-colors';
+const boxNav = 'inline-flex h-9 min-w-9 items-center justify-center rounded-lg border px-2.5 text-[14px] transition-colors';
 
 export default function Pagination({
   page,
@@ -46,6 +49,7 @@ export default function Pagination({
   pageSizes = PAGE_SIZES,
   lockedSizes = [],
   onLockedSize,
+  variant = 'full',
   className = '',
 }) {
   const { t, i18n } = useTranslation('common_ui');
@@ -58,6 +62,24 @@ export default function Pagination({
   const to = Math.min(total, current * pageSize);
   const fmt = (n) => Number(n).toLocaleString(locale);
   const go = (n) => { if (n >= 1 && n <= pages && n !== current) onPageChange(n); };
+
+  if (variant === 'nav') {
+    if (pages <= 1) return null;
+    const btn = (on) => `${boxNav} ${on ? 'border-slate-300 text-slate-700 hover:border-sky-700 hover:text-sky-700' : 'cursor-not-allowed border-slate-200 text-slate-300'}`;
+    return (
+      <nav aria-label={t('pagination.nav')} className={`flex flex-wrap items-center justify-center gap-1.5 ${className}`}>
+        <button type="button" onClick={() => go(current - 1)} disabled={current <= 1} aria-label={t('pagination.previous')} className={btn(current > 1)}>←</button>
+        {pageItems(current, pages, 1).map((it) => (typeof it === 'number' ? (
+          <button key={it} type="button" onClick={() => go(it)} aria-current={it === current ? 'page' : undefined}
+            aria-label={t('pagination.page', { n: it })}
+            className={`${boxNav} tabular-nums ${it === current ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-700 hover:border-sky-700 hover:text-sky-700'}`}>
+            {fmt(it)}
+          </button>
+        ) : <span key={it} aria-hidden="true" className="px-1 text-slate-400">…</span>))}
+        <button type="button" onClick={() => go(current + 1)} disabled={current >= pages} aria-label={t('pagination.next')} className={btn(current < pages)}>→</button>
+      </nav>
+    );
+  }
 
   return (
     <div className={`flex flex-col items-center gap-4 lg:flex-row lg:justify-between ${className}`}>

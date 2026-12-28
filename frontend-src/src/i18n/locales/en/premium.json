@@ -55,6 +55,10 @@
     "works_pagination": {
       "title": "Works per page on profiles",
       "desc": "The \"Most cited works\" and \"Latest works\" cards on researcher profiles: 10 works per page free; 25, 50, 100, 150 and 200 per page for members."
+    },
+    "hirsch_analysis": {
+      "title": "Hirsch curve analysis",
+      "desc": "h-index & i10-index side panel: Hirsch curve, age- and field-normalised version, trend over time, and works closest to raising the h-index. The h-index & i10-index values stay free."
     }
   },
   "page": {

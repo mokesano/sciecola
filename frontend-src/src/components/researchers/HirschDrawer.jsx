@@ -1,13 +1,14 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, ComposedChart, Legend, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import HirschCurve from './HirschCurve';
 import { doiPath } from '../../utils/doi';
 import RichText from '../shared/RichText';
+import SideDrawer, { DrawerLock } from '../shared/SideDrawer';
 
 /*
  * Panel samping kurva Hirsch. Klik nilai h-index / i10-index di halaman mana pun (komponen
@@ -17,7 +18,8 @@ import RichText from '../shared/RichText';
  *   · arah waktu: h-index, i10-index, dan sitasi yang diterima per tahun
  *   · jumlah sitasi beserta jumlah dokumen pengutip, karya yang hampir menaikkan h / masuk i10
  * Data: /api/researcher_hirsch.php (src/Researcher/HirschAnalysis.php), disimpan di memori per ID.
- * <HirschProvider> dipasang sekali di App.jsx.
+ * Analisis lengkap = fitur premium `hirsch_analysis`; tanpa akses API mengirim { locked: true } +
+ * ringkasan angka, dan panel menampilkan kartu premium. <HirschProvider> dipasang sekali di App.jsx.
  */
 
 const HirschCtx = createContext(null);
@@ -43,7 +45,7 @@ export const HirschValue = ({ orcid, institution, name, focus = 'h', shown, chil
   return (
     <span role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') open(e); }}
       title={t(focus === 'i10' ? 'hirsch.trigger_i10' : 'hirsch.trigger_h')}
-      className={`cursor-pointer underline decoration-dotted decoration-slate-400 underline-offset-4 hover:decoration-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60 rounded-sm ${className}`}>
+      className={`cursor-pointer rounded-sm transition-colors hover:text-cyan-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/60 ${className}`}>
       {children}
     </span>
   );
@@ -76,17 +78,7 @@ function Drawer({ target, onClose }) {
   const fmt = useCallback((v, d = 0) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { maximumFractionDigits: d })), [locale]);
   const [state, setState] = useState({ loading: true, data: null, error: null });
   const [mode, setMode] = useState('raw');
-  const closeRef = useRef(null);
   const key = target.id.orcid ? `o:${target.id.orcid}` : `i:${target.id.institution}`;
-
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [onClose]);
 
   useEffect(() => {
     if (cache.has(key)) { setState({ loading: false, data: cache.get(key), error: null }); return undefined; }
@@ -96,7 +88,12 @@ function Drawer({ target, onClose }) {
     fetch(`/api/researcher_hirsch.php?${qs}`, { signal: ctrl.signal, credentials: 'same-origin' })
       .then((r) => r.json())
       .then((d) => {
-        if (d.status === 'success' || d.status === 'empty') { cache.set(key, d); setState({ loading: false, data: d, error: null }); }
+        if (d.status === 'success' || d.status === 'empty') {
+          // Kunci `ref` (respons lama) tidak boleh ikut ke Recharts: React menganggapnya ref elemen (#284).
+          if (Array.isArray(d.curve)) d.curve = d.curve.map(({ ref, ...c }) => ({ ...c, refType: c.refType ?? ref ?? null }));
+          if (!d.locked) cache.set(key, d);
+          setState({ loading: false, data: d, error: null });
+        }
         else setState({ loading: false, data: null, error: d.message || 'error' });
       })
       .catch((e) => { if (e?.name !== 'AbortError') setState({ loading: false, data: null, error: 'error' }); });
@@ -110,7 +107,7 @@ function Drawer({ target, onClose }) {
   const name = target.name || d?.name || target.id.orcid || '';
   const computed = focus === 'i10' ? s.i10 : s.hIndex;
   const shown = target.shown !== undefined && target.shown !== null && target.shown !== '' ? Number(target.shown) : null;
-  const differs = d?.status === 'success' && shown !== null && Number.isFinite(shown) && shown !== computed;
+  const differs = d?.status === 'success' && !d.locked && shown !== null && Number.isFinite(shown) && shown !== computed;
 
   const normalized = useMemo(() => (d?.curve ?? []).filter((c) => c.rci !== null && c.rci !== undefined)
     .sort((a, b) => b.rci - a.rci).slice(0, 80).map((c, i) => ({ ...c, pos: i + 1 })), [d]);
@@ -118,27 +115,30 @@ function Drawer({ target, onClose }) {
   const fieldName = (f) => (f ? t(`hirsch.asjc.${f}`, { defaultValue: f }) : t('hirsch.field_unknown'));
 
   return (
-    <div className="fixed inset-0 z-[80]" role="presentation">
-      <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[1px]" onClick={onClose} aria-hidden="true" />
-      <aside role="dialog" aria-modal="true" aria-labelledby="hirsch-drawer-title"
-        className="absolute inset-y-0 right-0 flex w-full max-w-[640px] flex-col bg-slate-50 shadow-2xl">
-        <header className="flex items-start justify-between gap-4 border-b border-slate-200 bg-white px-5 py-4 sm:px-6">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-700">{t(focus === 'i10' ? 'hirsch.eyebrow_i10' : 'hirsch.eyebrow_h')}</p>
-            <h2 id="hirsch-drawer-title" className="mt-1 truncate text-lg font-semibold text-slate-900">{name}</h2>
-            {d?.kind && <p className="text-[12px] text-slate-500">{t(`hirsch.kind_${d.kind}`)}</p>}
-          </div>
-          <button ref={closeRef} type="button" onClick={onClose} aria-label={t('hirsch.close')}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900"><X className="h-5 w-5" /></button>
-        </header>
-
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+    <SideDrawer labelId="hirsch-drawer-title" onClose={onClose} closeLabel={t('hirsch.close')}
+      eyebrow={t(focus === 'i10' ? 'hirsch.eyebrow_i10' : 'hirsch.eyebrow_h')} title={name}
+      subtitle={d?.kind ? t(`hirsch.kind_${d.kind}`) : null}>
           {state.loading && <p className="py-16 text-center text-slate-500">{t('hirsch.loading')}</p>}
           {!state.loading && (state.error || d?.status === 'empty') && (
             <p className="rounded-xl border border-dashed border-slate-300 py-10 text-center text-slate-500">{t(state.error ? 'hirsch.error' : 'hirsch.empty')}</p>
           )}
 
-          {d?.status === 'success' && (
+          {d?.status === 'success' && d.locked && (
+            <>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Kpi label="h-index" value={fmt(s.hIndex)} accent={focus === 'h'} />
+                <Kpi label="i10-index" value={fmt(s.i10)} accent={focus === 'i10'} />
+                <Kpi label={t('hirsch.k_citations')} value={fmt(s.citations)} />
+                <Kpi label={t('hirsch.k_citing_docs')} value={fmt(s.citingDocuments)} />
+              </div>
+              <DrawerLock icon={<Lock className="h-4 w-4" />} title={t('hirsch.locked_title')} desc={t('hirsch.locked_desc')} cta={t('hirsch.locked_cta')} />
+              <ul className="list-disc space-y-1.5 pl-5 text-[13px] leading-relaxed text-slate-600">
+                {['l1', 'l2', 'l3', 'l4'].map((k) => <li key={k}>{t(`hirsch.locked_${k}`)}</li>)}
+              </ul>
+            </>
+          )}
+
+          {d?.status === 'success' && !d.locked && (
             <>
               <p className="text-[14px] leading-relaxed text-slate-700">
                 {focus === 'i10'
@@ -150,13 +150,12 @@ function Drawer({ target, onClose }) {
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Kpi label="h-index" value={fmt(s.hIndex)} accent={focus === 'h'} />
                 <Kpi label="i10-index" value={fmt(s.i10)} accent={focus === 'i10'} />
-                <Kpi label={t('hirsch.k_citations')} value={fmt(s.citations)}
-                  hint={s.citingDocuments !== null && s.citingDocuments !== undefined ? t('hirsch.k_citing', { n: fmt(s.citingDocuments) }) : null} />
+                <Kpi label={t('hirsch.k_citations')} value={fmt(s.citations)} />
+                <Kpi label={t('hirsch.k_citing_docs')} value={fmt(s.citingDocuments)} />
                 <Kpi label={t('hirsch.k_works')} value={fmt(s.works)} hint={s.firstYear ? t('hirsch.k_since', { y: s.firstYear }) : null} />
                 <Kpi label={t('hirsch.k_m')} value={fmt(s.mQuotient, 2)} hint={t('hirsch.k_m_hint')} />
                 <Kpi label={t('hirsch.k_mncs')} value={s.mncs === null ? '—' : `${fmt(s.mncs, 2)}×`} hint={t('hirsch.k_mncs_hint')} />
                 <Kpi label={t('hirsch.k_above')} value={s.aboveAverage === null ? '—' : `${fmt(s.aboveAverage, 1)}%`} hint={t('hirsch.k_above_hint')} />
-                <Kpi label={t('hirsch.k_coverage')} value={s.yearCoverage === null ? '—' : `${fmt(s.yearCoverage, 1)}%`} hint={t('hirsch.k_coverage_hint')} />
               </div>
               {s.citingDocuments !== null && s.citingDocuments !== undefined && (
                 <p className="text-[12px] text-slate-500">{t('hirsch.citing_note', { docs: fmt(s.citingDocuments), links: fmt(s.citationLinks), c: fmt(s.citations) })}</p>
@@ -192,7 +191,7 @@ function Drawer({ target, onClose }) {
                           const c = p[0].payload;
                           return (<>
                             {c.title && <p className="line-clamp-2 font-medium text-slate-900">{c.title}</p>}
-                            <p className="mt-1 text-slate-600">{t('hirsch.tip_norm', { rci: fmt(c.rci, 2), c: fmt(c.citations), e: fmt(c.expected, 1), y: c.year ?? '—', f: fieldName(c.ref === 'field' ? c.field : null) })}</p>
+                            <p className="mt-1 text-slate-600">{t('hirsch.tip_norm', { rci: fmt(c.rci, 2), c: fmt(c.citations), e: fmt(c.expected, 1), y: c.year ?? '—', f: fieldName(c.refType === 'field' ? c.field : null) })}</p>
                           </>);
                         }} />} />
                         <ReferenceLine y={1} stroke="#d97706" strokeDasharray="5 5" label={{ value: t('hirsch.avg_line'), position: 'insideTopRight', fill: '#d97706', fontSize: 10 }} />
@@ -279,9 +278,7 @@ function Drawer({ target, onClose }) {
               </Section>
             </>
           )}
-        </div>
-      </aside>
-    </div>
+    </SideDrawer>
   );
 }
 

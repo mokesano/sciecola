@@ -38,7 +38,8 @@
     "i10": "i10-index",
     "cpp": "Citations/work",
     "sdgs": "SDGs",
-    "coauthors": "Co-authors"
+    "coauthors": "Co-authors",
+    "citing": "Citing documents"
   },
   "note": {
     "main": "Metrics are computed from {{a}} works analysed by Sciecola (of {{n}} works on the profile). Citations use the best recorded source per DOI.",
@@ -53,7 +54,8 @@
     "coauthors": "Network",
     "venues": "Venues",
     "identity": "Identity",
-    "curve": "Citation impact"
+    "curve": "Citation impact",
+    "works": "Works"
   },
   "trend": {
     "title": "Works per year",
@@ -68,9 +70,14 @@
     "tip_cites": "citations to this year's works"
   },
   "sdg": {
-    "title": "SDGs in the works",
+    "title": "SDG focus",
     "lead": "Works per SDG out of {{n}} analysed works (one work can carry several SDGs).",
-    "empty": "No works mapped to SDGs yet."
+    "empty": "No works mapped to SDGs yet.",
+    "lead_click": "SDGs across {{n}} analysed works. Hover an icon for a short note; click it to see the basis and analysis results.",
+    "count": "{{n}} SDGs mapped",
+    "tip": "{{n}} works · {{pct}} of analysed works",
+    "tip_click": "Click for the basis & full analysis",
+    "open": "Open analysis of SDG {{n}} · {{name}}"
   },
   "works": {
     "showing": "{{n}} works",
@@ -86,16 +93,32 @@
     "premium_title": "25–200 works per page",
     "premium_desc": "Showing more than 10 works per page is a premium service. You can still browse every work 10 per page.",
     "premium_cta": "See premium services",
-    "premium_close": "Close"
+    "premium_close": "Close",
+    "title": "Works",
+    "order_label": "Work order",
+    "order_top": "Most cited",
+    "order_recent": "Latest",
+    "per_page": "Per page",
+    "premium_short": "premium"
   },
   "coauthors": {
     "title": "Co-authors",
     "lead": "Authors who most often appear with this researcher (the researcher is not counted).",
-    "showing": "Showing {{n}} of {{total}} co-authors",
+    "showing": "Top {{n}} of {{total}} co-authors",
     "no_orcid": "ORCID not recorded",
     "joint": "Joint works",
     "empty": "No co-authors recorded yet.",
-    "hidden": "The profile owner has hidden their collaborations."
+    "hidden": "The profile owner has hidden their collaborations.",
+    "see_all": "See all {{n}} co-authors",
+    "open_all": "See all co-authors",
+    "drawer_eyebrow": "All co-authors",
+    "drawer_sub": "Counted from {{n}} works on the profile",
+    "search": "Search name or ORCID…",
+    "range": "{{from}}–{{to}} of {{total}} co-authors",
+    "showing_none": "0 co-authors",
+    "no_match": "No matching co-authors.",
+    "joint_short": "works",
+    "last": "latest {{y}}"
   },
   "venues": {
     "title": "Publication venues",
@@ -339,10 +362,61 @@
       "34": "Veterinary",
       "35": "Dentistry",
       "36": "Health Professions"
-    }
+    },
+    "k_citing_docs": "Citing documents",
+    "locked_title": "Hirsch analysis is a premium service",
+    "locked_desc": "h-index and i10-index values stay open to everyone. The Hirsch curve and its advanced analysis are available to premium members.",
+    "locked_cta": "See premium services",
+    "locked_l1": "Hirsch curve: citations of every work and where the h-index sits",
+    "locked_l2": "Age- and field-normalised version (citation index relative to same-year works in the same field)",
+    "locked_l3": "h-index, i10-index and yearly citations over time",
+    "locked_l4": "Works closest to raising the h-index or entering i10, plus impact per field"
   },
   "stats_sub": {
-    "citing": "from {{n}} citing documents",
     "citing_title": "Distinct documents citing this researcher's works (recorded from crawled citation links)"
+  },
+  "sdgd": {
+    "eyebrow": "SDG focus · SDG {{n}}",
+    "empty": "None of this researcher’s works are mapped to this SDG yet.",
+    "explain": "{{n}} of {{total}} works on the profile ({{pct}}%) are mapped to SDG {{sdg}} — {{name}} — by the Sciecola SDG engine, based on each work’s title, abstract and keywords.",
+    "explain_role": "By the spread of contributor types, this researcher counts as {{role}}: {{desc}}.",
+    "k_works": "Works",
+    "k_works_hint": "{{pct}}% of works on the profile",
+    "k_citations": "Citations of these",
+    "k_conf": "Average confidence",
+    "k_conf_hint": "SDG engine score per work",
+    "k_period": "Year span",
+    "level_title": "Confidence level",
+    "level_lead": "How strong the evidence for this SDG is in each work (high, medium, low).",
+    "type_title": "Contributor type",
+    "type_lead": "Each work’s role toward this SDG according to the SDG engine. Dominant role: active contributor if ≥ 30% of works are active; relevant contributor if active + relevant ≥ 50%; otherwise discussant.",
+    "comp_title": "Component scores (average)",
+    "comp_lead": "Components that make up the SDG score, on a 0–1 scale.",
+    "comp_keyword": "Keywords",
+    "comp_keyword_desc": "match of SDG keywords in the work text",
+    "comp_similarity": "Similarity",
+    "comp_similarity_desc": "text similarity to the SDG target descriptions",
+    "comp_substantive": "Substance",
+    "comp_substantive_desc": "depth of discussion of SDG themes",
+    "comp_causal": "Cause and effect",
+    "comp_causal_desc": "impact / cause-and-effect statements toward the SDG",
+    "year_title": "Works per year",
+    "year_tip": "{{n}} works",
+    "evidence_title": "Evidence & contribution pathways",
+    "evidence_lead": "Most frequent SDG keywords found and the dominant contribution pathways (numbers = works).",
+    "pathway": "Pathway",
+    "n_works": "{{n}} works",
+    "co_title": "Co-occurring SDGs",
+    "co_lead": "Other SDGs also mapped to these works. Click to open their analysis.",
+    "works_title": "Mapped works",
+    "works_lead": "Ordered by confidence; evidence excerpts from the work text with SDG keywords highlighted.",
+    "works_hidden": "The profile owner has hidden their publications; titles and evidence excerpts are not shown.",
+    "title_hidden": "Title hidden",
+    "cites": "{{n}} citations",
+    "level_chip": "{{l}} confidence",
+    "conf_short": "conf.",
+    "m1": "SDG mapping uses the Sciecola SDG engine (latest classification per work); one work can carry several SDGs.",
+    "m2": "Works counted are the same as on the researcher profile (works linked in the Sciecola database, latest first).",
+    "m3": "Confidence = combined component score; high/medium/low levels and contributor types come from the same engine as the article page."
   }
 }

@@ -17,6 +17,8 @@ declare(strict_types=1);
  *   → { status: 'success', kind, name, stats, curve, fields, timeline }  (src/Researcher/HirschAnalysis.php)
  * Pengaturan privasi pemilik profil berlaku: profil tertutup ditolak, judul karya dikosongkan bila
  * publikasinya disembunyikan.
+ * Analisis lengkap = fitur premium `hirsch_analysis` (Premium::canUse). Tanpa akses → { locked: true }
+ * dengan ringkasan angka saja (h, i10, sitasi, dokumen pengutip, karya); kurva, arah waktu, bidang tidak dikirim.
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -29,10 +31,18 @@ if (file_exists($configFile)) require_once $configFile;
 require_once ROOT_PATH . '/includes/autoload.php';
 
 use Sciecola\Auth\ProfilePrivacy;
+use Sciecola\Auth\UserAuth;
+use Sciecola\Premium\Premium;
 use Sciecola\Database\Db;
 use Sciecola\Researcher\HirschAnalysis;
 
 $out = static function (array $d, int $code = 200): void {
+    // Tanpa akses premium hanya ringkasan angka yang dikirim.
+    if (($d['status'] ?? '') === 'success' && !empty($GLOBALS['hirschLocked'])) {
+        $s = $d['stats'] ?? [];
+        $d = ['status' => 'success', 'locked' => true, 'kind' => $d['kind'], 'id' => $d['id'], 'name' => $d['name'],
+            'stats' => array_intersect_key($s, array_flip(['hIndex', 'i10', 'citations', 'citingDocuments', 'works', 'firstYear']))];
+    }
     http_response_code($code);
     echo json_encode($d, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
@@ -42,6 +52,10 @@ try {
     $pdo = Db::pdo();
     if (!$pdo) {
         $out(['status' => 'error', 'message' => 'unavailable'], 503);
+    }
+    $GLOBALS['hirschLocked'] = !Premium::canUse($pdo, 'hirsch_analysis', UserAuth::current());
+    if ($GLOBALS['hirschLocked']) {
+        header('Cache-Control: private, no-store');
     }
     $orcid = strtoupper(trim((string) ($_GET['orcid'] ?? '')));
     $code  = trim((string) ($_GET['institution'] ?? ''));

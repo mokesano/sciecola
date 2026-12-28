@@ -33,7 +33,7 @@ final class Premium
     public const TIERS = ['sponsor', 'partner', 'collaborator'];
     public const FEATURES = [
         'verified_listing', 'featured_listing', 'partner_showcase', 'institution_report',
-        'data_export', 'priority_matching', 'analysis_quota', 'works_pagination',
+        'data_export', 'priority_matching', 'analysis_quota', 'works_pagination', 'hirsch_analysis',
     ];
     /** Urutan tampil etalase & peringkat prioritas. */
     public const TIER_RANK = ['sponsor' => 3, 'partner' => 2, 'collaborator' => 1];

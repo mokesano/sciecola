@@ -19,7 +19,8 @@ use Throwable;
  *        hasil ResearcherProfileService::build() sebelum daftar itu dibuang dari respons.
  *
  * Melengkapi `profile` (yang bentuknya dipakai juga oleh Dashboard/MyProfile) tanpa mengubahnya:
- *  - tren per tahun (publikasi, terpetakan SDG, sitasi), kurva Hirsch, SDG per karya
+ *  - tren per tahun (publikasi, terpetakan SDG, sitasi), SDG per karya
+ *    (kurva Hirsch kini di panel samping: src/Researcher/HirschAnalysis.php, fitur premium hirsch_analysis)
  *  - karya paling disitasi & terbaru (lengkap; halaman 10 per tampilan di frontend), venue (dengan ISSN)
  *  - jumlah dokumen pengutip yang berbeda (citation_links) di samping jumlah sitasi
  *  - rekan penulis TANPA peneliti itu sendiri (daftar collaborators lama ikut memuat dirinya)
@@ -36,19 +37,7 @@ final class ProfileInsight
     public static function build(?PDO $pdo, string $orcid, array $works, array $profile, bool $hidePubs, bool $hideCollab, bool $hideAff): array
     {
         $orcid = strtoupper($orcid);
-        $selfNames = array_filter(array_map([self::class, 'norm'], [$profile['name'] ?? '']));
-        if ($pdo) {
-            try {
-                $st = $pdo->prepare('SELECT name, given_names, family_name FROM researchers WHERE orcid = ?');
-                $st->execute([$orcid]);
-                if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
-                    $selfNames[] = self::norm((string) $r['name']);
-                    $selfNames[] = self::norm(trim(($r['given_names'] ?? '') . ' ' . ($r['family_name'] ?? '')));
-                }
-            } catch (Throwable) {
-            }
-        }
-        $selfNames = array_values(array_unique(array_filter($selfNames)));
+        $selfNames = self::selfNames($pdo, $orcid, $profile);
 
         $years = [];
         $sdgWorks = [];
@@ -125,14 +114,9 @@ final class ProfileInsight
         $recent = $list;
         usort($recent, static fn ($a, $b) => (int) $b['year'] <=> (int) $a['year'] ?: $b['citations'] <=> $a['citations']);
 
-        // Kurva Hirsch: sitasi per karya, terurut menurun (judul dikosongkan bila publikasi disembunyikan).
-        $curve = array_map(static fn ($x, $i) => [
-            'rank' => $i + 1, 'citations' => $x['citations'], 'year' => $x['year'],
-            'title' => $hidePubs ? null : $x['title'], 'doi' => $hidePubs ? null : $x['doi'],
-        ], array_slice($topCited, 0, 80), array_keys(array_slice($topCited, 0, 80)));
 
         uasort($co, static fn ($a, $b) => $b['works'] <=> $a['works'] ?: strcasecmp($a['name'], $b['name']));
-        $coauthors = array_slice(array_values($co), 0, 16);
+        $coauthors = array_slice(array_values($co), 0, 16); // daftar lengkap: coauthorList() / api/wrapper/researcher_coauthors.php
 
         uasort($venues, static fn ($a, $b) => $b['works'] <=> $a['works'] ?: $b['citations'] <=> $a['citations']);
         $venueList = array_slice(array_values($venues), 0, 8);
@@ -237,7 +221,6 @@ final class ProfileInsight
                 'venues'           => count($venues),
             ],
             'yearly'    => array_values($years),
-            'curve'     => $curve,
             'sdgs'      => array_map(static fn ($s, $c) => ['sdg' => (int) $s, 'works' => $c, 'share' => $n ? round($c / $n * 100, 1) : 0], array_keys($sdgWorks), array_values($sdgWorks)),
             // daftar lengkap; frontend menampilkan 10 per halaman (25–200 per halaman = fitur premium works_pagination)
             'topCited'  => $hidePubs ? [] : $topCited,
@@ -246,6 +229,53 @@ final class ProfileInsight
             'venues'    => $hidePubs ? [] : $venueList,
             'hidden'    => ['publications' => $hidePubs, 'collaborations' => $hideCollab, 'affiliations' => $hideAff],
         ];
+    }
+
+    /** Nama-nama peneliti itu sendiri (dinormalkan), agar tidak terhitung sebagai rekan penulisnya. */
+    public static function selfNames(?PDO $pdo, string $orcid, array $profile): array
+    {
+        $selfNames = array_filter(array_map([self::class, 'norm'], [$profile['name'] ?? '']));
+        if ($pdo) {
+            try {
+                $st = $pdo->prepare('SELECT name, given_names, family_name FROM researchers WHERE orcid = ?');
+                $st->execute([strtoupper($orcid)]);
+                if ($r = $st->fetch(PDO::FETCH_ASSOC)) {
+                    $selfNames[] = self::norm((string) $r['name']);
+                    $selfNames[] = self::norm(trim(($r['given_names'] ?? '') . ' ' . ($r['family_name'] ?? '')));
+                }
+            } catch (Throwable) {
+            }
+        }
+        return array_values(array_unique(array_filter($selfNames)));
+    }
+
+    /**
+     * Semua rekan penulis (tanpa peneliti itu sendiri), terurut menurut jumlah karya bersama —
+     * aturan yang sama dengan daftar 16 teratas di build().
+     * @return list<array{name:string,orcid:?string,works:int,lastYear:?int}>
+     */
+    public static function coauthorList(string $orcid, array $works, array $selfNames): array
+    {
+        $orcid = strtoupper($orcid);
+        $co = [];
+        foreach ($works as $w) {
+            $y = (int) ($w['year'] ?? 0);
+            foreach ((is_array($w['contributors'] ?? null) ? $w['contributors'] : []) as $p) {
+                $po = strtoupper(trim((string) ($p['orcid'] ?? '')));
+                $pn = self::norm((string) ($p['name'] ?? ''));
+                if (($po !== '' && $po === $orcid) || ($pn !== '' && in_array($pn, $selfNames, true)) || $pn === '') {
+                    continue;
+                }
+                $key = $po !== '' ? $po : $pn;
+                $co[$key] ??= ['name' => trim((string) $p['name']), 'orcid' => $po !== '' ? $po : null, 'works' => 0, 'lastYear' => null];
+                $co[$key]['works']++;
+                if ($y >= 1900 && $y > (int) $co[$key]['lastYear']) {
+                    $co[$key]['lastYear'] = $y;
+                }
+            }
+        }
+        uasort($co, static fn ($a, $b) => $b['works'] <=> $a['works'] ?: strcasecmp($a['name'], $b['name']));
+        return array_values($co);
     }
 
     private static function norm(string $s): string

@@ -75,6 +75,7 @@ final class AppSettings
             'f_priority_matching'      => true,   // prioritas di Pencocokan Riset
             'f_analysis_quota'         => true,   // kuota analisis ulang SDG harian
             'f_works_pagination'       => true,   // kartu karya profil peneliti: 25–200 karya per halaman (gratis 10)
+            'f_hirsch_analysis'        => true,   // panel samping kurva Hirsch (h-index/i10 ternormalisasi, arah waktu)
             'quotaVerifiedSponsor'     => 12,     // peluang terverifikasi gratis per tahun
             'quotaVerifiedPartner'     => 6,
             'quotaVerifiedCollaborator'=> 3,
