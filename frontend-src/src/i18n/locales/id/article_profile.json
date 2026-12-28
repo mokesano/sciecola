@@ -83,7 +83,8 @@
     "count": "{{n}} SDG ditetapkan",
     "lead_click": "Hasil mesin SDG Sciecola. Warna kartu makin pekat = tingkat keyakinan makin tinggi. Sorot kartu untuk keterangan singkat; klik untuk melihat dasar dan analisis lengkapnya.",
     "tip_conf": "keyakinan {{pct}}",
-    "tip_click": "Klik untuk dasar & analisis lengkap"
+    "tip_click": "Klik untuk dasar & analisis lengkap",
+    "conf_short": "yakin"
   },
   "citations": {
     "title": "Jumlah sitasi",
@@ -182,12 +183,12 @@
   },
   "cited_by": {
     "title": "Kutipan artikel ini",
-    "lead": "Jumlah kutipan, perkembangannya per tahun, sumbernya, dan daftar artikel yang mengutip (dari OpenAlex, Crossref, OpenCitations, Semantic Scholar, dan PubMed; terbaru lebih dulu).",
+    "lead": "Artikel yang mengutip artikel ini, terbaru lebih dulu. Jumlah kutipan per tahun dan per sumber ada di panel Sitasi (klik angka Sitasi di atas).",
     "empty": "Belum ada artikel pengutip yang tercatat."
   },
   "references": {
     "title": "Daftar referensi",
-    "lead": "Artikel yang dikutip oleh artikel ini, dari Crossref, OpenAlex, OpenCitations, dan Semantic Scholar.",
+    "lead": "Artikel yang dikutip artikel ini, ditulis dalam format daftar pustaka.",
     "empty": "Belum ada referensi yang tercatat untuk artikel ini."
   },
   "links": {
@@ -197,7 +198,8 @@
     "loading": "Memuat…",
     "range": "{{from}}–{{to}} dari {{total}}",
     "per_page": "Per halaman",
-    "failed": "Daftar referensi dan kutipan belum bisa dimuat. Coba muat ulang halaman."
+    "failed": "Daftar referensi dan kutipan belum bisa dimuat. Coba muat ulang halaman.",
+    "et_al": "dkk."
   },
   "contributor": {
     "active": {
@@ -254,6 +256,21 @@
     "method_title": "Catatan metode",
     "m1": "Klasifikasi memakai mesin SDG Sciecola; satu artikel bisa dipetakan ke beberapa SDG.",
     "m2": "Tingkat keyakinan (tinggi, sedang, rendah) dan tipe kontribusi berasal dari mesin yang sama dengan profil peneliti.",
-    "m3": "SDG yang skornya di bawah ambang penetapan tampil sebagai kandidat di bawah kartu SDG."
+    "m3": "SDG yang skornya di bawah ambang penetapan tampil sebagai kandidat di bawah kartu SDG.",
+    "k_evidence_hint": "{{n}} kata kunci",
+    "co_lead": "SDG lain yang juga dipetakan pada artikel ini (angka = keyakinan). Klik untuk berpindah.",
+    "m_scope": "SDG yang skornya di bawah ambang penetapan tampil sebagai kandidat di bawah kartu SDG."
+  },
+  "cdr": {
+    "eyebrow": "Sitasi",
+    "title": "{{n}} sitasi",
+    "subtitle": "Perkembangan dan sumber kutipan artikel ini",
+    "k_listed": "Pengutip tercatat",
+    "k_listed_hint": "artikel pengutip yang sudah dihimpun",
+    "k_last": "Tahun terakhir",
+    "k_peak": "Tahun puncak",
+    "year_lead": "Jumlah kutipan yang diterima setiap tahun (OpenAlex).",
+    "source_lead": "Jumlah kutipan menurut setiap basis data; total memakai angka tertinggi.",
+    "see_list": "Lihat daftar {{n}} artikel pengutip"
   }
 }

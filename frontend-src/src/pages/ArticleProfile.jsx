@@ -4,14 +4,14 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, Copy, ExternalLink, FileText, Info, Mail, Quote, RefreshCw,
 } from 'lucide-react';
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import { SDG_COLORS } from '../components/collaboration/NetworkCanvas';
-import { CountUp, Lollipop, Reveal, at } from '../components/shared/Viz';
+import { CountUp, Reveal, at } from '../components/shared/Viz';
 import ViewToggle from '../components/shared/ViewToggle';
 import Pagination from '../components/shared/Pagination';
-import ArticleSdgDrawer, { contributorKey, levelKey } from '../components/articles/ArticleSdgDrawer';
-import { SdgIcon } from '../components/researchers/SdgFocusDrawer';
+import ArticleSdgDrawer from '../components/articles/ArticleSdgDrawer';
+import CitationsDrawer from '../components/articles/CitationsDrawer';
+import { SdgIcon, SdgLogo, contributorKey, levelKey } from '../components/shared/SdgAnalysis';
 import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { LookupLoader } from '../components/shared/GitLoader';
@@ -25,12 +25,14 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
  *
  * Urutan bagian mengikuti tujuan halaman (identitas artikel lebih dulu):
  *   Hero   judul · penulis dengan nomor afiliasi · indeks afiliasi bernomor · jurnal · DOI
- *          kaki hero: sitasi, referensi, SDG, penulis, afiliasi, tahun (klik = ke bagiannya)
+ *          kaki hero: sitasi (klik = panel samping: per tahun & per sumber), referensi, SDG,
+ *          penulis, afiliasi, tahun (klik = ke bagiannya)
  *   AP-01  Bibliografi — abstrak, kata kunci, data terbitan, cara mengutip, kuartil subjek jurnal
- *   AP-02  SDG — kartu ikon SDG (gradasi = tingkat keyakinan, ikon tingkat & tipe kontribusi);
+ *   AP-02  SDG — kartu logo SDG (gradasi = tingkat keyakinan, ikon tingkat & tipe kontribusi);
  *          sorot = keterangan, klik = panel samping analisis lengkap (ArticleSdgDrawer)
- *   AP-03  Referensi · AP-04 Kutipan (jumlah, per tahun, per sumber, daftar pengutip)
- *          — 10 per halaman, pilihan 25–200, Kartu/Daftar
+ *   AP-03  Referensi (bernomor) · AP-04 Kutipan (daftar artikel pengutip) — format daftar pustaka:
+ *          penulis (tahun). Judul. Jurnal, volume(nomor), halaman. DOI — 10 per halaman,
+ *          pilihan 25–200, Kartu/Daftar. Data bibliografi: src/Citation/CitationMeta.php
  *   AP-05  Artikel terkait
  * Pengutip & referensi dimuat sesudah profil tampil (…&citations=1); halaman berikutnya
  * lewat …&citations=1&kind=…&offset=N&limit=M.
@@ -155,14 +157,15 @@ const SdgCards = ({ sdgs, t, onOpen }) => {
             return (
               <button key={s.sdg} type="button" onClick={() => onOpen(s.sdg)} style={levelBg(s.level, col)}
                 className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-3 text-left transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50">
-                <div className="flex items-start justify-between gap-2">
-                  <SdgIcon n={s.sdg} className="h-14 w-14 rounded-lg text-[16px]" />
-                  <span className="font-mono text-[18px] font-semibold text-slate-900">{pct(s)}</span>
-                </div>
-                <p className="mt-2 line-clamp-2 text-[13px] font-semibold leading-snug text-slate-900">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</p>
-                <div className="mt-auto flex items-center gap-1.5 pt-2.5">
-                  {s.level && <span className="inline-flex h-7 items-center rounded-full bg-white/70 px-2 ring-1 ring-inset ring-slate-200"><LevelIcon level={s.level} color={col} /></span>}
-                  <ContributorIcon type={s.contributorType} color={col} t={t} />
+                <SdgLogo n={s.sdg} label={`SDG ${s.sdg} · ${t(`sdg_names.${s.sdg}`)}`} className="aspect-square h-auto w-full rounded-xl text-[18px]" />
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5">
+                    {s.level && <span className="inline-flex h-7 items-center rounded-full bg-white/70 px-2 ring-1 ring-inset ring-slate-200"><LevelIcon level={s.level} color={col} /></span>}
+                    <ContributorIcon type={s.contributorType} color={col} t={t} />
+                  </span>
+                  <span className="text-right font-mono text-[18px] font-semibold leading-none text-slate-900">{pct(s)}
+                    <span className="mt-1 block text-[9px] font-normal uppercase tracking-[0.12em] text-slate-400">{t('analysis.conf_short')}</span>
+                  </span>
                 </div>
                 {/* keterangan singkat saat disorot */}
                 <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-60 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-[12px] leading-snug text-slate-100 shadow-xl group-hover:block group-focus-visible:block">
@@ -204,7 +207,19 @@ const SdgCards = ({ sdgs, t, onOpen }) => {
 
 /* ─── Referensi & pengutip: 10 per halaman (pilihan 25–200), Kartu/Daftar ───── */
 
-const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
+/** "A. Nama, B. Nama, … et al." — maksimal 6 nama ditampilkan. */
+const authorsText = (r, t) => {
+  const names = r.authors ?? [];
+  const more = Math.max(0, (r.authorCount ?? names.length) - Math.min(6, names.length));
+  return `${names.slice(0, 6).join(', ')}${more > 0 ? ` ${t('links.et_al')}` : ''}`;
+};
+/** "Jurnal, 12(3), 45–67" */
+const venueText = (r) => {
+  const vi = [r.volume, r.issue ? `(${r.issue})` : null].filter(Boolean).join('');
+  return [r.journal, vi || null, r.pages ? String(r.pages).replace(/-/g, '–') : null].filter(Boolean).join(', ') || null;
+};
+
+const LinkList = ({ kind, doi, first, total, t, fmt }) => {
   const [view, setView] = useState('list');
   const [size, setSize] = useState(10);
   const [page, setPage] = useState(1);
@@ -231,11 +246,12 @@ const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
   }, [fromFirst, key, kind, doi, offset, size, total]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (total === 0) return <Empty>{t(`${kind}.empty`)}</Empty>;
+  // judul → profil artikel di Sciecola bila ada, selain itu ke penerbit lewat doi.org
   const link = (r) => (r.inSciecola
     ? <Link to={doiPath(r.doi)} className="hover:text-indigo-700"><RichText text={r.title || r.doi} /></Link>
     : <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="hover:text-indigo-700">{r.title ? <RichText text={r.title} /> : r.doi}</a>);
-  const srcs = (r) => r.sources.map((s) => t(`sources.${s}`, { defaultValue: s })).join(' · ');
   const shownTo = offset + (items?.length ?? 0);
+  const numbered = kind === 'references';
 
   return (
     <>
@@ -245,29 +261,29 @@ const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
       </div>
       {!items ? <p className="py-10 text-center text-slate-500">{t('links.loading')}</p> : view === 'grid' ? (
         <div className={`grid gap-4 sm:grid-cols-2 xl:grid-cols-3 ${busy ? 'opacity-60' : ''}`}>
-          {items.map((r) => (
+          {items.map((r, i) => (
             <article key={r.doi} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
-              <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                <span>{r.year ?? '—'}{r.inSciecola ? ` · ${t('links.in_sciecola')}` : ''}</span>
-                {r.citations != null && <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>}
-              </div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">{[numbered && `[${offset + i + 1}]`, r.year].filter(Boolean).join(' · ') || '—'}</p>
               <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900">{link(r)}</h3>
-              {r.title && <p className="mt-1 truncate font-mono text-[12px] text-slate-400">{r.doi}</p>}
-              {r.sources.length > 0 && <p className="mt-auto pt-3 text-[12px] text-slate-500">{srcs(r)}</p>}
+              {r.authors?.length > 0 && <p className="mt-1.5 line-clamp-2 text-[13px] text-slate-600">{authorsText(r, t)}</p>}
+              {venueText(r) && <p className="mt-1 text-[13px] italic text-slate-500">{venueText(r)}</p>}
+              <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="mt-auto truncate pt-3 font-mono text-[12px] text-indigo-700 hover:underline">https://doi.org/{r.doi}</a>
             </article>
           ))}
         </div>
       ) : (
         <ol className={`divide-y divide-slate-100 ${busy ? 'opacity-60' : ''}`}>
           {items.map((r, i) => (
-            <li key={r.doi} className="grid items-center gap-x-4 gap-y-1 py-3" style={{ gridTemplateColumns: wide ? '36px 52px minmax(0, 1fr) auto' : '28px minmax(0, 1fr) auto' }}>
-              <span className="font-mono text-[12px] text-slate-400">{offset + i + 1}</span>
-              {wide && <span className="font-mono text-[13px] text-slate-500">{r.year ?? '—'}</span>}
-              <div className="min-w-0">
-                <p className="line-clamp-2 font-semibold leading-snug text-slate-900">{link(r)}</p>
-                <p className="mt-0.5 truncate text-[12px] text-slate-500">{[!wide && r.year, r.title && r.doi, srcs(r)].filter(Boolean).join(' · ')}</p>
-              </div>
-              {r.inSciecola ? <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">{t('links.in_sciecola')}</span> : <ArrowUpRight className="h-4 w-4 text-slate-300" />}
+            <li key={r.doi} className={`grid gap-x-3 py-3.5 ${numbered ? 'grid-cols-[40px_minmax(0,1fr)]' : 'grid-cols-1'}`}>
+              {numbered && <span className="pt-0.5 text-right font-mono text-[13px] text-slate-400">[{offset + i + 1}]</span>}
+              {/* gaya daftar pustaka: Penulis (Tahun). Judul. Jurnal, Vol(No), hlm. DOI */}
+              <p className="min-w-0 text-[14px] leading-relaxed text-slate-700">
+                {r.authors?.length > 0 && <>{authorsText(r, t)} </>}
+                {r.year && <>({r.year}). </>}
+                <span className="font-semibold text-slate-900">{link(r)}</span>.{' '}
+                {venueText(r) && <span className="italic text-slate-600">{venueText(r)}. </span>}
+                <a href={`https://doi.org/${r.doi}`} target="_blank" rel="noopener noreferrer" className="break-all font-mono text-[12px] text-indigo-700 hover:underline">https://doi.org/{r.doi}</a>
+              </p>
             </li>
           ))}
         </ol>
@@ -310,6 +326,8 @@ const ArticleProfile = () => {
   const [copied, setCopied] = useState(null); // 'doi' | 'cite'
   const [links, setLinks] = useState(null); // pengutip & referensi dari citation_links
   const [sdgOpen, setSdgOpen] = useState(null);
+  const [citesOpen, setCitesOpen] = useState(false);
+  const closeCites = useCallback(() => setCitesOpen(false), []);
   const closeSdg = useCallback(() => setSdgOpen(null), []);
   useTrackView('article', article?.doi || doi, article?.title ? plainText(article.title) : undefined);
 
@@ -341,7 +359,7 @@ const ArticleProfile = () => {
     if (!articleDoi) return undefined;
     let alive = true;
     setLinks(null);
-    fetch(`/api/article_profile.php?doi=${encodeURIComponent(articleDoi)}&citations=1`)
+    fetch(`/api/article_profile.php?doi=${encodeURIComponent(articleDoi)}&citations=1&limit=10`)
       .then((r) => r.json())
       .then((d) => { if (alive) setLinks(d?.status === 'success' ? d : { failed: true }); })
       .catch(() => { if (alive) setLinks({ failed: true }); });
@@ -408,7 +426,7 @@ const ArticleProfile = () => {
   ].filter(Boolean).join('');
 
   const readout = [
-    { k: 'citations', v: citations, to: 'citations' },
+    { k: 'citations', v: citations, open: () => setCitesOpen(true) },
     { k: 'references', v: links && !links.failed ? links.referencesTotal ?? 0 : null, to: 'references' },
     { k: 'sdgs', v: sdgs.length, to: 'sdg' },
     { k: 'authors', v: authors.length },
@@ -504,14 +522,14 @@ const ArticleProfile = () => {
                   <span className="block font-mono text-[24px] font-semibold leading-none text-white">
                     {s.v === null || s.v === undefined ? '—' : s.text ? s.v : <CountUp value={s.v} format={fmt} />}
                   </span>
-                  <span className={`mt-2 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] ${s.to ? 'text-slate-400 group-hover:text-violet-300' : 'text-slate-500'}`}>
-                    {t(`stats.${s.k}`)}{s.to && <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />}
+                  <span className={`mt-2 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] ${s.to || s.open ? 'text-slate-400 group-hover:text-violet-300' : 'text-slate-500'}`}>
+                    {t(`stats.${s.k}`)}{(s.to || s.open) && <ArrowUpRight className="h-3 w-3 opacity-60 group-hover:opacity-100" />}
                   </span>
                 </>
               );
               const cell = 'viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0';
-              return s.to ? (
-                <button key={s.k} type="button" onClick={go(s.to)} className={`${cell} group text-left hover:bg-white/[0.04]`} style={at(i * 70, 500)}>{body}</button>
+              return s.to || s.open ? (
+                <button key={s.k} type="button" onClick={s.open ?? go(s.to)} className={`${cell} group text-left hover:bg-white/[0.04]`} style={at(i * 70, 500)}>{body}</button>
               ) : <div key={s.k} className={cell} style={at(i * 70, 500)}>{body}</div>;
             })}
           </Reveal>
@@ -617,43 +635,12 @@ const ArticleProfile = () => {
               : <LinkList kind="references" doi={a.doi} first={links.references ?? []} total={links.referencesTotal ?? 0} t={t} fmt={fmt} wide={wide} />}
         </Panel>
 
-        {/* AP-04 Kutipan: jumlah, per tahun, per sumber, daftar pengutip */}
+        {/* AP-04 Kutipan: daftar artikel pengutip (jumlah, per tahun, per sumber → panel Sitasi di kaki hero) */}
         <Panel className="p-6 sm:p-8">
           <div ref={refs.citations} className="scroll-mt-24" />
           <Eyebrow code="AP-04">{t('eyebrow.cited_by')}</Eyebrow>
           <h2 className="mb-1 text-xl font-semibold text-slate-900">{t('cited_by.title')}</h2>
           <p className="mb-6 text-[14px] text-slate-500">{t('cited_by.lead')}</p>
-          <div className="mb-8 grid gap-8 lg:grid-cols-[0.8fr_1.4fr_1fr]">
-            <div>
-              <p className="font-mono text-[44px] font-semibold leading-none text-slate-900">{fmt(citations)}</p>
-              <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('citations.total')}</p>
-              <p className="mt-3 text-[14px] leading-relaxed text-slate-600">
-                {a.citationRank
-                  ? t('citations.rank', { pct: a.citationRank.percentile, n: fmt(a.citationRank.cohort), year: a.citationRank.year })
-                  : t('citations.no_rank')}
-              </p>
-            </div>
-            <div className="min-w-0">
-              <p className="mb-2 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('citations.by_year')}</p>
-              {byYear.length > 0 ? (
-                <ResponsiveContainer width="100%" height={170}>
-                  <BarChart data={byYear} margin={{ top: 6, right: 4, bottom: 0, left: 0 }}>
-                    <CartesianGrid vertical={false} stroke="rgba(100,116,139,0.14)" />
-                    <XAxis dataKey="year" tick={{ fontSize: 10, fill: '#94a3b8' }} tickLine={false} axisLine={false} minTickGap={6} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 10, fill: '#94a3b8' }} tickLine={false} axisLine={false} width={30} />
-                    <Tooltip cursor={{ fill: 'rgba(15,23,42,0.04)' }} formatter={(v) => [fmt(v), t('citations.total')]} />
-                    <Bar dataKey="n" fill="#8b5cf6" radius={[3, 3, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : <p className="text-[13px] text-slate-400">{links ? t('citations.by_year_empty') : t('links.loading')}</p>}
-            </div>
-            <div>
-              <p className="mb-3 font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t('citations.sources')}</p>
-              {sources.length > 0
-                ? <Lollipop color="#8b5cf6" rows={sources.sort((x, y) => y[1] - x[1]).map(([k, v]) => ({ key: k, value: v, display: fmt(v), label: t(`sources.${k}`, { defaultValue: k }) }))} />
-                : <p className="text-[13px] text-slate-400">—</p>}
-            </div>
-          </div>
           {!links ? <p className="py-10 text-center text-slate-500">{t('links.loading')}</p>
             : links.failed ? <Empty>{t('links.failed')}</Empty>
               : <LinkList kind="cited_by" doi={a.doi} first={links.citedBy ?? []} total={links.citedByTotal ?? 0} t={t} fmt={fmt} wide={wide} />}
@@ -716,6 +703,11 @@ const ArticleProfile = () => {
         </div>
       </div>
 
+      {citesOpen && (
+        <CitationsDrawer total={citations} rank={a.citationRank} byYear={byYear} sources={sources}
+          listTotal={links && !links.failed ? links.citedByTotal ?? 0 : 0} onClose={closeCites}
+          onList={() => { setCitesOpen(false); setTimeout(() => refs.citations.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }} />
+      )}
       {sdgItem && <ArticleSdgDrawer key={sdgItem.sdg} sdg={sdgItem} all={sdgs} onPick={setSdgOpen} onClose={closeSdg} />}
     </main>
   );

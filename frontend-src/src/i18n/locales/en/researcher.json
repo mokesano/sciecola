@@ -423,7 +423,7 @@
     "pathway": "Pathway",
     "n_works": "{{n}} works",
     "co_title": "Co-occurring SDGs",
-    "co_lead": "Other SDGs also mapped to these works. Click to open their analysis.",
+    "co_lead": "Other SDGs also mapped to these works (number = works). Click to switch.",
     "works_title": "Mapped works",
     "works_lead": "Ordered by confidence; evidence excerpts from the work text with SDG keywords highlighted.",
     "works_hidden": "The profile owner has hidden their publications; titles and evidence excerpts are not shown.",
@@ -433,6 +433,10 @@
     "conf_short": "conf.",
     "m1": "SDG mapping uses the Sciecola SDG engine (latest classification per work); one work can carry several SDGs.",
     "m2": "Works counted are the same as on the researcher profile (works linked in the Sciecola database, latest first).",
-    "m3": "Confidence = combined component score; high/medium/low levels and contributor types come from the same engine as the article page."
+    "m3": "Confidence = combined component score; high/medium/low levels and contributor types come from the same engine as the article page.",
+    "k_works_hint2": "{{pct}}% of works · {{c}} citations · {{p}}",
+    "comp_lead_avg": "Average of the four components across all mapped works, on a 0–1 scale.",
+    "dist_lead": "Number of works by confidence level and contributor type.",
+    "m_scope": "Works counted are the same as on the researcher profile (works linked in the Sciecola database, latest first)."
   }
 }

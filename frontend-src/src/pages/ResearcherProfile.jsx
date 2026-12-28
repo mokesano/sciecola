@@ -8,7 +8,8 @@ import {
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import { useHirsch } from '../components/researchers/HirschDrawer';
 import CoauthorDrawer from '../components/researchers/CoauthorDrawer';
-import SdgFocusDrawer, { SdgIcon } from '../components/researchers/SdgFocusDrawer';
+import SdgFocusDrawer from '../components/researchers/SdgFocusDrawer';
+import { SdgIcon, SdgLogo } from '../components/shared/SdgAnalysis';
 import Pagination from '../components/shared/Pagination';
 import ViewToggle from '../components/shared/ViewToggle';
 import { usePremium } from '../hooks/usePremium';
@@ -219,7 +220,7 @@ const SdgFocusGrid = ({ sdgs, t, fmt, locale, derived, onOpen }) => {
         <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-5">
           {sdgs.map((x) => (
             <Tile key={x.sdg} x={x} className="flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-2.5 transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50">
-              <SdgIcon n={x.sdg} className="aspect-square h-auto w-full rounded-lg text-[16px]" />
+              <SdgLogo n={x.sdg} label={`SDG ${x.sdg} · ${t(`sdg_names.${x.sdg}`)}`} className="aspect-square h-auto w-full rounded-xl text-[16px]" />
               <p className="mt-2 font-mono text-[15px] font-semibold leading-none text-slate-900">{derived ? share(x) : fmt(x.works)}</p>
               <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400">{derived ? `SDG ${x.sdg}` : share(x)}</p>
               {/* keterangan singkat saat disorot */}

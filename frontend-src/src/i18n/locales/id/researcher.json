@@ -423,7 +423,7 @@
     "pathway": "Jalur",
     "n_works": "{{n}} karya",
     "co_title": "SDG yang menyertai",
-    "co_lead": "SDG lain yang juga terpetakan pada karya-karya ini. Klik untuk membuka analisisnya.",
+    "co_lead": "SDG lain yang juga terpetakan pada karya-karya ini (angka = jumlah karya). Klik untuk berpindah.",
     "works_title": "Karya terpetakan",
     "works_lead": "Diurutkan menurut keyakinan; kutipan bukti dari teks karya, kata kunci SDG disorot.",
     "works_hidden": "Pemilik profil menyembunyikan daftar publikasinya; judul dan kutipan bukti tidak ditampilkan.",
@@ -433,6 +433,10 @@
     "conf_short": "yakin",
     "m1": "Pemetaan SDG memakai mesin SDG Sciecola (versi klasifikasi terbaru per karya); satu karya bisa memuat beberapa SDG.",
     "m2": "Karya yang dihitung sama dengan profil peneliti (karya tertaut di database Sciecola, terbaru dulu).",
-    "m3": "Keyakinan = skor gabungan komponen; tingkat tinggi/sedang/rendah dan tipe kontribusi berasal dari mesin yang sama dengan halaman artikel."
+    "m3": "Keyakinan = skor gabungan komponen; tingkat tinggi/sedang/rendah dan tipe kontribusi berasal dari mesin yang sama dengan halaman artikel.",
+    "k_works_hint2": "{{pct}}% karya · {{c}} sitasi · {{p}}",
+    "comp_lead_avg": "Rata-rata empat komponen dari semua karya yang terpetakan, skala 0–1.",
+    "dist_lead": "Jumlah karya menurut tingkat keyakinan dan tipe kontribusinya.",
+    "m_scope": "Karya yang dihitung sama dengan profil peneliti (karya tertaut di database Sciecola, terbaru dulu)."
   }
 }

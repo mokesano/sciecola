@@ -18,8 +18,13 @@ declare(strict_types=1);
  *     diambil, sangia-apis GET /api/v1/citation/doi?limit=0 (semua sumber, semua pengutip)
  *     dipanggil dulu dan hasilnya disimpan ke database; sisa pengutip OpenAlex yang belum
  *     terambil dilanjutkan cron aplikasi. Dipanggil halaman artikel setelah profil tampil.
+ * GET /api/article_profile.php?doi=…&citations=1[&limit=10..200]
+ *     seperti di atas; limit = jumlah butir pertama tiap daftar (bawaan 200).
  * GET /api/article_profile.php?doi=…&citations=1&kind=cited_by|references&offset=N[&limit=10..200]
  *     satu halaman dari daftar tersimpan (pagination daftar referensi & kutipan; bawaan 200).
+ * Butir daftar dilengkapi data bibliografi (authors, journal, volume, issue, pages) oleh
+ * src/Citation/CitationMeta.php: dari database bila artikelnya ada di Sciecola, selain itu dari
+ * Crossref (disimpan di tabel citation_meta).
  *
  * Afiliasi penulis (authors[].aff = nomor indeks, affiliations = daftar indeks bernomor) dari
  * publication_affiliations (harvester afiliasi Sangia APIs; institusi disinkronkan dengan ROR).
@@ -64,9 +69,10 @@ try {
 
     if (($_GET['citations'] ?? '') === '1') {
         $kind = in_array($_GET['kind'] ?? '', ['cited_by', 'references'], true) ? (string) $_GET['kind'] : null;
+        $limit = max(1, min(200, (int) ($_GET['limit'] ?? 200)));
         $out = $kind === null
-            ? articleCitationLinks(strtolower($doi))
-            : articleCitationPage(strtolower($doi), $kind, max(0, (int) ($_GET['offset'] ?? 0)), max(1, min(200, (int) ($_GET['limit'] ?? 200))));
+            ? articleCitationLinks(strtolower($doi), $limit)
+            : articleCitationPage(strtolower($doi), $kind, max(0, (int) ($_GET['offset'] ?? 0)), $limit);
         echo json_encode($out, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
         exit;
     }
@@ -111,7 +117,7 @@ try {
  * Pengutip & referensi tersimpan untuk satu artikel; bila daftar lengkapnya belum ada atau
  * sudah lama, diambil lebih dulu lewat sangia-apis /api/v1/citation/doi dan disimpan.
  */
-function articleCitationLinks(string $doi): array {
+function articleCitationLinks(string $doi, int $limit = 200): array {
     $pdo = \Sciecola\Database\Db::pdo();
     if ($pdo === null) {
         return ['status' => 'error', 'message' => 'Database tidak tersedia'];
@@ -144,7 +150,9 @@ function articleCitationLinks(string $doi): array {
         $st->execute([$doi]);
         $p = $st->fetch(PDO::FETCH_ASSOC);
     }
-    $links = $store->linksFor($doi, 200);
+    $links = $store->linksFor($doi, $limit);
+    $links['cited_by']   = \Sciecola\Citation\CitationMeta::enrich($pdo, $links['cited_by'], 8.0);
+    $links['references'] = \Sciecola\Citation\CitationMeta::enrich($pdo, $links['references'], 8.0);
     $byYear = $p ? json_decode((string) ($p['citations_by_year'] ?? ''), true) : null;
     return [
         'status'          => 'success',
@@ -168,6 +176,7 @@ function articleCitationPage(string $doi, string $kind, int $offset, int $limit 
         return ['status' => 'error', 'message' => 'Database tidak tersedia'];
     }
     $links = (new \Sciecola\Citation\CitationStore($pdo))->linksFor($doi, $limit, $offset, $kind);
+    $links[$kind] = \Sciecola\Citation\CitationMeta::enrich($pdo, $links[$kind]);
     return [
         'status' => 'success',
         'doi'    => $doi,

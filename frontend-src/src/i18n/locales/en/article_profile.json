@@ -83,7 +83,8 @@
     "count": "{{n}} SDGs assigned",
     "lead_click": "Results of the Sciecola SDG engine. A deeper card colour means higher confidence. Hover a card for a short note; click it to see the basis and full analysis.",
     "tip_conf": "{{pct}} confidence",
-    "tip_click": "Click for the basis & full analysis"
+    "tip_click": "Click for the basis & full analysis",
+    "conf_short": "conf."
   },
   "citations": {
     "title": "Citation count",
@@ -182,12 +183,12 @@
   },
   "cited_by": {
     "title": "Citations of this article",
-    "lead": "How many times it is cited, the trend per year, the sources, and the list of citing articles (from OpenAlex, Crossref, OpenCitations, Semantic Scholar and PubMed; latest first).",
+    "lead": "Articles citing this article, latest first. Citations per year and per source are in the Citations panel (click the Citations number above).",
     "empty": "No citing articles recorded yet."
   },
   "references": {
     "title": "References",
-    "lead": "Articles cited by this article, from Crossref, OpenAlex, OpenCitations and Semantic Scholar.",
+    "lead": "Works cited by this article, written as a reference list.",
     "empty": "No references recorded for this article yet."
   },
   "links": {
@@ -197,7 +198,8 @@
     "loading": "Loading…",
     "range": "{{from}}–{{to}} of {{total}}",
     "per_page": "Per page",
-    "failed": "References and citations could not be loaded yet. Try reloading the page."
+    "failed": "References and citations could not be loaded yet. Try reloading the page.",
+    "et_al": "et al."
   },
   "contributor": {
     "active": {
@@ -254,6 +256,21 @@
     "method_title": "Method notes",
     "m1": "Classification uses the Sciecola SDG engine; one article can be mapped to several SDGs.",
     "m2": "Confidence levels (high, medium, low) and contributor types come from the same engine as the researcher profile.",
-    "m3": "SDGs scoring below the assignment threshold appear as candidates under the SDG cards."
+    "m3": "SDGs scoring below the assignment threshold appear as candidates under the SDG cards.",
+    "k_evidence_hint": "{{n}} keywords",
+    "co_lead": "Other SDGs also mapped to this article (number = confidence). Click to switch.",
+    "m_scope": "SDGs scoring below the assignment threshold appear as candidates under the SDG cards."
+  },
+  "cdr": {
+    "eyebrow": "Citations",
+    "title": "{{n}} citations",
+    "subtitle": "Trend and sources of this article’s citations",
+    "k_listed": "Citing works listed",
+    "k_listed_hint": "citing articles collected so far",
+    "k_last": "Latest year",
+    "k_peak": "Peak year",
+    "year_lead": "Citations received each year (OpenAlex).",
+    "source_lead": "Citations per database; the total uses the highest count.",
+    "see_list": "See the list of {{n}} citing articles"
   }
 }

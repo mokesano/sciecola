@@ -64,5 +64,81 @@
   },
   "scopus_quartile": {
     "hint": "Kuartil Scopus terbaik jurnal. Scopus menetapkan kuartil per kategori subjek; rinciannya ada di profil jurnal."
+  },
+  "sdg_analysis": {
+    "eyebrow": "Analisis SDG {{n}}",
+    "close": "Tutup",
+    "k_conf": "Keyakinan",
+    "k_conf_avg": "Keyakinan rata-rata",
+    "k_level": "Tingkat keyakinan",
+    "k_level_dominant": "Tingkat terbanyak",
+    "k_type": "Tipe kontribusi",
+    "k_type_dominant": "Peran dominan",
+    "comp_title": "Skor komponen mesin SDG",
+    "comp_desc": {
+      "keyword": "kecocokan kata kunci SDG di teks",
+      "similarity": "kemiripan teks dengan deskripsi target SDG",
+      "substantive": "kedalaman bahasan tema SDG",
+      "causal": "pernyataan dampak/sebab-akibat terhadap SDG"
+    },
+    "no_detail": "Rincian analisis tidak tersimpan.",
+    "evidence_title": "Bukti",
+    "pathway": "Jalur kontribusi",
+    "causal": "Pernyataan sebab-akibat",
+    "co_title": "SDG yang menyertai",
+    "dist_title": "Sebaran tingkat keyakinan & tipe kontribusi",
+    "level_chip": "keyakinan {{l}}",
+    "conf_short": "yakin",
+    "method_title": "Catatan metode",
+    "m1": "Pemetaan memakai mesin SDG Sciecola (versi klasifikasi terbaru); satu karya bisa dipetakan ke beberapa SDG.",
+    "m2": "Keyakinan = skor gabungan empat komponen; tingkat (tinggi, sedang, rendah) dan tipe kontribusi berasal dari mesin yang sama di profil peneliti dan profil artikel.",
+    "names": {
+      "1": "Tanpa Kemiskinan",
+      "2": "Tanpa Kelaparan",
+      "3": "Kehidupan Sehat dan Sejahtera",
+      "4": "Pendidikan Berkualitas",
+      "5": "Kesetaraan Gender",
+      "6": "Air Bersih dan Sanitasi Layak",
+      "7": "Energi Bersih dan Terjangkau",
+      "8": "Pekerjaan Layak dan Pertumbuhan Ekonomi",
+      "9": "Industri, Inovasi dan Infrastruktur",
+      "10": "Berkurangnya Kesenjangan",
+      "11": "Kota dan Permukiman Berkelanjutan",
+      "12": "Konsumsi dan Produksi Bertanggung Jawab",
+      "13": "Penanganan Perubahan Iklim",
+      "14": "Ekosistem Lautan",
+      "15": "Ekosistem Daratan",
+      "16": "Perdamaian, Keadilan dan Kelembagaan yang Tangguh",
+      "17": "Kemitraan untuk Mencapai Tujuan"
+    },
+    "levels": {
+      "high": "tinggi",
+      "middle": "sedang",
+      "low": "rendah"
+    },
+    "contributor": {
+      "active": {
+        "label": "Kontributor aktif",
+        "desc": "riset berkontribusi substantif pada SDG (hubungan sebab-akibat & orientasi dampak kuat)"
+      },
+      "relevant": {
+        "label": "Kontributor relevan",
+        "desc": "riset jelas relevan dengan SDG"
+      },
+      "discussant": {
+        "label": "Pembahas",
+        "desc": "riset membahas tema yang berkaitan dengan SDG"
+      },
+      "not_relevant": {
+        "label": "Tidak relevan",
+        "desc": "relevansi dengan SDG belum cukup"
+      }
+    },
+    "comp": {
+      "keyword": "Kata kunci",
+      "similarity": "Kemiripan",
+      "substantive": "Substansi",
+      "causal": "Kausal"
+    }
   }
 }

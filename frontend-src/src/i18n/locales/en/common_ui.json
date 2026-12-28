@@ -64,5 +64,81 @@
   },
   "scopus_quartile": {
     "hint": "The journal's best Scopus quartile. Scopus assigns quartiles per subject category; see the journal profile for details."
+  },
+  "sdg_analysis": {
+    "eyebrow": "SDG {{n}} analysis",
+    "close": "Close",
+    "k_conf": "Confidence",
+    "k_conf_avg": "Average confidence",
+    "k_level": "Confidence level",
+    "k_level_dominant": "Most common level",
+    "k_type": "Contributor type",
+    "k_type_dominant": "Dominant role",
+    "comp_title": "SDG engine component scores",
+    "comp_desc": {
+      "keyword": "match of SDG keywords in the text",
+      "similarity": "text similarity to the SDG target descriptions",
+      "substantive": "depth of discussion of SDG themes",
+      "causal": "impact / cause-and-effect statements toward the SDG"
+    },
+    "no_detail": "Analysis details were not stored.",
+    "evidence_title": "Evidence",
+    "pathway": "Contribution pathway",
+    "causal": "Cause-and-effect statements",
+    "co_title": "Co-occurring SDGs",
+    "dist_title": "Spread of confidence levels & contributor types",
+    "level_chip": "{{l}} confidence",
+    "conf_short": "conf.",
+    "method_title": "Method notes",
+    "m1": "Mapping uses the Sciecola SDG engine (latest classification); one work can be mapped to several SDGs.",
+    "m2": "Confidence = combined score of four components; levels (high, medium, low) and contributor types come from the same engine on researcher and article profiles.",
+    "names": {
+      "1": "No Poverty",
+      "2": "Zero Hunger",
+      "3": "Good Health and Well-being",
+      "4": "Quality Education",
+      "5": "Gender Equality",
+      "6": "Clean Water and Sanitation",
+      "7": "Affordable and Clean Energy",
+      "8": "Decent Work and Economic Growth",
+      "9": "Industry, Innovation and Infrastructure",
+      "10": "Reduced Inequalities",
+      "11": "Sustainable Cities and Communities",
+      "12": "Responsible Consumption and Production",
+      "13": "Climate Action",
+      "14": "Life Below Water",
+      "15": "Life on Land",
+      "16": "Peace, Justice and Strong Institutions",
+      "17": "Partnerships for the Goals"
+    },
+    "levels": {
+      "high": "high",
+      "middle": "medium",
+      "low": "low"
+    },
+    "contributor": {
+      "active": {
+        "label": "Active contributor",
+        "desc": "research makes a substantive contribution to the SDG (strong causal links & impact orientation)"
+      },
+      "relevant": {
+        "label": "Relevant contributor",
+        "desc": "research is clearly relevant to the SDG"
+      },
+      "discussant": {
+        "label": "Discussant",
+        "desc": "research discusses SDG-related themes"
+      },
+      "not_relevant": {
+        "label": "Not relevant",
+        "desc": "relevance to the SDG is not yet sufficient"
+      }
+    },
+    "comp": {
+      "keyword": "Keywords",
+      "similarity": "Similarity",
+      "substantive": "Substance",
+      "causal": "Causal"
+    }
   }
 }
