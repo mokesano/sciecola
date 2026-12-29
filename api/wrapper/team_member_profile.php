@@ -54,8 +54,18 @@ function fetchMember(int $memberId, string $slug): array
     try {
         $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
 
-        $where  = $memberId > 0 ? 'tm.id = ?' : 'tm.slug = ?';
-        $param  = $memberId > 0 ? $memberId : $slug;
+        // Slug → id lewat TeamSlug::resolve: slug tersimpan, bentuk lama "tm-{id}", atau angka id.
+        // Slug kosong diisi dulu agar respons membawa slug kanonik (frontend mengganti URL ke sana).
+        \Sciecola\Team\TeamSlug::ensureAll($pdo);
+        if ($memberId <= 0) {
+            $memberId = \Sciecola\Team\TeamSlug::resolve($pdo, $slug);
+        }
+        if ($memberId <= 0) {
+            http_response_code(404);
+            return ['status' => 'error', 'message' => 'Team member not found'];
+        }
+        $where  = 'tm.id = ?';
+        $param  = $memberId;
 
         $stmt = $pdo->prepare(
             "SELECT tm.id, tm.orcid, tm.slug, tm.code, tm.position, tm.bio,

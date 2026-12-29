@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router';
+import { useParams, Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ArrowUpRight, Building2, Mail, MapPin } from 'lucide-react';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
@@ -48,6 +48,7 @@ const Shell = ({ children }) => (
 
 const TeamMemberProfile = () => {
   const { memberSlug } = useParams();
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation('team_member');
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const fmt = (n) => (typeof n === 'number' ? n.toLocaleString(locale) : '—');
@@ -65,10 +66,15 @@ const TeamMemberProfile = () => {
         if (!r.ok || json.status !== 'success' || !json.member?.id) throw new Error(json.message || `HTTP ${r.status}`);
         return json;
       })
-      .then(setData)
+      .then((json) => {
+        // URL lama (tm-{id}, id angka, atau slug sebelum diedit) → ganti ke slug kanonik tanpa memuat ulang.
+        const canonical = json.member?.slug;
+        if (canonical && canonical !== memberSlug) navigate(`/about/teams/${encodeURIComponent(canonical)}`, { replace: true });
+        setData(json);
+      })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [memberSlug]);
+  }, [memberSlug, navigate]);
 
   if (loading) {
     return (

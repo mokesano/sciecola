@@ -1,6 +1,6 @@
 {
   "title": "Manajemen Tim",
-  "subtitle": "Tambah, edit, dan atur visibilitas anggota tim yang ditampilkan di halaman Tim publik.",
+  "subtitle": "Tambah, edit, tampilkan/sembunyikan, dan atur urutan (seret-lepas) anggota tim yang ditampilkan di halaman Tim publik.",
   "back_admin": "← Dashboard Admin",
   "table": {
     "name": "Nama",
@@ -31,11 +31,10 @@
     "bio": "Bio Singkat",
     "long_bio": "Bio Lengkap",
     "photo_url": "URL Foto",
-    "slug": "Slug (URL-friendly)",
+    "slug": "Slug (URL)",
     "code": "Kode Anggota",
     "location": "Lokasi",
     "joined_year": "Tahun Bergabung",
-    "display_order": "Urutan Tampil",
     "is_visible": "Tampilkan di halaman Tim publik",
     "expertise": "Keahlian (dipisahkan koma)",
     "sdg_focus": "Fokus SDG (angka 1-17 dipisahkan koma)",
@@ -46,7 +45,9 @@
     "search_empty": "Tidak ada peneliti yang cocok (atau sudah menjadi anggota tim).",
     "change_researcher": "Ganti",
     "department_placeholder": "Ketik atau pilih divisi",
-    "department_help": "Diisi dari data peneliti bila tersedia; nama baru dibuat otomatis."
+    "department_help": "Diisi dari data peneliti bila tersedia; nama baru dibuat otomatis.",
+    "slug_placeholder": "dibuat otomatis dari nama",
+    "slug_help": "Biarkan kosong, sistem membuatnya dari nama peneliti (mis. /about/teams/susiana). Bisa diedit; dinormalkan dan dijaga unik."
   },
   "empty": {
     "title": "Belum ada anggota tim",
@@ -54,5 +55,11 @@
   },
   "loading": "Memuat…",
   "saving": "Menyimpan…",
-  "error": "Operasi gagal. Silakan coba lagi."
+  "error": "Operasi gagal. Silakan coba lagi.",
+  "order": {
+    "drag": "Seret untuk mengubah urutan",
+    "up": "Naikkan",
+    "down": "Turunkan",
+    "saved": "Urutan disimpan"
+  }
 }

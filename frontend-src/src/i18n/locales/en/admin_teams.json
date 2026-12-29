@@ -1,6 +1,6 @@
 {
   "title": "Team Management",
-  "subtitle": "Add, edit, and toggle visibility of team members displayed on the public Team page.",
+  "subtitle": "Add, edit, show/hide and reorder (drag & drop) the members shown on the public Team page.",
   "back_admin": "← Admin Dashboard",
   "table": {
     "name": "Name",
@@ -31,11 +31,10 @@
     "bio": "Short Bio",
     "long_bio": "Long Bio",
     "photo_url": "Photo URL",
-    "slug": "Slug (URL-friendly)",
+    "slug": "Slug (URL)",
     "code": "Member Code",
     "location": "Location",
     "joined_year": "Joined Year",
-    "display_order": "Display Order",
     "is_visible": "Show on public Team page",
     "expertise": "Expertise (comma-separated)",
     "sdg_focus": "SDG Focus (comma-separated numbers 1-17)",
@@ -46,7 +45,9 @@
     "search_empty": "No matching researcher (or already on the team).",
     "change_researcher": "Change",
     "department_placeholder": "Type or pick a department",
-    "department_help": "Filled from the researcher's data when available; a new name is created automatically."
+    "department_help": "Filled from the researcher's data when available; a new name is created automatically.",
+    "slug_placeholder": "created automatically from the name",
+    "slug_help": "Leave empty and the system creates it from the researcher name (e.g. /about/teams/susiana). Can be edited; it is normalised and kept unique."
   },
   "empty": {
     "title": "No team members yet",
@@ -54,5 +55,11 @@
   },
   "loading": "Loading…",
   "saving": "Saving…",
-  "error": "Operation failed. Please try again."
+  "error": "Operation failed. Please try again.",
+  "order": {
+    "drag": "Drag to change the order",
+    "up": "Move up",
+    "down": "Move down",
+    "saved": "Order saved"
+  }
 }

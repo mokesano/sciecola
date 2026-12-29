@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
+import { ArrowDown, ArrowUp, ExternalLink, GripVertical } from 'lucide-react';
 import { adminFetch } from '../utils/adminFetch';
 import { countryName } from '../utils/countryName';
 
@@ -22,7 +23,6 @@ const EMPTY_FORM = {
   joined_year: new Date().getFullYear(),
   expertise: '',
   sdg_focus: '',
-  display_order: 0,
   is_visible: true,
 };
 
@@ -42,7 +42,6 @@ function memberToForm(m) {
     joined_year:    m.joined_year || '',
     expertise:      (m.expertise ?? []).join(', '),
     sdg_focus:      (m.sdg_focus ?? []).join(', '),
-    display_order:  m.display_order ?? 0,
     is_visible:     !!m.is_visible,
   };
 }
@@ -65,7 +64,6 @@ function formToPayload(f) {
     joined_year:    f.joined_year ? Number(f.joined_year) : null,
     expertise:      expertise.length ? expertise : null,
     sdg_focus:      sdg_focus.length ? sdg_focus : null,
-    display_order:  Number(f.display_order) || 0,
     is_visible:     !!f.is_visible,
   };
 }
@@ -82,6 +80,8 @@ const AdminTeams = () => {
   const [showForm,     setShowForm]     = useState(false);
   const [form,         setForm]         = useState(EMPTY_FORM);
   const [errors,       setErrors]       = useState({});
+  const [dragId,       setDragId]       = useState(null);
+  const [overId,       setOverId]       = useState(null);
 
   /* ── data load ─────────────────────────────────────────────────────── */
   const loadAll = useCallback(async () => {
@@ -178,6 +178,42 @@ const AdminTeams = () => {
     }
   };
 
+  /* Urutan tampil: seret-lepas (atau tombol naik/turun) → simpan seluruh urutan (action=reorder). */
+  const saveOrder = async (next, prev) => {
+    setMembers(next);
+    try {
+      const res = await adminFetch('/api/wrapper/admin_teams.php?action=reorder', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ids: next.map(m => m.id) }),
+      });
+      const json = await res.json();
+      if (!res.ok || json.status !== 'success') throw new Error(json.message);
+      toast.success(t('order.saved'));
+    } catch (e) {
+      setMembers(prev);
+      toast.error(t('error'));
+    }
+  };
+
+  const moveTo = (fromId, toId) => {
+    if (fromId == null || toId == null || fromId === toId) return;
+    const prev = members;
+    const from = prev.findIndex(m => m.id === fromId);
+    const to = prev.findIndex(m => m.id === toId);
+    if (from < 0 || to < 0) return;
+    const next = [...prev];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    saveOrder(next, prev);
+  };
+
+  const moveBy = (id, delta) => {
+    const i = members.findIndex(m => m.id === id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= members.length) return;
+    moveTo(id, members[j].id);
+  };
+
   const handleToggle = async (id) => {
     try {
       const res = await adminFetch(`/api/wrapper/admin_teams.php?action=toggle_visibility&id=${id}`, { method: 'POST' });
@@ -232,26 +268,56 @@ const AdminTeams = () => {
               <table className="w-full text-[15px]">
                 <thead className="bg-gray-50 text-gray-600 text-sm uppercase tracking-wider">
                   <tr>
+                    <th className="w-24 px-3 py-3 text-left font-medium">{t('table.order')}</th>
                     <th className="px-4 py-3 text-left font-medium">{t('table.name')}</th>
                     <th className="px-4 py-3 text-left font-medium">{t('table.position')}</th>
                     <th className="px-4 py-3 text-left font-medium">{t('table.department')}</th>
                     <th className="px-4 py-3 text-center font-medium">{t('table.joined')}</th>
-                    <th className="px-4 py-3 text-center font-medium">{t('table.order')}</th>
                     <th className="px-4 py-3 text-center font-medium">{t('table.visible')}</th>
                     <th className="px-4 py-3 text-right font-medium">{t('table.actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {members.map(m => (
-                    <tr key={m.id} className="hover:bg-gray-50 transition-colors">
+                  {members.map((m, idx) => (
+                    <tr key={m.id}
+                      draggable
+                      onDragStart={(e) => { setDragId(m.id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(m.id)); }}
+                      onDragOver={(e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overId !== m.id) setOverId(m.id); }}
+                      onDrop={(e) => { e.preventDefault(); moveTo(dragId, m.id); setDragId(null); setOverId(null); }}
+                      onDragEnd={() => { setDragId(null); setOverId(null); }}
+                      className={`transition-colors ${dragId === m.id ? 'opacity-40' : 'hover:bg-gray-50'} ${overId === m.id && dragId !== m.id ? 'bg-indigo-50 outline outline-2 -outline-offset-2 outline-indigo-300' : ''}`}>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <span className="cursor-grab text-gray-400 hover:text-gray-600 active:cursor-grabbing" title={t('order.drag')} aria-hidden="true">
+                            <GripVertical className="h-5 w-5" />
+                          </span>
+                          <span className="w-5 text-center font-mono text-sm tabular-nums text-gray-500">{idx + 1}</span>
+                          <span className="flex flex-col">
+                            <button type="button" onClick={() => moveBy(m.id, -1)} disabled={idx === 0}
+                              aria-label={t('order.up')} title={t('order.up')}
+                              className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent">
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button type="button" onClick={() => moveBy(m.id, 1)} disabled={idx === members.length - 1}
+                              aria-label={t('order.down')} title={t('order.down')}
+                              className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30 disabled:hover:bg-transparent">
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                          </span>
+                        </div>
+                      </td>
                       <td className="px-4 py-3">
                         <p className="font-semibold text-gray-900">{m.name}</p>
-                        {m.code && <p className="text-sm text-gray-400 font-mono">{m.code}</p>}
+                        {m.slug && (
+                          <a href={`/about/teams/${encodeURIComponent(m.slug)}`} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-sm text-gray-400 hover:text-indigo-600">
+                            /about/teams/{m.slug} <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-gray-700">{m.position}</td>
                       <td className="px-4 py-3 text-gray-700">{m.department ?? '—'}</td>
                       <td className="px-4 py-3 text-center text-gray-600">{m.joined_year || '—'}</td>
-                      <td className="px-4 py-3 text-center text-gray-600">{m.display_order}</td>
                       <td className="px-4 py-3 text-center">
                         <button onClick={() => handleToggle(m.id)}
                           title={m.is_visible ? t('actions.toggle_hide') : t('actions.toggle_show')}
@@ -335,8 +401,13 @@ const AdminTeams = () => {
             <Field label={t('form.position')} name="position"
               value={form.position} onChange={handleField} error={errors.position} />
 
-            <Field label={t('form.slug')} name="slug"
-              value={form.slug} onChange={handleField} />
+            <div>
+              <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.slug')}</label>
+              <input name="slug" value={form.slug} onChange={handleField} autoComplete="off" maxLength={90}
+                placeholder={t('form.slug_placeholder')}
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] font-mono" />
+              <p className="text-sm text-gray-400 mt-1">{t('form.slug_help')}</p>
+            </div>
 
             <Field label={t('form.code')} name="code"
               value={form.code} onChange={handleField} />
@@ -368,8 +439,6 @@ const AdminTeams = () => {
             <Field label={t('form.sdg_focus')} name="sdg_focus"
               value={form.sdg_focus} onChange={handleField} placeholder={t('form.sdg_hint')} />
 
-            <Field label={t('form.display_order')} name="display_order" type="number"
-              value={form.display_order} onChange={handleField} />
 
             <div className="flex items-center gap-2 mt-7">
               <input type="checkbox" id="is_visible" name="is_visible"

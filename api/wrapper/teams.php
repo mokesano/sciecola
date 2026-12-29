@@ -58,6 +58,8 @@ function fetchTeam(string $departmentFilter, int $limit): array
 
     try {
         $pdo = \Sciecola\Database\Connection::getInstance()->getPdo();
+        // Slug kosong (data lama) diisi dari nama, agar setiap tautan profil valid.
+        \Sciecola\Team\TeamSlug::ensureAll($pdo);
 
         /* Departments + counts */
         $deptStmt = $pdo->query(
@@ -93,7 +95,7 @@ function fetchTeam(string $departmentFilter, int $limit): array
                 LEFT JOIN team_departments td ON td.id = tm.department_id
                 LEFT JOIN researchers r        ON r.orcid = tm.orcid
                 $whereClause
-                ORDER BY tm.display_order ASC, td.id ASC, r.name ASC
+                ORDER BY tm.display_order ASC, tm.id ASC
                 LIMIT ?";
         $params[] = $limit;
 

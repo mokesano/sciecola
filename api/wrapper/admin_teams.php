@@ -21,6 +21,11 @@ declare(strict_types=1);
  *   POST   ?action=update&id=N         → update existing
  *   POST   ?action=delete&id=N         → remove member
  *   POST   ?action=toggle_visibility&id=N
+ *   POST   ?action=reorder             → { ids:[id,…] } urutan baru (hasil seret-lepas); display_order = posisi
+ *
+ * Slug: dibuat sistem dari nama peneliti (src/Team/TeamSlug.php) bila isian kosong; isian admin
+ * dinormalkan (huruf kecil, tanda hubung) dan dijaga unik. display_order tidak diisi lewat form:
+ * anggota baru masuk di urutan terakhir, lalu diatur dengan seret-lepas (action=reorder).
  *
  * Body (create/update) JSON:
  *   { orcid, department_id | department_name, position, bio, long_bio, photo_url,
@@ -78,6 +83,7 @@ try {
         case 'update':              echo json_encode(updateMember($id, $body));    break;
         case 'delete':              echo json_encode(deleteMember($id));           break;
         case 'toggle_visibility':   echo json_encode(toggleVisibility($id));       break;
+        case 'reorder':             echo json_encode(reorderMembers($body));       break;
         default:
             http_response_code(400);
             echo json_encode(['status'=>'error','message'=>'Invalid POST action']);
@@ -108,6 +114,7 @@ function listMembers(): array
         return ['status'=>'success','members'=>[]];
     }
     try {
+        \Sciecola\Team\TeamSlug::ensureAll(pdo());
         $stmt = pdo()->query(
             "SELECT tm.id, tm.orcid, tm.slug, tm.code, tm.position, tm.bio,
                     tm.long_bio, tm.photo_url, tm.location, tm.joined_year,
@@ -118,7 +125,7 @@ function listMembers(): array
              FROM team_members tm
              LEFT JOIN team_departments td ON td.id = tm.department_id
              LEFT JOIN researchers r        ON r.orcid = tm.orcid
-             ORDER BY tm.display_order ASC, td.id ASC, r.name ASC"
+             ORDER BY tm.display_order ASC, tm.id ASC"
         );
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -285,6 +292,11 @@ function createMember(array $data): array
 
     try {
         $pdo = pdo();
+        // Slug dari isian admin (dinormalkan) atau dari nama peneliti; anggota baru di urutan terakhir.
+        $name = $pdo->prepare('SELECT name FROM researchers WHERE orcid = ?');
+        $name->execute([$data['orcid']]);
+        $data['slug'] = \Sciecola\Team\TeamSlug::make($pdo, trim((string) ($data['slug'] ?? '')) ?: (string) ($name->fetchColumn() ?: ''));
+        $data['display_order'] = (int) $pdo->query('SELECT COALESCE(MAX(display_order), 0) + 1 FROM team_members')->fetchColumn();
         $stmt = $pdo->prepare(
             "INSERT INTO team_members
                 (orcid, department_id, position, bio, long_bio, photo_url,
@@ -310,7 +322,7 @@ function createMember(array $data): array
             (int)($data['display_order'] ?? 0),
             !empty($data['is_visible']) ? 1 : 0,
         ]);
-        return ['status'=>'success','id'=>(int)$pdo->lastInsertId(),'message'=>'Team member created'];
+        return ['status'=>'success','id'=>(int)$pdo->lastInsertId(),'slug'=>$data['slug'],'message'=>'Team member created'];
     } catch (Exception $e) {
         http_response_code(500);
         return ['status'=>'error','message'=>$e->getMessage()];
@@ -334,12 +346,22 @@ function updateMember(int $id, array $data): array
     }
 
     try {
-        $stmt = pdo()->prepare(
+        $pdo = pdo();
+        // Slug kosong → dibuat ulang dari nama peneliti; isian admin dinormalkan dan dijaga unik.
+        $slugIn = trim((string) ($data['slug'] ?? ''));
+        if ($slugIn === '') {
+            $nm = $pdo->prepare('SELECT r.name FROM team_members tm LEFT JOIN researchers r ON r.orcid = tm.orcid WHERE tm.id = ?');
+            $nm->execute([$id]);
+            $slugIn = (string) ($nm->fetchColumn() ?: '');
+        }
+        $data['slug'] = \Sciecola\Team\TeamSlug::make($pdo, $slugIn, $id, $id);
+        // display_order tidak diubah lewat form (diatur dengan seret-lepas, action=reorder)
+        $stmt = $pdo->prepare(
             "UPDATE team_members SET
                 department_id = ?, position = ?, bio = ?, long_bio = ?, photo_url = ?,
                 slug = ?, code = ?, location = ?, joined_year = ?,
                 expertise = ?, social_links = ?, sdg_focus = ?,
-                display_order = ?, is_visible = ?
+                is_visible = ?
              WHERE id = ?"
         );
         $stmt->execute([
@@ -355,11 +377,10 @@ function updateMember(int $id, array $data): array
             !empty($data['expertise'])    ? json_encode($data['expertise'])    : null,
             !empty($data['social_links']) ? json_encode($data['social_links']) : null,
             !empty($data['sdg_focus'])    ? json_encode($data['sdg_focus'])    : null,
-            (int)($data['display_order'] ?? 0),
             !empty($data['is_visible']) ? 1 : 0,
             $id,
         ]);
-        return ['status'=>'success','message'=>'Team member updated'];
+        return ['status'=>'success','slug'=>$data['slug'],'message'=>'Team member updated'];
     } catch (Exception $e) {
         http_response_code(500);
         return ['status'=>'error','message'=>$e->getMessage()];
@@ -379,6 +400,33 @@ function deleteMember(int $id): array
         pdo()->prepare("DELETE FROM team_members WHERE id = ?")->execute([$id]);
         return ['status'=>'success','message'=>'Team member deleted'];
     } catch (Exception $e) {
+        http_response_code(500);
+        return ['status'=>'error','message'=>$e->getMessage()];
+    }
+}
+
+/** Urutan baru dari seret-lepas: { ids:[id,…] } → display_order = 1, 2, 3, … (dalam satu transaksi). */
+function reorderMembers(array $body): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', is_array($body['ids'] ?? null) ? $body['ids'] : []), static fn ($v) => $v > 0)));
+    if ($ids === []) {
+        http_response_code(400);
+        return ['status'=>'error','message'=>'ids required'];
+    }
+    if (!dbConfigured()) {
+        return ['status'=>'success','message'=>'DB not configured (no-op)'];
+    }
+    $pdo = pdo();
+    try {
+        $pdo->beginTransaction();
+        $st = $pdo->prepare('UPDATE team_members SET display_order = ? WHERE id = ?');
+        foreach ($ids as $i => $id) {
+            $st->execute([$i + 1, $id]);
+        }
+        $pdo->commit();
+        return ['status'=>'success','message'=>'Order saved','count'=>count($ids)];
+    } catch (Exception $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         http_response_code(500);
         return ['status'=>'error','message'=>$e->getMessage()];
     }
