@@ -28,7 +28,7 @@
     "label": "Sources",
     "internal": "Internal",
     "uptimerobot": "UptimeRobot",
-    "statuspage": "Atlassian Statuspage",
+    "statuspage": "Atlassian",
     "off": "not connected",
     "stale": "last known data",
     "error": "failed to load",
