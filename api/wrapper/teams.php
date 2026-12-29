@@ -89,7 +89,7 @@ function fetchTeam(string $departmentFilter, int $limit): array
         $sql = "SELECT tm.id, tm.orcid, tm.slug, tm.code, tm.position, tm.bio,
                        tm.long_bio, tm.photo_url, tm.location, tm.joined_year,
                        tm.expertise, tm.social_links, tm.sdg_focus,
-                       tm.display_order, td.name AS department,
+                       tm.display_order, tm.department_id, td.name AS department,
                        r.name AS researcher_name
                 FROM team_members tm
                 LEFT JOIN team_departments td ON td.id = tm.department_id
@@ -116,19 +116,28 @@ function fetchTeam(string $departmentFilter, int $limit): array
                 'photo'       => $r['photo_url'],
                 'location'    => $r['location'],
                 'joined_year' => (int)($r['joined_year'] ?? 0),
-                'department'  => $r['department'] ?? 'Team',
+                'department'  => $r['department'] ?? null,
+                'department_id' => $r['department_id'] !== null ? (int) $r['department_id'] : null,
                 'expertise'   => $r['expertise']     ? json_decode($r['expertise'], true)     : [],
                 'social'      => $r['social_links']  ? json_decode($r['social_links'], true)  : [],
                 'sdg_focus'   => $r['sdg_focus']     ? json_decode($r['sdg_focus'], true)     : [],
             ], $rows);
-            // Institusi, negara (kode ISO), sangiaid, terverifikasi, dan metrik dari data peneliti.
-            $extra = \Sciecola\Team\TeamEnrich::forOrcids($pdo, array_column($members, 'orcid'));
+            // Institusi, negara (kode ISO), sangiaid, terverifikasi dari data peneliti. Halaman daftar
+            // tidak menampilkan metrik, jadi Metrics::all() tidak dihitung di sini.
+            $extra = \Sciecola\Team\TeamEnrich::forOrcids($pdo, array_column($members, 'orcid'), false);
             foreach ($members as &$m) {
                 $m += $extra[strtoupper((string) $m['orcid'])] ?? [];
             }
             unset($m);
-            // Departemen tanpa anggota tampil tidak dikirim (tab/filter kosong tidak berguna).
+            // Urutan: kelompok menurut urutan yang diatur admin (team_departments.display_order),
+            // di dalam kelompok urutan seret-lepas anggota. Tanpa kelompok → paling akhir.
+            $gOrder = \Sciecola\Team\TeamGroups::orderMap($pdo);
+            $pos = array_flip(array_column($members, 'id'));
+            usort($members, static fn ($a, $b) => [$gOrder[$a['department_id']] ?? 9999, $pos[$a['id']]]
+                <=> [$gOrder[$b['department_id']] ?? 9999, $pos[$b['id']]]);
+            // Kelompok yang punya anggota tampil, berurutan, dengan kuncinya.
             $departments = array_values(array_filter($departments, static fn ($d) => ($deptCounts[$d['name']] ?? 0) > 0));
+            usort($departments, static fn ($a, $b) => ($gOrder[$a['id']] ?? 9999) <=> ($gOrder[$b['id']] ?? 9999));
             return [$members, $deptCounts, $departments];
         }
     } catch (Throwable $e) {

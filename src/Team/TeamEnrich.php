@@ -19,7 +19,10 @@ use Throwable;
  *
  * @ingroup src
  * @brief Data peneliti untuk anggota tim (/about/teams, /about/teams/:slug): institusi, negara,
- *        sangiaid, status terverifikasi, dan metrik bibliometrik.
+ *        sangiaid, status terverifikasi, biografi & kata kunci, dan metrik bibliometrik.
+ *
+ * Biografi dan kata kunci diambil dari researchers.profile_cache_json — sumber yang sama dengan
+ * Profil Saya dan profil peneliti (/orcid/:id) — sehingga tidak perlu diketik ulang di admin tim.
  *
  * Metrik memakai Metrics::all() — sumber yang sama dengan direktori /researchers — sehingga angka
  * di halaman tim sama dengan angka di profil peneliti. Peneliti yang menyetel profilnya privat
@@ -31,7 +34,7 @@ final class TeamEnrich
      * @param list<string> $orcids
      * @return array<string,array<string,mixed>> ORCID huruf besar → data tambahan
      */
-    public static function forOrcids(PDO $pdo, array $orcids): array
+    public static function forOrcids(PDO $pdo, array $orcids, bool $withMetrics = true): array
     {
         $orcids = array_values(array_unique(array_filter(array_map(static fn ($o) => strtoupper(trim((string) $o)), $orcids))));
         if ($orcids === []) {
@@ -41,14 +44,14 @@ final class TeamEnrich
         foreach ($orcids as $o) {
             $out[$o] = [
                 'institution' => null, 'country' => null, 'sangiaId' => null, 'verified' => false,
-                'metrics' => null,
+                'biography' => null, 'keywords' => [], 'metrics' => null,
             ];
         }
 
         try {
             $in = implode(',', array_fill(0, count($orcids), '?'));
             $st = $pdo->prepare(
-                "SELECT r.orcid, r.country, i.name AS inst_name, i.public_code AS inst_code, i.country AS inst_country
+                "SELECT r.orcid, r.country, r.profile_cache_json, i.name AS inst_name, i.public_code AS inst_code, i.country AS inst_country
                  FROM researchers r
                  LEFT JOIN institutions i ON i.id = r.institution_id
                  WHERE UPPER(r.orcid) IN ($in)"
@@ -60,13 +63,14 @@ final class TeamEnrich
                     ? ['name' => (string) $r['inst_name'], 'code' => $r['inst_code'] ? (string) $r['inst_code'] : null]
                     : null;
                 $out[$o]['country'] = ($r['country'] ?: $r['inst_country']) ?: null;
+                self::personal($out[$o], (string) ($r['profile_cache_json'] ?? ''));
             }
         } catch (Throwable $e) {
             // kolom institutions.public_code belum ada: ulangi tanpa kode institusi
             try {
                 $in = implode(',', array_fill(0, count($orcids), '?'));
                 $st = $pdo->prepare(
-                    "SELECT r.orcid, r.country, i.name AS inst_name, i.country AS inst_country
+                    "SELECT r.orcid, r.country, r.profile_cache_json, i.name AS inst_name, i.country AS inst_country
                      FROM researchers r LEFT JOIN institutions i ON i.id = r.institution_id
                      WHERE UPPER(r.orcid) IN ($in)"
                 );
@@ -75,6 +79,7 @@ final class TeamEnrich
                     $o = strtoupper((string) $r['orcid']);
                     $out[$o]['institution'] = $r['inst_name'] ? ['name' => (string) $r['inst_name'], 'code' => null] : null;
                     $out[$o]['country'] = ($r['country'] ?: $r['inst_country']) ?: null;
+                    self::personal($out[$o], (string) ($r['profile_cache_json'] ?? ''));
                 }
             } catch (Throwable $e2) {
                 error_log('[TeamEnrich] researchers: ' . $e2->getMessage());
@@ -93,6 +98,9 @@ final class TeamEnrich
             error_log('[TeamEnrich] sangiaid: ' . $e->getMessage());
         }
 
+        if (!$withMetrics) {
+            return $out;
+        }
         try {
             $hidden = ProfilePrivacy::privateOrcids($pdo);
             $all    = Metrics::all($pdo);
@@ -121,5 +129,27 @@ final class TeamEnrich
         }
 
         return $out;
+    }
+
+    /** Biografi & kata kunci peneliti dari profile_cache_json (bio, keywords). */
+    private static function personal(array &$row, string $json): void
+    {
+        $p = json_decode($json, true);
+        if (!is_array($p)) {
+            return;
+        }
+        $bio = trim((string) ($p['bio'] ?? ''));
+        $row['biography'] = $bio !== '' ? $bio : null;
+        $kw = [];
+        foreach ((array) ($p['keywords'] ?? []) as $k) {
+            // ORCID sering menyimpan beberapa kata kunci dalam satu entri berpisah koma
+            foreach (preg_split('/\s*[,;]\s*/', (string) $k) ?: [] as $part) {
+                $part = trim($part);
+                if ($part !== '' && !in_array(mb_strtolower($part), array_map('mb_strtolower', $kw), true)) {
+                    $kw[] = $part;
+                }
+            }
+        }
+        $row['keywords'] = array_slice($kw, 0, 20);
     }
 }

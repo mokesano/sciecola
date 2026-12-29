@@ -5,11 +5,12 @@
   "table": {
     "name": "Name",
     "position": "Position",
-    "department": "Department",
+    "department": "Group",
     "joined": "Joined",
     "visible": "Visible",
     "order": "Order",
-    "actions": "Actions"
+    "actions": "Actions",
+    "pick_group": "No group"
   },
   "actions": {
     "add": "Add Member",
@@ -26,8 +27,8 @@
     "title_edit": "Edit Team Member",
     "orcid": "Researcher (name or ORCID) *",
     "orcid_help": "Type at least 3 characters of a name or ORCID iD to search researchers in the database.",
-    "department": "Department *",
-    "position": "Position / Title *",
+    "department": "Team group *",
+    "position": "Position *",
     "bio": "Short Bio",
     "long_bio": "Long Bio",
     "photo_url": "Photo URL",
@@ -44,10 +45,25 @@
     "searching": "Searching…",
     "search_empty": "No matching researcher (or already on the team).",
     "change_researcher": "Change",
-    "department_placeholder": "Type or pick a department",
-    "department_help": "Filled from the researcher's data when available; a new name is created automatically.",
+    "department_placeholder": "Choose a group",
+    "department_help": "Groups are created by the admin; each group is one row on the public Team page.",
     "slug_placeholder": "created automatically from the name",
-    "slug_help": "Leave empty and the system creates it from the researcher name (e.g. /about/teams/susiana). Can be edited; it is normalised and kept unique."
+    "slug_help": "Leave empty and the system creates it from the researcher name (e.g. /about/teams/susiana). Can be edited; it is normalised and kept unique.",
+    "group_error": {
+      "required": "Choose a team group",
+      "invalid": "Choose one of the existing groups"
+    },
+    "photo_help": "Shown on the Team gallery and the member’s detail page (portrait, 4:5).",
+    "bio_help": "Optional.",
+    "long_bio_placeholder": "Empty: the researcher’s own biography is used (if any)",
+    "long_bio_help_has": "Leave empty to use the researcher’s own biography (shown greyed above).",
+    "long_bio_help_none": "This researcher has no biography in their profile yet; fill it here or leave empty.",
+    "position_placeholder": "Choose a position",
+    "position_help": "Team position (not the researcher’s job from ORCID).",
+    "position_error": {
+      "required": "Choose a position",
+      "invalid": "Choose one of the existing positions"
+    }
   },
   "empty": {
     "title": "No team members yet",
@@ -61,5 +77,37 @@
     "up": "Move up",
     "down": "Move down",
     "saved": "Order saved"
+  },
+  "tax": {
+    "open": "Groups & Positions",
+    "manage": "Manage groups & positions",
+    "title": "Team groups & positions",
+    "subtitle": "Master data for the team, managed by the admin. Renaming updates every member that uses it; an item can only be deleted when no member uses it.",
+    "add": "Add",
+    "rename": "Click to rename",
+    "members_one": "{{count}} member",
+    "members_other": "{{count}} members",
+    "members_title": "Members using this",
+    "in_use_hint": "Still used by members — move them first",
+    "group": {
+      "title": "Groups",
+      "help": "One row each on /about/teams, in this order.",
+      "placeholder": "e.g. Leadership",
+      "empty": "No groups yet."
+    },
+    "position": {
+      "title": "Positions",
+      "help": "Choices for a member’s Position field.",
+      "placeholder": "e.g. Editor-in-Chief",
+      "empty": "No positions yet."
+    },
+    "errors": {
+      "duplicate": "That name already exists.",
+      "in_use": "Still used by members.",
+      "required": "Name is required.",
+      "too_long": "Name is too long.",
+      "not_found": "Item no longer exists — reload the page.",
+      "generic": "Save failed."
+    }
   }
 }

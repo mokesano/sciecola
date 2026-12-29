@@ -151,14 +151,18 @@ function fetchMember(int $memberId, string $slug): array
                 'code'        => $row['code'],
                 'name'        => $row['researcher_name'] ?? 'Team Member',
                 'position'    => $row['position'],
+                // Isian admin bersifat opsional; bila kosong dipakai biografi peneliti sendiri
+                // (TeamEnrich → profile_cache_json.bio, sumber yang sama dengan Profil Saya).
                 'bio'         => $row['bio'],
-                'long_bio'    => $row['long_bio'],
+                'long_bio'    => ($row['long_bio'] ?? '') !== '' ? $row['long_bio'] : ($extra['biography'] ?? null),
+                'bio_source'  => ($row['long_bio'] ?? '') !== '' ? 'team' : (!empty($extra['biography']) ? 'researcher' : null),
                 'photo'       => $row['photo_url'],
                 'email'       => $row['email'],
                 'location'    => $row['location'],
                 'joined_year' => (int)($row['joined_year'] ?? 0),
-                'department'  => $row['department'] ?? 'Team',
-                'expertise'   => $row['expertise']    ? json_decode($row['expertise'], true)    : [],
+                'department'  => $row['department'] ?? null,
+                // Keahlian: isian admin; bila kosong, kata kunci riset dari profil peneliti.
+                'expertise'   => ($row['expertise'] && json_decode($row['expertise'], true)) ? json_decode($row['expertise'], true) : ($extra['keywords'] ?? []),
                 'social'      => $row['social_links'] ? json_decode($row['social_links'], true) : [],
                 'sdg_focus'   => $row['sdg_focus']    ? json_decode($row['sdg_focus'], true)    : [],
             ] + $extra,

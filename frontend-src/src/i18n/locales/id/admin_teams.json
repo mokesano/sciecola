@@ -5,11 +5,12 @@
   "table": {
     "name": "Nama",
     "position": "Posisi",
-    "department": "Divisi",
+    "department": "Kelompok",
     "joined": "Bergabung",
     "visible": "Tampilkan",
     "order": "Urutan",
-    "actions": "Aksi"
+    "actions": "Aksi",
+    "pick_group": "Tanpa kelompok"
   },
   "actions": {
     "add": "Tambah Anggota",
@@ -26,8 +27,8 @@
     "title_edit": "Edit Anggota Tim",
     "orcid": "Peneliti (nama atau ORCID) *",
     "orcid_help": "Ketik minimal 3 karakter nama atau ORCID iD untuk mencari peneliti di database.",
-    "department": "Divisi *",
-    "position": "Posisi / Jabatan *",
+    "department": "Kelompok tim *",
+    "position": "Jabatan *",
     "bio": "Bio Singkat",
     "long_bio": "Bio Lengkap",
     "photo_url": "URL Foto",
@@ -44,10 +45,25 @@
     "searching": "Mencari…",
     "search_empty": "Tidak ada peneliti yang cocok (atau sudah menjadi anggota tim).",
     "change_researcher": "Ganti",
-    "department_placeholder": "Ketik atau pilih divisi",
-    "department_help": "Diisi dari data peneliti bila tersedia; nama baru dibuat otomatis.",
+    "department_placeholder": "Pilih kelompok",
+    "department_help": "Kelompok dibuat admin; setiap kelompok tampil sebagai satu baris di halaman Tim publik.",
     "slug_placeholder": "dibuat otomatis dari nama",
-    "slug_help": "Biarkan kosong, sistem membuatnya dari nama peneliti (mis. /about/teams/susiana). Bisa diedit; dinormalkan dan dijaga unik."
+    "slug_help": "Biarkan kosong, sistem membuatnya dari nama peneliti (mis. /about/teams/susiana). Bisa diedit; dinormalkan dan dijaga unik.",
+    "group_error": {
+      "required": "Pilih kelompok tim",
+      "invalid": "Pilih salah satu kelompok yang ada"
+    },
+    "photo_help": "Tampil di galeri Tim dan halaman detail anggota (potret, 4:5).",
+    "bio_help": "Opsional.",
+    "long_bio_placeholder": "Kosong: dipakai biografi peneliti sendiri (bila ada)",
+    "long_bio_help_has": "Biarkan kosong untuk memakai biografi peneliti sendiri (tampil samar di atas).",
+    "long_bio_help_none": "Peneliti ini belum punya biografi di profilnya; isi di sini atau biarkan kosong.",
+    "position_placeholder": "Pilih jabatan",
+    "position_help": "Jabatan di tim (bukan pekerjaan peneliti dari ORCID).",
+    "position_error": {
+      "required": "Pilih jabatan",
+      "invalid": "Pilih salah satu jabatan yang ada"
+    }
   },
   "empty": {
     "title": "Belum ada anggota tim",
@@ -61,5 +77,37 @@
     "up": "Naikkan",
     "down": "Turunkan",
     "saved": "Urutan disimpan"
+  },
+  "tax": {
+    "open": "Kelompok & Jabatan",
+    "manage": "Kelola kelompok & jabatan",
+    "title": "Kelompok & jabatan tim",
+    "subtitle": "Data master tim yang dikelola admin. Ganti nama ikut memperbarui semua anggota yang memakainya; item hanya bisa dihapus bila tidak dipakai anggota.",
+    "add": "Tambah",
+    "rename": "Klik untuk ganti nama",
+    "members_one": "{{count}} anggota",
+    "members_other": "{{count}} anggota",
+    "members_title": "Anggota yang memakai",
+    "in_use_hint": "Masih dipakai anggota — pindahkan dulu",
+    "group": {
+      "title": "Kelompok",
+      "help": "Masing-masing satu baris di /about/teams, dengan urutan ini.",
+      "placeholder": "mis. Kepemimpinan",
+      "empty": "Belum ada kelompok."
+    },
+    "position": {
+      "title": "Jabatan",
+      "help": "Pilihan untuk kolom Jabatan anggota.",
+      "placeholder": "mis. Pemimpin Redaksi",
+      "empty": "Belum ada jabatan."
+    },
+    "errors": {
+      "duplicate": "Nama itu sudah ada.",
+      "in_use": "Masih dipakai anggota.",
+      "required": "Nama wajib diisi.",
+      "too_long": "Nama terlalu panjang.",
+      "not_found": "Item sudah tidak ada — muat ulang halaman.",
+      "generic": "Gagal menyimpan."
+    }
   }
 }

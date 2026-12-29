@@ -14,7 +14,7 @@
     "sdg_pubs": "SDGs from publications"
   },
   "meta": {
-    "department": "Department",
+    "department": "Group",
     "joined": "Joined {{year}}",
     "joined_label": "Joined",
     "location": "Location",
@@ -46,5 +46,6 @@
   },
   "sdg_articles_one": "{{count}} work",
   "sdg_articles_other": "{{count}} works",
-  "empty": "No profile details have been added for this member yet."
+  "empty": "No profile details have been added for this member yet.",
+  "bio_from_profile": "Biography from the researcher’s own profile"
 }

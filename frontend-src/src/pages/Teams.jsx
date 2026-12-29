@@ -6,18 +6,17 @@ import MetricHero, { Panel } from '../components/layout/MetricHero';
 import ViewToggle from '../components/shared/ViewToggle';
 import { at } from '../components/shared/Viz';
 import { countryName } from '../utils/countryName';
+import TeamPortrait from '../components/teams/TeamPortrait';
 
 /*
  * /about/teams — galeri orang (pola halaman dewan/tim penerbit ilmiah, mis. MDPI Advisory Board):
- * satu kelompok (divisi, mis. Leadership) = satu baris yang digeser horizontal (scroll-snap,
+ * satu kelompok tim (data master yang dibuat & diurutkan admin di /admin/teams → Kelompok & Jabatan;
+ * src/Team/TeamGroups.php) = satu baris yang digeser horizontal (scroll-snap,
  * tombol ← →), lebar slide tetap sehingga slide berikutnya terlihat terpotong. Per orang hanya
  * potret besar, nama, jabatan, dan afiliasi singkat. Tanpa kartu berbingkai dan tanpa metrik —
  * metrik, ID peneliti, SDG, pendidikan, dan lainnya ada di halaman detail /about/teams/:slug.
  * Data: /api/wrapper/teams.php.
  */
-
-const initials = (name) => (name ?? '').replace(/^(Dr\.|Prof\.|Drs\.|Ir\.)\s+/i, '')
-  .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
 /** Afiliasi satu baris: institusi, lalu nama lengkap negara (divisi tidak dipakai: divisi = judul baris). */
 const affiliationOf = (m) => [
@@ -25,36 +24,12 @@ const affiliationOf = (m) => [
   m.country ? countryName(m.country) : (m.location || null),
 ].filter(Boolean).join(', ');
 
-/** Potret: foto bila ada; bila tidak, bidang gelap bergrid dengan inisial bergradien. */
-const Portrait = ({ m, className = '' }) => {
-  const [err, setErr] = useState(false);
-  if (m.photo && !err) {
-    return (
-      <img src={m.photo} alt={m.name} loading="lazy" onError={() => setErr(true)}
-        className={`h-full w-full object-cover grayscale-[35%] transition duration-500 group-hover:scale-[1.03] group-hover:grayscale-0 ${className}`} />
-    );
-  }
-  return (
-    <div className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 ${className}`}>
-      <div className="pointer-events-none absolute inset-0 opacity-50"
-        style={{
-          backgroundImage: 'linear-gradient(rgba(148,163,184,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.10) 1px, transparent 1px)',
-          backgroundSize: '28px 28px',
-        }} />
-      <div className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-full bg-cyan-500/20 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
-      <span className="relative select-none bg-gradient-to-br from-indigo-300 via-cyan-300 to-emerald-300 bg-clip-text font-mono text-6xl font-semibold tracking-tight text-transparent transition-transform duration-500 group-hover:scale-105">
-        {initials(m.name)}
-      </span>
-    </div>
-  );
-};
-
 const Person = ({ m, t, i }) => {
   const aff = affiliationOf(m);
   return (
     <Link to={`/about/teams/${m.slug}`} className="viz-fade group block w-[14.5rem] shrink-0 snap-start focus:outline-none sm:w-[15.5rem]" style={at(Math.min(i, 8) * 60, 500)}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200/70 transition-shadow duration-300 group-hover:shadow-xl group-hover:shadow-indigo-500/10 group-focus-visible:ring-2 group-focus-visible:ring-indigo-500">
-        <Portrait m={m} />
+        <TeamPortrait name={m.name} photo={m.photo} />
         <span className="absolute bottom-3 right-3 inline-flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 shadow transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
           <ArrowUpRight className="h-4 w-4" />
         </span>
@@ -125,7 +100,7 @@ const PersonRow = ({ m, i }) => {
   return (
     <li className="viz-fade" style={at(Math.min(i, 12) * 35, 400)}>
       <Link to={`/about/teams/${m.slug}`} className="group flex items-center gap-4 py-3.5">
-        <span className="h-16 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-slate-200/70"><Portrait m={m} className="[&>span]:text-xl" /></span>
+        <span className="h-16 w-14 shrink-0 overflow-hidden rounded-xl ring-1 ring-slate-200/70"><TeamPortrait name={m.name} photo={m.photo} initialsClassName="text-xl" hover={false} /></span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-semibold text-slate-900 group-hover:text-indigo-700">{m.name}</span>
           {m.position && <span className="block truncate text-[14px] text-indigo-700">{m.position}</span>}
@@ -173,21 +148,22 @@ const Teams = () => {
   // Kelompok = divisi, berurutan menurut anggota pertamanya (urutan seret-lepas di admin).
   const groups = [];
   filtered.forEach((m) => {
-    const key = m.department || '';
+    // Kelompok = data master admin (nama apa adanya). API sudah mengurutkan anggota menurut urutan
+    // kelompok lalu urutan seret-lepas; anggota tanpa kelompok dikumpulkan di "Anggota" (terakhir).
+    const key = m.department_id ? String(m.department_id) : 'other';
     let g = groups.find((x) => x.key === key);
-    if (!g) { g = { key, title: m.department || t('members_heading'), list: [] }; groups.push(g); }
+    if (!g) { g = { key, title: key === 'other' ? t('members_heading') : m.department, list: [] }; groups.push(g); }
     g.list.push(m);
   });
 
   const countries = new Set(members.map((m) => m.country || (m.location ? m.location.split(',').pop().trim() : null)).filter(Boolean)).size;
   const institutions = new Set(members.map((m) => m.institution?.name).filter(Boolean)).size;
-  const totalPubs = members.reduce((s, m) => s + (m.metrics?.publications ?? 0), 0);
   const pending = loading ? '…' : error ? '—' : null;
   const heroMetrics = [
     { label: t('stats.members'), value: pending ?? fmt(members.length) },
+    { label: t('stats.groups'), value: pending ?? fmt(groups.filter((g) => g.key !== 'other').length) },
     { label: t('stats.countries'), value: pending ?? fmt(countries) },
     { label: t('stats.institutions'), value: pending ?? fmt(institutions) },
-    { label: t('stats.publications'), value: pending ?? fmt(totalPubs) },
   ];
 
   return (

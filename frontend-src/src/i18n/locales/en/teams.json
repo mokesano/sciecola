@@ -16,8 +16,8 @@
     "status": "Team data",
     "online": "Connected",
     "offline": "Failed",
-    "publications": "Team publications",
-    "institutions": "Institutions"
+    "institutions": "Institutions",
+    "groups": "Groups"
   },
   "filter": {
     "all": "All Departments",

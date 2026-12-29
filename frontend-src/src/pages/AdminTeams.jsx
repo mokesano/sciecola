@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { ArrowDown, ArrowUp, ExternalLink, GripVertical } from 'lucide-react';
 import { adminFetch } from '../utils/adminFetch';
 import { countryName } from '../utils/countryName';
+import TeamPortrait from '../components/teams/TeamPortrait';
 
 /* ─── helpers ────────────────────────────────────────────────────────────── */
 
@@ -12,7 +13,8 @@ const EMPTY_FORM = {
   id: null,
   orcid: '',
   name: '',
-  department_name: '',
+  biography: '',
+  department_id: '',
   position: '',
   bio: '',
   long_bio: '',
@@ -31,7 +33,8 @@ function memberToForm(m) {
     id:             m.id,
     orcid:          m.orcid ?? '',
     name:           m.name ?? '',
-    department_name: m.department ?? '',
+    biography:      m.biography ?? '',
+    department_id:  m.department_id || '',
     position:       m.position ?? '',
     bio:            m.bio ?? '',
     long_bio:       m.long_bio ?? '',
@@ -53,7 +56,7 @@ function formToPayload(f) {
     .filter(n => Number.isInteger(n) && n >= 1 && n <= 17);
   return {
     orcid:          f.orcid.trim(),
-    department_name: f.department_name.trim(),
+    department_id:  Number(f.department_id) || 0,
     position:       f.position.trim(),
     bio:            f.bio.trim() || null,
     long_bio:       f.long_bio.trim() || null,
@@ -74,7 +77,9 @@ const AdminTeams = () => {
   const { t } = useTranslation('admin_teams');
 
   const [members,      setMembers]      = useState([]);
-  const [departments,  setDepartments]  = useState([]);
+  const [departments,  setDepartments]  = useState([]);   // kelompok (data master admin)
+  const [positions,    setPositions]    = useState([]);   // jabatan (data master admin)
+  const [showTax,      setShowTax]      = useState(false);
   const [loading,      setLoading]      = useState(true);
   const [saving,       setSaving]       = useState(false);
   const [showForm,     setShowForm]     = useState(false);
@@ -87,14 +92,14 @@ const AdminTeams = () => {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [mRes, dRes] = await Promise.all([
+      const [mRes, tRes] = await Promise.all([
         adminFetch('/api/wrapper/admin_teams.php?action=list'),
-        adminFetch('/api/wrapper/admin_teams.php?action=departments'),
+        adminFetch('/api/wrapper/admin_teams.php?action=taxonomy'),
       ]);
       const mJson = await mRes.json();
-      const dJson = await dRes.json();
+      const tJson = await tRes.json();
       if (mJson.status === 'success') setMembers(mJson.members ?? []);
-      if (dJson.status === 'success') setDepartments(dJson.departments ?? []);
+      if (tJson.status === 'success') applyTaxonomy(tJson);
     } catch (e) {
       toast.error(t('error'));
     } finally {
@@ -103,6 +108,31 @@ const AdminTeams = () => {
   }, [t]);
 
   useEffect(() => { loadAll(); }, [loadAll]);
+
+  function applyTaxonomy(json) {
+    setDepartments(json.groups ?? []);
+    setPositions(json.positions ?? []);
+  }
+
+  /* Perubahan data master (kelompok/jabatan). Mengembalikan pesan galat, atau null bila berhasil. */
+  const taxonomyCall = async (action, body = {}, id = null) => {
+    try {
+      const res = await adminFetch(`/api/wrapper/admin_teams.php?action=${action}${id ? `&id=${id}` : ''}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+      });
+      const json = await res.json();
+      if (json.status !== 'success') return t(`tax.errors.${json.code || 'generic'}`, { defaultValue: json.message || t('error') });
+      applyTaxonomy(json);
+      // ganti nama jabatan/kelompok ikut mengubah anggota → muat ulang daftar anggota
+      if (action === 'position_save' || action === 'group_save') {
+        const m = await (await adminFetch('/api/wrapper/admin_teams.php?action=list')).json();
+        if (m.status === 'success') setMembers(m.members ?? []);
+      }
+      return null;
+    } catch (e) {
+      return t('error');
+    }
+  };
 
   /* ── handlers ──────────────────────────────────────────────────────── */
   const openCreate = () => {
@@ -125,8 +155,8 @@ const AdminTeams = () => {
       ...prev,
       orcid: r.orcid,
       name: r.name ?? '',
-      department_name: prev.department_name || r.department || '',
-      position: prev.position || r.position || '',
+      biography: r.biography ?? '',
+      // Kelompok & jabatan tim dipilih admin — tidak diisi dari data peneliti.
       location: prev.location || countryName(r.country) || '',
     }));
     setErrors(prev => ({ ...prev, orcid: null, department_id: null }));
@@ -238,6 +268,11 @@ const AdminTeams = () => {
           <h1 className="text-3xl font-bold text-gray-900">{t('title')}</h1>
           <p className="text-gray-600 mt-1 max-w-2xl">{t('subtitle')}</p>
         </div>
+        <div className="flex flex-wrap gap-3">
+        <button type="button" onClick={() => setShowTax(true)}
+          className="px-5 py-2.5 bg-white text-gray-800 rounded-xl text-[15px] font-semibold ring-1 ring-gray-200 hover:bg-gray-50 transition-colors">
+          {t('tax.open')}
+        </button>
         <button onClick={openCreate}
           className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-semibold hover:bg-indigo-700 transition-colors flex items-center gap-2">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -245,7 +280,13 @@ const AdminTeams = () => {
           </svg>
           {t('actions.add')}
         </button>
+        </div>
       </div>
+
+      {showTax && (
+        <TaxonomyManager t={t} groups={departments} positions={positions} call={taxonomyCall}
+          onClose={() => setShowTax(false)} stacked={showForm} />
+      )}
 
       {/* Loading */}
       {loading && (
@@ -316,7 +357,9 @@ const AdminTeams = () => {
                         )}
                       </td>
                       <td className="px-4 py-3 text-gray-700">{m.position}</td>
-                      <td className="px-4 py-3 text-gray-700">{m.department ?? '—'}</td>
+                      <td className="px-4 py-3 text-gray-700">
+                        {m.department || <span className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 text-sm font-medium text-amber-700 ring-1 ring-amber-200">{t('table.pick_group')}</span>}
+                      </td>
                       <td className="px-4 py-3 text-center text-gray-600">{m.joined_year || '—'}</td>
                       <td className="px-4 py-3 text-center">
                         <button onClick={() => handleToggle(m.id)}
@@ -385,21 +428,38 @@ const AdminTeams = () => {
 
             <div>
               <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.department')}</label>
-              <input name="department_name" value={form.department_name} onChange={handleField}
-                list="admin-team-departments" autoComplete="off" maxLength={100}
-                placeholder={t('form.department_placeholder')}
+              <select name="department_id" value={form.department_id} onChange={handleField}
                 className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${
                   errors.department_id ? 'border-red-300' : 'border-gray-200'
-                }`} />
-              <datalist id="admin-team-departments">
-                {departments.map(d => <option key={d.id} value={d.name} />)}
-              </datalist>
-              <p className="text-sm text-gray-400 mt-1">{t('form.department_help')}</p>
-              {errors.department_id && <p className="text-sm text-red-600 mt-1">{errors.department_id}</p>}
+                }`}>
+                <option value="">{t('form.department_placeholder')}</option>
+                {departments.map(d => (
+                  <option key={d.id} value={d.id}>{d.name}</option>
+                ))}
+              </select>
+              <p className="text-sm text-gray-400 mt-1">
+                {t('form.department_help')}{' '}
+                <button type="button" onClick={() => setShowTax(true)} className="font-medium text-indigo-600 hover:text-indigo-800">{t('tax.manage')}</button>
+              </p>
+              {errors.department_id && <p className="text-sm text-red-600 mt-1">{t(`form.group_error.${errors.department_id}`, { defaultValue: errors.department_id })}</p>}
             </div>
 
-            <Field label={t('form.position')} name="position"
-              value={form.position} onChange={handleField} error={errors.position} />
+            <div>
+              <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.position')}</label>
+              <select name="position" value={form.position} onChange={handleField}
+                className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${errors.position ? 'border-red-300' : 'border-gray-200'}`}>
+                <option value="">{t('form.position_placeholder')}</option>
+                {form.position && !positions.some(p => p.name.toLowerCase() === form.position.toLowerCase()) && (
+                  <option value={form.position}>{form.position}</option>
+                )}
+                {positions.map(p => <option key={p.id} value={p.name}>{p.name}</option>)}
+              </select>
+              <p className="text-sm text-gray-400 mt-1">
+                {t('form.position_help')}{' '}
+                <button type="button" onClick={() => setShowTax(true)} className="font-medium text-indigo-600 hover:text-indigo-800">{t('tax.manage')}</button>
+              </p>
+              {errors.position && <p className="text-sm text-red-600 mt-1">{t(`form.position_error.${errors.position}`, { defaultValue: errors.position })}</p>}
+            </div>
 
             <div>
               <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.slug')}</label>
@@ -418,19 +478,33 @@ const AdminTeams = () => {
             <Field label={t('form.joined_year')} name="joined_year" type="number"
               value={form.joined_year} onChange={handleField} />
 
-            <Field label={t('form.photo_url')} name="photo_url"
-              value={form.photo_url} onChange={handleField} />
+            <div className="flex items-start gap-4">
+              <div className="min-w-0 flex-1">
+                <Field label={t('form.photo_url')} name="photo_url"
+                  value={form.photo_url} onChange={handleField} />
+                <p className="text-sm text-gray-400 mt-1">{t('form.photo_help')}</p>
+              </div>
+              {/* Pratinjau: potret yang sama dengan galeri & halaman detail tim */}
+              <div className="mt-7 aspect-[4/5] w-16 shrink-0 overflow-hidden rounded-lg ring-1 ring-gray-200">
+                <TeamPortrait name={form.name} photo={form.photo_url.trim() || null} hover={false} initialsClassName="text-lg" />
+              </div>
+            </div>
 
             <div className="md:col-span-2">
               <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.bio')}</label>
               <input name="bio" value={form.bio} onChange={handleField}
                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px]" />
+              <p className="text-sm text-gray-400 mt-1">{t('form.bio_help')}</p>
             </div>
 
             <div className="md:col-span-2">
               <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.long_bio')}</label>
               <textarea name="long_bio" value={form.long_bio} onChange={handleField} rows={4}
+                placeholder={form.biography || t('form.long_bio_placeholder')}
                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-[15px] resize-none" />
+              <p className="text-sm text-gray-400 mt-1">
+                {form.biography ? t('form.long_bio_help_has') : t('form.long_bio_help_none')}
+              </p>
             </div>
 
             <Field label={t('form.expertise')} name="expertise"
@@ -476,23 +550,146 @@ const AdminTeams = () => {
 
 /* ─── sub-component ──────────────────────────────────────────────────────── */
 
-/* Kotak dialog: latar gelap, Esc / klik latar menutup, scroll halaman dikunci selama terbuka. */
-const Dialog = ({ onClose, labelledBy, children }) => {
+/* Kotak dialog: latar gelap, Esc / klik latar menutup, scroll halaman dikunci selama terbuka.
+ * Bisa bertumpuk (Kelompok & Jabatan di atas form anggota): Esc hanya menutup dialog teratas. */
+const dialogStack = [];
+const Dialog = ({ onClose, labelledBy, children, stacked = false, size = 'max-w-3xl' }) => {
+  const self = useRef({});
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const me = self.current;
+    dialogStack.push(me);
+    const onKey = (e) => { if (e.key === 'Escape' && dialogStack[dialogStack.length - 1] === me) onClose(); };
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
-    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      dialogStack.splice(dialogStack.indexOf(me), 1);
+      document.body.style.overflow = prev;
+    };
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
+    <div className={`fixed inset-0 ${stacked ? 'z-[70]' : 'z-[60]'} flex items-center justify-center p-4`} role="presentation">
       <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
       <div role="dialog" aria-modal="true" aria-labelledby={labelledBy}
-        className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+        className={`relative w-full ${size} overflow-hidden rounded-2xl bg-white shadow-2xl`}>
         {children}
       </div>
     </div>
+  );
+};
+
+/* ── Kelompok & Jabatan: data master tim yang dikelola admin ───────────────────────────
+ * Kelompok = baris di /about/teams (urutan di sini = urutan baris). Jabatan = pilihan untuk
+ * kolom Jabatan anggota. Ganti nama → anggota ikut berubah; hapus hanya bila tidak dipakai. */
+const TaxonomyManager = ({ t, groups, positions, call, onClose, stacked }) => (
+  <Dialog onClose={onClose} labelledBy="tax-title" stacked={stacked} size="max-w-5xl">
+    <div className="flex max-h-[90vh] flex-col">
+      <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 py-4">
+        <div>
+          <h2 id="tax-title" className="text-xl font-bold text-gray-900">{t('tax.title')}</h2>
+          <p className="mt-1 text-sm text-gray-500">{t('tax.subtitle')}</p>
+        </div>
+        <button type="button" onClick={onClose} aria-label={t('actions.cancel')}
+          className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div className="grid gap-6 overflow-y-auto px-6 py-5 md:grid-cols-2">
+        <TaxonomyList t={t} kind="group" items={groups} call={call} orderable />
+        <TaxonomyList t={t} kind="position" items={positions} call={call} />
+      </div>
+    </div>
+  </Dialog>
+);
+
+const TaxonomyList = ({ t, kind, items, call, orderable = false }) => {
+  const [draft, setDraft] = useState('');
+  const [err, setErr] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const run = async (action, body, id) => {
+    setBusy(true);
+    const e = await call(action, body, id);
+    setBusy(false);
+    setErr(e);
+    return !e;
+  };
+  const add = async (e) => {
+    e.preventDefault();
+    if (!draft.trim()) return;
+    if (await run(`${kind}_save`, { name: draft })) setDraft('');
+  };
+  const move = (i, d) => {
+    const ids = items.map(x => x.id);
+    const j = i + d;
+    if (j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    run('group_reorder', { ids });
+  };
+  return (
+    <section>
+      <h3 className="text-[15px] font-semibold text-gray-900">{t(`tax.${kind}.title`)}</h3>
+      <p className="mb-3 text-sm text-gray-500">{t(`tax.${kind}.help`)}</p>
+      <form onSubmit={add} className="mb-3 flex gap-2">
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={kind === 'group' ? 100 : 150}
+          placeholder={t(`tax.${kind}.placeholder`)}
+          className="min-w-0 flex-1 rounded-xl border border-gray-200 bg-gray-50 px-3.5 py-2 text-[15px]" />
+        <button type="submit" disabled={busy || !draft.trim()}
+          className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-[14px] font-semibold text-white hover:bg-indigo-700 disabled:opacity-40">
+          {t('tax.add')}
+        </button>
+      </form>
+      {err && <p className="mb-2 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
+      {items.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-gray-200 px-4 py-6 text-center text-sm text-gray-400">{t(`tax.${kind}.empty`)}</p>
+      ) : (
+        <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
+          {items.map((it, i) => (
+            <TaxonomyRow key={it.id} t={t} it={it} first={i === 0} last={i === items.length - 1}
+              orderable={orderable} busy={busy}
+              onMove={(d) => move(i, d)}
+              onRename={(name) => run(`${kind}_save`, { id: it.id, name })}
+              onDelete={() => run(`${kind}_delete`, {}, it.id)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
+const TaxonomyRow = ({ t, it, first, last, orderable, busy, onMove, onRename, onDelete }) => {
+  const [name, setName] = useState(it.name);
+  useEffect(() => { setName(it.name); }, [it.name]);
+  const commit = async () => {
+    const v = name.trim();
+    if (!v || v === it.name) { setName(it.name); return; }
+    if (!(await onRename(v))) setName(it.name);
+  };
+  return (
+    <li className="flex items-center gap-2 px-3 py-2">
+      {orderable && (
+        <span className="flex flex-col">
+          <button type="button" onClick={() => onMove(-1)} disabled={first || busy} aria-label={t('order.up')} title={t('order.up')}
+            className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"><ArrowUp className="h-3.5 w-3.5" /></button>
+          <button type="button" onClick={() => onMove(1)} disabled={last || busy} aria-label={t('order.down')} title={t('order.down')}
+            className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700 disabled:opacity-30"><ArrowDown className="h-3.5 w-3.5" /></button>
+        </span>
+      )}
+      <input value={name} onChange={(e) => setName(e.target.value)} onBlur={commit}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') { e.stopPropagation(); setName(it.name); } }}
+        aria-label={t('tax.rename')} title={t('tax.rename')}
+        className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-[15px] text-gray-900 hover:border-gray-200 focus:border-indigo-300 focus:bg-white focus:outline-none" />
+      <span className="shrink-0 rounded-md bg-gray-100 px-2 py-0.5 font-mono text-[12px] text-gray-500" title={t('tax.members_title')}>
+        {t('tax.members', { count: it.members })}
+      </span>
+      <button type="button" onClick={onDelete} disabled={busy || it.members > 0}
+        title={it.members > 0 ? t('tax.in_use_hint') : t('actions.delete')}
+        className="shrink-0 rounded-lg px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent">
+        {t('actions.delete')}
+      </button>
+    </li>
   );
 };
 

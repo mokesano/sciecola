@@ -16,8 +16,8 @@
     "status": "Data tim",
     "online": "Terhubung",
     "offline": "Gagal",
-    "publications": "Publikasi tim",
-    "institutions": "Institusi"
+    "institutions": "Institusi",
+    "groups": "Kelompok"
   },
   "filter": {
     "all": "Semua Divisi",

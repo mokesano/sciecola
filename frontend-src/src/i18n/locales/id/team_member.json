@@ -14,7 +14,7 @@
     "sdg_pubs": "SDG dari publikasi"
   },
   "meta": {
-    "department": "Divisi",
+    "department": "Kelompok",
     "joined": "Bergabung {{year}}",
     "joined_label": "Bergabung",
     "location": "Lokasi",
@@ -46,5 +46,6 @@
   },
   "sdg_articles_one": "{{count}} karya",
   "sdg_articles_other": "{{count}} karya",
-  "empty": "Belum ada detail profil yang ditambahkan untuk anggota ini."
+  "empty": "Belum ada detail profil yang ditambahkan untuk anggota ini.",
+  "bio_from_profile": "Biografi dari profil peneliti sendiri"
 }

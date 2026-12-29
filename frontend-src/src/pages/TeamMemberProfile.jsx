@@ -8,15 +8,15 @@ import VerifiedBadge from '../components/researchers/VerifiedBadge';
 import { CountUp } from '../components/shared/Viz';
 import { countryFlag } from '../components/rankings/countryFlag';
 import { countryName } from '../utils/countryName';
+import TeamPortrait from '../components/teams/TeamPortrait';
 
 /*
  * /about/teams/:slug — profil anggota tim dengan bahasa visual yang sama dengan profil peneliti:
- * hero gelap (identitas + ID peneliti + metrik), lalu panel berkode TM-0n.
+ * hero gelap (potret besar 4:5 — foto yang sama dengan galeri /about/teams — identitas, ID peneliti,
+ * metrik), lalu panel berkode TM-0n. Biografi & keahlian: isian admin, atau bila kosong biografi
+ * dan kata kunci peneliti sendiri (dikirim API sebagai long_bio/expertise, bio_source='researcher').
  * Data: /api/wrapper/team_member_profile.php (anggota + TeamEnrich: institusi, negara, metrik).
  */
-
-const initials = (name) => (name ?? '').replace(/^(Dr\.|Prof\.|Drs\.|Ir\.)\s+/i, '')
-  .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
 /** ID peneliti — masing-masing dengan warna sumbernya; yang kosong dilewati. */
 const identifiersOf = (m) => [
@@ -25,15 +25,6 @@ const identifiersOf = (m) => [
   m.sinta_id && { key: 'SINTA', value: m.sinta_id, color: '#3B82F6', href: `/sinta/${m.sinta_id}` },
   m.researcherid && { key: 'ResearcherID', value: m.researcherid, color: '#8B5CF6', href: `/researcherid/${m.researcherid}` },
 ].filter(Boolean);
-
-const Photo = ({ m }) => {
-  const [err, setErr] = useState(false);
-  return (
-    <span className="relative inline-flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-violet-500 to-indigo-700 font-mono text-3xl font-bold text-white ring-4 ring-white/10">
-      {m.photo && !err ? <img src={m.photo} alt={m.name} onError={() => setErr(true)} className="h-full w-full object-cover" /> : initials(m.name)}
-    </span>
-  );
-};
 
 const Fact = ({ label, children }) => (
   <div className="flex items-baseline justify-between gap-4 py-2.5">
@@ -114,6 +105,7 @@ const TeamMemberProfile = () => {
   const norm = (s) => (s ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
   const shortBio = norm(m.bio) && norm(m.bio) !== norm(m.position) ? m.bio : null;
   const aboutText = m.long_bio || shortBio;
+  const groupLabel = m.department || null; // nama kelompok dari data master admin
 
   const years = x?.firstYear && x?.lastYear ? (x.firstYear === x.lastYear ? String(x.firstYear) : `${x.firstYear}–${x.lastYear}`) : null;
   const readout = [
@@ -149,13 +141,16 @@ const TeamMemberProfile = () => {
             <span className="max-w-[220px] truncate text-slate-200">{m.name}</span>
           </nav>
 
-          <div className="grid items-end gap-10 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:items-start xl:grid-cols-[16rem_1fr_19rem]">
+            {/* Potret — sama dengan galeri /about/teams (TeamPortrait, rasio 4:5) */}
+            <div className="relative aspect-[4/5] w-48 overflow-hidden rounded-2xl shadow-2xl shadow-indigo-950/50 ring-1 ring-white/15 sm:w-56 lg:w-full">
+              <TeamPortrait name={m.name} photo={m.photo} hover={false} eager initialsClassName="text-7xl" />
+            </div>
             <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <Photo m={m} />
               <div className="min-w-0">
-                {m.department && (
+                {groupLabel && (
                   <p className="mb-3 inline-flex max-w-full items-center rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.18em] text-cyan-300">
-                    <span className="truncate">{m.department}</span>
+                    <span className="truncate">{groupLabel}</span>
                   </p>
                 )}
                 <h1 className="flex flex-wrap items-center gap-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
@@ -203,7 +198,7 @@ const TeamMemberProfile = () => {
             </div>
 
             {readout.length > 0 && (
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
+              <div className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur lg:col-start-2 xl:col-start-auto">
                 <p className="mb-4 font-mono text-[11px] uppercase tracking-[0.2em] text-slate-400">{t('metrics.title')}</p>
                 <dl className="grid grid-cols-2 gap-3">
                   {readout.map((r) => (
@@ -226,6 +221,9 @@ const TeamMemberProfile = () => {
             <Panel className="p-6">
               <Eyebrow code={nextCode()}>{t('section.about')}</Eyebrow>
               <p className="whitespace-pre-line text-[15px] leading-[1.75] text-slate-700">{aboutText}</p>
+              {m.bio_source === 'researcher' && aboutText === m.long_bio && (
+                <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-400">{t('bio_from_profile')}</p>
+              )}
             </Panel>
           )}
 
@@ -304,7 +302,7 @@ const TeamMemberProfile = () => {
               <Eyebrow code="TM-ID">{t('section.membership')}</Eyebrow>
               <dl className="divide-y divide-slate-100">
                 {m.code && <Fact label={t('meta.code')}><span className="font-mono">{m.code}</span></Fact>}
-                {m.department && <Fact label={t('meta.department')}>{m.department}</Fact>}
+                {groupLabel && <Fact label={t('meta.department')}>{groupLabel}</Fact>}
                 {m.position && <Fact label={t('meta.role')}>{m.position}</Fact>}
                 {m.joined_year > 0 && <Fact label={t('meta.joined_label')}><span className="tabular-nums">{m.joined_year}</span></Fact>}
                 {place && <Fact label={t('meta.location')}>{place}</Fact>}

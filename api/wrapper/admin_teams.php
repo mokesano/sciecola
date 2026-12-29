@@ -13,10 +13,16 @@ declare(strict_types=1);
  * 
  * Endpoints:
  *   GET    ?action=list                → all members incl. hidden
- *   GET    ?action=departments         → departments (untuk saran isian Department)
+ *   GET    ?action=departments         → kelompok tim (alias lama; = taxonomy.groups)
+ *   GET    ?action=taxonomy            → { groups:[{id,name,description,display_order,members}],
+ *                                           positions:[{id,name,members}] } — data master admin
+ *   POST   ?action=group_save          → { id?, name, description? }  buat / ganti nama kelompok
+ *   POST   ?action=group_delete&id=N   → hapus kelompok tanpa anggota (409 in_use bila masih dipakai)
+ *   POST   ?action=group_reorder       → { ids:[…] } urutan baris kelompok di halaman publik
+ *   POST   ?action=position_save       → { id?, name }  buat / ganti nama jabatan (anggota ikut diperbarui)
+ *   POST   ?action=position_delete&id=N → hapus jabatan yang tidak dipakai
  *   GET    ?action=search_researchers&q=…  → ≥ 3 karakter nama atau ORCID; peneliti yang belum masuk
- *                                         tim (maks. 20), dengan saran department & jabatan dari data
- *                                         peneliti (isian pengguna di Profil Saya, lalu afiliasi ORCID)
+ *                                         tim (maks. 20): identitas + biografi peneliti (pratinjau)
  *   POST   ?action=create              → insert team member
  *   POST   ?action=update&id=N         → update existing
  *   POST   ?action=delete&id=N         → remove member
@@ -28,12 +34,13 @@ declare(strict_types=1);
  * anggota baru masuk di urutan terakhir, lalu diatur dengan seret-lepas (action=reorder).
  *
  * Body (create/update) JSON:
- *   { orcid, department_id | department_name, position, bio, long_bio, photo_url,
+ *   { orcid, department_id, position, bio, long_bio, photo_url,
  *     slug, code, location, joined_year,
- *     expertise:[...], social_links:{...}, sdg_focus:[...],
- *     display_order, is_visible }
- *   department_name: teks bebas; dicari di team_departments (tanpa beda huruf besar/kecil) dan
- *   dibuat bila belum ada.
+ *     expertise:[...], social_links:{...}, sdg_focus:[...], is_visible }
+ *   department_id: id kelompok dari data master admin (TeamGroups) — bukan data pengguna.
+ *   position: salah satu jabatan di data master (TeamPositions); disimpan dengan ejaan master.
+ *   bio / long_bio: isian admin bersifat opsional; bila kosong halaman publik memakai biografi
+ *   peneliti sendiri (researchers.profile_cache_json → bio, sumber yang sama dengan Profil Saya).
  *
  * NOTE: This endpoint MUST be guarded by upstream auth (admin role).
  *       Frontend uses /admin route which already requires admin.
@@ -61,6 +68,7 @@ try {
         switch ($action) {
             case 'list':         echo json_encode(listMembers());     break;
             case 'departments':  echo json_encode(listDepartments()); break;
+            case 'taxonomy':     echo json_encode(taxonomy());        break;
             case 'search_researchers': echo json_encode(searchResearchers((string) ($_GET['q'] ?? ''))); break;
             default:
                 http_response_code(400);
@@ -84,6 +92,11 @@ try {
         case 'delete':              echo json_encode(deleteMember($id));           break;
         case 'toggle_visibility':   echo json_encode(toggleVisibility($id));       break;
         case 'reorder':             echo json_encode(reorderMembers($body));       break;
+        case 'group_save':          echo json_encode(taxonomyWrite(fn () => \Sciecola\Team\TeamGroups::save(pdo(), (int) ($body['id'] ?? 0) ?: null, (string) ($body['name'] ?? ''), isset($body['description']) ? (string) $body['description'] : null))); break;
+        case 'group_delete':        echo json_encode(taxonomyWrite(fn () => \Sciecola\Team\TeamGroups::delete(pdo(), $id))); break;
+        case 'group_reorder':       echo json_encode(taxonomyWrite(fn () => \Sciecola\Team\TeamGroups::reorder(pdo(), array_map('intval', (array) ($body['ids'] ?? []))))); break;
+        case 'position_save':       echo json_encode(taxonomyWrite(fn () => \Sciecola\Team\TeamPositions::save(pdo(), (int) ($body['id'] ?? 0) ?: null, (string) ($body['name'] ?? '')))); break;
+        case 'position_delete':     echo json_encode(taxonomyWrite(fn () => \Sciecola\Team\TeamPositions::delete(pdo(), $id))); break;
         default:
             http_response_code(400);
             echo json_encode(['status'=>'error','message'=>'Invalid POST action']);
@@ -115,6 +128,7 @@ function listMembers(): array
     }
     try {
         \Sciecola\Team\TeamSlug::ensureAll(pdo());
+        \Sciecola\Team\TeamGroups::ensureSchema(pdo());
         $stmt = pdo()->query(
             "SELECT tm.id, tm.orcid, tm.slug, tm.code, tm.position, tm.bio,
                     tm.long_bio, tm.photo_url, tm.location, tm.joined_year,
@@ -128,6 +142,7 @@ function listMembers(): array
              ORDER BY tm.display_order ASC, tm.id ASC"
         );
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $extra = \Sciecola\Team\TeamEnrich::forOrcids(pdo(), array_column($rows, 'orcid'));
 
         $members = array_map(fn (array $r): array => [
             'id'             => (int)$r['id'],
@@ -143,6 +158,7 @@ function listMembers(): array
             'joined_year'    => (int)($r['joined_year'] ?? 0),
             'department_id'  => (int)$r['department_id'],
             'department'     => $r['department'],
+            'biography'      => $extra[strtoupper((string) $r['orcid'])]['biography'] ?? null,
             'expertise'      => $r['expertise']     ? json_decode($r['expertise'], true)     : [],
             'social_links'   => $r['social_links']  ? json_decode($r['social_links'], true)  : [],
             'sdg_focus'      => $r['sdg_focus']     ? json_decode($r['sdg_focus'], true)     : [],
@@ -156,36 +172,56 @@ function listMembers(): array
     }
 }
 
+/** Kelompok tim (data master admin) — alias lama untuk klien yang masih memanggil ?action=departments. */
 function listDepartments(): array
 {
+    $t = taxonomy();
+    return $t['status'] === 'success' ? ['status'=>'success','departments'=>$t['groups']] : $t;
+}
+
+/** Data master tim: kelompok (berurutan) dan jabatan, masing-masing dengan jumlah anggota. */
+function taxonomy(): array
+{
     if (!dbConfigured()) {
-        return ['status'=>'success','departments'=>[],'researchers'=>[]];
+        return ['status'=>'success','groups'=>[],'positions'=>[]];
     }
     try {
-        $pdo  = pdo();
-        $depts = $pdo->query("SELECT id, name, description FROM team_departments ORDER BY name ASC")
-                     ->fetchAll(PDO::FETCH_ASSOC);
-        // Calon anggota dicari lewat ?action=search_researchers (≥ 3 karakter), bukan daftar tetap.
-        $researchers = [];
-
         return [
-            'status'      => 'success',
-            'departments' => array_map(fn ($d): array => [
-                'id' => (int)$d['id'],
-                'name' => $d['name'],
-                'description' => $d['description'],
-            ], $depts),
-            'researchers' => $researchers,
+            'status'    => 'success',
+            'groups'    => \Sciecola\Team\TeamGroups::all(pdo()),
+            'positions' => \Sciecola\Team\TeamPositions::all(pdo()),
         ];
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
+        error_log('[admin_teams] taxonomy: ' . $e->getMessage());
+        http_response_code(500);
+        return ['status'=>'error','message'=>$e->getMessage()];
+    }
+}
+
+/** Jalankan perubahan data master; galat validasi → 409/422 dengan kode ('duplicate', 'in_use', …). */
+function taxonomyWrite(callable $fn): array
+{
+    if (!dbConfigured()) {
+        return ['status'=>'success','message'=>'DB not configured (no-op)'];
+    }
+    try {
+        $id = $fn();
+        return ['status'=>'success','id'=>is_int($id) ? $id : null] + taxonomy();
+    } catch (RuntimeException $e) {
+        $code = $e->getMessage();
+        http_response_code(in_array($code, ['duplicate', 'in_use'], true) ? 409 : ($code === 'not_found' ? 404 : 422));
+        return ['status'=>'error','code'=>$code];
+    } catch (Throwable $e) {
+        error_log('[admin_teams] taxonomy write: ' . $e->getMessage());
+        http_response_code(500);
         return ['status'=>'error','message'=>$e->getMessage()];
     }
 }
 
 /**
  * Cari peneliti (nama atau ORCID, ≥ 3 karakter) yang belum menjadi anggota tim.
- * Saran department/jabatan: isian pengguna di Profil Saya (cache/user_overlays/{orcid}.json),
- * lalu afiliasi ORCID terkini (researchers.profile_cache_json → affiliations).
+ * Hanya identitas peneliti (nama, ORCID, institusi, negara) — kelompok & jabatan tim dipilih
+ * admin, tidak diisi dari data pengguna.
  */
 function searchResearchers(string $q): array
 {
@@ -201,7 +237,7 @@ function searchResearchers(string $q): array
         $orcidLike = '%' . strtoupper(preg_replace('/[^0-9Xx-]/', '', $q)) . '%';
         $isOrcidish = preg_match('/^[0-9Xx-]{3,}$/', $q) === 1;
         $stmt = pdo()->prepare(
-            "SELECT r.orcid, r.name, r.country, r.profile_cache_json, i.name AS institution
+            "SELECT r.orcid, r.name, r.country, i.name AS institution
              FROM researchers r
              LEFT JOIN team_members tm ON tm.orcid = r.orcid
              LEFT JOIN institutions i  ON i.id = r.institution_id
@@ -211,12 +247,14 @@ function searchResearchers(string $q): array
         );
         $starts = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($q)) . '%';
         $stmt->execute($isOrcidish ? [$like, $orcidLike, $starts] : [$like, $starts]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $extra = \Sciecola\Team\TeamEnrich::forOrcids(pdo(), array_column($rows, 'orcid'));
         $out = [];
-        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
-            [$dept, $role] = researcherDepartment((string) $r['orcid'], (string) ($r['profile_cache_json'] ?? ''));
+        foreach ($rows as $r) {
             $out[] = [
                 'orcid' => $r['orcid'], 'name' => $r['name'], 'country' => $r['country'],
-                'institution' => $r['institution'], 'department' => $dept, 'position' => $role,
+                'institution' => $r['institution'],
+                'biography' => $extra[strtoupper((string) $r['orcid'])]['biography'] ?? null,
             ];
         }
         return ['status'=>'success','researchers'=>$out];
@@ -225,62 +263,39 @@ function searchResearchers(string $q): array
     }
 }
 
-/** @return array{0:?string,1:?string} [department, jabatan] dari data peneliti */
-function researcherDepartment(string $orcid, string $cacheJson): array
+/** department_id wajib salah satu kelompok di data master (TeamGroups). */
+function checkGroup(array $data): ?string
 {
-    $dept = null;
-    $role = null;
-    $file = ROOT_PATH . '/cache/user_overlays/' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $orcid) . '.json';
-    if (is_file($file)) {
-        $o = json_decode((string) @file_get_contents($file), true) ?: [];
-        $dept = trim((string) ($o['department'] ?? '')) ?: null;
-        $role = trim((string) ($o['title'] ?? '')) ?: null;
+    $id = (int) ($data['department_id'] ?? 0);
+    if ($id <= 0) {
+        return 'required';
     }
-    $affs = (json_decode($cacheJson, true) ?: [])['affiliations'] ?? [];
-    if (is_array($affs)) {
-        usort($affs, static fn ($a, $b) => (int) !empty($b['is_current']) <=> (int) !empty($a['is_current']));
-        foreach ($affs as $a) {
-            $dept ??= trim((string) ($a['department'] ?? '')) ?: null;
-            $role ??= trim((string) ($a['role'] ?? '')) ?: null;
-            if ($dept !== null && $role !== null) break;
-        }
-    }
-    return [$dept, $role];
-}
-
-/** department_id, atau department_name (dicari tanpa beda huruf besar/kecil; dibuat bila belum ada). */
-function resolveDepartment(array &$data): void
-{
-    $name = trim((string) ($data['department_name'] ?? ''));
-    if ($name === '' || !dbConfigured()) {
-        return;
-    }
-    $name = mb_substr($name, 0, 100);
-    $pdo = pdo();
-    $st = $pdo->prepare('SELECT id FROM team_departments WHERE LOWER(name) = LOWER(?) LIMIT 1');
-    $st->execute([$name]);
-    $id = $st->fetchColumn();
-    if ($id === false) {
-        $pdo->prepare('INSERT INTO team_departments (name) VALUES (?)')->execute([$name]);
-        $id = $pdo->lastInsertId();
-    }
-    $data['department_id'] = (int) $id;
+    return dbConfigured() && !\Sciecola\Team\TeamGroups::exists(pdo(), $id) ? 'invalid' : null;
 }
 
 /* ─── create / update / delete ───────────────────────────────────────────── */
 
-function validateMember(array $data, bool $isCreate = true): array
+/** Validasi; jabatan yang valid ditulis ulang dengan ejaan master ($data by-reference). */
+function validateMember(array &$data, bool $isCreate = true): array
 {
     $errors = [];
     if ($isCreate && empty($data['orcid']))       $errors['orcid']         = 'required';
-    if (empty($data['department_id']))            $errors['department_id'] = 'required';
-    if (empty($data['position']))                 $errors['position']      = 'required';
+    if ($g = checkGroup($data))                   $errors['department_id'] = $g;
+    if (trim((string) ($data['position'] ?? '')) === '') {
+        $errors['position'] = 'required';
+    } elseif (dbConfigured()) {
+        $canon = \Sciecola\Team\TeamPositions::canonical(pdo(), (string) $data['position']);
+        if ($canon === null) {
+            $errors['position'] = 'invalid';  // jabatan harus dari data master
+        } else {
+            $data['position'] = $canon;
+        }
+    }
     return $errors;
 }
 
 function createMember(array $data): array
 {
-    resolveDepartment($data);
     $errors = validateMember($data, true);
     if ($errors) {
         http_response_code(422);
@@ -335,7 +350,6 @@ function updateMember(int $id, array $data): array
         http_response_code(400);
         return ['status'=>'error','message'=>'id required'];
     }
-    resolveDepartment($data);
     $errors = validateMember($data, false);
     if ($errors) {
         http_response_code(422);
