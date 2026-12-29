@@ -27,10 +27,10 @@ use Throwable;
  *                  core/Modules/SangiaScore/SangiaScoreEngine.php), dari data Sciecola:
  *       Komposit = Akademik×w_a + Sosial×w_s + Ekonomi×w_e + SDG×w_sdg   (bobot: Admin → impact)
  *       Akademik = min(100, h×3,5)×0,45 + min(100, log10(sitasi+1)×25)×0,35 + min(100, karya×1,2)×0,20
- *                  (karya dibatasi 50 terbaru, seperti MAX_WORKS mesin)
+ *                  (semua karya tercatat, sama dengan mesin sangia-apis)
  *       Sosial / Ekonomi = rata-rata isian peneliti 0–100 (ImpactInputs); tanpa isian = 0
  *       SDG      = (cakupan×0,4 + keyakinan rata-rata×0,6)×100, dari klasifikasi SDG tersimpan
- *                  (work_sdgs) pada 50 karya terbaru: keyakinan dirata-rata per SDG, 10 SDG
+ *                  (work_sdgs) pada semua karya: keyakinan dirata-rata per SDG, 10 SDG
  *                  teratas, cakupan = min(1, jumlah SDG / 5).
  *     Bedanya dengan sangia-apis hanya pada pilar SDG: sangia-apis menganalisis ulang judul karya,
  *     perkiraan memakai klasifikasi SDG yang sudah tersimpan di Sciecola.
@@ -40,8 +40,6 @@ final class WizdamScore
     public const TABLE    = 'researcher_wizdam_scores';
     public const PILLARS  = ['academic', 'social', 'economic', 'sdg'];
     public const DEFAULT_WEIGHTS = ['academic' => 0.40, 'social' => 0.25, 'economic' => 0.20, 'sdg' => 0.15];
-    /** SangiaScoreEngine::MAX_WORKS */
-    public const MAX_WORKS = 50;
 
     private static bool $ensured = false;
     /** @var array<string,array<string,mixed>>|null */
@@ -244,17 +242,16 @@ final class WizdamScore
         $cites = array_map(static fn ($w) => (int) $w['cites'], $works);
         $h = Metrics::hIndex($cites);
         $total = array_sum($cites);
-        $recent = array_slice($works, 0, self::MAX_WORKS);
 
         $academic = round(
             min(100, $h * 3.5) * 0.45
             + min(100, $total > 0 ? log10($total + 1) * 25 : 0) * 0.35
-            + min(100, count($recent) * 1.2) * 0.20,
+            + min(100, count($works) * 1.2) * 0.20,
             2
         );
 
         $per = [];
-        foreach ($recent as $w) {
+        foreach ($works as $w) {
             foreach ($w['sdg'] as $n => $conf) {
                 if ($conf !== null) $per[(int) $n][] = max(0.0, min(1.0, (float) $conf));
             }

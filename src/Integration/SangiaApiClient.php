@@ -103,9 +103,12 @@ final class SangiaApiClient
             ];
         }
 
+        // Mesin memproses batch_size karya per permintaan; ulangi sampai semua karya selesai
+        // (jumlah putaran mengikuti jumlah karya), dibatasi sisa waktu muat profil.
         $deadline = microtime(true) + $timeBudget;
         $offset   = 0;
-        for ($i = 0; $i < 10 && microtime(true) < $deadline; $i++) {
+        $rounds   = (int) ceil(count($supplied) / 50) + 2;
+        for ($i = 0; $i < $rounds && microtime(true) < $deadline; $i++) {
             $res = self::request('POST', '/api/v1/impact/calculate', $body + ['offset' => $offset]);
             if ($res === null) {
                 return null;
