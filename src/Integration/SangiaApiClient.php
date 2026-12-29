@@ -39,7 +39,7 @@ final class SangiaApiClient
             return null;
         }
         $supplied = [];
-        foreach (array_slice($works, 0, 200) as $w) {
+        foreach ($works as $w) { // semua karya peneliti (tanpa batas 200)
             $authors = array_map(static fn ($c) => is_array($c) ? (string) ($c['name'] ?? '') : (string) $c, $w['contributors'] ?? $w['authors'] ?? []);
             $supplied[] = [
                 'title'            => (string) ($w['title'] ?? ''),

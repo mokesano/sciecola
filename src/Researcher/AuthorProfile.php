@@ -25,7 +25,8 @@ use PDO;
  */
 final class AuthorProfile
 {
-    public const MAX_WORKS = 200;
+    // Semua karya penulis dimuat & dihitung (tanpa batas jumlah); 200 hanya ukuran halaman daftar karya di antarmuka.
+    private const CHUNK = 500;
 
     /**
      * @param array{sangia_id:string,name_key:string,name:string} $owner hasil SangiaId::resolve
@@ -55,27 +56,27 @@ final class AuthorProfile
              ORDER BY p.publication_year DESC"
         );
         $st->execute($names);
-        $rows = array_slice($st->fetchAll(PDO::FETCH_ASSOC), 0, self::MAX_WORKS);
+        $rows = $st->fetchAll(PDO::FETCH_ASSOC);
         if (!$rows) {
             return null;
         }
-        $dois = array_column($rows, 'doi');
-        $din = implode(',', array_fill(0, count($dois), '?'));
-
         $authors = [];
-        $st = $pdo->prepare("SELECT doi, name, orcid FROM publication_authors WHERE doi IN ($din) ORDER BY doi, sequence");
-        $st->execute($dois);
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $a) {
-            $self = trim((string) $a['orcid']) === '' && SangiaId::nameKey((string) $a['name']) === $key;
-            // varian nama penulis ini ditulis seragam agar ProfileInsight mengenalinya sebagai dirinya
-            $authors[$a['doi']][] = ['name' => $self ? $display : $a['name'], 'orcid' => $a['orcid'] ?: null];
-        }
         $sdgs = [];
-        try {
-            $st = $pdo->prepare("SELECT doi, sdg_number FROM work_sdgs WHERE doi IN ($din) ORDER BY confidence DESC");
+        foreach (array_chunk(array_column($rows, 'doi'), self::CHUNK) as $dois) {
+            $din = implode(',', array_fill(0, count($dois), '?'));
+            $st = $pdo->prepare("SELECT doi, name, orcid FROM publication_authors WHERE doi IN ($din) ORDER BY doi, sequence");
             $st->execute($dois);
-            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $s) $sdgs[$s['doi']][] = 'SDG' . (int) $s['sdg_number'];
-        } catch (\Throwable) {
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $a) {
+                $self = trim((string) $a['orcid']) === '' && SangiaId::nameKey((string) $a['name']) === $key;
+                // varian nama penulis ini ditulis seragam agar ProfileInsight mengenalinya sebagai dirinya
+                $authors[$a['doi']][] = ['name' => $self ? $display : $a['name'], 'orcid' => $a['orcid'] ?: null];
+            }
+            try {
+                $st = $pdo->prepare("SELECT doi, sdg_number FROM work_sdgs WHERE doi IN ($din) ORDER BY confidence DESC");
+                $st->execute($dois);
+                foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $s) $sdgs[$s['doi']][] = 'SDG' . (int) $s['sdg_number'];
+            } catch (\Throwable) {
+            }
         }
 
         $works = [];

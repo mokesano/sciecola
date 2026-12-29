@@ -59,8 +59,8 @@ final class ResearcherProfileService
     ];
 
     private const BATCH_LIMIT = 5;
-    /** Batas karya yang dimuat dari database untuk tampilan profil (analisis tidak dibatasi). */
-    private const MAX_WORKS   = 200;
+    // Semua karya peneliti dimuat & dihitung (tanpa batas jumlah). Angka 200 di antarmuka hanyalah
+    // ukuran halaman maksimal daftar karya (WorkPanel di ResearcherProfile.jsx), bukan batas analisis.
 
     /**
      * @param array{refresh?:bool,time_budget?:float,with_impact?:bool} $opts
@@ -187,8 +187,8 @@ final class ResearcherProfileService
 
     /** @return array{0:array,1:list<array>,2:int}|null */
     /**
-     * Karya peneliti yang tersimpan di database — pemilihan yang sama dengan tampilan profil
-     * (≤ MAX_WORKS, terbaru dulu). Dipakai panel samping rekan penulis & SDG
+     * Semua karya peneliti yang tersimpan di database — pemilihan yang sama dengan tampilan profil
+     * (terbaru dulu, tanpa batas jumlah). Dipakai panel samping rekan penulis & SDG
      * (api/wrapper/researcher_coauthors.php, researcher_sdg.php) agar angkanya sama dengan profil.
      * @return array{profile:array,works:array,total:int}|null
      */
@@ -225,20 +225,19 @@ final class ResearcherProfileService
             if ($rows === []) {
                 return null;
             }
-            $rows = array_slice($rows, 0, self::MAX_WORKS);
-            $dois = array_column($rows, 'doi');
-            $in   = implode(',', array_fill(0, count($dois), '?'));
+            // karya peneliti lewat subkueri (bukan daftar DOI) agar jumlah karya berapa pun aman
+            $mine = 'SELECT doi FROM publication_authors WHERE orcid = ?';
 
             $authors = [];
-            $st = $pdo->prepare("SELECT doi, name, orcid FROM publication_authors WHERE doi IN ($in) ORDER BY doi, sequence");
-            $st->execute($dois);
+            $st = $pdo->prepare("SELECT doi, name, orcid FROM publication_authors WHERE doi IN ($mine) ORDER BY doi, sequence");
+            $st->execute([$orcid]);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $a) {
                 $authors[$a['doi']][] = ['name' => $a['name'], 'orcid' => $a['orcid']];
             }
 
             $sdgs = [];
-            $st = $pdo->prepare("SELECT doi, sdg_number, confidence FROM work_sdgs WHERE doi IN ($in) ORDER BY confidence DESC");
-            $st->execute($dois);
+            $st = $pdo->prepare("SELECT doi, sdg_number, confidence FROM work_sdgs WHERE doi IN ($mine) ORDER BY confidence DESC");
+            $st->execute([$orcid]);
             foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $s) {
                 $sdgs[$s['doi']][] = 'SDG' . (int) $s['sdg_number'];
             }

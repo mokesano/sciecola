@@ -153,7 +153,7 @@ final class SdgFocus
             'pathways'   => array_map(static fn ($p, $c) => ['text' => $p, 'works' => $c], array_slice(array_keys($pathways), 0, 5), array_slice(array_values($pathways), 0, 5)),
             'keywords'   => array_map(static fn ($k, $c) => ['keyword' => $k, 'works' => $c], array_slice(array_keys($keywords), 0, 15), array_slice(array_values($keywords), 0, 15)),
             'coSdgs'     => array_map(static fn ($s, $c) => ['sdg' => $s, 'works' => $c], array_slice(array_keys($co), 0, 5), array_slice(array_values($co), 0, 5)),
-            'works'      => array_slice($works, 0, 200),
+            'works'      => $works, // semua karya terpetakan; panel menampilkannya per halaman
         ];
     }
 
