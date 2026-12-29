@@ -15,16 +15,21 @@
     "title": "Team composition",
     "status": "Team data",
     "online": "Connected",
-    "offline": "Failed"
+    "offline": "Failed",
+    "publications": "Team publications"
   },
   "filter": {
     "all": "All Departments",
-    "search": "Search by name or expertise…",
+    "search": "Search name, role, department, institution…",
     "reset": "Reset filters"
   },
   "card": {
     "view_profile": "View profile",
-    "joined": "Joined {{year}}"
+    "joined": "Since {{year}}",
+    "hindex": "h-index",
+    "publications": "Works",
+    "citations": "Citations",
+    "verified": "Verified ORCID"
   },
   "empty": {
     "no_match": {
@@ -36,7 +41,6 @@
       "subtitle": "Super admin can add team members via the admin dashboard."
     }
   },
-  "admin_note": "Team members are managed by the super admin via the dashboard.",
   "cta": {
     "title": "Want to Work With Us?",
     "subtitle": "Reach out for collaboration opportunities, internships, or career enquiries.",
@@ -50,5 +54,16 @@
     "accent": "The researchers, engineers and designers behind every metric"
   },
   "division": "Division",
-  "member_count": "{{count}} members"
+  "member_count": "{{count}} members",
+  "showing": "Showing {{n}} of {{total}} members",
+  "view": {
+    "label": "View",
+    "grid": "Cards",
+    "list": "List"
+  },
+  "list": {
+    "member": "Member",
+    "department": "Department",
+    "affiliation": "Affiliation"
+  }
 }

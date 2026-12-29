@@ -62,7 +62,7 @@ function fetchMember(int $memberId, string $slug): array
                     tm.long_bio, tm.photo_url, tm.location, tm.joined_year,
                     tm.expertise, tm.social_links, tm.sdg_focus, tm.is_visible,
                     td.name AS department,
-                    r.name AS researcher_name, r.email_address,
+                    r.name AS researcher_name, r.email,
                     r.scopus_id, r.sinta_id, r.researcher_id
              FROM team_members tm
              LEFT JOIN team_departments td ON td.id = tm.department_id
@@ -78,38 +78,50 @@ function fetchMember(int $memberId, string $slug): array
             return ['status' => 'error', 'message' => 'Team member not found'];
         }
 
-        /* education */
-        $eduStmt = $pdo->prepare(
-            "SELECT degree_level, field_of_study, institution, graduation_year, honors
-             FROM team_member_education
-             WHERE team_member_id = ?
-             ORDER BY graduation_year DESC"
-        );
-        $eduStmt->execute([$row['id']]);
-        $education = array_map(fn (array $e): array => [
-            'degree'      => $e['degree_level'],
-            'field'       => $e['field_of_study'],
-            'institution' => $e['institution'],
-            'graduation'  => (int)$e['graduation_year'],
-            'honors'      => $e['honors'],
-        ], $eduStmt->fetchAll(PDO::FETCH_ASSOC));
+        /* education — tabel opsional; bila belum ada, profil tetap tampil tanpa bagian ini */
+        $education = [];
+        try {
+            $eduStmt = $pdo->prepare(
+                "SELECT degree_level, field_of_study, institution, graduation_year, honors
+                 FROM team_member_education
+                 WHERE team_member_id = ?
+                 ORDER BY graduation_year DESC"
+            );
+            $eduStmt->execute([$row['id']]);
+            $education = array_map(fn (array $e): array => [
+                'degree'      => $e['degree_level'],
+                'field'       => $e['field_of_study'],
+                'institution' => $e['institution'],
+                'graduation'  => (int)$e['graduation_year'],
+                'honors'      => $e['honors'],
+            ], $eduStmt->fetchAll(PDO::FETCH_ASSOC));
+        } catch (Throwable $e) {
+            error_log('[team_member_profile] education: ' . $e->getMessage());
+        }
 
-        /* achievements */
-        $achStmt = $pdo->prepare(
-            "SELECT title, description, achievement_year, category, issuer, proof_url
-             FROM team_member_achievements
-             WHERE team_member_id = ?
-             ORDER BY achievement_year DESC"
-        );
-        $achStmt->execute([$row['id']]);
-        $achievements = array_map(fn (array $a): array => [
-            'title'       => $a['title'],
-            'description' => $a['description'],
-            'year'        => (int)$a['achievement_year'],
-            'category'    => $a['category'],
-            'issuer'      => $a['issuer'],
-            'proof_url'   => $a['proof_url'],
-        ], $achStmt->fetchAll(PDO::FETCH_ASSOC));
+        /* achievements — tabel opsional */
+        $achievements = [];
+        try {
+            $achStmt = $pdo->prepare(
+                "SELECT title, description, achievement_year, category, issuer, proof_url
+                 FROM team_member_achievements
+                 WHERE team_member_id = ?
+                 ORDER BY achievement_year DESC"
+            );
+            $achStmt->execute([$row['id']]);
+            $achievements = array_map(fn (array $a): array => [
+                'title'       => $a['title'],
+                'description' => $a['description'],
+                'year'        => (int)$a['achievement_year'],
+                'category'    => $a['category'],
+                'issuer'      => $a['issuer'],
+                'proof_url'   => $a['proof_url'],
+            ], $achStmt->fetchAll(PDO::FETCH_ASSOC));
+        } catch (Throwable $e) {
+            error_log('[team_member_profile] achievements: ' . $e->getMessage());
+        }
+
+        $extra = \Sciecola\Team\TeamEnrich::forOrcids($pdo, [(string) $row['orcid']])[strtoupper((string) $row['orcid'])] ?? [];
 
         return [
             'status' => 'success',
@@ -132,19 +144,23 @@ function fetchMember(int $memberId, string $slug): array
                 'bio'         => $row['bio'],
                 'long_bio'    => $row['long_bio'],
                 'photo'       => $row['photo_url'],
-                'email'       => $row['email_address'],
+                'email'       => $row['email'],
                 'location'    => $row['location'],
                 'joined_year' => (int)($row['joined_year'] ?? 0),
                 'department'  => $row['department'] ?? 'Team',
                 'expertise'   => $row['expertise']    ? json_decode($row['expertise'], true)    : [],
                 'social'      => $row['social_links'] ? json_decode($row['social_links'], true) : [],
                 'sdg_focus'   => $row['sdg_focus']    ? json_decode($row['sdg_focus'], true)    : [],
-            ],
+            ] + $extra,
             'education'    => $education,
             'achievements' => $achievements,
         ];
-    } catch (Exception $e) {
-        return \Sciecola\Support\EmptyData::like(sampleProfile());
+    } catch (Throwable $e) {
+        // Sebelumnya galat ditelan dan dibalas profil kosong berstatus success, sehingga halaman
+        // tampil kosong tanpa jejak. Sekarang dicatat ke log dan dibalas sebagai galat.
+        error_log('[team_member_profile] ' . $e->getMessage());
+        http_response_code(500);
+        return ['status' => 'error', 'message' => 'Profil anggota tim gagal dimuat'];
     }
 }
 

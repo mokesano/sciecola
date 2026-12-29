@@ -1,30 +1,50 @@
 {
-  "breadcrumb": { "home": "Beranda", "teams": "Tim Kami" },
+  "breadcrumb": {
+    "home": "Beranda",
+    "teams": "Tim Kami",
+    "about": "Tentang Kami"
+  },
   "section": {
-    "about":         "Tentang",
-    "sdg_focus":     "Fokus SDG",
-    "education":     "Pendidikan",
-    "achievements":  "Penghargaan & Pencapaian",
-    "membership":    "Info Keanggotaan",
-    "expertise":     "Keahlian"
+    "about": "Tentang",
+    "sdg_focus": "Fokus SDG",
+    "education": "Pendidikan",
+    "achievements": "Penghargaan & Pencapaian",
+    "membership": "Info Keanggotaan",
+    "expertise": "Keahlian",
+    "sdg_pubs": "SDG dari publikasi"
   },
   "meta": {
-    "department":  "Divisi",
-    "joined":      "Bergabung {{year}}",
-    "joined_label":"Bergabung",
-    "location":    "Lokasi",
-    "code":        "ID Anggota",
-    "role":        "Peran"
+    "department": "Divisi",
+    "joined": "Bergabung {{year}}",
+    "joined_label": "Bergabung",
+    "location": "Lokasi",
+    "code": "ID Anggota",
+    "role": "Peran",
+    "active": "Tahun publikasi"
   },
   "achievement": {
-    "proof":      "Lihat bukti"
+    "proof": "Lihat bukti"
   },
-  "back":         "Kembali ke Tim",
+  "back": "Kembali ke Tim",
   "not_found": {
-    "title":      "Anggota Tim Tidak Ditemukan",
-    "subtitle":   "Tidak ada anggota dengan identifier",
-    "button":     "Kembali ke Tim"
+    "title": "Anggota Tim Tidak Ditemukan",
+    "subtitle": "Tidak ada anggota dengan identifier",
+    "button": "Kembali ke Tim"
   },
-  "loading":      "Memuat profil…",
-  "error":        "Gagal memuat profil."
+  "loading": "Memuat profil…",
+  "error": "Gagal memuat profil.",
+  "verified": "ORCID terverifikasi",
+  "open_researcher": "Profil peneliti lengkap",
+  "metrics": {
+    "title": "Metrik riset",
+    "publications": "Karya",
+    "citations": "Sitasi",
+    "hindex": "h-index",
+    "joined": "Bergabung",
+    "active": "Aktif",
+    "note": "Dihitung dari publikasi yang tercatat di Sciecola."
+  },
+  "sdg_articles_one": "{{count}} karya",
+  "sdg_articles_other": "{{count}} karya",
+  "empty": "Belum ada detail profil yang ditambahkan untuk anggota ini."
 }

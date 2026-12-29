@@ -119,9 +119,19 @@ function fetchTeam(string $departmentFilter, int $limit): array
                 'social'      => $r['social_links']  ? json_decode($r['social_links'], true)  : [],
                 'sdg_focus'   => $r['sdg_focus']     ? json_decode($r['sdg_focus'], true)     : [],
             ], $rows);
+            // Institusi, negara (kode ISO), sangiaid, terverifikasi, dan metrik dari data peneliti.
+            $extra = \Sciecola\Team\TeamEnrich::forOrcids($pdo, array_column($members, 'orcid'));
+            foreach ($members as &$m) {
+                $m += $extra[strtoupper((string) $m['orcid'])] ?? [];
+            }
+            unset($m);
+            // Departemen tanpa anggota tampil tidak dikirim (tab/filter kosong tidak berguna).
+            $departments = array_values(array_filter($departments, static fn ($d) => ($deptCounts[$d['name']] ?? 0) > 0));
             return [$members, $deptCounts, $departments];
         }
-    } catch (Exception $e) { /* fall through */ }
+    } catch (Throwable $e) {
+        error_log('[teams] ' . $e->getMessage());
+    }
 
     return [\Sciecola\Support\EmptyData::like(sampleMembers()), \Sciecola\Support\EmptyData::like(sampleDeptCounts()), \Sciecola\Support\EmptyData::like(sampleDepartments())];
 }

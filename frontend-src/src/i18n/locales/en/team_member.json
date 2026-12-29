@@ -1,30 +1,50 @@
 {
-  "breadcrumb": { "home": "Home", "teams": "Our Team" },
+  "breadcrumb": {
+    "home": "Home",
+    "teams": "Our Team",
+    "about": "About Us"
+  },
   "section": {
-    "about":         "About",
-    "sdg_focus":     "SDG Focus",
-    "education":     "Education",
-    "achievements":  "Awards & Achievements",
-    "membership":    "Membership Info",
-    "expertise":     "Expertise"
+    "about": "About",
+    "sdg_focus": "SDG Focus",
+    "education": "Education",
+    "achievements": "Awards & Achievements",
+    "membership": "Membership Info",
+    "expertise": "Expertise",
+    "sdg_pubs": "SDGs from publications"
   },
   "meta": {
-    "department":  "Department",
-    "joined":      "Joined {{year}}",
-    "joined_label":"Joined",
-    "location":    "Location",
-    "code":        "Member ID",
-    "role":        "Role"
+    "department": "Department",
+    "joined": "Joined {{year}}",
+    "joined_label": "Joined",
+    "location": "Location",
+    "code": "Member ID",
+    "role": "Role",
+    "active": "Publication years"
   },
   "achievement": {
-    "proof":      "View proof"
+    "proof": "View proof"
   },
-  "back":         "Back to Team",
+  "back": "Back to Team",
   "not_found": {
-    "title":      "Team Member Not Found",
-    "subtitle":   "No member exists with the identifier",
-    "button":     "Back to Team"
+    "title": "Team Member Not Found",
+    "subtitle": "No member exists with the identifier",
+    "button": "Back to Team"
   },
-  "loading":      "Loading profile…",
-  "error":        "Failed to load profile."
+  "loading": "Loading profile…",
+  "error": "Failed to load profile.",
+  "verified": "Verified ORCID",
+  "open_researcher": "Full researcher profile",
+  "metrics": {
+    "title": "Research metrics",
+    "publications": "Works",
+    "citations": "Citations",
+    "hindex": "h-index",
+    "joined": "Joined",
+    "active": "Active",
+    "note": "Calculated from publications recorded in Sciecola."
+  },
+  "sdg_articles_one": "{{count}} work",
+  "sdg_articles_other": "{{count}} works",
+  "empty": "No profile details have been added for this member yet."
 }
