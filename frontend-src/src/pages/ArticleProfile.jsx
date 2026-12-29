@@ -24,9 +24,10 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
  * Profil artikel (/doi/10.xxxx/…). Data dari api/wrapper/article_profile.php?doi=…
  *
  * Urutan bagian mengikuti tujuan halaman (identitas artikel lebih dulu):
- *   Hero   judul · penulis (> 3 penulis: ke-1, ke-2, …, terakhir) · jurnal · DOI
+ *   Hero   judul · penulis (> 3 penulis: "ke-1, ke-2 … terakhir") · jurnal · DOI
  *          kaki hero: sitasi (klik = panel samping: per tahun & per sumber), referensi, SDG,
- *          kepercayaan tertinggi, peringkat sitasi, penulis, kuartil jurnal, tahun (klik = ke bagiannya)
+ *          kepercayaan tertinggi, peringkat sitasi, penulis, tahun (klik = ke bagiannya); kuartil jurnal
+ *          ada di Journal and bibliography
  *   AP-00  Penulis lengkap (Kartu/Daftar) + indeks afiliasi bernomor — tidak dirender bila artikel
  *          belum punya data afiliasi
  *   AP-01  Abstrak · AP-02 Jurnal dan bibliografi (+ cara mengutip, kuartil per subjek)
@@ -42,39 +43,12 @@ import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQua
 
 const LINK_SIZES = [10, 25, 50, 100, 150, 200];
 
-/* Tingkat keyakinan → kekuatan gradasi warna SDG; ikon batang sinyal. Tipe kontributor → ikon SVG. */
+/* Tingkat keyakinan → kekuatan gradasi warna latar kartu SDG. */
 const LEVEL_ALPHA = { low: null, middle: '24', high: '4d' };
 const levelBg = (level, col) => {
   const a = LEVEL_ALPHA[levelKey(level)];
   return a ? { backgroundImage: `linear-gradient(135deg, ${col}${a} 0%, ${col}0f 45%, #ffffff 85%)` } : undefined;
 };
-const LevelIcon = ({ level, color, className = 'h-4 w-4' }) => {
-  const n = { low: 1, middle: 2, high: 3 }[levelKey(level)] ?? 0;
-  return (
-    <svg viewBox="0 0 16 16" className={className} aria-hidden="true">
-      {[0, 1, 2].map((i) => <rect key={i} x={2 + i * 5} y={11 - i * 4} width="3.2" height={3 + i * 4} rx="0.8" fill={i < n ? color : '#cbd5e1'} />)}
-    </svg>
-  );
-};
-const CONTRIBUTOR_PATH = {
-  active: 'M9 1.5 3 9h4.5L7 14.5 13 7H8.5L9 1.5z',
-  relevant: 'M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zm0 2.6a3.2 3.2 0 1 1 0 6.4 3.2 3.2 0 0 1 0-6.4zm0 2a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z',
-  discussant: 'M3 3h10a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H7l-3 2.5V11H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 3v1.2h6V6H5zm0 2.2v1.2h4V8.2H5z',
-  not_relevant: 'M8 2.2a5.8 5.8 0 1 0 0 11.6A5.8 5.8 0 0 0 8 2.2zM4.8 7.4h6.4v1.2H4.8V7.4z',
-};
-const ContributorIcon = ({ type, color, t }) => {
-  const k = contributorKey(type);
-  if (!k) return null;
-  const label = t(`contributor.${k}.label`);
-  return (
-    <span className="inline-flex h-7 w-7 items-center justify-center rounded-full ring-1 ring-inset" style={{ backgroundColor: `${color}14`, '--tw-ring-color': `${color}55` }}
-      title={`${label} — ${t(`contributor.${k}.desc`)}`}>
-      <svg viewBox="0 0 16 16" className="h-4 w-4" aria-hidden="true"><path d={CONTRIBUTOR_PATH[k]} fill={color} fillRule="evenodd" /></svg>
-      <span className="sr-only">{label}</span>
-    </span>
-  );
-};
-
 const SdgChip = ({ n, size = 'h-6 w-6 text-[10px]' }) => (
   <span className={`inline-flex shrink-0 items-center justify-center rounded-md font-bold text-white ${size}`}
     style={{ backgroundColor: SDG_COLORS[n] ?? '#64748b' }} title={`SDG ${n}`}>{n}</span>
@@ -99,7 +73,7 @@ const AuthorName = ({ p, className, multiAff, t, dark = false }) => (
   </>
 );
 
-/** Baris penulis di hero: > 3 penulis → penulis ke-1, ke-2, …, penulis terakhir; daftar lengkap di AP-00. */
+/** Baris penulis di hero: > 3 penulis → "penulis ke-1, ke-2 … penulis terakhir" (elipsis tanpa koma); daftar lengkap di AP-00. */
 const HeroAuthors = ({ authors, t, multiAff }) => {
   const short = authors.length > 3;
   const shown = short ? [authors[0], authors[1], null, authors[authors.length - 1]] : authors;
@@ -107,7 +81,7 @@ const HeroAuthors = ({ authors, t, multiAff }) => {
     <p className="mt-5 text-[15px] leading-relaxed text-slate-300">
       {shown.map((p, k) => (
         <React.Fragment key={p ? `${p.name}-${k}` : 'gap'}>
-          {k > 0 && ', '}
+          {k > 0 && (p && shown[k - 1] ? ', ' : ' ')}
           {p ? <AuthorName p={p} multiAff={multiAff} t={t} dark className={profileOf(p) ? 'text-white underline decoration-white/20 underline-offset-4 hover:decoration-violet-300' : 'text-slate-100'} />
             : <span className="text-slate-500">…</span>}
         </React.Fragment>
@@ -188,11 +162,14 @@ const AuthorsPanel = ({ authors, affiliations, multiAff, t, fmt, refEl }) => {
 
 /* ─── Kartu SDG ───────────────────────────────────────────────────────────── */
 
+/** Kartu SDG — susunan sama dengan Fokus SDG di profil peneliti (ResearcherProfile.jsx, SdgFocusGrid):
+ *  logo SDG, angka utama (keyakinan), keterangan kecil (tingkat); latar kartu bergradasi menurut tingkat. */
 const SdgCards = ({ sdgs, t, onOpen }) => {
   const [view, setView] = useState('grid');
   const pct = (s) => (s.confidence !== null && s.confidence !== undefined ? `${Math.round(s.confidence * 100)}%` : '—');
   const lvl = (s) => (levelKey(s.level) ? t(`levels.${levelKey(s.level)}`) : null);
   const typ = (s) => (contributorKey(s.contributorType) ? t(`contributor.${contributorKey(s.contributorType)}.label`) : null);
+  const tip = (s) => [t('analysis.tip_conf', { pct: pct(s) }), lvl(s) && t('analysis.level', { level: lvl(s) }), typ(s)].filter(Boolean).join(' · ');
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -200,54 +177,38 @@ const SdgCards = ({ sdgs, t, onOpen }) => {
         <ViewToggle view={view} setView={setView} labels={viewLabels(t)} />
       </div>
       {view === 'grid' ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {sdgs.map((s) => {
-            const col = SDG_COLORS[s.sdg] ?? '#64748b';
-            return (
-              <button key={s.sdg} type="button" onClick={() => onOpen(s.sdg)} style={levelBg(s.level, col)}
-                className="group relative flex flex-col rounded-2xl border border-slate-200 bg-white p-3 text-left transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50">
-                <SdgLogo n={s.sdg} label={`SDG ${s.sdg} · ${t(`sdg_names.${s.sdg}`)}`} className="aspect-square h-auto w-full rounded-xl text-[18px]" />
-                <div className="mt-3 flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-1.5">
-                    {s.level && <span className="inline-flex h-7 items-center rounded-full bg-white/70 px-2 ring-1 ring-inset ring-slate-200"><LevelIcon level={s.level} color={col} /></span>}
-                    <ContributorIcon type={s.contributorType} color={col} t={t} />
-                  </span>
-                  <span className="text-right font-mono text-[18px] font-semibold leading-none text-slate-900">{pct(s)}
-                    <span className="mt-1 block text-[9px] font-normal uppercase tracking-[0.12em] text-slate-400">{t('analysis.conf_short')}</span>
-                  </span>
-                </div>
-                {/* keterangan singkat saat disorot */}
-                <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-60 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-[12px] leading-snug text-slate-100 shadow-xl group-hover:block group-focus-visible:block">
-                  <span className="block font-semibold text-white">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</span>
-                  <span className="mt-0.5 block text-slate-300">{[t('analysis.tip_conf', { pct: pct(s) }), lvl(s) && t('analysis.level', { level: lvl(s) }), typ(s)].filter(Boolean).join(' · ')}</span>
-                  <span className="mt-1 block text-cyan-300">{t('analysis.tip_click')}</span>
-                </span>
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 xl:grid-cols-5">
+          {sdgs.map((s) => (
+            <button key={s.sdg} type="button" onClick={() => onOpen(s.sdg)} style={levelBg(s.level, SDG_COLORS[s.sdg] ?? '#64748b')}
+              aria-label={`SDG ${s.sdg} · ${t(`sdg_names.${s.sdg}`)}`}
+              className="group relative flex flex-col items-center rounded-2xl border border-slate-200 bg-white p-2.5 text-left transition-all hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50">
+              <SdgLogo n={s.sdg} label={`SDG ${s.sdg} · ${t(`sdg_names.${s.sdg}`)}`} className="aspect-square h-auto w-full rounded-xl text-[16px]" />
+              <p className="mt-2 font-mono text-[15px] font-semibold leading-none text-slate-900">{pct(s)}</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-slate-400">{lvl(s) ?? `SDG ${s.sdg}`}</p>
+              {/* keterangan singkat saat disorot */}
+              <span role="tooltip" className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden w-56 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-left text-[12px] leading-snug text-slate-100 shadow-xl group-hover:block group-focus-visible:block">
+                <span className="block font-semibold text-white">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</span>
+                <span className="mt-0.5 block text-slate-300">{tip(s)}</span>
+                <span className="mt-1 block text-cyan-300">{t('analysis.tip_click')}</span>
+              </span>
+            </button>
+          ))}
         </div>
       ) : (
         <ol className="divide-y divide-slate-100">
-          {sdgs.map((s, i) => {
-            const col = SDG_COLORS[s.sdg] ?? '#64748b';
-            return (
-              <li key={s.sdg}>
-                <button type="button" onClick={() => onOpen(s.sdg)} style={levelBg(s.level, col)}
-                  className="grid w-full grid-cols-[24px_44px_1fr_auto] items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-slate-50">
-                  <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
-                  <SdgIcon n={s.sdg} className="h-11 w-11 rounded-md" />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[14px] font-semibold text-slate-900">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</span>
-                    <span className="block truncate text-[12px] text-slate-500">{[lvl(s) && t('analysis.level', { level: lvl(s) }), typ(s)].filter(Boolean).join(' · ') || t('analysis.no_detail')}</span>
-                  </span>
-                  <span className="flex items-center gap-2">
-                    {s.level && <LevelIcon level={s.level} color={col} />}
-                    <span className="font-mono text-[15px] font-semibold text-slate-900">{pct(s)}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
+          {sdgs.map((s, i) => (
+            <li key={s.sdg}>
+              <button type="button" onClick={() => onOpen(s.sdg)} className="grid w-full grid-cols-[24px_40px_1fr_auto] items-center gap-3 rounded-lg px-1 py-2.5 text-left hover:bg-slate-50">
+                <span className="font-mono text-[12px] text-slate-400">{i + 1}</span>
+                <SdgIcon n={s.sdg} className="h-10 w-10" />
+                <span className="min-w-0">
+                  <span className="block truncate text-[14px] font-semibold text-slate-900">SDG {s.sdg} · {t(`sdg_names.${s.sdg}`)}</span>
+                  <span className="block text-[12px] text-slate-500">{tip(s)}</span>
+                </span>
+                <span className="font-mono text-[14px] font-semibold text-slate-900">{pct(s)}</span>
+              </button>
+            </li>
+          ))}
         </ol>
       )}
     </>
@@ -312,7 +273,7 @@ const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
           {items.map((r) => (
             <article key={r.doi} className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 transition-all hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-lg">
               <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
-                <span>{r.year ?? '—'}</span>
+                <span>{r.year ?? '—'}{r.inSciecola ? ` · ${t('links.in_sciecola')}` : ''}</span>
                 {r.citations != null && <span className="inline-flex items-center gap-1 text-[13px] font-semibold normal-case tracking-normal text-slate-900"><Quote className="h-3.5 w-3.5 text-slate-400" />{fmt(r.citations)}</span>}
               </div>
               <h3 className="mt-2 line-clamp-3 text-[15px] font-semibold leading-snug text-slate-900">{link(r)}</h3>
@@ -332,7 +293,7 @@ const LinkList = ({ kind, doi, first, total, t, fmt, wide }) => {
                 {/* penulis · jurnal, volume(nomor), halaman · DOI */}
                 <p className="mt-0.5 line-clamp-2 text-[12px] text-slate-500">{[!wide && r.year, r.authors?.length > 0 && authorsText(r, t), venueText(r), r.doi].filter(Boolean).join(' · ')}</p>
               </div>
-              <ArrowUpRight className="h-4 w-4 text-slate-300" />
+              {r.inSciecola ? <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">{t('links.in_sciecola')}</span> : <ArrowUpRight className="h-4 w-4 text-slate-300" />}
             </li>
           ))}
         </ol>
@@ -468,7 +429,6 @@ const ArticleProfile = () => {
     { k: 'sdgs', v: sdgs.length, to: 'sdg' },
     { k: 'confidence', v: sdgs.length ? `${Math.round(topConf * 100)}%` : null, text: true, to: 'sdg' },
     { k: 'authors', v: authors.length },
-    { k: 'quartile', v: j.quartile ?? (j.sinta ? `SINTA ${j.sinta}` : null), text: true, to: 'biblio', title: bestSubject ? t('journal.best_in', { name: bestSubject }) : undefined },
     { k: 'year', v: a.year ? String(a.year) : null, text: true },
   ].filter((s) => s.v !== null || ['references', 'rank', 'confidence'].includes(s.k));
 
@@ -649,14 +609,6 @@ const ArticleProfile = () => {
                   <span key={l} className="inline-flex items-center gap-1">
                     <span className="h-3.5 w-6 rounded border border-slate-200" style={levelBg(l, '#4f46e5') ?? { backgroundColor: '#fff' }} />
                     {t(`levels.${l}`)}
-                  </span>
-                ))}
-              </span>
-              <span className="inline-flex flex-wrap items-center gap-3">
-                {['active', 'relevant', 'discussant'].map((k) => (
-                  <span key={k} className="inline-flex items-center gap-1" title={t(`contributor.${k}.desc`)}>
-                    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true"><path d={CONTRIBUTOR_PATH[k]} fill="#475569" fillRule="evenodd" /></svg>
-                    {t(`contributor.${k}.label`)}
                   </span>
                 ))}
               </span>
