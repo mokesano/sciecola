@@ -55,7 +55,6 @@
     "accent": "The researchers, engineers and designers behind every metric"
   },
   "division": "Division",
-  "member_count": "{{count}} members",
   "showing": "Showing {{n}} of {{total}} members",
   "view": {
     "label": "View",
@@ -67,5 +66,11 @@
     "department": "Department",
     "affiliation": "Affiliation"
   },
-  "members_heading": "Members"
+  "members_heading": "Members",
+  "member_count_one": "{{n}} member",
+  "member_count_other": "{{n}} members",
+  "row": {
+    "prev": "Previous members",
+    "next": "Next members"
+  }
 }

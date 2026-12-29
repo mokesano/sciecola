@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Search, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Search, Users } from 'lucide-react';
 import MetricHero, { Panel } from '../components/layout/MetricHero';
 import ViewToggle from '../components/shared/ViewToggle';
 import { at } from '../components/shared/Viz';
@@ -9,6 +9,8 @@ import { countryName } from '../utils/countryName';
 
 /*
  * /about/teams — galeri orang (pola halaman dewan/tim penerbit ilmiah, mis. MDPI Advisory Board):
+ * satu kelompok (divisi, mis. Leadership) = satu baris yang digeser horizontal (scroll-snap,
+ * tombol ← →), lebar slide tetap sehingga slide berikutnya terlihat terpotong. Per orang hanya
  * potret besar, nama, jabatan, dan afiliasi singkat. Tanpa kartu berbingkai dan tanpa metrik —
  * metrik, ID peneliti, SDG, pendidikan, dan lainnya ada di halaman detail /about/teams/:slug.
  * Data: /api/wrapper/teams.php.
@@ -17,9 +19,9 @@ import { countryName } from '../utils/countryName';
 const initials = (name) => (name ?? '').replace(/^(Dr\.|Prof\.|Drs\.|Ir\.)\s+/i, '')
   .split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
-/** Afiliasi satu baris: institusi (atau unit isian admin), lalu nama lengkap negara. */
+/** Afiliasi satu baris: institusi, lalu nama lengkap negara (divisi tidak dipakai: divisi = judul baris). */
 const affiliationOf = (m) => [
-  m.institution?.name || m.department || null,
+  m.institution?.name || null,
   m.country ? countryName(m.country) : (m.location || null),
 ].filter(Boolean).join(', ');
 
@@ -50,7 +52,7 @@ const Portrait = ({ m, className = '' }) => {
 const Person = ({ m, t, i }) => {
   const aff = affiliationOf(m);
   return (
-    <Link to={`/about/teams/${m.slug}`} className="viz-fade group block focus:outline-none" style={at(Math.min(i, 12) * 50, 500)}>
+    <Link to={`/about/teams/${m.slug}`} className="viz-fade group block w-[14.5rem] shrink-0 snap-start focus:outline-none sm:w-[15.5rem]" style={at(Math.min(i, 8) * 60, 500)}>
       <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200/70 transition-shadow duration-300 group-hover:shadow-xl group-hover:shadow-indigo-500/10 group-focus-visible:ring-2 group-focus-visible:ring-indigo-500">
         <Portrait m={m} />
         <span className="absolute bottom-3 right-3 inline-flex h-9 w-9 translate-y-2 items-center justify-center rounded-full bg-white/90 text-slate-900 opacity-0 shadow transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
@@ -62,6 +64,59 @@ const Person = ({ m, t, i }) => {
       {aff && <p className="mt-1.5 text-[14px] leading-snug text-slate-500">{aff}</p>}
       <span className="sr-only">{t('card.view_profile')}</span>
     </Link>
+  );
+};
+
+/** Satu baris kelompok: judul, baris geser horizontal, tombol ← → (nonaktif di ujung). */
+const GroupRow = ({ title, list, t, fmt }) => {
+  const ref = useRef(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ start: el.scrollLeft <= 4, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 });
+  }, []);
+  useEffect(() => {
+    update();
+    const el = ref.current;
+    if (!el) return undefined;
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [update, list.length]);
+  const page = (dir) => {
+    const el = ref.current;
+    if (!el) return;
+    const slide = el.firstElementChild?.getBoundingClientRect().width ?? 248;
+    const step = Math.max(slide + 24, Math.floor(el.clientWidth / (slide + 24)) * (slide + 24));
+    el.scrollBy({ left: dir * step, behavior: 'smooth' });
+  };
+  const scrollable = !(edge.start && edge.end);
+  return (
+    <section className="py-10 first:pt-0">
+      {title && (
+        <div className="mb-6 flex items-baseline justify-between gap-4">
+          <h2 className="text-3xl font-light tracking-tight text-slate-900">{title}</h2>
+          <span className="font-mono text-[12px] uppercase tracking-[0.16em] text-slate-400">{t('member_count', { count: list.length, n: fmt(list.length) })}</span>
+        </div>
+      )}
+      <div ref={ref} onScroll={update}
+        className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:-mx-8 lg:scroll-px-8 lg:px-8">
+        {list.map((m, i) => <Person key={m.id} m={m} t={t} i={i} />)}
+      </div>
+      {scrollable && (
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={() => page(-1)} disabled={edge.start} aria-label={t('row.prev')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-900 transition-colors hover:border-slate-900 disabled:cursor-default disabled:border-slate-200 disabled:text-slate-300">
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={() => page(1)} disabled={edge.end} aria-label={t('row.next')}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-slate-300 text-slate-900 transition-colors hover:border-slate-900 disabled:cursor-default disabled:border-slate-200 disabled:text-slate-300">
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+    </section>
   );
 };
 
@@ -115,6 +170,15 @@ const Teams = () => {
   const filtered = !q ? members : members.filter((m) => [m.name, m.position, m.department, m.institution?.name, ...(m.expertise ?? [])]
     .some((v) => (v ?? '').toLowerCase().includes(q)));
 
+  // Kelompok = divisi, berurutan menurut anggota pertamanya (urutan seret-lepas di admin).
+  const groups = [];
+  filtered.forEach((m) => {
+    const key = m.department || '';
+    let g = groups.find((x) => x.key === key);
+    if (!g) { g = { key, title: m.department || t('members_heading'), list: [] }; groups.push(g); }
+    g.list.push(m);
+  });
+
   const countries = new Set(members.map((m) => m.country || (m.location ? m.location.split(',').pop().trim() : null)).filter(Boolean)).size;
   const institutions = new Set(members.map((m) => m.institution?.name).filter(Boolean)).size;
   const totalPubs = members.reduce((s, m) => s + (m.metrics?.publications ?? 0), 0);
@@ -162,8 +226,12 @@ const Teams = () => {
           </Panel>
         ) : (
           <section>
-            <div className="mb-8 flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
-              <h2 className="text-3xl font-semibold tracking-tight text-slate-900">{t('members_heading')}</h2>
+            {/* Satu kelompok: judul "Anggota" di atas; beberapa kelompok: tiap baris punya judulnya sendiri. */}
+            {(groups.length <= 1 || members.length > 12) && (
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              {groups.length <= 1
+                ? <h2 className="text-3xl font-light tracking-tight text-slate-900">{t('members_heading')}</h2>
+                : <span />}
               {members.length > 12 && (
                 <div className="relative w-full sm:max-w-xs">
                   <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -172,8 +240,9 @@ const Teams = () => {
                 </div>
               )}
             </div>
+            )}
 
-            <div className="mb-6 flex items-center justify-between gap-3">
+            <div className="mb-8 flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
               <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-slate-400">
                 {t('showing', { n: fmt(filtered.length), total: fmt(members.length) })}
               </p>
@@ -184,13 +253,20 @@ const Teams = () => {
             {filtered.length === 0 ? (
               <p className="py-16 text-center text-[15px] text-slate-500">{t('empty.no_match.title')}</p>
             ) : view === 'grid' ? (
-              <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
-                {filtered.map((m, i) => <Person key={m.id} m={m} t={t} i={i} />)}
+              <div className="divide-y divide-slate-100">
+                {groups.map((g) => <GroupRow key={g.key} title={groups.length > 1 ? g.title : null} list={g.list} t={t} fmt={fmt} />)}
               </div>
             ) : (
-              <ul className="divide-y divide-slate-100 border-y border-slate-100">
-                {filtered.map((m, i) => <PersonRow key={m.id} m={m} i={i} />)}
-              </ul>
+              <div className="space-y-8">
+                {groups.map((g) => (
+                  <div key={g.key}>
+                    {groups.length > 1 && <h2 className="mb-2 text-xl font-light tracking-tight text-slate-900">{g.title}</h2>}
+                    <ul className="divide-y divide-slate-100 border-y border-slate-100">
+                      {g.list.map((m, i) => <PersonRow key={m.id} m={m} i={i} />)}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             )}
           </section>
         ))}

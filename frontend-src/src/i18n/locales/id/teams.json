@@ -55,7 +55,6 @@
     "accent": "Peneliti, engineer, dan desainer di balik setiap metrik"
   },
   "division": "Divisi",
-  "member_count": "{{count}} anggota",
   "showing": "Menampilkan {{n}} dari {{total}} anggota",
   "view": {
     "label": "Tampilan",
@@ -67,5 +66,11 @@
     "department": "Divisi",
     "affiliation": "Afiliasi"
   },
-  "members_heading": "Anggota"
+  "members_heading": "Anggota",
+  "member_count_one": "{{n}} anggota",
+  "member_count_other": "{{n}} anggota",
+  "row": {
+    "prev": "Anggota sebelumnya",
+    "next": "Anggota berikutnya"
+  }
 }
