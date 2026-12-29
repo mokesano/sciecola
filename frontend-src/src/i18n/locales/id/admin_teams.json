@@ -24,8 +24,8 @@
   "form": {
     "title_create": "Tambah Anggota Tim",
     "title_edit": "Edit Anggota Tim",
-    "orcid": "ORCID *",
-    "orcid_help": "Harus sesuai dengan peneliti yang ada di database.",
+    "orcid": "Peneliti (nama atau ORCID) *",
+    "orcid_help": "Ketik minimal 3 karakter nama atau ORCID iD untuk mencari peneliti di database.",
     "department": "Divisi *",
     "position": "Posisi / Jabatan *",
     "bio": "Bio Singkat",
@@ -40,7 +40,13 @@
     "expertise": "Keahlian (dipisahkan koma)",
     "sdg_focus": "Fokus SDG (angka 1-17 dipisahkan koma)",
     "sdg_hint": "misalnya 4, 9, 13",
-    "pick_researcher": "— pilih peneliti —"
+    "search_placeholder": "Ketik nama atau ORCID iD…",
+    "search_min": "Ketik minimal {{n}} karakter.",
+    "searching": "Mencari…",
+    "search_empty": "Tidak ada peneliti yang cocok (atau sudah menjadi anggota tim).",
+    "change_researcher": "Ganti",
+    "department_placeholder": "Ketik atau pilih divisi",
+    "department_help": "Diisi dari data peneliti bila tersedia; nama baru dibuat otomatis."
   },
   "empty": {
     "title": "Belum ada anggota tim",

@@ -24,8 +24,8 @@
   "form": {
     "title_create": "Add Team Member",
     "title_edit": "Edit Team Member",
-    "orcid": "ORCID *",
-    "orcid_help": "Must match an existing researcher in the database.",
+    "orcid": "Researcher (name or ORCID) *",
+    "orcid_help": "Type at least 3 characters of a name or ORCID iD to search researchers in the database.",
     "department": "Department *",
     "position": "Position / Title *",
     "bio": "Short Bio",
@@ -40,7 +40,13 @@
     "expertise": "Expertise (comma-separated)",
     "sdg_focus": "SDG Focus (comma-separated numbers 1-17)",
     "sdg_hint": "e.g. 4, 9, 13",
-    "pick_researcher": "— select researcher —"
+    "search_placeholder": "Type a name or ORCID iD…",
+    "search_min": "Type at least {{n}} characters.",
+    "searching": "Searching…",
+    "search_empty": "No matching researcher (or already on the team).",
+    "change_researcher": "Change",
+    "department_placeholder": "Type or pick a department",
+    "department_help": "Filled from the researcher's data when available; a new name is created automatically."
   },
   "empty": {
     "title": "No team members yet",

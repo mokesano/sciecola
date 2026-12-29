@@ -13,17 +13,22 @@ declare(strict_types=1);
  * 
  * Endpoints:
  *   GET    ?action=list                → all members incl. hidden
- *   GET    ?action=departments         → departments + researcher candidates
+ *   GET    ?action=departments         → departments (untuk saran isian Department)
+ *   GET    ?action=search_researchers&q=…  → ≥ 3 karakter nama atau ORCID; peneliti yang belum masuk
+ *                                         tim (maks. 20), dengan saran department & jabatan dari data
+ *                                         peneliti (isian pengguna di Profil Saya, lalu afiliasi ORCID)
  *   POST   ?action=create              → insert team member
  *   POST   ?action=update&id=N         → update existing
  *   POST   ?action=delete&id=N         → remove member
  *   POST   ?action=toggle_visibility&id=N
  *
  * Body (create/update) JSON:
- *   { orcid, department_id, position, bio, long_bio, photo_url,
+ *   { orcid, department_id | department_name, position, bio, long_bio, photo_url,
  *     slug, code, location, joined_year,
  *     expertise:[...], social_links:{...}, sdg_focus:[...],
  *     display_order, is_visible }
+ *   department_name: teks bebas; dicari di team_departments (tanpa beda huruf besar/kecil) dan
+ *   dibuat bila belum ada.
  *
  * NOTE: This endpoint MUST be guarded by upstream auth (admin role).
  *       Frontend uses /admin route which already requires admin.
@@ -51,6 +56,7 @@ try {
         switch ($action) {
             case 'list':         echo json_encode(listMembers());     break;
             case 'departments':  echo json_encode(listDepartments()); break;
+            case 'search_researchers': echo json_encode(searchResearchers((string) ($_GET['q'] ?? ''))); break;
             default:
                 http_response_code(400);
                 echo json_encode(['status'=>'error','message'=>'Invalid GET action']);
@@ -150,18 +156,10 @@ function listDepartments(): array
     }
     try {
         $pdo  = pdo();
-        $depts = $pdo->query("SELECT id, name, description FROM team_departments ORDER BY id ASC")
+        $depts = $pdo->query("SELECT id, name, description FROM team_departments ORDER BY name ASC")
                      ->fetchAll(PDO::FETCH_ASSOC);
-
-        /* researcher candidates not yet on the team */
-        $researchers = $pdo->query(
-            "SELECT r.orcid, r.name, r.country
-             FROM researchers r
-             LEFT JOIN team_members tm ON tm.orcid = r.orcid
-             WHERE tm.id IS NULL
-             ORDER BY r.name ASC
-             LIMIT 200"
-        )->fetchAll(PDO::FETCH_ASSOC);
+        // Calon anggota dicari lewat ?action=search_researchers (≥ 3 karakter), bukan daftar tetap.
+        $researchers = [];
 
         return [
             'status'      => 'success',
@@ -177,6 +175,91 @@ function listDepartments(): array
     }
 }
 
+/**
+ * Cari peneliti (nama atau ORCID, ≥ 3 karakter) yang belum menjadi anggota tim.
+ * Saran department/jabatan: isian pengguna di Profil Saya (cache/user_overlays/{orcid}.json),
+ * lalu afiliasi ORCID terkini (researchers.profile_cache_json → affiliations).
+ */
+function searchResearchers(string $q): array
+{
+    $q = trim($q);
+    if (mb_strlen($q) < 3) {
+        return ['status'=>'success','researchers'=>[],'min'=>3];
+    }
+    if (!dbConfigured()) {
+        return ['status'=>'success','researchers'=>[]];
+    }
+    try {
+        $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($q)) . '%';
+        $orcidLike = '%' . strtoupper(preg_replace('/[^0-9Xx-]/', '', $q)) . '%';
+        $isOrcidish = preg_match('/^[0-9Xx-]{3,}$/', $q) === 1;
+        $stmt = pdo()->prepare(
+            "SELECT r.orcid, r.name, r.country, r.profile_cache_json, i.name AS institution
+             FROM researchers r
+             LEFT JOIN team_members tm ON tm.orcid = r.orcid
+             LEFT JOIN institutions i  ON i.id = r.institution_id
+             WHERE tm.id IS NULL AND (LOWER(r.name) LIKE ?" . ($isOrcidish ? " OR UPPER(r.orcid) LIKE ?" : '') . ")
+             ORDER BY CASE WHEN LOWER(r.name) LIKE ? THEN 0 ELSE 1 END, r.name ASC
+             LIMIT 20"
+        );
+        $starts = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($q)) . '%';
+        $stmt->execute($isOrcidish ? [$like, $orcidLike, $starts] : [$like, $starts]);
+        $out = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            [$dept, $role] = researcherDepartment((string) $r['orcid'], (string) ($r['profile_cache_json'] ?? ''));
+            $out[] = [
+                'orcid' => $r['orcid'], 'name' => $r['name'], 'country' => $r['country'],
+                'institution' => $r['institution'], 'department' => $dept, 'position' => $role,
+            ];
+        }
+        return ['status'=>'success','researchers'=>$out];
+    } catch (Exception $e) {
+        return ['status'=>'error','message'=>$e->getMessage()];
+    }
+}
+
+/** @return array{0:?string,1:?string} [department, jabatan] dari data peneliti */
+function researcherDepartment(string $orcid, string $cacheJson): array
+{
+    $dept = null;
+    $role = null;
+    $file = ROOT_PATH . '/cache/user_overlays/' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $orcid) . '.json';
+    if (is_file($file)) {
+        $o = json_decode((string) @file_get_contents($file), true) ?: [];
+        $dept = trim((string) ($o['department'] ?? '')) ?: null;
+        $role = trim((string) ($o['title'] ?? '')) ?: null;
+    }
+    $affs = (json_decode($cacheJson, true) ?: [])['affiliations'] ?? [];
+    if (is_array($affs)) {
+        usort($affs, static fn ($a, $b) => (int) !empty($b['is_current']) <=> (int) !empty($a['is_current']));
+        foreach ($affs as $a) {
+            $dept ??= trim((string) ($a['department'] ?? '')) ?: null;
+            $role ??= trim((string) ($a['role'] ?? '')) ?: null;
+            if ($dept !== null && $role !== null) break;
+        }
+    }
+    return [$dept, $role];
+}
+
+/** department_id, atau department_name (dicari tanpa beda huruf besar/kecil; dibuat bila belum ada). */
+function resolveDepartment(array &$data): void
+{
+    $name = trim((string) ($data['department_name'] ?? ''));
+    if ($name === '' || !dbConfigured()) {
+        return;
+    }
+    $name = mb_substr($name, 0, 100);
+    $pdo = pdo();
+    $st = $pdo->prepare('SELECT id FROM team_departments WHERE LOWER(name) = LOWER(?) LIMIT 1');
+    $st->execute([$name]);
+    $id = $st->fetchColumn();
+    if ($id === false) {
+        $pdo->prepare('INSERT INTO team_departments (name) VALUES (?)')->execute([$name]);
+        $id = $pdo->lastInsertId();
+    }
+    $data['department_id'] = (int) $id;
+}
+
 /* ─── create / update / delete ───────────────────────────────────────────── */
 
 function validateMember(array $data, bool $isCreate = true): array
@@ -190,6 +273,7 @@ function validateMember(array $data, bool $isCreate = true): array
 
 function createMember(array $data): array
 {
+    resolveDepartment($data);
     $errors = validateMember($data, true);
     if ($errors) {
         http_response_code(422);
@@ -239,6 +323,7 @@ function updateMember(int $id, array $data): array
         http_response_code(400);
         return ['status'=>'error','message'=>'id required'];
     }
+    resolveDepartment($data);
     $errors = validateMember($data, false);
     if ($errors) {
         http_response_code(422);

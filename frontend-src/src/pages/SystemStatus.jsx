@@ -15,7 +15,7 @@ import useMediaQuery from '../hooks/useMediaQuery';
  */
 
 const REFRESH = 60;
-const WIDTH = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
+const WIDTH = 'mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8';
 const RANK = { operational: 0, under_maintenance: 1, degraded_performance: 2, partial_outage: 3, major_outage: 4 };
 const TONE = {
   operational:          { dot: '#10b981', pill: 'border-emerald-200 bg-emerald-50 text-emerald-700', Icon: CheckCircle2 },
@@ -368,7 +368,7 @@ const SystemStatus = () => {
                     <span key={k} title={t(`sources.${state}`)}
                       className={`inline-flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-[12px] ${state === 'off' ? 'text-slate-500' : 'text-slate-200'}`}>
                       <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
-                      {t(`sources.${k}`)}{state !== 'on' && <span className="text-slate-500">· {t(`sources.${state}`)}</span>}
+                      {t(`sources.${k}`)}{(state === 'stale' || state === 'error') && <span className="text-slate-500">· {t(`sources.${state}`)}</span>}
                     </span>
                   );
                 })}

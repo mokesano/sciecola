@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
@@ -9,7 +9,8 @@ import { adminFetch } from '../utils/adminFetch';
 const EMPTY_FORM = {
   id: null,
   orcid: '',
-  department_id: '',
+  name: '',
+  department_name: '',
   position: '',
   bio: '',
   long_bio: '',
@@ -28,7 +29,8 @@ function memberToForm(m) {
   return {
     id:             m.id,
     orcid:          m.orcid ?? '',
-    department_id:  m.department_id ?? '',
+    name:           m.name ?? '',
+    department_name: m.department ?? '',
     position:       m.position ?? '',
     bio:            m.bio ?? '',
     long_bio:       m.long_bio ?? '',
@@ -51,7 +53,7 @@ function formToPayload(f) {
     .filter(n => Number.isInteger(n) && n >= 1 && n <= 17);
   return {
     orcid:          f.orcid.trim(),
-    department_id:  Number(f.department_id) || 0,
+    department_name: f.department_name.trim(),
     position:       f.position.trim(),
     bio:            f.bio.trim() || null,
     long_bio:       f.long_bio.trim() || null,
@@ -74,7 +76,6 @@ const AdminTeams = () => {
 
   const [members,      setMembers]      = useState([]);
   const [departments,  setDepartments]  = useState([]);
-  const [researchers,  setResearchers]  = useState([]);
   const [loading,      setLoading]      = useState(true);
   const [saving,       setSaving]       = useState(false);
   const [showForm,     setShowForm]     = useState(false);
@@ -92,10 +93,7 @@ const AdminTeams = () => {
       const mJson = await mRes.json();
       const dJson = await dRes.json();
       if (mJson.status === 'success') setMembers(mJson.members ?? []);
-      if (dJson.status === 'success') {
-        setDepartments(dJson.departments ?? []);
-        setResearchers(dJson.researchers ?? []);
-      }
+      if (dJson.status === 'success') setDepartments(dJson.departments ?? []);
     } catch (e) {
       toast.error(t('error'));
     } finally {
@@ -107,17 +105,30 @@ const AdminTeams = () => {
 
   /* ── handlers ──────────────────────────────────────────────────────── */
   const openCreate = () => {
-    setForm({ ...EMPTY_FORM, department_id: departments[0]?.id ?? '' });
+    setForm(EMPTY_FORM);
     setErrors({});
     setShowForm(true);
-    setTimeout(() => document.getElementById('admin-team-form')?.scrollIntoView({ behavior: 'smooth' }), 50);
   };
 
   const openEdit = (member) => {
     setForm(memberToForm(member));
     setErrors({});
     setShowForm(true);
-    setTimeout(() => document.getElementById('admin-team-form')?.scrollIntoView({ behavior: 'smooth' }), 50);
+  };
+
+  const closeForm = useCallback(() => { setShowForm(false); setForm(EMPTY_FORM); }, []);
+
+  /* Peneliti dipilih dari hasil pencarian: isi Department/Jabatan dari data peneliti bila masih kosong. */
+  const pickResearcher = (r) => {
+    setForm(prev => ({
+      ...prev,
+      orcid: r.orcid,
+      name: r.name ?? '',
+      department_name: prev.department_name || r.department || '',
+      position: prev.position || r.position || '',
+      location: prev.location || r.country || '',
+    }));
+    setErrors(prev => ({ ...prev, orcid: null, department_id: null }));
   };
 
   const handleField = (e) => {
@@ -144,8 +155,7 @@ const AdminTeams = () => {
         return;
       }
       toast.success(isEdit ? 'Updated' : 'Created');
-      setShowForm(false);
-      setForm(EMPTY_FORM);
+      closeForm();
       loadAll();
     } catch (e) {
       toast.error(t('error'));
@@ -273,49 +283,53 @@ const AdminTeams = () => {
         )
       )}
 
-      {/* Form */}
+      {/* Form — kotak dialog */}
       {showForm && (
-        <form id="admin-team-form" onSubmit={handleSave}
-          className="bg-white border border-gray-200 rounded-2xl shadow-sm p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">
-            {form.id ? t('form.title_edit') : t('form.title_create')}
-          </h2>
+        <Dialog onClose={closeForm} labelledBy="admin-team-form-title">
+        <form id="admin-team-form" onSubmit={handleSave} className="flex max-h-[90vh] flex-col">
+          <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-4">
+            <h2 id="admin-team-form-title" className="text-xl font-bold text-gray-900">
+              {form.id ? t('form.title_edit') : t('form.title_create')}
+            </h2>
+            <button type="button" onClick={closeForm} aria-label={t('actions.cancel')}
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600">
+              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 overflow-y-auto px-6 py-5">
             {/* ORCID */}
             <div className="md:col-span-2">
               <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.orcid')}</label>
               {form.id ? (
-                <input name="orcid" value={form.orcid} disabled
+                <input name="orcid" value={form.name ? `${form.name} (${form.orcid})` : form.orcid} disabled
                   className="w-full px-4 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-[15px] font-mono" />
               ) : (
-                <select name="orcid" value={form.orcid} onChange={handleField}
-                  className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${
-                    errors.orcid ? 'border-red-300' : 'border-gray-200'
-                  }`}>
-                  <option value="">{t('form.pick_researcher')}</option>
-                  {researchers.map(r => (
-                    <option key={r.orcid} value={r.orcid}>{r.name} ({r.orcid})</option>
-                  ))}
-                </select>
+                <ResearcherSearch t={t} selected={form.orcid ? { orcid: form.orcid, name: form.name } : null}
+                  onPick={pickResearcher}
+                  onClear={() => setForm(prev => ({ ...prev, orcid: '', name: '' }))}
+                  invalid={!!errors.orcid} />
               )}
               <p className="text-sm text-gray-400 mt-1">{t('form.orcid_help')}</p>
               {errors.orcid && <p className="text-sm text-red-600 mt-1">{errors.orcid}</p>}
             </div>
 
-            <Field label={t('form.department')} name="department_id"
-              error={errors.department_id}
-              as={
-                <select name="department_id" value={form.department_id} onChange={handleField}
-                  className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${
-                    errors.department_id ? 'border-red-300' : 'border-gray-200'
-                  }`}>
-                  <option value="">—</option>
-                  {departments.map(d => (
-                    <option key={d.id} value={d.id}>{d.name}</option>
-                  ))}
-                </select>
-              } />
+            <div>
+              <label className="block text-[15px] font-medium text-gray-700 mb-1.5">{t('form.department')}</label>
+              <input name="department_name" value={form.department_name} onChange={handleField}
+                list="admin-team-departments" autoComplete="off" maxLength={100}
+                placeholder={t('form.department_placeholder')}
+                className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${
+                  errors.department_id ? 'border-red-300' : 'border-gray-200'
+                }`} />
+              <datalist id="admin-team-departments">
+                {departments.map(d => <option key={d.id} value={d.name} />)}
+              </datalist>
+              <p className="text-sm text-gray-400 mt-1">{t('form.department_help')}</p>
+              {errors.department_id && <p className="text-sm text-red-600 mt-1">{errors.department_id}</p>}
+            </div>
 
             <Field label={t('form.position')} name="position"
               value={form.position} onChange={handleField} error={errors.position} />
@@ -364,8 +378,8 @@ const AdminTeams = () => {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-100">
-            <button type="button" onClick={() => { setShowForm(false); setForm(EMPTY_FORM); }}
+          <div className="flex justify-end gap-3 px-6 py-4 border-t border-gray-100">
+            <button type="button" onClick={closeForm}
               className="px-5 py-2.5 text-gray-700 rounded-xl text-[15px] font-medium hover:bg-gray-100 transition-colors">
               {t('actions.cancel')}
             </button>
@@ -383,6 +397,7 @@ const AdminTeams = () => {
             </button>
           </div>
         </form>
+        </Dialog>
       )}
 
     </main>
@@ -390,6 +405,102 @@ const AdminTeams = () => {
 };
 
 /* ─── sub-component ──────────────────────────────────────────────────────── */
+
+/* Kotak dialog: latar gelap, Esc / klik latar menutup, scroll halaman dikunci selama terbuka. */
+const Dialog = ({ onClose, labelledBy, children }) => {
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" role="presentation">
+      <div className="absolute inset-0 bg-slate-900/50" onClick={onClose} />
+      <div role="dialog" aria-modal="true" aria-labelledby={labelledBy}
+        className="relative w-full max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+        {children}
+      </div>
+    </div>
+  );
+};
+
+/* Pencarian peneliti di server: minimal 3 karakter nama atau ORCID (maks. 20 hasil). */
+const ResearcherSearch = ({ t, selected, onPick, onClear, invalid }) => {
+  const [q, setQ] = useState('');
+  const [items, setItems] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const seq = useRef(0);
+  const term = q.trim();
+
+  useEffect(() => {
+    if (term.length < 3) { setItems([]); setBusy(false); return undefined; }
+    const id = ++seq.current;
+    setBusy(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await adminFetch(`/api/wrapper/admin_teams.php?action=search_researchers&q=${encodeURIComponent(term)}`);
+        const json = await res.json();
+        if (id === seq.current) setItems(json.status === 'success' ? (json.researchers ?? []) : []);
+      } catch {
+        if (id === seq.current) setItems([]);
+      } finally {
+        if (id === seq.current) setBusy(false);
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [term]);
+
+  if (selected) {
+    return (
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5">
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-gray-900">{selected.name}</p>
+          <p className="font-mono text-sm text-gray-500">{selected.orcid}</p>
+        </div>
+        <button type="button" onClick={() => { onClear(); setQ(''); }}
+          className="shrink-0 rounded-lg px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-100">
+          {t('form.change_researcher')}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative">
+      <input type="search" value={q} autoComplete="off"
+        onChange={(e) => { setQ(e.target.value); setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
+        placeholder={t('form.search_placeholder')}
+        className={`w-full px-4 py-2.5 bg-gray-50 border rounded-xl text-[15px] ${invalid ? 'border-red-300' : 'border-gray-200'}`} />
+      {open && term.length > 0 && (
+        <div className="absolute left-0 right-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+          {term.length < 3 ? (
+            <p className="px-4 py-3 text-sm text-gray-500">{t('form.search_min', { n: 3 })}</p>
+          ) : busy ? (
+            <p className="px-4 py-3 text-sm text-gray-500">{t('form.searching')}</p>
+          ) : items.length === 0 ? (
+            <p className="px-4 py-3 text-sm text-gray-500">{t('form.search_empty')}</p>
+          ) : items.map(r => (
+            <button type="button" key={r.orcid}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => { onPick(r); setQ(''); setOpen(false); }}
+              className="block w-full px-4 py-2.5 text-left hover:bg-indigo-50">
+              <p className="text-[15px] font-medium text-gray-900">{r.name}</p>
+              <p className="text-sm text-gray-500">
+                <span className="font-mono">{r.orcid}</span>
+                {(r.department || r.institution) && <span> · {[r.department, r.institution].filter(Boolean).join(', ')}</span>}
+              </p>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 const Field = ({ label, name, value, onChange, error, type = 'text', placeholder, as }) => (
   <div>
