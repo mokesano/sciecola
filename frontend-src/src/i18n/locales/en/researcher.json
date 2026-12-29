@@ -12,7 +12,7 @@
     "copied": "Link copied",
     "verified": "Verified: ORCID confirmed via ORCID sign-in",
     "verified_chip": "Verified",
-    "cta_network": "Co-author network"
+    "cta_network": "Co-author"
   },
   "curve": {
     "title": "Hirsch curve · citations per work",
