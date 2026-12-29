@@ -17,6 +17,7 @@ import { useTrackView } from '../hooks/useTrackActivity';
 import { LookupLoader } from '../components/shared/GitLoader';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { doiFromPath, doiPath } from '../utils/doi';
+import { countryName } from '../utils/countryName';
 import RichText, { plainText } from '../components/shared/RichText';
 import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQuartiles';
 
@@ -103,7 +104,7 @@ const AffiliationIndex = ({ affiliations, t, numbered }) => {
             {numbered && <sup className="mt-1.5 w-5 shrink-0 text-right font-mono text-[11px] text-violet-600">{f.n}</sup>}
             <span className="min-w-0">
               {f.code ? <Link to={`/institutions/${f.code}`} className="text-slate-900 hover:text-indigo-700">{f.name}</Link> : <span className="text-slate-900">{f.name}</span>}
-              {[f.city, f.country].filter(Boolean).length > 0 && <span className="text-slate-500"> · {[f.city, f.country].filter(Boolean).join(', ')}</span>}
+              {[f.city, f.country].filter(Boolean).length > 0 && <span className="text-slate-500"> · {[f.city, countryName(f.country)].filter(Boolean).join(', ')}</span>}
             </span>
           </li>
         ))}

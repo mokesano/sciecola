@@ -9,6 +9,7 @@ import { CountUp, Lollipop, Reveal, Segmented, at } from '../components/shared/V
 import Pagination from '../components/shared/Pagination';
 import usePaginationParams from '../hooks/usePaginationParams';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { countryName } from '../utils/countryName';
 
 /*
  * Data Institusi (/institutions). Data dari api/wrapper/institutions.php:
@@ -36,7 +37,7 @@ const Mark = ({ inst, className = 'h-12 w-12 text-[13px]' }) => {
   );
 };
 
-const place = (i) => [i.city, i.country].filter(Boolean).join(', ');
+const place = (i) => [i.city, countryName(i.country)].filter(Boolean).join(', ');
 
 const InstitutionCard = ({ inst, t, fmt, fmt2, i, maxPubs }) => {
   const rel = maxPubs > 0 ? Math.round((inst.publications / maxPubs) * 100) : 0;
@@ -236,7 +237,7 @@ const InstitutionsList = () => {
                   {countries.slice(0, 8).map((c) => (
                     <button key={c.country} type="button" onClick={() => pickCountry(c.country)}
                       className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[13px] text-slate-200 transition-colors hover:border-emerald-300/40 hover:text-white">
-                      {c.country} <span className="font-mono text-[11px] text-slate-400">{fmt(c.institutions)}</span>
+                      {countryName(c.country)} <span className="font-mono text-[11px] text-slate-400">{fmt(c.institutions)}</span>
                     </button>
                   ))}
                 </div>
@@ -300,7 +301,7 @@ const InstitutionsList = () => {
             <select value={country} onChange={(e) => { setCountry(e.target.value); resetPage(); }} aria-label={t('filters.country_label')}
               className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[14px] text-slate-700 outline-none focus:border-indigo-400">
               <option value="">{t('filters.country_all')}</option>
-              {countries.map((c) => <option key={c.country} value={c.country}>{`${c.country} · ${fmt(c.institutions)}`}</option>)}
+              {countries.map((c) => <option key={c.country} value={c.country}>{`${countryName(c.country)} · ${fmt(c.institutions)}`}</option>)}
             </select>
             {(facets?.types ?? []).length > 0 && (
               <select value={type} onChange={(e) => { setType(e.target.value); resetPage(); }} aria-label={t('filters.type_label')}
@@ -319,7 +320,7 @@ const InstitutionsList = () => {
             <div className="mb-4 flex flex-wrap items-center gap-2">
               {country && (
                 <button type="button" onClick={() => { setCountry(''); resetPage(); }} className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-200">
-                  <MapPin className="h-3.5 w-3.5" /> {country} <X className="h-3.5 w-3.5" />
+                  <MapPin className="h-3.5 w-3.5" /> {countryName(country)} <X className="h-3.5 w-3.5" />
                 </button>
               )}
               {type && (
@@ -392,7 +393,7 @@ const InstitutionsList = () => {
                   key: c.country, value: c.publications, display: fmt(c.publications),
                   label: (
                     <button type="button" onClick={() => pickCountry(c.country)} className="max-w-full truncate text-left hover:text-indigo-700">
-                      {c.country} <span className="font-normal text-slate-500">· {t('countries.meta', { i: fmt(c.institutions), r: fmt(c.researchers) })}</span>
+                      {countryName(c.country)} <span className="font-normal text-slate-500">· {t('countries.meta', { i: fmt(c.institutions), r: fmt(c.researchers) })}</span>
                     </button>
                   ),
                 }))} />

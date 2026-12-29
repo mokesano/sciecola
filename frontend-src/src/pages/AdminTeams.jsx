@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { adminFetch } from '../utils/adminFetch';
+import { countryName } from '../utils/countryName';
 
 /* ─── helpers ────────────────────────────────────────────────────────────── */
 
@@ -126,7 +127,7 @@ const AdminTeams = () => {
       name: r.name ?? '',
       department_name: prev.department_name || r.department || '',
       position: prev.position || r.position || '',
-      location: prev.location || r.country || '',
+      location: prev.location || countryName(r.country) || '',
     }));
     setErrors(prev => ({ ...prev, orcid: null, department_id: null }));
   };

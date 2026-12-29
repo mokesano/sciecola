@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
 import { adminFetch } from '../utils/adminFetch';
+import { countryName } from '../utils/countryName';
 import WorldPointMap from '../components/shared/WorldPointMap';
 
 // kolom daftar halaman: alamat | tampilan (rentang) | semua waktu | rata-rata lama tampil
@@ -297,7 +298,7 @@ const Monitoring = () => {
                 ...(layers.visits ? geo.map((g) => ({
                   id: `v-${g.id}`, lat: g.lat, lng: g.lng, count: g.visitors, color: MARKER_COLOR.visit,
                   content: (<>
-                    <p className="font-bold text-gray-900 text-[15px] mb-0.5">{g.city}{g.country ? `, ${g.country}` : ''}</p>
+                    <p className="font-bold text-gray-900 text-[15px] mb-0.5">{[g.city, countryName(g.country)].filter(Boolean).join(', ')}</p>
                     <p className="text-sm text-gray-700">{t('geo.visitors', { count: g.visitors })}</p>
                     <p className="text-sm text-gray-500">{t('geo.views', { count: g.views })}</p>
                     <div className="flex items-center gap-1.5 mt-1">

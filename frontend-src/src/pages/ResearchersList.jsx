@@ -11,6 +11,7 @@ import { CountUp, Lollipop, Reveal, at } from '../components/shared/Viz';
 import Pagination from '../components/shared/Pagination';
 import usePaginationParams from '../hooks/usePaginationParams';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { countryName } from '../utils/countryName';
 
 /*
  * Direktori peneliti (/researchers). Data dari api/wrapper/researchers.php:
@@ -336,7 +337,7 @@ const ResearchersList = () => {
           <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <select value={country} onChange={(e) => { setCountry(e.target.value); resetPage(); }} aria-label={t('filters.country_label')} className={sel}>
               <option value="">{t('filters.country_all')}</option>
-              {countries.map((c) => <option key={c.country} value={c.country}>{`${c.country} · ${fmt(c.researchers)}`}</option>)}
+              {countries.map((c) => <option key={c.country} value={c.country}>{`${countryName(c.country)} · ${fmt(c.researchers)}`}</option>)}
             </select>
             <select value={sdg} onChange={(e) => { setSdg(e.target.value); resetPage(); }} aria-label={t('filters.sdg_label')} className={sel}>
               <option value="">{t('filters.sdg_all')}</option>
@@ -355,7 +356,7 @@ const ResearchersList = () => {
 
           {hasActiveFilters && (
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              {country && <button type="button" onClick={() => { setCountry(''); resetPage(); }} className={chip}>{country} <X className="h-3.5 w-3.5" /></button>}
+              {country && <button type="button" onClick={() => { setCountry(''); resetPage(); }} className={chip}>{countryName(country)} <X className="h-3.5 w-3.5" /></button>}
               {sdg && <button type="button" onClick={() => { setSdg(''); resetPage(); }} className={chip}>SDG {sdg} <X className="h-3.5 w-3.5" /></button>}
               {kind && <button type="button" onClick={() => { setKind(''); resetPage(); }} className={chip}>{t(`filters.kind_${kind}`)} <X className="h-3.5 w-3.5" /></button>}
               {active && <button type="button" onClick={() => { setActive(false); resetPage(); }} className={chip}>{t('filters.active', { y: facets?.activeFrom ?? '' })} <X className="h-3.5 w-3.5" /></button>}
@@ -438,7 +439,7 @@ const ResearchersList = () => {
                 <Lollipop color="#22d3ee"
                   rows={countries.slice(0, 8).map((c) => ({
                     key: c.country, value: c.researchers, display: fmt(c.researchers),
-                    label: <button type="button" onClick={() => pickCountry(c.country)} className="max-w-full truncate text-left hover:text-indigo-700">{c.country}</button>,
+                    label: <button type="button" onClick={() => pickCountry(c.country)} className="max-w-full truncate text-left hover:text-indigo-700">{countryName(c.country)}</button>,
                   }))} />
               )}
           </Panel>

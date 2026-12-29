@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import VerifiedBadge from '../researchers/VerifiedBadge';
 import { countryFlag } from './countryFlag';
+import { countryName } from '../../utils/countryName';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
 /*
@@ -43,7 +44,7 @@ const ImpactDecomposition = ({ rows, labels, fmt1, onSelect, verifiedTitle }) =>
                 className={`grid w-full grid-cols-[22px_9rem] items-center gap-x-3 rounded-lg px-1 text-left transition-colors sm:grid-cols-[22px_11rem] ${hover === i ? 'bg-white/[0.06]' : ''}`}>
                 <span className={`font-mono text-[12px] ${r.rank <= 3 ? 'font-bold text-amber-300' : 'text-slate-500'}`}>{r.rank}</span>
                 <span className="flex min-w-0 items-center gap-1 text-[13px] text-slate-200">
-                  <span className="shrink-0">{countryFlag(r.country)}</span>
+                  <span className="shrink-0" title={countryName(r.country) || undefined}>{countryFlag(r.country)}</span>
                   <span className="truncate">{r.name ?? r.orcid}</span>
                   <VerifiedBadge verified={r.verified} title={verifiedTitle} className="h-3.5 w-3.5" tone="text-sky-400" />
                 </span>

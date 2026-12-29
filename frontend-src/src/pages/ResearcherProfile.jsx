@@ -21,6 +21,7 @@ import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recha
 import RichText from '../components/shared/RichText';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
 import { LookupLoader } from '../components/shared/GitLoader';
+import { countryName, placeName } from '../utils/countryName';
 import PremiumBadge from '../components/premium/PremiumBadge';
 import { usePremiumTier } from '../hooks/usePremium';
 import { useTrackView } from '../hooks/useTrackActivity';
@@ -349,7 +350,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
   const maxC = Math.max(0, ...(ins.topCited ?? []).map((w) => w.citations));
   const name = profile.name || idValue;
   const role = profile.title && profile.title !== 'Researcher' ? profile.title : null;
-  const place = profile.location && profile.location !== 'Unknown' ? profile.location : null;
+  const place = profile.location && profile.location !== 'Unknown' ? placeName(profile.location) : null;
   const wizdam = profile.sangiaWizdamScore && typeof profile.sangiaWizdamScore.composite === 'number' ? profile.sangiaWizdamScore : null;
 
   const i10 = st.i10 ?? profile.i10Index ?? null;
@@ -548,7 +549,7 @@ const ResearcherView = ({ profile, insight: rawInsight, sourceType, idValue, t, 
                             ? <Link to={`/institutions/${a.code}`} className="font-medium text-slate-900 hover:text-emerald-700">{a.name}</Link>
                             : <p className="font-medium text-slate-900">{a.name}</p>}
                           <p className="text-[13px] text-slate-500">
-                            {(profile.affiliationSource === 'article' ? [a.city, a.country] : [a.role, a.department]).filter(Boolean).join(' · ') || '—'}
+                            {(profile.affiliationSource === 'article' ? [a.city, countryName(a.country)] : [a.role, a.department]).filter(Boolean).join(' · ') || '—'}
                           </p>
                         </div>
                         {a.is_current && <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[12px] font-medium text-emerald-700">{t('identity.current')}</span>}

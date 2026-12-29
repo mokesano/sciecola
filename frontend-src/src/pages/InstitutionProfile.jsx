@@ -14,6 +14,7 @@ import { useTrackView } from '../hooks/useTrackActivity';
 import { downloadCsv } from '../hooks/usePremium';
 import PremiumAction from '../components/premium/PremiumAction';
 import { doiPath } from '../utils/doi';
+import { countryName } from '../utils/countryName';
 
 /*
  * Profil institusi (/institutions/:kode). Kode = 11 angka acak unik (bukan id urut).
@@ -122,7 +123,7 @@ const InstitutionProfile = () => {
   const journals = Array.isArray(data.journals) ? data.journals : [];
   const collab = Array.isArray(data.collaborators) ? data.collaborators : [];
   const news = Array.isArray(data.news) ? data.news : [];
-  const place = [inst.city, inst.country].filter(Boolean).join(', ');
+  const place = [inst.city, countryName(inst.country)].filter(Boolean).join(', ');
   const years = s.firstYear && s.lastYear ? (s.firstYear === s.lastYear ? String(s.firstYear) : `${s.firstYear}–${s.lastYear}`) : null;
   const thisYear = new Date().getFullYear();
   const trend12 = trend.slice(-12);
@@ -408,7 +409,7 @@ const InstitutionProfile = () => {
                   key: c.id, value: c.shared, display: fmt(c.shared),
                   label: (
                     <Link to={`/institutions/${c.id}`} className="block truncate hover:text-indigo-700">
-                      {c.name}{c.country && <span className="font-normal text-slate-500"> · {c.country}</span>}
+                      {c.name}{c.country && <span className="font-normal text-slate-500"> · {countryName(c.country)}</span>}
                     </Link>
                   ),
                 }))} />

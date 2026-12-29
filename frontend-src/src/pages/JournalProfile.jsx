@@ -11,6 +11,7 @@ import { CountUp, Lollipop, Reveal, Segmented, StackedColumns, at } from '../com
 import useMediaQuery from '../hooks/useMediaQuery';
 import { useTrackView } from '../hooks/useTrackActivity';
 import { doiPath } from '../utils/doi';
+import { countryName } from '../utils/countryName';
 import RichText from '../components/shared/RichText';
 import SubjectQuartiles, { QUARTILE_TONE } from '../components/shared/SubjectQuartiles';
 import { usePageTitleDetail } from '../components/shared/PageTitle';
@@ -226,7 +227,7 @@ const JournalProfile = () => {
             </p>
             <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-slate-400">
               {j.publisher && <li className="flex items-center gap-2"><Building2 className="h-4 w-4 text-slate-500" />{j.publisher}</li>}
-              {j.country && <li className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-slate-500" />{j.country}</li>}
+              {j.country && <li className="flex items-center gap-2"><Globe2 className="h-4 w-4 text-slate-500" />{countryName(j.country)}</li>}
               {j.subject && <li className="flex items-center gap-2"><BookOpen className="h-4 w-4 text-slate-500" />{j.subject}</li>}
             </ul>
 

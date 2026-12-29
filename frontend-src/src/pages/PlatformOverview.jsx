@@ -9,6 +9,7 @@ import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import DataHero from '../components/layout/DataHero';
 import { Lollipop, Reveal, Segmented, StackedColumns, Donut } from '../components/shared/Viz';
 import { doiPath } from '../utils/doi';
+import { countryName } from '../utils/countryName';
 import RichText from '../components/shared/RichText';
 
 /*
@@ -265,7 +266,7 @@ const PlatformOverview = () => {
                   value: r.impact_score ?? 0,
                   display: Number(r.impact_score ?? 0).toFixed(1),
                   label: r.orcid ? <Link to={`/orcid/${r.orcid}`} className="hover:text-indigo-700">{r.name}</Link> : r.name,
-                  sub: [r.affiliation, r.country].filter(Boolean).join(' · '),
+                  sub: [r.affiliation, countryName(r.country)].filter(Boolean).join(' · '),
                   raw: r,
                 }))}
                 renderTip={(row) => (

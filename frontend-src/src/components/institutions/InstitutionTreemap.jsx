@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ResponsiveContainer, Treemap } from 'recharts';
+import { countryName } from '../../utils/countryName';
 
 /*
  * Peta petak (treemap) institusi untuk hero halaman /institutions.
@@ -64,7 +65,7 @@ const InstitutionTreemap = ({ items, metric, onSelect, labels, fmt, height = 420
       .map((c, k) => {
         const color = PALETTE[k % PALETTE.length];
         return {
-          name: c.country, color, size: c.value,
+          name: countryName(c.country), color, size: c.value,
           children: c.list.map((it, j) => ({ name: it.name, id: it.id, size: it.value, color, shade: Math.max(0.45, 1 - j * 0.07), item: it })),
         };
       });

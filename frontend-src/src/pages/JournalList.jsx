@@ -9,6 +9,7 @@ import { CountUp, Lollipop, Reveal, Donut, at } from '../components/shared/Viz';
 import Pagination from '../components/shared/Pagination';
 import usePaginationParams from '../hooks/usePaginationParams';
 import useMediaQuery from '../hooks/useMediaQuery';
+import { countryName } from '../utils/countryName';
 
 /*
  * Data Jurnal (/journals). Data dari api/wrapper/journals.php:
@@ -88,7 +89,7 @@ const JournalCard = ({ j, t, fmt, fmt2, i, maxArticles }) => {
           <p className="mt-1 truncate font-mono text-[12px] text-slate-500">
             {j.issn ? `ISSN ${j.issn}` : t('card.no_issn')}
           </p>
-          <p className="truncate text-[13px] text-slate-500">{[j.publisher, j.country].filter(Boolean).join(' · ') || t('card.publisher_unknown')}</p>
+          <p className="truncate text-[13px] text-slate-500">{[j.publisher, countryName(j.country)].filter(Boolean).join(' · ') || t('card.publisher_unknown')}</p>
           {j.quartile && j.quartileSubject && (
             <p className="mt-1 truncate text-[12px] text-slate-500" title={quartileTitle(j, t)}>
               {t('card.best_quartile', { q: j.quartile, subject: j.quartileSubject })}
