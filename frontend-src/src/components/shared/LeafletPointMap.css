@@ -1,4 +1,4 @@
-/* LeafletPointMap — peta Leaflet dengan peta dunia SVG lokal (tanpa ubin eksternal). */
+/* LeafletPointMap — peta Leaflet: ubin CARTO Positron, cadangan peta dunia SVG lokal. */
 .lpm-map { background: #f8fafc; font: inherit; }
 .lpm-map .leaflet-control-zoom { border: 0; box-shadow: 0 1px 3px rgb(15 23 42 / 0.15); border-radius: 0.6rem; overflow: hidden; }
 .lpm-map .leaflet-control-zoom a { width: 34px; height: 34px; line-height: 32px; color: #0f172a; border-color: #e2e8f0; }
@@ -11,3 +11,8 @@
 .lpm-tip.leaflet-tooltip { border: 1px solid rgb(255 255 255 / 0.6); background: rgb(255 255 255 / 0.9); backdrop-filter: blur(4px);
   border-radius: 0.75rem; box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.12); padding: 0.5rem 0.75rem; color: inherit; white-space: normal; max-width: 260px; }
 .lpm-tip.leaflet-tooltip-top::before { border-top-color: rgb(255 255 255 / 0.9); }
+/* atribusi CARTO/OSM: kecil & tidak mencolok */
+.lpm-map .leaflet-control-attribution { font-size: 10px; background: rgb(255 255 255 / 0.75); border-top-left-radius: 0.375rem; color: #64748b; }
+.lpm-map .leaflet-control-attribution a { color: #475569; }
+/* SVG cadangan menutupi ubin selama dimuat; titik (overlayPane yang sama) tetap di atasnya */
+.lpm-map .lpm-svgbase { pointer-events: none; }
