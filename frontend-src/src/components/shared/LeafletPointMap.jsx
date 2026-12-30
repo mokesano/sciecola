@@ -8,12 +8,16 @@ import worldMap from './worldmap.svg';
  * Peta titik interaktif berbasis Leaflet (react-leaflet): geser (seret), zoom (scroll / tombol + −,
  * cubit di layar sentuh), tooltip Leaflet.
  *
- * Peta dasar: ubin raster CARTO "Positron" (light_all) dari basemaps.cartocdn.com. Ubin raster
- * CARTO TIDAK memerlukan API key; cukup atribusi © OpenStreetMap contributors © CARTO.
+ * Peta dasar: ubin raster standar OpenStreetMap (tile.openstreetmap.org) — tanpa API key.
+ * Wajib mengikuti Tile Usage Policy OSMF (operations.osmfoundation.org/policies/tiles/):
+ * atribusi "© OpenStreetMap contributors" tampil, browser mengirim Referer (Referrer-Policy situs
+ * strict-origin-when-cross-origin sudah memenuhi), tanpa header no-cache, tanpa unduhan massal.
+ * Pemakaian halaman admin tergolong ringan. Warnanya diredam lewat CSS (LeafletPointMap.css)
+ * agar senada dengan tampilan admin. (CARTO tidak dipakai: sejak 2026 wajib API key.)
  *
  * Cadangan (fallback): peta dunia SVG lokal (components/shared/worldmap.svg, viewBox 800 × 500,
  * Mercator x = 400 + 123·λ, y = 355.6 − 123·ln(tan(π/4 + φ/2))). SVG itu tampil seketika selagi
- * ubin dimuat; bila ubin CARTO tidak selesai dalam TILE_TIMEOUT_MS, banyak yang gagal, atau
+ * ubin dimuat; bila ubin OSM tidak selesai dalam TILE_TIMEOUT_MS, banyak yang gagal, atau
  * browser luring, ubin dilepas dan SVG dipakai seterusnya (sampai halaman dibuka lagi).
  * Karena proyeksi SVG juga Mercator dengan skala sama di kedua sumbu, ia dipasang sebagai
  * SVGOverlay pada CRS bawaan Leaflet (EPSG:3857) di batas geografis SVG_BOUNDS, sehingga
@@ -31,13 +35,13 @@ const SVG_BOUNDS = [[-55.6438, -186.3277], [83.6447, 186.3277]];
 const WORLD_VIEW = [[-56, -170], [80, 180]];
 const MAX_BOUNDS = [[-75, -230], [86, 230]];
 
-const TILE_URL = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener noreferrer">CARTO</a>';
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors';
 /** Batas tunggu ubin pertama selesai dimuat sebelum beralih ke peta SVG. */
 const TILE_TIMEOUT_MS = 6000;
-/** Jumlah ubin gagal (sebelum berhasil tampil) yang dianggap CARTO sedang bermasalah. */
+/** Jumlah ubin gagal (sebelum berhasil tampil) yang dianggap server ubin sedang bermasalah. */
 const TILE_ERROR_LIMIT = 4;
-const TILE_MAX_ZOOM = 18;
+const TILE_MAX_ZOOM = 19;
 
 /** Jari-jari penanda (px layar), rumus penanda Leaflet lama: count / 90, 5–14 px. */
 const radiusOf = (count) => Math.max(5, Math.min(14, Math.floor((Number(count) || 0) / 90)));
@@ -64,7 +68,7 @@ const useCountryPaths = () => {
 
 /**
  * Paskan dunia ke kotak saat dimuat & saat ukuran berubah; zoom-out tidak lebih jauh dari itu.
- * Zoom-in: sampai TILE_MAX_ZOOM dengan ubin CARTO, atau 16x tampilan dunia pada peta SVG
+ * Zoom-in: sampai TILE_MAX_ZOOM dengan ubin OSM, atau 16x tampilan dunia pada peta SVG
  * (lebih dalam dari itu garis negara SVG sudah kasar).
  */
 const FitWorld = ({ mode }) => {
@@ -92,7 +96,7 @@ const FitWorld = ({ mode }) => {
 
 const LeafletPointMap = ({ points = [], ariaLabel = '' }) => {
   const paths = useCountryPaths();
-  // 'loading' → ubin CARTO sedang dimuat (SVG menutupinya) · 'tiles' → CARTO tampil · 'fallback' → SVG saja
+  // 'loading' → ubin OSM sedang dimuat (SVG menutupinya) · 'tiles' → OSM tampil · 'fallback' → SVG saja
   const [mode, setMode] = useState(() => (typeof navigator !== 'undefined' && navigator.onLine === false ? 'fallback' : 'loading'));
   const stats = useRef({ ok: 0, err: 0 });
 
@@ -139,7 +143,7 @@ const LeafletPointMap = ({ points = [], ariaLabel = '' }) => {
     >
       <FitWorld mode={mode} />
       {mode !== 'fallback' && (
-        <TileLayer url={TILE_URL} subdomains="abcd" attribution={TILE_ATTRIBUTION}
+        <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION}
           maxZoom={TILE_MAX_ZOOM} noWrap detectRetina={false} eventHandlers={tileEvents} />
       )}
       {mode !== 'tiles' && (
