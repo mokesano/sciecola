@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { isValidOrcid } from '../utils/orcid';
 import { authGet, authPost, getAuthConfig, oauthUrl } from '../utils/authApi';
+import { GoogleIcon, OrcidIcon } from '../components/auth/ProviderIcons';
 
 /**
  * Pengaturan akun — semua nilai berasal dari server dan disimpan ke server.
@@ -198,7 +199,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
         {/* ORCID */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
           <div>
-            <p className="font-semibold text-gray-900">ORCID</p>
+            <p className="font-semibold text-gray-900 flex items-center gap-2"><OrcidIcon className="w-5 h-5 shrink-0" />ORCID</p>
             {user.orcid ? (
               <p className="text-[15px] text-gray-600">
                 <a href={`https://orcid.org/${user.orcid}`} target="_blank" rel="noopener noreferrer" className="font-mono hover:underline">{user.orcid}</a>
@@ -231,7 +232,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
         {(config?.oauth?.google || user.google_linked) && (
           <div className="flex items-center justify-between gap-3 p-4 bg-gray-50 rounded-lg border border-gray-200">
             <div>
-              <p className="font-semibold text-gray-900">Google</p>
+              <p className="font-semibold text-gray-900 flex items-center gap-2"><GoogleIcon className="w-5 h-5 shrink-0" />Google</p>
               <p className="text-[15px] text-gray-500">{user.google_linked ? ta('settings.google_linked') : ta('settings.google_none')}</p>
             </div>
             {!user.google_linked && <a href={oauthUrl('google', { mode: 'link' })} className={btnPrimary}>{ta('settings.connect')}</a>}

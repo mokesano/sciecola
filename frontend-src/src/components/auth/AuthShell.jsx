@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
+import { GoogleIcon, OrcidIcon } from './ProviderIcons';
 
 /** Kerangka halaman akun (masuk, daftar, verifikasi, reset sandi). */
 export const AuthShell = ({ title, subtitle, topLink, children }) => {
@@ -76,13 +77,13 @@ export const OAuthButtons = ({ oauth, hrefFor, dividerText }) => {
       <div className={`grid gap-3 ${oauth.orcid && oauth.google ? 'grid-cols-2' : 'grid-cols-1'}`}>
         {oauth.orcid && (
           <a href={hrefFor('orcid')} className={btn}>
-            <span className="w-4 h-4 rounded-full bg-[#A6CE39] text-white text-[9px] font-bold flex items-center justify-center" aria-hidden="true">iD</span>
+            <OrcidIcon className="w-5 h-5 shrink-0" />
             ORCID
           </a>
         )}
         {oauth.google && (
           <a href={hrefFor('google')} className={btn}>
-            <span className="w-4 h-4 rounded-full border border-gray-300 text-[10px] font-bold flex items-center justify-center text-blue-600" aria-hidden="true">G</span>
+            <GoogleIcon className="w-5 h-5 shrink-0" />
             Google
           </a>
         )}
