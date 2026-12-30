@@ -4,7 +4,8 @@ import { useSearchParams } from 'react-router';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as ChartTooltip, ResponsiveContainer } from 'recharts';
 import { adminFetch } from '../utils/adminFetch';
 import { countryName } from '../utils/countryName';
-import WorldPointMap from '../components/shared/WorldPointMap';
+import { Info } from 'lucide-react';
+import LeafletPointMap from '../components/shared/LeafletPointMap';
 
 // kolom daftar halaman: alamat | tampilan (rentang) | semua waktu | rata-rata lama tampil
 const PAGE_COLS = { gridTemplateColumns: 'minmax(0, 1fr) 64px 72px 64px' };
@@ -270,14 +271,28 @@ const Monitoring = () => {
 
         {tab === 'geo' && (
           <div className="space-y-6">
-          {/* Peta */}
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="p-5 border-b border-gray-100">
+          {/* Peta — kartu setinggi satu layar (di bawah navbar + header halaman): judul (+ ikon info
+              bertooltip) lalu peta mengisi sisa tinggi. Di layar sempit/tegak tingginya mengikuti
+              rasio peta (800:500) agar tidak ada ruang kosong besar di atas/bawah dunia. */}
+          <div className="flex flex-col bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden"
+            style={{ height: 'min(calc(100dvh - 11rem), calc((100vw - 3rem) * 0.625 + 3.75rem))', minHeight: '18rem' }}>
+            <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100">
               <h2 className="text-lg font-bold text-gray-900">{t('geo.title')}</h2>
-              <p className="text-[15px] text-gray-600 mt-1">
-                {geo.length || sec.geoData.length ? t('geo.subtitle') : t('geo.empty')}
-              </p>
-              <div className="flex flex-wrap items-center gap-4 mt-3 text-sm">
+              <span className="group relative inline-flex">
+                <button type="button" aria-label={t('geo.subtitle')} aria-describedby="geo-info-tip"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400">
+                  <Info className="h-4 w-4" />
+                </button>
+                <span id="geo-info-tip" role="tooltip"
+                  className="pointer-events-none absolute left-1/2 top-full z-[1100] mt-2 w-max max-w-xs -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-[13px] font-medium text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+                  {t('geo.subtitle')}
+                </span>
+              </span>
+            </div>
+            {/* Peta Leaflet dengan peta dunia SVG lokal (LeafletPointMap) — geser & zoom, tanpa ubin eksternal. */}
+            <div className="relative min-h-0 flex-1">
+              {/* Legenda / pengatur lapisan — mengambang di pojok kanan atas peta */}
+              <div className="absolute right-3 top-3 z-[1000] flex flex-col gap-1.5 rounded-xl border border-gray-200 bg-white/90 px-3 py-2.5 text-sm shadow-md backdrop-blur-sm">
                 <label className="inline-flex items-center gap-2 cursor-pointer select-none">
                   <input type="checkbox" checked={layers.visits} onChange={() => setLayers((l) => ({ ...l, visits: !l.visits }))} />
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.visit }} /> {t('legend.visits')}
@@ -291,10 +306,12 @@ const Monitoring = () => {
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: MARKER_COLOR.warning }} /> {t('legend.warning')}
                 </label>
               </div>
-            </div>
-            {/* Peta SVG lokal (components/shared/worldmap.svg) — tanpa ubin/API peta eksternal. */}
-            <div className="w-full">
-              <WorldPointMap ariaLabel={t('geo.title')} points={[
+              {!geo.length && !sec.geoData.length && (
+                <div className="pointer-events-none absolute inset-x-0 bottom-6 z-[1000] flex justify-center px-4">
+                  <p className="rounded-lg bg-white/90 px-4 py-2 text-[15px] text-gray-600 shadow-sm">{t('geo.empty')}</p>
+                </div>
+              )}
+              <LeafletPointMap ariaLabel={t('geo.title')} points={[
                 ...(layers.visits ? geo.map((g) => ({
                   id: `v-${g.id}`, lat: g.lat, lng: g.lng, count: g.visitors, color: MARKER_COLOR.visit,
                   content: (<>
