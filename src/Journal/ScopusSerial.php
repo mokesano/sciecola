@@ -28,7 +28,10 @@ final class ScopusSerial
     private const API_BASE = 'https://api.elsevier.com/content/serial/title';
 
     /**
-     * Ambil view CITESCORE + ENHANCED lalu baca. @return array{journal:array,metrics:array}|null
+     * Ambil view CITESCORE + STANDARD lalu baca (STANDARD, bukan ENHANCED: kunci Scopus kita tidak
+     * berhak atas ENHANCED — selalu 401 — sedangkan field yang dibaca ada di STANDARD).
+     * 404 dari view mana pun = jurnal tidak ada di Scopus, walaupun view lain 401.
+     * @return array{journal:array,metrics:array}|null
      * @throws \RuntimeException kode 401/404/429/5xx
      */
     public static function fetch(string $issn, string $apiKey): ?array
@@ -47,11 +50,11 @@ final class ScopusSerial
             return [$code, is_string($body) ? json_decode($body, true) : null];
         };
         [$c1, $d1] = $get('CITESCORE');
-        [$c2, $d2] = $get('ENHANCED');
+        [$c2, $d2] = $get('STANDARD');
         $cs = self::entry($d1);
         $enh = self::entry($d2);
         if ($cs === [] && $enh === []) {
-            $code = in_array(401, [$c1, $c2], true) ? 401 : (in_array(429, [$c1, $c2], true) ? 429 : ($c1 === 404 || $c2 === 404 ? 404 : max($c1, $c2)));
+            $code = in_array(404, [$c1, $c2], true) ? 404 : (in_array(401, [$c1, $c2], true) ? 401 : (in_array(429, [$c1, $c2], true) ? 429 : max($c1, $c2)));
             throw new \RuntimeException('Scopus HTTP ' . $code, $code ?: 502);
         }
         $fmt = substr($clean, 0, 4) . '-' . substr($clean, 4);

@@ -28,7 +28,9 @@ use Throwable;
  * juga dipanggil halaman artikel/jurnal saat metriknya diambil langsung, sehingga hasilnya
  * tidak hilang. Tanpa cache berkas.
  *
- * Status per jurnal (metrics_status / sinta_status): ok | not_found. Bila layanan tidak
+ * Status per jurnal (metrics_status / sinta_status): ok | not_found | error. 'error' = gagal untuk
+ * jurnal itu (mis. 502 dari sangia-apis); jurnal ditaruh di belakang antrean dan dicoba lagi
+ * setelah ERROR_RETRY_HOURS, supaya satu jurnal tidak memblokir pembaruan jurnal lain. Bila layanan tidak
  * tersedia (kunci Scopus belum diatur, SINTA/sangia-apis tidak terjangkau) jurnal tidak
  * ditandai dan dicoba lagi nanti.
  */
@@ -36,6 +38,7 @@ final class JournalMetrics
 {
     private const REFRESH_DAYS   = 30;
     private const NOT_FOUND_DAYS = 60;
+    private const ERROR_RETRY_HOURS = 24;
     private const PER_STEP       = 8;
 
     public function __construct(private PDO $pdo)
@@ -77,7 +80,12 @@ final class JournalMetrics
                     $this->mark((int) $j['id'], $prefix, 'not_found');
                     $out[$kind]['not_found']++;
                 } else {
-                    // 503 (kunci Scopus belum diatur), 502, jaringan: berhenti untuk jenis ini
+                    // 503 (kunci belum diatur), 429 (jatah), 0 (jaringan): masalah layanan — berhenti tanpa
+                    // menandai jurnal. Galat lain (mis. 502): tandai 'error' agar jurnal ini pindah ke
+                    // belakang antrean dan tidak memblokir jurnal lain di putaran berikutnya.
+                    if (!in_array((int) $r['code'], [0, 429, 503], true)) {
+                        $this->mark((int) $j['id'], $prefix, 'error');
+                    }
                     $out[$kind]['unavailable']++;
                     $out[$kind]['error'] = 'HTTP ' . $r['code'] . ' ' . mb_substr((string) ($r['data']['message'] ?? ''), 0, 160);
                     continue 2;
@@ -98,12 +106,14 @@ final class JournalMetrics
                AND EXISTS (SELECT 1 FROM publications p WHERE p.journal_id = j.id)
                AND (j.{$col} IS NULL
                     OR (j.{$status} = 'ok' AND j.{$col} < ?)
-                    OR (j.{$status} <> 'ok' AND j.{$col} < ?))
+                    OR (j.{$status} = 'error' AND j.{$col} < ?)
+                    OR (j.{$status} NOT IN ('ok', 'error') AND j.{$col} < ?))
              ORDER BY CASE WHEN j.{$col} IS NULL THEN 0 ELSE 1 END, j.{$col}, j.id
              LIMIT " . self::PER_STEP
         );
         $st->execute([
             date('Y-m-d H:i:s', time() - self::REFRESH_DAYS * 86400),
+            date('Y-m-d H:i:s', time() - self::ERROR_RETRY_HOURS * 3600),
             date('Y-m-d H:i:s', time() - self::NOT_FOUND_DAYS * 86400),
         ]);
         return $st->fetchAll(PDO::FETCH_ASSOC);
