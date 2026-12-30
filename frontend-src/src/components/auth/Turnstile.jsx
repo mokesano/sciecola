@@ -60,7 +60,7 @@ const Turnstile = ({ siteKey, onToken, resetKey = 0 }) => {
   }, [resetKey]);
 
   if (!siteKey) return null;
-  return <div ref={ref} className="w-full max-w-[560px] mx-auto" />;
+  return <div ref={ref} className="w-full max-w-auto mx-auto" />;
 };
 
 export default Turnstile;

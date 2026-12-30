@@ -297,8 +297,8 @@ const Contact = () => {
                 {siteKey && <Turnstile key={captchaKey} siteKey={siteKey} onToken={setCaptcha} resetKey={captchaKey} />}
 
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="flex items-center gap-2 text-[13px] text-slate-500">
-                    <ShieldCheck className="h-4 w-4 text-emerald-500" /> {t('form.secure_note')}
+                  <p className="flex items-center gap-2 text-[14px] text-slate-500">
+                    <ShieldCheck className="h-5 w-5 text-emerald-500" /> {t('form.secure_note')}
                   </p>
                   <button type="submit" disabled={submitting || (siteKey && !captcha)}
                     className="group inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-7 py-3 font-semibold text-white shadow-lg shadow-indigo-500/20 transition-all hover:bg-indigo-600 disabled:cursor-not-allowed disabled:opacity-60">
