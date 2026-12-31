@@ -235,74 +235,80 @@ const MyArticles = () => {
         <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">{error}</div>
       )}
 
-      {/* Articles Table */}
+      {/* Articles Table — kolom muncul menurut lebar wadah (container query), bukan lebar layar,
+          karena di Workspace tabel berbagi lebar dengan menu samping. */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-[15px]">
+        <div className="@container overflow-x-auto">
+          <table className="w-full text-left text-[14px]">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th className="px-6 py-4 font-semibold text-gray-700 cursor-pointer hover:text-indigo-600" onClick={() => handleSort('title')}>
+                <th className="px-4 py-3 font-semibold text-gray-700 cursor-pointer hover:text-indigo-600" onClick={() => handleSort('title')}>
                   <div className="flex items-center gap-2">{t('table.title_journal')} <SortIcon columnKey="title" /></div>
                 </th>
-                <th className="px-6 py-4 font-semibold text-gray-700 cursor-pointer hover:text-indigo-600 hidden md:table-cell" onClick={() => handleSort('date')}>
+                <th className="px-4 py-3 font-semibold text-gray-700 cursor-pointer hover:text-indigo-600 hidden @3xl:table-cell whitespace-nowrap" onClick={() => handleSort('date')}>
                   <div className="flex items-center gap-2">{t('table.date')} <SortIcon columnKey="date" /></div>
                 </th>
-                <th className="px-6 py-4 font-semibold text-gray-700 hidden lg:table-cell">{t('table.sdgs')}</th>
-                <th className="px-6 py-4 font-semibold text-gray-700 text-center cursor-pointer hover:text-indigo-600 hidden sm:table-cell" onClick={() => handleSort('citations')}>
+                <th className="px-4 py-3 font-semibold text-gray-700 hidden @5xl:table-cell">{t('table.sdgs')}</th>
+                <th className="px-4 py-3 font-semibold text-gray-700 text-center cursor-pointer hover:text-indigo-600 hidden @2xl:table-cell" onClick={() => handleSort('citations')}>
                   <div className="flex items-center justify-center gap-2">{t('table.citations')} <SortIcon columnKey="citations" /></div>
                 </th>
-                <th className="px-6 py-4 font-semibold text-gray-700 text-center hidden md:table-cell">{t('table.views')}</th>
-                <th className="px-6 py-4 font-semibold text-gray-700 text-center cursor-pointer hover:text-indigo-600" onClick={() => handleSort('impactScore')}>
+                <th className="px-4 py-3 font-semibold text-gray-700 text-center hidden @4xl:table-cell">{t('table.views')}</th>
+                <th className="px-4 py-3 font-semibold text-gray-700 text-center cursor-pointer hover:text-indigo-600 hidden @md:table-cell" onClick={() => handleSort('impactScore')}>
                   <div className="flex items-center justify-center gap-2">{t('table.score')} <SortIcon columnKey="impactScore" /></div>
                 </th>
-                <th className="px-6 py-4 font-semibold text-gray-700 text-center">{t('table.status')}</th>
-                <th className="px-6 py-4 font-semibold text-gray-700 text-right">{t('table.actions')}</th>
+                <th className="px-4 py-3 font-semibold text-gray-700 text-center hidden @xl:table-cell">{t('table.status')}</th>
+                <th className="px-4 py-3 font-semibold text-gray-700 text-right">{t('table.actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
               {paginated.length > 0 ? paginated.map((article) => (
                 <tr key={article.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="font-medium text-gray-900 line-clamp-2 max-w-xs"><RichText text={article.title} /></div>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-gray-900 line-clamp-2 min-w-[11rem]"><RichText text={article.title} /></div>
                     <div className="text-sm text-gray-500 mt-1">{article.journal}</div>
+                    {/* Wadah sempit: skor & status (kolomnya disembunyikan) tampil di bawah judul */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 @xl:hidden">
+                      <span className={`whitespace-nowrap px-2 py-0.5 rounded-full text-[12px] font-medium border ${getStatusBadge(article.status)}`}>{article.status}</span>
+                      <span className="text-[12px] text-gray-500 @md:hidden">{t('table.score')} <b className="text-gray-900">{article.impactScore}</b></span>
+                    </div>
                   </td>
-                  <td className="px-6 py-4 text-gray-600 hidden md:table-cell">
+                  <td className="px-4 py-3 text-gray-600 hidden @3xl:table-cell whitespace-nowrap">
                     {new Date(article.date).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
-                  <td className="px-6 py-4 hidden lg:table-cell">
+                  <td className="px-4 py-3 hidden @5xl:table-cell">
                     <div className="flex flex-wrap gap-1.5">
                       {(article.sdgs || []).map(sdg => (
                         <span key={sdg} className={`px-2 py-0.5 rounded text-xs font-bold ${getSDGColor(sdg)}`}>{sdg}</span>
                       ))}
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-center font-semibold text-gray-900 hidden sm:table-cell">{article.citations}</td>
-                  <td className="px-6 py-4 text-center text-gray-600 hidden md:table-cell">{article.views}</td>
-                  <td className="px-6 py-4 text-center">
+                  <td className="px-4 py-3 text-center font-semibold text-gray-900 hidden @2xl:table-cell">{article.citations}</td>
+                  <td className="px-4 py-3 text-center text-gray-600 hidden @4xl:table-cell">{article.views}</td>
+                  <td className="px-4 py-3 text-center hidden @md:table-cell">
                     <div className="inline-flex items-center gap-1.5">
-                      <div className="w-16 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="hidden @3xl:block w-16 h-1.5 bg-gray-200 rounded-full overflow-hidden">
                         <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${article.impactScore}%` }}></div>
                       </div>
                       <span className="text-sm font-bold text-gray-900">{article.impactScore}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 text-center">
-                    <span className={`px-2.5 py-1 rounded-full text-sm font-medium border ${getStatusBadge(article.status)}`}>{article.status}</span>
+                  <td className="px-4 py-3 text-center hidden @xl:table-cell">
+                    <span className={`whitespace-nowrap px-2.5 py-1 rounded-full text-sm font-medium border ${getStatusBadge(article.status)}`}>{article.status}</span>
                   </td>
-                  <td className="px-6 py-4 text-right">
+                  <td className="px-4 py-3 text-right">
                     <div className="flex items-center justify-end gap-2">
-                      <button className="p-2 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title={t('table.action_view')}>
+                      <button className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title={t('table.action_view')}>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                         </svg>
                       </button>
-                      <button className="p-2 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors" title={t('table.action_analyze')}>
+                      <button className="p-1.5 text-gray-500 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors" title={t('table.action_analyze')}>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                         </svg>
                       </button>
-                      <button className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title={t('table.action_more')}>
+                      <button className="p-1.5 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors" title={t('table.action_more')}>
                         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
                         </svg>
