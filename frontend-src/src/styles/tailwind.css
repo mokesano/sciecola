@@ -8,6 +8,23 @@
  */
 @import "tailwindcss";
 
+/* ── Bendera negara (emoji) di Chrome/Edge Windows ──────────────────────────
+ * Windows tidak punya glyph bendera di font emoji sistemnya, jadi 🇮🇩 tampil sebagai "ID".
+ * utils/flagEmojiSupport.js memeriksa saat aplikasi dimuat dan memasang html.flag-font bila
+ * perlu. "Sangia Flags" = subset bendera Noto Color Emoji (SIL OFL 1.1); unicode-range hanya
+ * karakter indikator regional, sehingga teks lain tetap memakai font biasa dan file font
+ * hanya diunduh oleh browser yang memang memakainya. */
+@font-face {
+  font-family: "Sangia Flags";
+  src: url("../assets/fonts/SangiaFlags.woff") format("woff");
+  unicode-range: U+1F1E6-1F1FF;
+  font-display: swap;
+}
+html.flag-font {
+  --font-sans: "Sangia Flags", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-mono: "Sangia Flags", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
 /* ── Kompatibilitas kelas Tailwind v3 yang masih dipakai di kode ─────────────
  * v4 menghapus flex-grow / flex-shrink-* (penggantinya grow / shrink-*). */
 @utility flex-grow { flex-grow: 1; }

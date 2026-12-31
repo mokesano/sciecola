@@ -381,10 +381,12 @@ const ArticleProfile = () => {
 
   if (error || !article) {
     const kind = error?.code === 400 ? 'invalid' : error?.code === 404 ? 'not_found' : 'failed';
+    // Halaman galat: latar gelap mengisi seluruh sisa tinggi sampai footer (flex-1 di dalam kolom flex
+    // layout App), tanpa pb-16 — agar tidak ada pita terang di antara konten dan footer.
     return (
-      <main className="w-full bg-slate-50/50 pb-16">
-        <section className="bg-[#0a0718] pt-[60px] text-white">
-          <div className="mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+      <main className="flex w-full flex-1 flex-col bg-[#0a0718]">
+        <section className="flex flex-1 items-center pt-[60px] text-white">
+          <div className="mx-auto w-full max-w-3xl px-4 py-20 text-center sm:px-6">
             <FileText className="mx-auto mb-6 h-12 w-12 text-slate-600" />
             <h1 className="text-3xl font-semibold">{t(`error.${kind}.title`)}</h1>
             <p className="mx-auto mt-4 max-w-xl text-[17px] text-slate-400">{t(`error.${kind}.message`, { doi })}</p>
