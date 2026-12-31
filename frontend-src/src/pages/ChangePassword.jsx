@@ -91,7 +91,8 @@ const ReqRow = ({ ok, label }) => (
 
 /* ─── main page ─────────────────────────────────────────────────────────── */
 
-const ChangePassword = () => {
+/** embedded: hanya formulir (dipakai di Pengaturan → Kata sandi dan autentikasi). */
+const ChangePassword = ({ embedded = false }) => {
   const { t } = useTranslation('change_password');
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -172,20 +173,16 @@ const ChangePassword = () => {
     );
   }
 
-  return (
-    <WorkspaceMain>
-
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
-        <p className="text-gray-600 mt-1 max-w-2xl">{t('subtitle')}</p>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Form */}
+  const formEl = (
         <form onSubmit={handleSubmit}
-          className="lg:col-span-2 bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6"
+          className={`${embedded ? '' : 'lg:col-span-2 '}bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6`}
           noValidate>
+          {embedded && (
+            <div>
+              <h2 className="text-lg font-bold text-gray-900">{t('title')}</h2>
+              <p className="mt-1 text-[15px] text-gray-500">{t('subtitle')}</p>
+            </div>
+          )}
 
           {user.has_password !== false && (
             <PasswordField
@@ -230,12 +227,12 @@ const ChangePassword = () => {
 
           {/* Actions */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-100">
-            <button
+            {!embedded && <button
               type="button"
-              onClick={() => navigate('/dashboard/settings')}
+              onClick={() => navigate('/dashboard/settings/security')}
               className="px-5 py-2.5 text-gray-700 rounded-xl text-[15px] font-medium hover:bg-gray-100 transition-colors">
               {t('actions.cancel')}
-            </button>
+            </button>}
             <button
               type="submit"
               disabled={saving}
@@ -252,6 +249,21 @@ const ChangePassword = () => {
             </button>
           </div>
         </form>
+  );
+  if (embedded) return formEl;
+
+  return (
+    <WorkspaceMain>
+
+      {/* Header */}
+      <div className="mb-8">
+        <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
+        <p className="text-gray-600 mt-1 max-w-2xl">{t('subtitle')}</p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Form */}
+        {formEl}
 
         {/* Tips */}
         <aside className="lg:col-span-1">

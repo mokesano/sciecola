@@ -68,8 +68,7 @@ const ROUTES = [
   [/^\/dashboard\/my-collections\/?$/, 'my_collections'],
   [/^\/dashboard\/collections\/.+/, 'collection'],
   [/^\/dashboard\/my-statistics\/?$/, 'my_statistics'],
-  [/^\/dashboard\/settings\/change-password\/?$/, 'change_password'],
-  [/^\/dashboard\/settings\/?$/, 'settings'],
+  [/^\/dashboard\/settings(\/[a-z-]+)?\/?$/, 'settings'], // semua bagian Pengaturan (profile, account, security, …)
   [/^\/dashboard\/my-activity\/?$/, 'my_activity'],
   [/^\/dashboard\/log-history\/?$/, 'log_history'],
   [/^\/dashboard\/?$/, 'dashboard'],

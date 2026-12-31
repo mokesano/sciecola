@@ -8,6 +8,10 @@
  */
 @import "tailwindcss";
 
+/* Varian dark: mengikuti kelas .dark di <html> yang dipasang utils/theme.js (Pengaturan → Tampilan:
+ * sinkron dengan sistem / terang / gelap), bukan hanya media query sistem. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* ── Bendera negara (emoji) di Chrome/Edge Windows ──────────────────────────
  * Windows tidak punya glyph bendera di font emoji sistemnya, jadi 🇮🇩 tampil sebagai "ID".
  * utils/flagEmojiSupport.js memeriksa saat aplikasi dimuat dan memasang html.flag-font bila

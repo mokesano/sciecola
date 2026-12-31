@@ -16,7 +16,9 @@ export { default as MyCollections } from '../pages/MyCollections';
 export { default as CollectionDetail } from '../pages/CollectionDetail';
 export { default as MyStatistics } from '../pages/MyStatistics';
 export { default as Settings } from '../pages/Settings';
-export { default as ChangePassword } from '../pages/ChangePassword';
+// ChangePassword kini tertanam di Settings (bagian security); /dashboard/settings/change-password dialihkan.
+export { default as AppearanceSettings } from '../pages/AppearanceSettings';
+export { default as AccessibilitySettings } from '../pages/AccessibilitySettings';
 export { default as MyActivity } from '../pages/MyActivity';
 export { default as LogHistory } from '../pages/LogHistory';
 export { default as Monitoring } from '../pages/Monitoring';

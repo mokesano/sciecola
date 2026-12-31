@@ -148,7 +148,60 @@
     "delete_explain": "Your account and sign-in data are permanently deleted. Your public publication data remains.",
     "deactivated": "Account deactivated",
     "deleted": "Account deleted",
-    "prefs_account_note": "These settings apply to your Sangia ID profile. \"Show publications\" also controls the posts list on your profile; affiliations and collaborations appear once ORCID is linked, and all of these settings carry over."
+    "prefs_account_note": "These settings apply to your Sangia ID profile. \"Show publications\" also controls the posts list on your profile; affiliations and collaborations appear once ORCID is linked, and all of these settings carry over.",
+    "sections": {
+      "account": {
+        "title": "Account",
+        "desc": "Account name, linked accounts, and closing your account."
+      },
+      "emails": {
+        "title": "Emails",
+        "desc": "The email address used to sign in and receive notifications."
+      },
+      "security": {
+        "title": "Password and authentication",
+        "desc": "Change your password and set up two-factor authentication."
+      },
+      "sessions": {
+        "title": "Sessions",
+        "desc": "Devices and browsers currently signed in to your account."
+      },
+      "notifications": {
+        "title": "Notifications",
+        "desc": "Choose which notifications and emails you receive."
+      },
+      "appearance": {
+        "title": "Appearance"
+      },
+      "accessibility": {
+        "title": "Accessibility"
+      }
+    },
+    "account_name_title": "Account name",
+    "account_name_desc": "Used for your account and system emails. The name shown on your public profile is set in Public profile.",
+    "privacy_desc": "Control who can see your public profile and which sections are shown.",
+    "emails_primary": "Primary email",
+    "emails_primary_desc": "Used for sign-in, account recovery, and notifications.",
+    "emails_primary_badge": "Primary",
+    "emails_public_note": "Your email is not shown on your public profile unless you choose it in",
+    "emails_public_link": "Public profile",
+    "appearance": {
+      "mode_title": "Theme mode",
+      "mode_desc": "Choose how Sciecola looks. By default it follows your device's light/dark setting and switches automatically with it.",
+      "system": "Sync with system",
+      "system_desc": "Follows your device's light/dark mode",
+      "light": "Light",
+      "light_desc": "Always use the light theme",
+      "dark": "Dark",
+      "dark_desc": "Always use the dark theme",
+      "current": "This device is currently using {{mode}} mode.",
+      "following": "Sciecola follows it.",
+      "device_note": "Saved in this browser; other devices keep their own choice."
+    },
+    "accessibility": {
+      "soon_title": "Coming soon",
+      "soon_desc": "Accessibility settings (such as text size and reduced motion) are being prepared."
+    }
   },
   "community": {
     "home": "Home",

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 // BrowserRouter: alamat bersih (/sinta/123, bukan /#/sinta/123). Server (public/.htaccess →
 // index.php → includes/sciecolaUI.php) menyajikan antarmuka ini untuk setiap rute halaman.
-import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useParams } from 'react-router';
+import { BrowserRouter as Router, Routes, Route, Outlet, Navigate, useParams, useSearchParams } from 'react-router';
 import { useAuth } from './context/AuthContext';
 import { AuthProvider } from './context/AuthContext';
 import { AppSettingsProvider, useAppSettings } from './context/AppSettingsContext';
@@ -143,7 +143,16 @@ const MyCollections = lazyPage(privatePages, 'MyCollections');
 const CollectionDetail = lazyPage(privatePages, 'CollectionDetail');
 const MyStatistics = lazyPage(privatePages, 'MyStatistics');
 const Settings = lazyPage(privatePages, 'Settings');
-const ChangePassword = lazyPage(privatePages, 'ChangePassword');
+const AppearanceSettings = lazyPage(privatePages, 'AppearanceSettings');
+const AccessibilitySettings = lazyPage(privatePages, 'AccessibilitySettings');
+
+/** /dashboard/manage-profile?tab=… (alamat lama) → /dashboard/settings/profile | external-ids | impact. */
+const ManageProfileRedirect = () => {
+  const [p] = useSearchParams();
+  const tab = p.get('tab');
+  const to = tab === 'ids' ? 'external-ids' : tab === 'impact' ? 'impact' : 'profile';
+  return <Navigate to={`/dashboard/settings/${to}`} replace />;
+};
 
 // Impor Halaman Log History/Activity
 const MyActivity = lazyPage(privatePages, 'MyActivity');
@@ -356,8 +365,8 @@ function App() {
                 <Route element={<WorkspaceLayout />}>
                 {/* /dashboard/my-profile dinonaktifkan: tampilannya sama dengan profil publik /orcid/:id;
                     datanya kini mengisi formulir Kelola Profil. Alamat lama dialihkan. */}
-                <Route path="my-profile" element={<Navigate to="/dashboard/manage-profile" replace />} />
-                <Route path="manage-profile" element={<ManageProfile />} />
+                <Route path="my-profile" element={<Navigate to="/dashboard/settings/profile" replace />} />
+                <Route path="manage-profile" element={<ManageProfileRedirect />} />
                 <Route path="my-articles" element={<MyArticles />} />
                 <Route path="my-collections" element={<MyCollections />} />
                 <Route path="collections/:id" element={<CollectionDetail />} />
@@ -366,12 +375,23 @@ function App() {
                 <Route path="notifications" element={<Notifications />} />
                 <Route path="my-activity" element={<MyActivity />} />
                 <Route path="log-history" element={<LogHistory />} />
-                <Route path="settings" element={<Settings />} />
-                <Route path="settings/change-password" element={<ChangePassword />} />
+                {/* Pengaturan bergaya GitHub Settings: satu bagian = satu halaman (menu samping) */}
+                <Route path="settings" element={<LegacyRedirect to="/dashboard/settings/account" />} />
+                <Route path="settings/profile" element={<ManageProfile tab="public" />} />
+                <Route path="settings/account" element={<Settings section="account" />} />
+                <Route path="settings/appearance" element={<AppearanceSettings />} />
+                <Route path="settings/accessibility" element={<AccessibilitySettings />} />
+                <Route path="settings/notifications" element={<Settings section="notifications" />} />
+                <Route path="settings/emails" element={<Settings section="emails" />} />
+                <Route path="settings/security" element={<Settings section="security" />} />
+                <Route path="settings/sessions" element={<Settings section="sessions" />} />
+                <Route path="settings/external-ids" element={<ManageProfile tab="ids" />} />
+                <Route path="settings/impact" element={<ManageProfile tab="impact" />} />
+                <Route path="settings/change-password" element={<LegacyRedirect to="/dashboard/settings/security" />} />
                 </Route>
               </Route>
               {/* Alamat lama halaman pengguna → /dashboard/… (query & hash ikut) */}
-              <Route path="/my-profile" element={<Navigate to="/dashboard/manage-profile" replace />} />
+              <Route path="/my-profile" element={<Navigate to="/dashboard/settings/profile" replace />} />
               <Route path="/my-articles" element={<LegacyRedirect to="/dashboard/my-articles" />} />
               <Route path="/my-collections" element={<LegacyRedirect to="/dashboard/my-collections" />} />
               <Route path="/collections/:id" element={<LegacyRedirect to="/dashboard/collections/:id" />} />
@@ -379,7 +399,7 @@ function App() {
               <Route path="/messages" element={<LegacyRedirect to="/dashboard/messages" />} />
               <Route path="/notifications" element={<LegacyRedirect to="/dashboard/notifications" />} />
               <Route path="/settings" element={<LegacyRedirect to="/dashboard/settings" />} />
-              <Route path="/settings/change-password" element={<LegacyRedirect to="/dashboard/settings/change-password" />} />
+              <Route path="/settings/change-password" element={<LegacyRedirect to="/dashboard/settings/security" />} />
 
               {/* Rute Log History/Activity */}
               <Route path="/my-activity" element={<LegacyRedirect to="/dashboard/my-activity" />} />

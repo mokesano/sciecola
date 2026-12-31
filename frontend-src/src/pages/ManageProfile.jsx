@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
@@ -7,6 +7,7 @@ import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 import ChartState from '../components/shared/ChartState';
 import ExternalIdsCard from '../components/profile/ExternalIdsCard';
 import ImpactInputsCard from '../components/profile/ImpactInputsCard';
+import { PreferencesSection } from './Settings';
 
 /*
  * Kelola Profil (/dashboard/manage-profile) — satu-satunya halaman profil pribadi (/dashboard/my-profile
@@ -273,7 +274,7 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
             <input id="mp-name" className={inputCls} value={form.displayName} onChange={set('displayName')} maxLength={120} placeholder={defaults.name || ''} />
           </Field>
 
-          <Field id="mp-email" label={t('manage.fields.public_email')} hint={<>{t('manage.hints.public_email')} <Link to="/dashboard/settings" className="text-blue-600 hover:underline">{t('manage.hints.account_settings')}</Link>.</>}>
+          <Field id="mp-email" label={t('manage.fields.public_email')} hint={<>{t('manage.hints.public_email')} <Link to="/dashboard/settings/emails" className="text-blue-600 hover:underline">{t('manage.hints.account_settings')}</Link>.</>}>
             <select id="mp-email" className={`${inputCls} pr-8`} value={form.publicEmail} onChange={set('publicEmail')}>
               <option value="">{t('manage.fields.email_hidden')}</option>
               {defaults.accountEmail && <option value={defaults.accountEmail}>{defaults.accountEmail}</option>}
@@ -442,11 +443,13 @@ const ExternalIdsTab = ({ t, user }) => {
 };
 
 /* ── Halaman ─────────────────────────────────────────────────────────────── */
-const ManageProfile = () => {
+/** tab: 'public' (/dashboard/settings/profile) · 'ids' (/dashboard/settings/external-ids) · 'impact' (/dashboard/settings/impact). */
+const ManageProfile = ({ tab: tabProp = 'public' }) => {
   const { t } = useTranslation('my_profile');
+  const { t: ta } = useTranslation('account');
+  const { t: ts } = useTranslation('settings');
   const { user, updateUser } = useAuth();
-  const [params] = useSearchParams();
-  const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'public';
+  const tab = TABS.includes(tabProp) ? tabProp : 'public';
 
   if (!user?.orcid) {
     return (
@@ -454,7 +457,7 @@ const ManageProfile = () => {
         <div className="mx-auto max-w-md rounded-md border border-slate-200 p-8 text-center">
           <h1 className="text-xl font-semibold text-slate-900">{t('no_orcid.title')}</h1>
           <p className="mt-2 text-[14px] text-slate-600">{t('no_orcid.subtitle')}</p>
-          <Link to="/dashboard/settings" className="mt-5 inline-flex rounded-md bg-[#1f883d] px-4 py-1.5 text-[14px] font-semibold text-white">{t('no_orcid.cta')}</Link>
+          <Link to="/dashboard/settings/account" className="mt-5 inline-flex rounded-md bg-[#1f883d] px-4 py-1.5 text-[14px] font-semibold text-white">{t('no_orcid.cta')}</Link>
         </div>
       </WorkspaceMain>
     );
@@ -465,7 +468,15 @@ const ManageProfile = () => {
   return (
     <WorkspaceMain>
       <h1 className="mb-6 border-b border-slate-200 pb-2 text-[24px] font-normal text-slate-900">{titles[tab]}</h1>
-      {tab === 'public' && <PublicProfileTab t={t} user={user} updateUser={updateUser} />}
+      {tab === 'public' && (
+        <>
+          <PublicProfileTab t={t} user={user} updateUser={updateUser} />
+          {/* Privasi profil publik (dulu di Pengaturan → Notifikasi & Privasi): mengatur apa yang tampil di /orcid/:id */}
+          <div id="privacy" className="mt-10 max-w-3xl scroll-mt-24 space-y-6">
+            <PreferencesSection section="privacy" user={user} ta={ta} t={ts} />
+          </div>
+        </>
+      )}
       {tab === 'ids' && <ExternalIdsTab t={t} user={user} />}
       {tab === 'impact' && <ImpactInputsCard className="" />}
     </WorkspaceMain>

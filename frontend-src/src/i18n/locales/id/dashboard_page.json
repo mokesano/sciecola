@@ -173,7 +173,10 @@
       "activity": "Aktivitas",
       "communication": "Komunikasi",
       "account": "Akun",
-      "admin": "Administrasi"
+      "admin": "Administrasi",
+      "access": "Akses",
+      "research_profile": "Profil riset",
+      "settings": "Pengaturan"
     },
     "items": {
       "my_profile": "Profil saya",
@@ -186,10 +189,18 @@
       "my_activity": "Aktivitas saya",
       "log_history": "Riwayat log",
       "inbox": "Pesan",
-      "notifications": "Notifikasi",
+      "notifications": "Kotak notifikasi",
       "settings": "Pengaturan akun",
       "password": "Kata sandi",
-      "admin": "Panel admin"
+      "admin": "Panel admin",
+      "profile": "Profil publik",
+      "account": "Akun",
+      "appearance": "Tampilan",
+      "accessibility": "Aksesibilitas",
+      "notification_settings": "Notifikasi",
+      "emails": "Email",
+      "security": "Kata sandi dan autentikasi",
+      "sessions": "Sesi"
     }
   }
 }

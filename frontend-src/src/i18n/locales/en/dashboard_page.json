@@ -173,7 +173,10 @@
       "activity": "Activity",
       "communication": "Communication",
       "account": "Account",
-      "admin": "Administration"
+      "admin": "Administration",
+      "access": "Access",
+      "research_profile": "Research profile",
+      "settings": "Settings"
     },
     "items": {
       "my_profile": "My profile",
@@ -186,10 +189,18 @@
       "my_activity": "My activity",
       "log_history": "Log history",
       "inbox": "Messages",
-      "notifications": "Notifications",
+      "notifications": "Notification inbox",
       "settings": "Account settings",
       "password": "Password",
-      "admin": "Admin panel"
+      "admin": "Admin panel",
+      "profile": "Public profile",
+      "account": "Account",
+      "appearance": "Appearance",
+      "accessibility": "Accessibility",
+      "notification_settings": "Notifications",
+      "emails": "Emails",
+      "security": "Password and authentication",
+      "sessions": "Sessions"
     }
   }
 }

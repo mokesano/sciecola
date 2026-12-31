@@ -501,7 +501,7 @@ const CollaborationHub = () => {
               <p className="mt-2 max-w-xl text-slate-300">{t('cta.subtitle')}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-3">
-              <Link to="/dashboard/manage-profile" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('cta.primary')}</Link>
+              <Link to="/dashboard/settings/profile" className="rounded-xl bg-white px-6 py-3 font-semibold text-slate-900 hover:bg-cyan-50">{t('cta.primary')}</Link>
               <Link to="/projects" className="rounded-xl bg-white/10 px-6 py-3 font-semibold text-white ring-1 ring-white/20 hover:bg-white/20">{t('cta.secondary')}</Link>
             </div>
           </div>

@@ -6,9 +6,11 @@ import './i18n/index.js';
 import './styles/tailwind.css';
 import './styles/animations.css';
 import { applyFlagEmojiFont } from './utils/flagEmojiSupport';
+import { initTheme } from './utils/theme';
 
 // Chrome/Edge di Windows tidak punya bendera emoji bawaan → aktifkan font bendera (lihat berkas utilitasnya).
 applyFlagEmojiFont();
+initTheme(); // Pengaturan → Tampilan: sinkron dengan sistem (bawaan) / terang / gelap
 
 // Tautan lama berbentuk /#/halaman (sebelum memakai BrowserRouter) → /halaman,
 // supaya tautan yang sudah terlanjur dibagikan atau tersimpan tetap terbuka.

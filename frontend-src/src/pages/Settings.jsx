@@ -7,6 +7,7 @@ import { isValidOrcid } from '../utils/orcid';
 import { authGet, authPost, getAuthConfig, oauthUrl } from '../utils/authApi';
 import { GoogleIcon, OrcidIcon } from '../components/auth/ProviderIcons';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ChangePassword from './ChangePassword';
 
 /**
  * Pengaturan akun — semua nilai berasal dari server dan disimpan ke server.
@@ -46,14 +47,14 @@ const input = 'w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg f
 const btnPrimary = 'px-4 py-2 bg-indigo-600 text-white rounded-lg text-[15px] font-medium hover:bg-indigo-700 disabled:opacity-60';
 const btnGhost = 'px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-[15px] font-medium hover:bg-gray-50 disabled:opacity-60';
 
-const Settings = () => {
+/** section: account · emails · security · sessions · notifications (rute /dashboard/settings/<section>). */
+const Settings = ({ section = 'account' }) => {
   const { t } = useTranslation('settings');
   const { t: ta } = useTranslation('account');
   const { user, login, logout, linkOrcid } = useAuth();
   const navigate = useNavigate();
   const [params] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState('profile');
   const [config, setConfig] = useState(null);
   const [busy, setBusy] = useState('');
 
@@ -76,62 +77,30 @@ const Settings = () => {
 
   return (
     <WorkspaceMain>
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
-        <p className="text-gray-600 mt-1">{t('subtitle')}</p>
+      {/* Satu halaman = satu bagian pengaturan (menu samping WorkspaceLayout), seperti GitHub Settings. */}
+      <div className="mb-6 border-b border-slate-200 pb-2">
+        <h1 className="text-[24px] font-normal text-slate-900">{ta(`settings.sections.${section}.title`)}</h1>
       </div>
-
-      <div className="border-b border-gray-200 mb-8 overflow-x-auto">
-        <nav className="flex gap-6 min-w-max">
-          {TABS.map((tab) => (
-            <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 border-b-2 font-medium text-[15px] whitespace-nowrap transition-colors ${
-                activeTab === tab.id ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}>
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={tab.icon} />
-              </svg>
-              {ta(`settings.tabs.${tab.id}`)}
-            </button>
-          ))}
-        </nav>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-6">
-          {activeTab === 'profile' && (
+      {ta(`settings.sections.${section}.desc`, { defaultValue: '' }) && (
+        <p className="-mt-3 mb-6 max-w-3xl text-[14px] text-slate-600">{ta(`settings.sections.${section}.desc`)}</p>
+      )}
+      <div className="max-w-3xl space-y-6">
+        {section === 'account' && (
+          <>
             <ProfileTab user={user} config={config} busy={busy} run={run} login={login} linkOrcid={linkOrcid} t={t} ta={ta} />
-          )}
-          {activeTab === 'security' && <SecurityTab user={user} busy={busy} run={run} login={login} ta={ta} />}
-          {activeTab === 'notifications' && <PreferencesTab user={user} ta={ta} t={t} />}
-          {activeTab === 'account' && (
             <AccountTab user={user} busy={busy} run={run} ta={ta} t={t}
               onClosed={async () => { await logout(); navigate('/', { replace: true }); }} />
-          )}
-        </div>
-
-        <aside className="lg:col-span-1 space-y-6">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-            <h3 className="font-bold text-gray-900 mb-3">{t('tips.title')}</h3>
-            <ul className="space-y-3 text-[15px] text-gray-600">
-              {['item1', 'item2'].map(k => (
-                <li key={k} className="flex gap-2">
-                  <svg className="w-5 h-5 text-green-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-                  </svg>
-                  {t(`tips.${k}`)}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div className="bg-indigo-50 rounded-xl border border-indigo-100 p-5">
-            <h3 className="font-bold text-indigo-900 mb-2">{t('help.title')}</h3>
-            <p className="text-[15px] text-indigo-700 mb-4">{t('help.subtitle')}</p>
-            <Link to="/help" className="inline-block px-4 py-2 bg-indigo-600 text-white rounded-lg text-[15px] font-medium hover:bg-indigo-700 transition-colors w-full text-center">
-              {t('help.button')}
-            </Link>
-          </div>
-        </aside>
+          </>
+        )}
+        {section === 'emails' && <EmailsSection user={user} t={t} ta={ta} />}
+        {section === 'security' && (
+          <>
+            <ChangePassword embedded />
+            <SecurityTab part="2fa" user={user} busy={busy} run={run} login={login} ta={ta} />
+          </>
+        )}
+        {section === 'sessions' && <SecurityTab part="sessions" user={user} busy={busy} run={run} login={login} ta={ta} />}
+        {section === 'notifications' && <PreferencesSection section="notifications" user={user} ta={ta} t={t} />}
       </div>
     </WorkspaceMain>
   );
@@ -141,7 +110,6 @@ const Settings = () => {
 function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
   const [name, setName] = useState(user.name || '');
   const [orcidInput, setOrcidInput] = useState('');
-  const initials = (user.name || user.email).split(/\s+/).map(n => n[0]).join('').slice(0, 2).toUpperCase();
 
   const saveName = () => run('name', async () => {
     const data = await authPost('update_profile', { name: name.trim() });
@@ -162,26 +130,15 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
 
   return (
     <>
-      <Card title={t('profile.title')}>
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center text-xl font-bold text-indigo-600">{initials}</div>
-          <div className="text-[15px] text-gray-600">
-            <p className="font-semibold text-gray-900">{user.name}</p>
-            <p>{user.email}</p>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-[15px] font-medium text-gray-700 mb-1" htmlFor="name">{t('profile.name')}</label>
-            <input id="name" value={name} onChange={e => setName(e.target.value)} className={input} maxLength={255} />
-          </div>
-          <div>
-            <label className="block text-[15px] font-medium text-gray-700 mb-1" htmlFor="email">{t('profile.email')}</label>
-            <input id="email" value={user.email} readOnly className={`${input} bg-gray-100 text-gray-500 cursor-not-allowed`} />
-          </div>
+      {/* Nama akun (login, email sistem). Nama tampilan publik diatur di Profil publik; email di Email;
+          foto profil di Profil publik — tidak diulang di sini. */}
+      <Card title={ta('settings.account_name_title')} desc={ta('settings.account_name_desc')}>
+        <div className="max-w-md">
+          <label className="block text-[15px] font-medium text-gray-700 mb-1" htmlFor="name">{t('profile.name')}</label>
+          <input id="name" value={name} onChange={e => setName(e.target.value)} className={input} maxLength={255} />
         </div>
         <div className="flex justify-between items-center">
-          <Link to="/dashboard/manage-profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
+          <Link to="/dashboard/settings/profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
           <button type="button" className={btnPrimary} disabled={busy === 'name' || !name.trim() || name.trim() === user.name} onClick={saveName}>
             {busy === 'name' ? t('actions.saving') : t('actions.save')}
           </button>
@@ -237,7 +194,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
 }
 
 // ─── Keamanan: sandi, 2FA, sesi ───────────────────────────────────────────────
-function SecurityTab({ user, busy, run, login, ta }) {
+function SecurityTab({ part, user, busy, run, login, ta }) {
   const [setup, setSetup] = useState(null);     // { secret, otpauth_url }
   const [code, setCode] = useState('');
   const [codes, setCodes] = useState(null);     // kode pemulihan yang baru dibuat
@@ -247,7 +204,7 @@ function SecurityTab({ user, busy, run, login, ta }) {
   const loadSessions = useCallback(() => {
     authGet('sessions').then(d => setSessions(d.sessions || [])).catch(() => setSessions([]));
   }, []);
-  useEffect(() => { loadSessions(); }, [loadSessions]);
+  useEffect(() => { if (part === 'sessions') loadSessions(); }, [part, loadSessions]);
 
   const startSetup = () => run('2fa', async () => { setSetup(await authPost('twofa_setup')); setCode(''); });
   const enable = () => run('2fa', async () => {
@@ -276,12 +233,8 @@ function SecurityTab({ user, busy, run, login, ta }) {
 
   return (
     <>
-      <Card title={ta('settings.password_title')} desc={user.has_password ? ta('settings.password_desc') : ta('settings.password_none')}>
-        <Link to="/dashboard/settings/change-password" className={`${btnPrimary} inline-block`}>
-          {user.has_password ? ta('settings.password_change') : ta('settings.password_set')}
-        </Link>
-      </Card>
-
+      {/* Kata sandi: formulir ChangePassword (embedded) di atas kartu ini, pada halaman yang sama. */}
+      {part === '2fa' && (
       <Card title={ta('twofa.title')} desc={ta('twofa.desc')}>
         {codes && (
           <div className="p-4 bg-amber-50 border border-amber-200 rounded-lg">
@@ -355,6 +308,9 @@ function SecurityTab({ user, busy, run, login, ta }) {
         )}
       </Card>
 
+      )}
+
+      {part === 'sessions' && (
       <Card title={ta('settings.sessions_title')} desc={ta('settings.sessions_desc')}>
         <ul className="divide-y divide-gray-100">
           {sessions.map(s => (
@@ -371,13 +327,15 @@ function SecurityTab({ user, busy, run, login, ta }) {
           <button type="button" className={btnGhost} disabled={busy === 'sessions'} onClick={revokeOthers}>{ta('settings.revoke_others')}</button>
         )}
       </Card>
+      )}
     </>
   );
 }
 
 // ─── Preferensi notifikasi & privasi (src/Auth/Preferences.php) ───────────────
 // Sama untuk semua akun: ber-ORCID di user_preferences, tanpa ORCID di account_preferences.
-function PreferencesTab({ user, ta, t }) {
+/** section: 'notifications' (Pengaturan → Notifikasi) · 'privacy' (Profil publik). Simpan mengirim semua preferensi. */
+export function PreferencesSection({ section, user, ta, t }) {
   const [prefs, setPrefs] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -392,7 +350,7 @@ function PreferencesTab({ user, ta, t }) {
       .catch(() => setError(ta('settings.prefs_unavailable')));
   }, [user.id, user.orcid, ta]);
 
-  if (error) return <Card title={ta('settings.tabs.notifications')}><p className="text-[15px] text-red-600">{error}</p></Card>;
+  if (error) return <Card title={ta(section === 'privacy' ? 'settings.privacy_title' : 'settings.notif_title')}><p className="text-[15px] text-red-600">{error}</p></Card>;
   if (!prefs) return <Card><p className="text-[15px] text-gray-500">{ta('common.loading')}</p></Card>;
 
   const setGroup = (group, key, value) => setPrefs(p => ({ ...p, [group]: { ...p[group], [key]: value } }));
@@ -431,6 +389,7 @@ function PreferencesTab({ user, ta, t }) {
 
   return (
     <>
+      {section === 'notifications' && (
       <Card title={ta('settings.notif_title')} desc={ta('settings.notif_desc')}>
         <div className="divide-y divide-gray-100">
           {row(ta('settings.pref.email_enabled'), null, prefs.notification.email_enabled, () => setGroup('notification', 'email_enabled', !prefs.notification.email_enabled))}
@@ -448,8 +407,10 @@ function PreferencesTab({ user, ta, t }) {
           {row(ta('settings.pref.newsletter'), null, prefs.newsletter_subscribed, () => setPrefs(p => ({ ...p, newsletter_subscribed: !p.newsletter_subscribed })))}
         </div>
       </Card>
+      )}
 
-      <Card title={ta('settings.privacy_title')}>
+      {section === 'privacy' && (
+      <Card title={ta('settings.privacy_title')} desc={ta('settings.privacy_desc')}>
         <div>
           <label className="block text-[15px] font-medium text-gray-700 mb-1" htmlFor="vis">{t('privacy.visibility')}</label>
           <select id="vis" value={prefs.privacy.profile_visibility} onChange={e => setGroup('privacy', 'profile_visibility', e.target.value)} className={input}>
@@ -465,11 +426,29 @@ function PreferencesTab({ user, ta, t }) {
         </div>
         {!user.orcid && <p className="mt-3 text-[14px] text-gray-500">{ta('settings.prefs_account_note')}</p>}
       </Card>
+      )}
 
       <div className="flex justify-end">
         <button type="button" className={btnPrimary} disabled={saving} onClick={save}>{saving ? t('actions.saving') : t('actions.save')}</button>
       </div>
     </>
+  );
+}
+
+// ─── Email ─────────────────────────────────────────────────────────────────────
+function EmailsSection({ user, t, ta }) {
+  return (
+    <Card title={ta('settings.emails_primary')} desc={ta('settings.emails_primary_desc')}>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+        <span className="font-mono text-[15px] text-gray-900">{user.email}</span>
+        <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[12px] font-medium text-green-700">{ta('settings.emails_primary_badge')}</span>
+        {user.google_linked && <span className="rounded-full border border-gray-200 bg-white px-2 py-0.5 text-[12px] text-gray-600">Google</span>}
+      </div>
+      <p className="text-[14px] text-gray-600">
+        {ta('settings.emails_public_note')}{' '}
+        <Link to="/dashboard/settings/profile" className="text-indigo-600 hover:underline">{ta('settings.emails_public_link')}</Link>
+      </p>
+    </Card>
   );
 }
 

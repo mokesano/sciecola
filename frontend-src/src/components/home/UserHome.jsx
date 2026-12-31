@@ -34,7 +34,7 @@ const fmt = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleSt
 
 const NAV = [
   { to: '/dashboard',      key: 'dashboard',     Icon: LayoutDashboard },
-  { to: '/dashboard/manage-profile', key: 'profile',       Icon: User },
+  { to: '/dashboard/settings/profile', key: 'profile',       Icon: User },
   { to: '/dashboard/my-articles',    key: 'articles',      Icon: BookOpen },
   { to: '/dashboard/my-collections', key: 'collections',   Icon: Bookmark },
   { to: '/dashboard/my-statistics',  key: 'statistics',    Icon: BarChart3 },

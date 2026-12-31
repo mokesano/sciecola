@@ -100,7 +100,7 @@ const MENU = [
 const ACCOUNT = [
   { key: 'space', items: [
     { key: 'dashboard',   to: '/dashboard',      icon: 'overview', exact: true },
-    { key: 'profile',     to: '/dashboard/manage-profile', icon: 'profile' },
+    { key: 'profile',     to: '/dashboard/settings/profile', icon: 'profile' },
     { key: 'articles',    to: '/dashboard/my-articles',    icon: 'articles' },
     { key: 'collections', to: '/dashboard/my-collections', icon: 'collections' },
     { key: 'statistics',  to: '/dashboard/my-statistics',  icon: 'statistics' },

@@ -148,7 +148,60 @@
     "delete_explain": "Akun dan data login dihapus permanen. Data publikasi publik Anda tetap ada.",
     "deactivated": "Akun dinonaktifkan",
     "deleted": "Akun dihapus",
-    "prefs_account_note": "Pengaturan ini berlaku untuk profil Sangia ID Anda. \"Tampilkan publikasi\" juga mengatur daftar postingan di profil; afiliasi dan kolaborasi muncul setelah ORCID ditautkan, dan semua pengaturan ini ikut terbawa."
+    "prefs_account_note": "Pengaturan ini berlaku untuk profil Sangia ID Anda. \"Tampilkan publikasi\" juga mengatur daftar postingan di profil; afiliasi dan kolaborasi muncul setelah ORCID ditautkan, dan semua pengaturan ini ikut terbawa.",
+    "sections": {
+      "account": {
+        "title": "Akun",
+        "desc": "Nama akun, akun yang ditautkan, dan penutupan akun."
+      },
+      "emails": {
+        "title": "Email",
+        "desc": "Alamat email untuk masuk dan menerima notifikasi."
+      },
+      "security": {
+        "title": "Kata sandi dan autentikasi",
+        "desc": "Ubah kata sandi dan atur autentikasi dua langkah."
+      },
+      "sessions": {
+        "title": "Sesi",
+        "desc": "Perangkat dan peramban yang sedang masuk ke akun Anda."
+      },
+      "notifications": {
+        "title": "Notifikasi",
+        "desc": "Pilih notifikasi dan email yang ingin Anda terima."
+      },
+      "appearance": {
+        "title": "Tampilan"
+      },
+      "accessibility": {
+        "title": "Aksesibilitas"
+      }
+    },
+    "account_name_title": "Nama akun",
+    "account_name_desc": "Dipakai untuk akun dan email sistem. Nama yang tampil di profil publik diatur di Profil publik.",
+    "privacy_desc": "Atur siapa yang dapat melihat profil publik Anda dan bagian mana yang ditampilkan.",
+    "emails_primary": "Email utama",
+    "emails_primary_desc": "Email ini dipakai untuk masuk, pemulihan akun, dan notifikasi.",
+    "emails_primary_badge": "Utama",
+    "emails_public_note": "Email tidak tampil di profil publik kecuali Anda memilihnya di",
+    "emails_public_link": "Profil publik",
+    "appearance": {
+      "mode_title": "Mode tema",
+      "mode_desc": "Pilih tampilan Sciecola. Secara bawaan tema mengikuti pengaturan terang/gelap sistem operasi perangkat Anda dan berganti otomatis bersama sistem.",
+      "system": "Sinkron dengan sistem",
+      "system_desc": "Mengikuti mode terang/gelap perangkat",
+      "light": "Terang",
+      "light_desc": "Selalu memakai tema terang",
+      "dark": "Gelap",
+      "dark_desc": "Selalu memakai tema gelap",
+      "current": "Sistem perangkat ini sedang memakai mode {{mode}}.",
+      "following": "Sciecola mengikutinya.",
+      "device_note": "Pilihan disimpan di peramban ini; perangkat lain memakai pilihannya sendiri."
+    },
+    "accessibility": {
+      "soon_title": "Segera hadir",
+      "soon_desc": "Pengaturan aksesibilitas (misalnya ukuran teks dan pengurangan animasi) sedang disiapkan."
+    }
   },
   "community": {
     "home": "Beranda",

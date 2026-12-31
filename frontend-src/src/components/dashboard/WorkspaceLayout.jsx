@@ -33,49 +33,57 @@ const I = {
   lock: 'M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z',
   shield: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
   menu: 'M4 6h16M4 12h16M4 18h16',
+  swatch: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01',
+  a11y: 'M12 6a1.5 1.5 0 100-3 1.5 1.5 0 000 3z M5 8l7 1.5L19 8 M12 9.5V14m0 0l-3 7m3-7l3 7',
+  key: 'M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z',
+  desktop: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
+  chat: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z',
+  inbox: 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
 };
 
 /**
- * Menu pengguna berkelompok (satu sumber untuk menu samping & daftar Ruang kerja di beranda).
- * match: fungsi aktif (path + tab ?tab=).
+ * Menu pengguna berkelompok (satu sumber untuk menu samping). Pengaturan mengikuti pola GitHub
+ * Settings: /dashboard/settings/<bagian>. Panel admin (khusus admin) ditambahkan paling atas.
  */
 export const WORKSPACE_GROUPS = [
-  { key: 'profile', items: [
-    // /dashboard/my-profile dinonaktifkan (tampilannya = profil publik /orcid/:id; "Lihat profil publik" di kepala).
-    { key: 'public_profile', to: '/dashboard/manage-profile', icon: I.pencil, tab: 'public' },
-    { key: 'external_ids', to: '/dashboard/manage-profile?tab=ids', icon: I.id, tab: 'ids' },
-    { key: 'impact', to: '/dashboard/manage-profile?tab=impact', icon: I.impact, tab: 'impact' },
+  { key: 'settings', items: [ // kelompok pertama tanpa judul, seperti GitHub
+    { key: 'profile', to: '/dashboard/settings/profile', icon: I.user },
+    { key: 'account', to: '/dashboard/settings/account', icon: I.gear },
+    { key: 'appearance', to: '/dashboard/settings/appearance', icon: I.swatch },
+    { key: 'accessibility', to: '/dashboard/settings/accessibility', icon: I.a11y },
+    { key: 'notification_settings', to: '/dashboard/settings/notifications', icon: I.bell },
+  ] },
+  { key: 'access', items: [
+    { key: 'emails', to: '/dashboard/settings/emails', icon: I.mail },
+    { key: 'security', to: '/dashboard/settings/security', icon: I.key },
+    { key: 'sessions', to: '/dashboard/settings/sessions', icon: I.desktop },
+  ] },
+  { key: 'research_profile', items: [
+    { key: 'external_ids', to: '/dashboard/settings/external-ids', icon: I.id },
+    { key: 'impact', to: '/dashboard/settings/impact', icon: I.impact },
   ] },
   { key: 'research', items: [
     { key: 'my_articles', to: '/dashboard/my-articles', icon: I.doc },
     { key: 'collections', to: '/dashboard/my-collections', icon: I.bookmark, also: ['/dashboard/collections'] },
     { key: 'statistics', to: '/dashboard/my-statistics', icon: I.chart },
   ] },
+  { key: 'communication', items: [
+    { key: 'inbox', to: '/dashboard/messages', icon: I.chat, badge: 'msg' },
+    { key: 'notifications', to: '/dashboard/notifications', icon: I.inbox, badge: 'notif' },
+  ] },
   { key: 'activity', items: [
     { key: 'my_activity', to: '/dashboard/my-activity', icon: I.clock },
     { key: 'log_history', to: '/dashboard/log-history', icon: I.log },
   ] },
-  { key: 'communication', items: [
-    { key: 'inbox', to: '/dashboard/messages', icon: I.mail, badge: 'msg' },
-    { key: 'notifications', to: '/dashboard/notifications', icon: I.bell, badge: 'notif' },
-  ] },
-  { key: 'account', items: [
-    { key: 'settings', to: '/dashboard/settings', icon: I.gear, exact: true },
-    { key: 'password', to: '/dashboard/settings/change-password', icon: I.lock },
-  ] },
 ];
+const ADMIN_GROUP = { key: 'admin', items: [{ key: 'admin', to: '/admin', icon: I.shield, admin: true }] };
 
-export const isWorkspaceItemActive = (item, pathname, search) => {
-  const path = item.to.split('?')[0];
-  if (item.tab) {
-    const tab = new URLSearchParams(search).get('tab') || 'public';
-    return pathname === path && tab === item.tab;
-  }
+export const isWorkspaceItemActive = (item, pathname) => {
   const on = (p) => pathname === p || (!item.exact && pathname.startsWith(`${p}/`));
-  return on(path) || (item.also ?? []).some(on);
+  return on(item.to) || (item.also ?? []).some(on);
 };
 
-const Icon = ({ d, className = 'h-4 w-4' }) => (
+const Icon = ({ d, className = 'h-5 w-5' }) => (
   <svg className={`${className} shrink-0`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d={d} />
   </svg>
@@ -110,27 +118,30 @@ const WorkspaceLayout = () => {
   const [open, setOpen] = useState(false); // menu di layar sempit
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname, search]);
 
-  const groups = user?.role === 'admin'
-    ? [...WORKSPACE_GROUPS, { key: 'admin', items: [{ key: 'admin', to: '/admin', icon: I.shield }] }]
-    : WORKSPACE_GROUPS;
-  const current = groups.flatMap((g) => g.items).find((it) => isWorkspaceItemActive(it, pathname, search));
+  const isAdmin = user?.role === 'admin';
+  const groups = isAdmin ? [ADMIN_GROUP, ...WORKSPACE_GROUPS] : WORKSPACE_GROUPS;
+  const current = groups.flatMap((g) => g.items).find((it) => isWorkspaceItemActive(it, pathname));
+  const titled = (g) => !['admin', 'settings'].includes(g.key); // kelompok tanpa judul
 
   const nav = (
     <nav aria-label={t('sidebar.aria')}>
       {groups.map((g, gi) => (
         <div key={g.key} className={gi ? 'mt-2 border-t border-[#d1d9e0] pt-2' : ''}>
-          {gi > 0 && <p className="px-2 py-1.5 text-[12px] font-semibold leading-[18px] text-[#59636e]">{t(`ws.groups.${g.key}`)}</p>}
+          {titled(g) && <p className="px-2 py-1.5 text-[12px] font-semibold leading-[18px] text-[#59636e]">{t(`ws.groups.${g.key}`)}</p>}
           <ul className="space-y-px">
             {g.items.map((it) => {
-              const on = isWorkspaceItemActive(it, pathname, search);
+              const on = isWorkspaceItemActive(it, pathname);
               const badge = it.badge ? unread[it.badge] : 0;
               return (
                 <li key={it.key}>
                   <Link to={it.to} aria-current={on ? 'page' : undefined}
-                    className={`relative flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-[14px] leading-5 text-[#1f2328] ${on ? 'bg-[#818b981f] font-semibold' : 'hover:bg-[#818b981a]'}`}>
-                    {on && <span className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-md bg-[#0969da]" aria-hidden="true" />}
-                    <span className="text-[#59636e]"><Icon d={it.icon} /></span>
+                    className={`relative flex min-h-9 items-center gap-2.5 rounded-md px-2 py-1.5 text-[14px] leading-5 ${it.admin
+                      ? 'border border-rose-200 bg-rose-50 font-semibold text-rose-800 hover:bg-rose-100'
+                      : `text-[#1f2328] ${on ? 'bg-[#818b981f] font-semibold' : 'hover:bg-[#818b981a]'}`}`}>
+                    {on && !it.admin && <span className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-md bg-[#0969da]" aria-hidden="true" />}
+                    <span className={it.admin ? 'text-rose-600' : 'text-[#59636e]'}><Icon d={it.icon} /></span>
                     <span className="flex-1 truncate">{t(`ws.items.${it.key}`)}</span>
+                    {it.admin && <span className="rounded bg-rose-600 px-1.5 py-px font-mono text-[10px] font-bold uppercase tracking-wide text-white">{t('sidebar.admin_badge')}</span>}
                     {badge > 0 && <span className="rounded-full bg-[#818b981f] px-1.5 text-[12px] font-medium leading-[18px] text-[#1f2328]">{badge}</span>}
                   </Link>
                 </li>
