@@ -264,7 +264,7 @@ const MyArticles = () => {
               {paginated.length > 0 ? paginated.map((article) => (
                 <tr key={article.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3">
-                    <div className="font-medium text-gray-900 line-clamp-2 min-w-[11rem]"><RichText text={article.title} /></div>
+                    <div className="font-medium text-gray-900 line-clamp-2 min-w-[10rem]"><RichText text={article.title} /></div>
                     <div className="text-sm text-gray-500 mt-1">{article.journal}</div>
                     {/* Wadah sempit: skor & status (kolomnya disembunyikan) tampil di bawah judul */}
                     <div className="mt-1.5 flex flex-wrap items-center gap-2 @xl:hidden">

@@ -13,10 +13,9 @@ import InitialsAvatar from '../shared/InitialsAvatar';
  * butir menu di sini.
  */
 
-// Lebar & padding sama dengan beranda /dashboard (pages/Dashboard.jsx): maks. 1440px, padding kiri/kanan
-// 1rem (16px) seperti GitHub di semua ukuran layar. Sidebar
+// Lebar sama dengan navbar/footer (components/layout/Navbar.jsx & Footer.jsx) dan beranda /dashboard. Sidebar
 // 256px (≥ lg; 220px md) dengan jarak 24px, item menu 14px/20px · padding 6px 8px · ikon 16px.
-const CONTAINER = 'mx-auto w-full max-w-[1440px] px-4';
+const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
 
 const I = {
   user: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
