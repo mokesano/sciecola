@@ -19,7 +19,8 @@
     "edit": "Pengaturan akun",
     "location": "Lokasi",
     "email": "Email",
-    "orcid": "ORCID"
+    "orcid": "ORCID",
+    "manage": "Kelola profil"
   },
   "stats": {
     "publications": "Publikasi",
@@ -54,7 +55,8 @@
       "sintaId": "mis. 6009471",
       "scholarId": "12 karakter, mis. AbCdEfGhIjKl"
     },
-    "add": "Isi"
+    "add": "Isi",
+    "manage": "Kelola ID eksternal"
   },
   "status": {
     "synced": "Tersinkron",
@@ -154,7 +156,9 @@
     "save": "Simpan Data Dampak",
     "saving": "Menyimpan…",
     "saved": "Tersimpan. Klik \"Refresh & Hitung Sangia Wizdam Score\" untuk menerapkannya ke skor.",
-    "save_error": "Gagal menyimpan:"
+    "save_error": "Gagal menyimpan:",
+    "manage": "Kelola dampak sosial & ekonomi",
+    "moved": "Isian pilar Sosial & Ekonomi Sangia Wizdam Score kini diatur di Kelola Profil."
   },
   "hero": {
     "kicker": "Profil peneliti · milik Anda",
@@ -262,6 +266,78 @@
       "citations": "Sitasi",
       "h_index": "Indeks-h",
       "sinta_score": "Skor SINTA"
+    }
+  },
+  "manage": {
+    "personal_account": "Akun pribadi Anda",
+    "go_to_profile": "Lihat profil saya",
+    "nav_aria": "Pengaturan profil",
+    "nav_account": "Akun",
+    "nav": {
+      "account": "Pengaturan akun",
+      "password": "Kata sandi",
+      "view_public": "Lihat profil publik"
+    },
+    "tabs": {
+      "public": "Profil publik",
+      "ids": "ID eksternal",
+      "impact": "Dampak sosial & ekonomi"
+    },
+    "fields": {
+      "name": "Nama",
+      "public_email": "Email publik",
+      "email_hidden": "Jangan tampilkan email saya",
+      "bio": "Bio",
+      "position": "Jabatan",
+      "department": "Departemen / unit",
+      "website": "URL",
+      "social": "Akun sosial",
+      "social_n": "Tautan ke profil sosial {{n}}",
+      "company": "Institusi",
+      "location": "Lokasi",
+      "collaboration": "Status kolaborasi",
+      "picture": "Foto profil"
+    },
+    "hints": {
+      "name": "Nama Anda tampil di profil publik dan di tempat karya Anda disebut. Kosongkan untuk memakai nama dari ORCID.",
+      "public_email": "Email akun Anda dapat ditampilkan di profil publik. Kelola email di",
+      "account_settings": "pengaturan akun",
+      "bio": "Tulis singkat tentang diri dan bidang riset Anda. Kosongkan untuk memakai biografi dari ORCID.",
+      "company": "Kosongkan untuk memakai afiliasi dari artikel terbaru Anda.",
+      "collaboration": "Tampil di Collaboration Hub dan Research Matching.",
+      "orcid_data": "Publikasi, sitasi, h-index, dan pemetaan SDG berasal dari ORCID serta Sangia APIs dan tidak diubah di sini. Kolom yang dikosongkan memakai data bawaan.",
+      "picture": "PNG, JPEG, WebP, atau GIF. Foto dipangkas persegi dan diperkecil sebelum diunggah."
+    },
+    "placeholders": {
+      "bio": "Ceritakan sedikit tentang riset Anda",
+      "position": "mis. Dosen, Peneliti Utama",
+      "department": "mis. Program Studi Manajemen Sumberdaya Perikanan",
+      "social": "Tautan ke profil sosial (Google Scholar, LinkedIn, ResearchGate, X)"
+    },
+    "collab": {
+      "unset": "Tidak ditampilkan",
+      "open": "Terbuka untuk kolaborasi",
+      "limited": "Terbatas",
+      "busy": "Sedang tidak menerima kolaborasi"
+    },
+    "actions": {
+      "update": "Perbarui profil",
+      "saving": "Menyimpan…",
+      "edit": "Edit",
+      "upload": "Unggah foto…",
+      "remove": "Hapus foto",
+      "uploading": "Mengunggah foto"
+    },
+    "flash": {
+      "saved": "Profil berhasil diperbarui.",
+      "avatar": "Foto profil diperbarui.",
+      "avatar_removed": "Foto profil dihapus."
+    },
+    "errors": {
+      "load": "Profil gagal dimuat",
+      "save": "Profil gagal disimpan",
+      "avatar": "Foto profil gagal disimpan",
+      "image": "Berkas tidak dapat dibaca sebagai gambar."
     }
   }
 }

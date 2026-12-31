@@ -19,7 +19,8 @@
     "edit": "Account settings",
     "location": "Location",
     "email": "Email",
-    "orcid": "ORCID"
+    "orcid": "ORCID",
+    "manage": "Manage profile"
   },
   "stats": {
     "publications": "Publications",
@@ -54,7 +55,8 @@
       "sintaId": "e.g. 6009471",
       "scholarId": "12 characters, e.g. AbCdEfGhIjKl"
     },
-    "add": "Add"
+    "add": "Add",
+    "manage": "Manage external IDs"
   },
   "status": {
     "synced": "Synced",
@@ -154,7 +156,9 @@
     "save": "Save Impact Data",
     "saving": "Saving…",
     "saved": "Saved. Click \"Refresh & Compute Sangia Wizdam Score\" to apply it to the score.",
-    "save_error": "Save failed:"
+    "save_error": "Save failed:",
+    "manage": "Manage social & economic impact",
+    "moved": "Social & Economic pillar inputs for the Sangia Wizdam Score are now managed in Manage Profile."
   },
   "hero": {
     "kicker": "Researcher profile · yours",
@@ -262,6 +266,78 @@
       "citations": "Citations",
       "h_index": "h-index",
       "sinta_score": "SINTA score"
+    }
+  },
+  "manage": {
+    "personal_account": "Your personal account",
+    "go_to_profile": "Go to my profile",
+    "nav_aria": "Profile settings",
+    "nav_account": "Account",
+    "nav": {
+      "account": "Account settings",
+      "password": "Password",
+      "view_public": "View public profile"
+    },
+    "tabs": {
+      "public": "Public profile",
+      "ids": "External IDs",
+      "impact": "Social & economic impact"
+    },
+    "fields": {
+      "name": "Name",
+      "public_email": "Public email",
+      "email_hidden": "Don't show my email address",
+      "bio": "Bio",
+      "position": "Position",
+      "department": "Department / unit",
+      "website": "URL",
+      "social": "Social accounts",
+      "social_n": "Link to social profile {{n}}",
+      "company": "Institution",
+      "location": "Location",
+      "collaboration": "Collaboration status",
+      "picture": "Profile picture"
+    },
+    "hints": {
+      "name": "Your name appears on your public profile and wherever your work is mentioned. Leave empty to use your ORCID name.",
+      "public_email": "Your account email can be shown on your public profile. Manage email in",
+      "account_settings": "account settings",
+      "bio": "Write a short note about yourself and your research. Leave empty to use your ORCID biography.",
+      "company": "Leave empty to use the affiliation from your latest article.",
+      "collaboration": "Shown in the Collaboration Hub and Research Matching.",
+      "orcid_data": "Publications, citations, h-index and SDG mapping come from ORCID and Sangia APIs and are not changed here. Empty fields use the default data.",
+      "picture": "PNG, JPEG, WebP or GIF. The photo is cropped square and resized before upload."
+    },
+    "placeholders": {
+      "bio": "Tell us a little about your research",
+      "position": "e.g. Lecturer, Principal Investigator",
+      "department": "e.g. Department of Fisheries Resource Management",
+      "social": "Link to social profile (Google Scholar, LinkedIn, ResearchGate, X)"
+    },
+    "collab": {
+      "unset": "Not shown",
+      "open": "Open to collaboration",
+      "limited": "Limited",
+      "busy": "Not accepting collaboration"
+    },
+    "actions": {
+      "update": "Update profile",
+      "saving": "Saving…",
+      "edit": "Edit",
+      "upload": "Upload a photo…",
+      "remove": "Remove photo",
+      "uploading": "Uploading photo"
+    },
+    "flash": {
+      "saved": "Profile updated successfully.",
+      "avatar": "Profile picture updated.",
+      "avatar_removed": "Profile picture removed."
+    },
+    "errors": {
+      "load": "Couldn't load profile",
+      "save": "Couldn't save profile",
+      "avatar": "Couldn't save profile picture",
+      "image": "The file couldn't be read as an image."
     }
   }
 }

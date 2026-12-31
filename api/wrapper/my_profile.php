@@ -14,7 +14,8 @@ declare(strict_types=1);
  * 
  * Endpoints:
  * GET  /api/my_profile.php?orcid=0000-0002-1234-5678
- * POST /api/my_profile.php { orcid, action:"update", fields:{...} }
+ * POST /api/my_profile.php { action:"update", fields:{bio, title, department, socialLinks, avatar} }
+ *      → disimpan ke database (Sciecola\Researcher\PublicProfile, sama dengan /dashboard/manage-profile)
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
@@ -93,25 +94,45 @@ switch ($action) {
         break;
 
     case 'update':
-        // Persist user-editable fields to a local JSON overlay file
-        $overlayDir  = ROOT_PATH . '/cache/user_overlays';
-        if (!is_dir($overlayDir)) @mkdir($overlayDir, 0750, true);
-        $overlayFile = $overlayDir . '/' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $orcid) . '.json';
-
-        $existing = file_exists($overlayFile)
-            ? (json_decode(file_get_contents($overlayFile), true) ?? [])
-            : [];
-
-        $allowed = ['bio', 'avatar', 'socialLinks', 'researchInterests', 'title', 'department'];
-        $fields  = is_array($body['fields'] ?? null) ? $body['fields'] : [];
-        foreach ($allowed as $key) {
-            if (isset($fields[$key])) $existing[$key] = $fields[$key];
+        // Dulu: menulis cache/user_overlays/{ORCID}.json yang tidak pernah dibaca, sehingga
+        // perubahan tidak pernah tampil. Kini disimpan ke database lewat PublicProfile (sumber
+        // yang sama dengan /dashboard/manage-profile dan yang dipakai saat profil disusun).
+        // Berkas overlay lama dipindahkan ke database lalu dihapus.
+        $pdo = \Sciecola\Database\Db::pdo();
+        if ($pdo === null) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'Database tidak dapat dihubungi']);
+            break;
         }
-        $fields = array_intersect_key($fields, array_flip($allowed));
-        $existing['updated_at'] = date('c');
-        file_put_contents($overlayFile, json_encode($existing, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT));
-
-        echo json_encode(['status' => 'success', 'updated' => array_keys($fields)]);
+        try {
+            \Sciecola\Researcher\PublicProfile::migrateLegacyOverlays($pdo, ROOT_PATH . '/cache/user_overlays');
+            $fields = is_array($body['fields'] ?? null) ? $body['fields'] : [];
+            // Nama kunci lama → kunci formulir Kelola Profil. researchInterests tidak disimpan
+            // (minat riset berasal dari kata kunci ORCID).
+            $map    = ['bio' => 'bio', 'title' => 'position', 'department' => 'department', 'socialLinks' => 'socialLinks'];
+            $update = [];
+            foreach ($map as $from => $to) {
+                if (!array_key_exists($from, $fields)) continue;
+                $update[$to] = $to === 'socialLinks'
+                    ? array_values(array_filter((array) $fields[$from], static fn ($u) => is_string($u) && trim($u) !== ''))
+                    : (string) $fields[$from];
+            }
+            $me      = \Sciecola\Auth\UserAuth::current() ?? [];
+            $profile = \Sciecola\Researcher\PublicProfile::update($pdo, $orcid, $update, (string) ($me['email'] ?? ''));
+            if (array_key_exists('avatar', $fields)) {
+                $a = $fields['avatar'];
+                \Sciecola\Researcher\PublicProfile::setAvatar($pdo, $orcid, is_string($a) && $a !== '' ? $a : null);
+                $profile = \Sciecola\Researcher\PublicProfile::get($pdo, $orcid);
+            }
+            $updated = array_values(array_intersect(array_keys($fields), ['bio', 'title', 'department', 'socialLinks', 'avatar']));
+            $ignored = array_values(array_diff(array_keys($fields), $updated));
+            echo json_encode(['status' => 'success', 'updated' => $updated, 'ignored' => $ignored, 'profile' => $profile], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        } catch (Throwable $e) {
+            $code = $e->getCode() === 400 ? 400 : 500;
+            if ($code === 500) error_log('[my_profile] update: ' . $e->getMessage());
+            http_response_code($code);
+            echo json_encode(['status' => 'error', 'message' => $code === 400 ? $e->getMessage() : 'Profil gagal disimpan'], JSON_UNESCAPED_UNICODE);
+        }
         break;
 
     case 'sources':

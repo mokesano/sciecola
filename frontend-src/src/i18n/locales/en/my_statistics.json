@@ -63,7 +63,7 @@
     },
     "sources": {
       "title": "No citations yet",
-      "hint": "Citation sources appear once your publications are cited."
+      "hint": "Citation sources appear once your works are checked by the Sangia APIs citation crawler (OpenAlex, OpenCitations, Crossref, PubMed, Semantic Scholar)."
     },
     "articles": {
       "title": "No articles yet",
@@ -75,5 +75,7 @@
   "table_year": "Year",
   "articles_unit": "articles",
   "views_unit": "visits",
-  "retry": "Try again"
+  "retry": "Try again",
+  "ghost_country": "Country",
+  "sources_note": "Citations found by each source (Sangia APIs citation crawler) for {{n}} checked works. One citation can appear in several sources, so the bars are not additive."
 }

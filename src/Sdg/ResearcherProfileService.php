@@ -171,6 +171,10 @@ final class ResearcherProfileService
             }
         }
 
+        // Profil publik yang diatur pemilik di /dashboard/manage-profile menimpa data bawaan
+        // (nama tampilan, bio, foto, jabatan, institusi, lokasi, tautan). Kolom kosong diabaikan.
+        $profile = \Sciecola\Researcher\PublicProfile::apply($pdo, $orcid, $profile);
+
         return [
             'status'      => 'success',
             'orcid'       => $orcid,

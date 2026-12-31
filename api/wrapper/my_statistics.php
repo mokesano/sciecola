@@ -25,6 +25,10 @@ declare(strict_types=1);
  *   (pengunjung anonim tidak tercatat; kunjungan ke profil sendiri tidak dihitung).
  * - Negara pembaca: negara (researchers.country) para pengunjung tersebut.
  * - Publikasi, sitasi, SDG: ResearcherProfileService (database dulu, lalu mesin SDG).
+ * - Sumber sitasi: publications.citation_sources — jumlah sitasi per sumber dari perayap kutipan
+ *   Sangia APIs (OpenAlex, OpenCitations, Crossref, PubMed, Semantic Scholar), dijumlahkan untuk
+ *   semua karya peneliti. Bukan Scopus: label "Scopus (Sangia)" dulu hanya menandai bahwa
+ *   Sangia Wizdam Score dihitung oleh sangia-apis.
  * - Sitasi per bulan belum dilacak di mana pun → tidak dikirim (dulu angka acak).
  * Data yang belum ada dikirim sebagai array kosong; frontend menampilkan empty state.
  */
@@ -237,14 +241,39 @@ foreach (array_slice(array_values($profile['sdgFocus'] ?? []), 0, 8) as $s) {
     ];
 }
 
-// ── Sumber sitasi: hanya sumber yang benar-benar dipakai menghitung total sitasi ─
+// ── Sumber sitasi: jumlah per sumber (publications.citation_sources) untuk semua karya ──
+// Satu sitasi bisa tercatat di beberapa sumber, jadi batang tidak dijumlahkan; total sitasi
+// profil memakai jumlah terbesar per karya (CitationStore::updatePublication).
+$SOURCE_LABELS = [
+    'openalex' => 'OpenAlex', 'opencitations' => 'OpenCitations', 'crossref' => 'Crossref',
+    'pubmed' => 'PubMed', 'semantic_scholar' => 'Semantic Scholar',
+];
+$perSource = array_fill_keys(array_keys($SOURCE_LABELS), 0);
+$checked = 0; // karya yang sudah diperiksa perayap kutipan (citation_sources terisi)
+try {
+    foreach (array_chunk(array_keys($dois), 400) as $chunk) {
+        $in = implode(',', array_fill(0, count($chunk), '?'));
+        $st = $pdo->prepare("SELECT citation_sources FROM publications WHERE LOWER(doi) IN ($in) AND citation_sources IS NOT NULL");
+        $st->execute($chunk);
+        foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $json) {
+            $counts = json_decode((string) $json, true);
+            if (!is_array($counts)) continue;
+            $checked++;
+            foreach ($counts as $src => $n) {
+                $src = strtolower((string) $src);
+                if (isset($perSource[$src])) $perSource[$src] += max(0, (int) $n);
+            }
+        }
+    }
+} catch (Throwable $e) {
+    // Kolom citation_sources dibuat CitationSchema saat perayap pertama kali berjalan.
+    error_log('[my_statistics] citation sources: ' . $e->getMessage());
+}
 $sources = [];
-if ((int) ($profile['citations'] ?? 0) > 0) {
-    $sources[] = [
-        // Hanya hasil langsung sangia-apis yang menandai sumber Scopus.
-        'source' => (($profile['sangiaWizdamScore']['source'] ?? '') === 'api') ? 'Scopus (Sangia)' : 'OpenAlex',
-        'count'  => (int) $profile['citations'],
-    ];
+if ($checked > 0) {
+    foreach ($SOURCE_LABELS as $key => $label) {
+        $sources[] = ['key' => $key, 'source' => $label, 'count' => $perSource[$key]];
+    }
 }
 
 // ── Artikel teratas: sitasi terbanyak, lalu kunjungan, lalu tahun terbaru ────
@@ -278,5 +307,6 @@ echo json_encode([
     'sdgRadar'        => $sdgRadar,
     'demographics'    => $demographics,
     'citationSources' => $sources,
+    'citationSourcesChecked' => $checked, // jumlah karya yang sudah diperiksa sumber sitasinya
     'topArticles'     => $top,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

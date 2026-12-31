@@ -133,6 +133,7 @@ const AdminTeams = lazyPage(privatePages, 'AdminTeams');
 const Feeds = lazyPage(publicPages, 'Feeds');
 const PlatformOverview = lazyPage(publicPages, 'PlatformOverview');
 const MyProfile = lazyPage(privatePages, 'MyProfile');
+const ManageProfile = lazyPage(privatePages, 'ManageProfile');
 import LegacyRedirect from './components/shared/LegacyRedirect';
 const Dashboard = lazyPage(privatePages, 'Dashboard');
 const Messages = lazyPage(privatePages, 'Messages');
@@ -352,6 +353,7 @@ function App() {
               <Route path="/dashboard" element={<RequireAuth><Outlet /></RequireAuth>}>
                 <Route index element={<Dashboard />} />
                 <Route path="my-profile" element={<MyProfile />} />
+                <Route path="manage-profile" element={<ManageProfile />} />
                 <Route path="my-articles" element={<MyArticles />} />
                 <Route path="my-collections" element={<MyCollections />} />
                 <Route path="collections/:id" element={<CollectionDetail />} />

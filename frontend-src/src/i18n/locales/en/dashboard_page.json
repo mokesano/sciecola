@@ -93,7 +93,8 @@
     "notifications": "Notifications",
     "settings": "Settings",
     "aria": "User dashboard navigation",
-    "section": "My space"
+    "section": "My space",
+    "manage_profile": "Manage Profile"
   },
   "sdg_names": {
     "1": "No Poverty",

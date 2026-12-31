@@ -245,7 +245,7 @@ function route_api_wrapper(): void {
         'cache_handler.php', 'cache_migration.php', 'collaboration.php', 'contact.php', 'crawl_queue.php', 'cron_admin.php',
         'feeds.php', 'insights.php', 'innovation_marketplace.php', 'institution_profile.php', 'institutions.php', 'newsletter.php',
         'journal_profile.php', 'journals.php', 'landing_content.php',
-        'leaderboard.php', 'log_history.php', 'messages.php', 'my_activity.php',
+        'leaderboard.php', 'log_history.php', 'manage_profile.php', 'messages.php', 'my_activity.php',
         'my_articles.php', 'my_collections.php', 'my_impact_inputs.php', 'my_profile.php',
         'monitoring.php', 'my_statistics.php', 'notifications.php', 'partners.php', 'payments.php', 'payment_webhook.php', 'platform_stats.php', 'platform_timeline.php', 'premium.php',
         'profile_analysis.php', 'profile_lookup.php', 'projects.php', 'proxy.php', 'public_activity.php',

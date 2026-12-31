@@ -4,12 +4,15 @@ import { useTranslation } from 'react-i18next';
 /**
  * Tiga keadaan standar untuk grafik/tabel data (dipakai lintas halaman):
  *   status="loading" → kerangka berdenyut + pemutar, saat data sedang diambil
- *   status="empty"   → ikon + judul + petunjuk, saat data memang belum ada
+ *   status="empty"   → saat data memang belum ada. Bila `children` diberikan (grafik yang sama
+ *                      dengan data kosong/nol), grafik tetap digambar — sumbu X/Y & kisi terlihat —
+ *                      tetapi dibuat buram, dengan pesan di tengahnya. Tanpa `children`: kotak
+ *                      ikon + judul + petunjuk.
  *   status="error"   → ikon peringatan + pesan + tombol "Coba lagi", saat pemuatan gagal
  * Mengisi tinggi yang sama dengan grafiknya (prop `height`) agar tata letak tidak melompat.
  * Teks bawaan dari namespace i18n `common_ui` (data_states); bisa ditimpa lewat `title` / `hint` / `message`.
  */
-const ChartState = ({ status, height = 300, title, hint, message, onRetry, compact = false }) => {
+const ChartState = ({ status, height = 300, title, hint, message, onRetry, compact = false, children }) => {
   const { t } = useTranslation('common_ui');
   const box = `flex w-full flex-col items-center justify-center rounded-xl text-center ${compact ? 'px-4 py-8' : 'px-6'}`;
   const style = compact ? undefined : { minHeight: height };
@@ -53,7 +56,36 @@ const ChartState = ({ status, height = 300, title, hint, message, onRetry, compa
     );
   }
 
-  // empty
+  const emptyIcon = (
+    <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-hidden="true">
+      <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3v18h18M7 15l3-3 3 3 5-6" />
+      </svg>
+    </span>
+  );
+  const emptyHint = hint ?? t('data_states.empty.hint');
+
+  // empty + grafik hantu: kerangka grafik asli (sumbu, kisi, label) tanpa data, dibuat buram
+  if (children) {
+    return (
+      <div className="relative w-full" style={{ minHeight: height }}>
+        <div className="pointer-events-none select-none opacity-55 grayscale" aria-hidden="true" inert>{children}</div>
+        <div className="absolute inset-0 flex items-center justify-center p-4">
+          <div className="flex max-w-xs flex-col items-center rounded-xl border border-slate-200 bg-white/85 px-4 py-3 text-center shadow-sm">
+            <span className="mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-hidden="true">
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 3v18h18M7 15l3-3 3 3 5-6" />
+              </svg>
+            </span>
+            <p className="text-sm font-semibold text-slate-700">{title || t('data_states.empty.title')}</p>
+            {emptyHint && <p className="mt-0.5 text-[13px] leading-snug text-slate-500">{emptyHint}</p>}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // empty tanpa grafik
   return (
     <div className={`${box} border border-dashed border-slate-200 bg-slate-50/60`} style={style}>
       <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-400" aria-hidden="true">

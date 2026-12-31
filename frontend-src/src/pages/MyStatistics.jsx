@@ -163,6 +163,127 @@ const MyStatistics = () => {
   const articleState = viewState(main, topArticles.length > 0);
   const mainErr = { message: main.error, onRetry: retryMain };
 
+  /* ── Grafik sebagai fungsi data → dipakai untuk data asli dan untuk "grafik hantu" empty state
+        (data kosong/nol: sumbu X/Y & kisi tetap tampil, dibuat buram oleh ChartState). ── */
+  const GHOST_Y = [0, 4]; // rentang sumbu Y saat semua nilai 0 agar garis kisi & angka sumbu tetap terlihat
+  const ghostMonths = () => Array.from({ length: 12 }, (_, i) => {
+    const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 11 + i);
+    return { period: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, views: 0 };
+  });
+
+  const trendChart = (rows, ghost = false) => (
+    <ResponsiveContainer width="100%" height={350}>
+      <AreaChart data={rows} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
+        <defs>
+          <linearGradient id="msColorViews" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
+            <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+        <XAxis dataKey="period" tickFormatter={periodLabel} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} minTickGap={16} />
+        <YAxis allowDecimals={false} domain={ghost ? GHOST_Y : [0, 'auto']} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} width={36} />
+        {!ghost && <Tooltip content={<CustomTooltip labelFormatter={periodLabel} />} />}
+        <Area type="monotone" dataKey="views" name={t('chart.views')} stroke="#6366f1" strokeWidth={ghost ? 2 : 3} fillOpacity={1} fill="url(#msColorViews)" isAnimationActive={!ghost} />
+      </AreaChart>
+    </ResponsiveContainer>
+  );
+
+  const sdgRadarChart = (rows, ghost = false) => (
+    <ResponsiveContainer width="100%" height={300}>
+      <RadarChart cx="50%" cy="50%" outerRadius="78%" data={rows}>
+        <PolarGrid stroke="#e5e7eb" />
+        <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#4b5563' }} />
+        <PolarRadiusAxis angle={30} domain={ghost ? [0, 100] : [0, 'dataMax']} tick={false} axisLine={false} />
+        <Radar name={t('chart_sdg_share')} dataKey="value" unit="%" stroke="#6366f1" fill="#6366f1" fillOpacity={0.4} strokeWidth={2} isAnimationActive={!ghost} />
+        {!ghost && <Tooltip content={<CustomTooltip labelFormatter={(l, p) => p?.[0]?.payload ? `${p[0].payload.subject} · ${p[0].payload.name} (${p[0].payload.articles} ${t('articles_unit')})` : l} />} />}
+      </RadarChart>
+    </ResponsiveContainer>
+  );
+  // < 3 SDG: radar tidak bermakna → batang mendatar dengan data yang sama
+  const sdgBarChart = (rows) => (
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
+        <XAxis type="number" domain={[0, 100]} unit="%" stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
+        <YAxis dataKey="subject" type="category" stroke="#6b7280" fontSize={12} width={64} axisLine={false} tickLine={false} />
+        <Tooltip content={<CustomTooltip labelFormatter={(l, p) => p?.[0]?.payload ? `${p[0].payload.subject} · ${p[0].payload.name}` : l} />} />
+        <Bar dataKey="value" unit="%" name={t('chart_sdg_share')} fill="#6366f1" radius={[0, 4, 4, 0]} barSize={22} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+  const ghostSdg = [1, 3, 6, 9, 13, 14].map((n) => ({ subject: `SDG ${n}`, value: 0 }));
+
+  const countryChart = (rows, ghost = false) => (
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={rows} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
+        <XAxis type="number" allowDecimals={false} domain={ghost ? GHOST_Y : [0, 'auto']} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
+        <YAxis dataKey="label" type="category" stroke="#6b7280" fontSize={12} width={110} axisLine={false} tickLine={false} />
+        {!ghost && <Tooltip content={<CustomTooltip />} />}
+        <Bar dataKey="views" name={t('chart.views')} fill="#10b981" radius={[0, 4, 4, 0]} barSize={20} isAnimationActive={!ghost} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+  const ghostCountries = Array.from({ length: 5 }, (_, i) => ({ label: `${t('ghost_country')} ${i + 1}`, views: 0 }));
+
+  const sourceChart = (rows, ghost = false) => (
+    <ResponsiveContainer width="100%" height={300}>
+      <BarChart data={rows} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+        <XAxis dataKey="source" stroke="#6b7280" fontSize={11} axisLine={false} tickLine={false} interval={0} />
+        <YAxis allowDecimals={false} domain={ghost ? GHOST_Y : [0, 'auto']} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} width={40} />
+        {!ghost && <Tooltip content={<CustomTooltip />} />}
+        <Bar dataKey="count" name={t('chart.citation')} fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={36} isAnimationActive={!ghost} />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+  const ghostSources = ['OpenAlex', 'OpenCitations', 'Crossref', 'PubMed', 'Semantic Scholar'].map((s) => ({ source: s, count: 0 }));
+
+  const articleTable = (rows, ghost = false) => (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-[15px]">
+        <thead className="bg-gray-50 text-gray-600">
+          <tr>
+            <th className="px-4 py-3 font-medium rounded-tl-lg">{t('table.title')}</th>
+            <th className="px-4 py-3 font-medium text-center">{t('table_year')}</th>
+            <th className="px-4 py-3 font-medium text-center">{t('table.views')}</th>
+            <th className="px-4 py-3 font-medium text-center rounded-tr-lg">{t('table.citations')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-100">
+          {ghost ? [72, 58, 66, 48, 60].map((w, i) => (
+            <tr key={i}>
+              <td className="px-4 py-3.5"><span className="block h-3 rounded bg-slate-200" style={{ width: `${w}%` }} /></td>
+              <td className="px-4 py-3.5"><span className="mx-auto block h-3 w-10 rounded bg-slate-200" /></td>
+              <td className="px-4 py-3.5"><span className="mx-auto block h-3 w-6 rounded bg-slate-200" /></td>
+              <td className="px-4 py-3.5"><span className="mx-auto block h-3 w-6 rounded bg-slate-200" /></td>
+            </tr>
+          )) : rows.map((a, idx) => (
+            <tr key={a.doi || idx} className="hover:bg-gray-50">
+              <td className="px-4 py-3 font-medium text-gray-900 max-w-[260px] truncate">
+                {a.doi
+                  ? <Link to={`/doi/${a.doi}`} className="hover:text-indigo-600"><RichText text={a.title} /></Link>
+                  : <RichText text={a.title} />}
+              </td>
+              <td className="px-4 py-3 text-center text-gray-600">{a.year || '—'}</td>
+              <td className="px-4 py-3 text-center text-gray-600">{fmt(a.views)}</td>
+              <td className="px-4 py-3 text-center font-semibold text-gray-900">{fmt(a.citations)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  /** Grafik data / loading / error / empty (dengan grafik hantu) dalam satu pemanggilan. */
+  const section = (state, height, render, ghost, empty, err) => (state === 'ready' ? render() : (
+    <ChartState status={state} height={height} title={state === 'empty' ? empty.title : undefined} hint={empty.hint} {...err}>
+      {state === 'empty' ? ghost() : undefined}
+    </ChartState>
+  ));
+  const emptyOf = (k) => ({ title: t(`empty.${k}.title`), hint: t(`empty.${k}.hint`) });
+
   return (
     <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
       {/* Breadcrumb */}
@@ -239,34 +360,15 @@ const MyStatistics = () => {
       <div className="mb-8">
         <Card
           title={t('sections.impact_trend')}
-          right={trendState === 'ready' && (
-            <span className="flex items-center gap-1.5 text-sm text-gray-600">
+          right={(trendState === 'ready' || trendState === 'empty') && (
+            <span className={`flex items-center gap-1.5 text-sm text-gray-600 ${trendState === 'empty' ? 'opacity-40' : ''}`}>
               <span className="w-3 h-3 rounded-full bg-indigo-500"></span> {t('chart.views')}
             </span>
           )}
           footer={<p className="mt-3 text-sm text-gray-500">{t('trend_note')}</p>}
         >
-          {trendState === 'ready' ? (
-            <ResponsiveContainer width="100%" height={350}>
-              <AreaChart data={series} margin={{ top: 5, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="msColorViews" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#6366f1" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#6366f1" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                <XAxis dataKey="period" tickFormatter={periodLabel} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} minTickGap={16} />
-                <YAxis allowDecimals={false} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} width={36} />
-                <Tooltip content={<CustomTooltip labelFormatter={periodLabel} />} />
-                <Area type="monotone" dataKey="views" name={t('chart.views')} stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#msColorViews)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <ChartState status={trendState} height={350}
-              title={trendState === 'empty' ? t('empty.trend.title') : undefined}
-              hint={t('empty.trend.hint')} message={trend.error} onRetry={retryTrend} />
-          )}
+          {section(trendState, 350, () => trendChart(series), () => trendChart(series.length ? series : ghostMonths(), true),
+            emptyOf('trend'), { message: trend.error, onRetry: retryTrend })}
         </Card>
       </div>
 
@@ -274,65 +376,20 @@ const MyStatistics = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <Card title={t('sections.sdg_profile')}
           footer={sdgState === 'ready' && <p className="text-center text-sm text-gray-500 mt-2">{t('sections.sdg_footnote')}</p>}>
-          {sdgState !== 'ready' ? (
-            <ChartState status={sdgState} height={300} title={sdgState === 'empty' ? t('empty.sdg.title') : undefined} hint={t('empty.sdg.hint')} {...mainErr} />
-          ) : sdgData.length >= 3 ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <RadarChart cx="50%" cy="50%" outerRadius="78%" data={sdgData}>
-                <PolarGrid stroke="#e5e7eb" />
-                <PolarAngleAxis dataKey="subject" tick={{ fontSize: 11, fill: '#4b5563' }} />
-                <PolarRadiusAxis angle={30} domain={[0, 'dataMax']} tick={false} axisLine={false} />
-                <Radar name={t('chart_sdg_share')} dataKey="value" unit="%" stroke="#6366f1" fill="#6366f1" fillOpacity={0.4} strokeWidth={2} />
-                <Tooltip content={<CustomTooltip labelFormatter={(l, p) => p?.[0]?.payload ? `${p[0].payload.subject} · ${p[0].payload.name} (${p[0].payload.articles} ${t('articles_unit')})` : l} />} />
-              </RadarChart>
-            </ResponsiveContainer>
-          ) : (
-            /* < 3 SDG: radar tidak bermakna → batang mendatar dengan data yang sama */
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={sdgData} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
-                <XAxis type="number" domain={[0, 100]} unit="%" stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
-                <YAxis dataKey="subject" type="category" stroke="#6b7280" fontSize={12} width={64} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip labelFormatter={(l, p) => p?.[0]?.payload ? `${p[0].payload.subject} · ${p[0].payload.name}` : l} />} />
-                <Bar dataKey="value" unit="%" name={t('chart_sdg_share')} fill="#6366f1" radius={[0, 4, 4, 0]} barSize={22} />
-              </BarChart>
-            </ResponsiveContainer>
-          )}
+          {section(sdgState, 300, () => (sdgData.length >= 3 ? sdgRadarChart(sdgData) : sdgBarChart(sdgData)),
+            () => sdgRadarChart(ghostSdg, true), emptyOf('sdg'), mainErr)}
         </Card>
 
         <Card title={t('sections.top_countries')}>
-          {countryState === 'ready' ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={demographics} layout="vertical" margin={{ top: 5, right: 30, left: 10, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#e5e7eb" />
-                <XAxis type="number" allowDecimals={false} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
-                <YAxis dataKey="label" type="category" stroke="#6b7280" fontSize={12} width={110} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="views" name={t('chart.views')} fill="#10b981" radius={[0, 4, 4, 0]} barSize={20} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <ChartState status={countryState} height={300} title={countryState === 'empty' ? t('empty.countries.title') : undefined} hint={t('empty.countries.hint')} {...mainErr} />
-          )}
+          {section(countryState, 300, () => countryChart(demographics), () => countryChart(ghostCountries, true), emptyOf('countries'), mainErr)}
         </Card>
       </div>
 
       {/* Tertiary Row: sumber sitasi & artikel teratas */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card title={t('sections.citation_sources')}>
-          {sourceState === 'ready' ? (
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={sources} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                <XAxis dataKey="source" stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
-                <YAxis allowDecimals={false} stroke="#6b7280" fontSize={12} axisLine={false} tickLine={false} />
-                <Tooltip content={<CustomTooltip />} />
-                <Bar dataKey="count" name={t('chart.citation')} fill="#f59e0b" radius={[4, 4, 0, 0]} barSize={48} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <ChartState status={sourceState} height={300} title={sourceState === 'empty' ? t('empty.sources.title') : undefined} hint={t('empty.sources.hint')} {...mainErr} />
-          )}
+        <Card title={t('sections.citation_sources')}
+          footer={sourceState === 'ready' && <p className="mt-2 text-sm text-gray-500">{t('sources_note', { n: fmt(data?.citationSourcesChecked) })}</p>}>
+          {section(sourceState, 300, () => sourceChart(sources), () => sourceChart(ghostSources, true), emptyOf('sources'), mainErr)}
         </Card>
 
         <Card title={t('sections.top_articles')}
@@ -341,36 +398,7 @@ const MyStatistics = () => {
               {t('sections.see_all_articles')}
             </Link>
           )}>
-          {articleState === 'ready' ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[15px]">
-                <thead className="bg-gray-50 text-gray-600">
-                  <tr>
-                    <th className="px-4 py-3 font-medium rounded-tl-lg">{t('table.title')}</th>
-                    <th className="px-4 py-3 font-medium text-center">{t('table_year')}</th>
-                    <th className="px-4 py-3 font-medium text-center">{t('table.views')}</th>
-                    <th className="px-4 py-3 font-medium text-center rounded-tr-lg">{t('table.citations')}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {topArticles.map((a, idx) => (
-                    <tr key={a.doi || idx} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 font-medium text-gray-900 max-w-[260px] truncate">
-                        {a.doi
-                          ? <Link to={`/doi/${a.doi}`} className="hover:text-indigo-600"><RichText text={a.title} /></Link>
-                          : <RichText text={a.title} />}
-                      </td>
-                      <td className="px-4 py-3 text-center text-gray-600">{a.year || '—'}</td>
-                      <td className="px-4 py-3 text-center text-gray-600">{fmt(a.views)}</td>
-                      <td className="px-4 py-3 text-center font-semibold text-gray-900">{fmt(a.citations)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <ChartState status={articleState} height={260} title={articleState === 'empty' ? t('empty.articles.title') : undefined} hint={t('empty.articles.hint')} {...mainErr} />
-          )}
+          {section(articleState, 260, () => articleTable(topArticles), () => articleTable([], true), emptyOf('articles'), mainErr)}
         </Card>
       </div>
     </main>

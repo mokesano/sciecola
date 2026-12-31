@@ -63,7 +63,7 @@
     },
     "sources": {
       "title": "Belum ada sitasi",
-      "hint": "Sumber sitasi tampil setelah publikasi Anda dikutip."
+      "hint": "Sumber sitasi tampil setelah karya Anda diperiksa perayap kutipan Sangia APIs (OpenAlex, OpenCitations, Crossref, PubMed, Semantic Scholar)."
     },
     "articles": {
       "title": "Belum ada artikel",
@@ -75,5 +75,7 @@
   "table_year": "Tahun",
   "articles_unit": "artikel",
   "views_unit": "kunjungan",
-  "retry": "Coba lagi"
+  "retry": "Coba lagi",
+  "ghost_country": "Negara",
+  "sources_note": "Jumlah sitasi yang ditemukan tiap sumber (perayap kutipan Sangia APIs) untuk {{n}} karya yang sudah diperiksa. Satu sitasi bisa tercatat di beberapa sumber, sehingga batang tidak dijumlahkan."
 }

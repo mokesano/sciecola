@@ -2,14 +2,13 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HirschValue } from '../components/researchers/HirschDrawer';
-import { BadgeCheck, ExternalLink, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
+import { BadgeCheck, ExternalLink, PencilLine, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import { Columns, CountUp, Gauge, HBars, Reveal, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
 import DashboardNav from '../components/dashboard/DashboardNav';
-import ImpactInputsCard from '../components/profile/ImpactInputsCard';
 import { doiPath } from '../utils/doi';
 import useMediaQuery from '../hooks/useMediaQuery';
 
@@ -21,6 +20,8 @@ import useMediaQuery from '../hooks/useMediaQuery';
  *   Bagian (kode M-xx diberi berurutan; bagian tanpa data tidak dirender):
  *     Biografi (ORCID) · Afiliasi & bidang riset (ORCID, Scopus, SINTA, kata kunci karya) · ID eksternal ·
  *     Pilar sosial & ekonomi · Fokus SDG · Publikasi · Kolaborator · Sumber & status data.
+ *   Halaman ini hanya MENAMPILKAN profil. Semua pengubahan (profil publik, foto, ID eksternal,
+ *   isian dampak) ada di /dashboard/manage-profile.
  * Lebar isi = lebar navbar/footer (padding yang sama), bukan max-w-7xl.
  */
 
@@ -153,9 +154,6 @@ const MyProfile = () => {
   const fmt2 = (v) => (v === null || v === undefined ? '—' : Number(v).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
   const [toast, setToast] = useState({ show: false, message: '', type: 'success' });
-  const [editingId, setEditingId] = useState(null);
-  const [editValue, setEditValue] = useState('');
-  const [savingId, setSavingId] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
@@ -247,40 +245,7 @@ const MyProfile = () => {
     }
   };
 
-  /** Simpan ID ke server (action=external_ids) dan pakai jawaban server sebagai state. */
-  const persistIds = async (ids) => {
-    const res = await fetch('/api/my_profile.php', {
-      method: 'POST', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'external_ids', ids }),
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || json?.status !== 'success') throw new Error(json?.message || `HTTP ${res.status}`);
-    setExternalIds(applyIds(json.externalIds || {}));
-  };
-
-  const handleSaveId = async () => {
-    const value = editValue.trim();
-    const current = externalIds.find(id => id.key === editingId);
-    // kosong = hapus ID yang tersimpan (ID dari ORCID tidak bisa dihapus di sini)
-    if (!value && current?.source !== 'saved') { showToast(t('toasts.id_empty'), 'error'); return; }
-    if (value && value === current?.value && current?.source === 'saved') { setEditingId(null); setEditValue(''); return; }
-    setSavingId(true);
-    try {
-      await persistIds({ [editingId]: value });
-      setEditingId(null); setEditValue('');
-      if (editingId === 'scopusId' || editingId === 'sintaId') {
-        // afiliasi & bidang riset dari ID yang baru disimpan
-        fetch(`/api/my_profile.php?orcid=${encodeURIComponent(user.orcid)}&action=sources`, { credentials: 'same-origin' })
-          .then(r => r.json()).then(json => { if (Array.isArray(json.sources)) setSources(json.sources); }).catch(() => {});
-      }
-      showToast(value ? t('toasts.id_updated') : t('toasts.id_removed'));
-    } catch (err) {
-      showToast(`${t('toasts.id_save_error')} ${err.message}`, 'error');
-    } finally {
-      setSavingId(false);
-    }
-  };
+  // Mengubah ID eksternal & isian dampak: /dashboard/manage-profile (halaman ini hanya menampilkan).
 
   const tableView = useMediaQuery('(min-width: 768px)');
   const profile = data?.profile;
@@ -390,7 +355,10 @@ const MyProfile = () => {
               className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-white/10 disabled:opacity-60">
               <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> {refreshing ? t('footer.analyzing') : t('footer.refresh')}
             </button>
-            <Link to="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-semibold text-slate-200 hover:bg-white/10">
+            <Link to="/dashboard/manage-profile" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-semibold text-slate-200 hover:bg-white/10">
+              <PencilLine className="h-4 w-4" /> {t('header.manage')}
+            </Link>
+            <Link to="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-400 hover:text-white">
               <SettingsIcon className="h-4 w-4" /> {t('header.edit')}
             </Link>
           </div>
@@ -517,106 +485,60 @@ const MyProfile = () => {
         </Panel>
       )}
 
-      {/* ID eksternal */}
+      {/* ID eksternal — hanya tampilan; mengubah ID di /dashboard/manage-profile?tab=ids */}
       <Panel className="p-6 sm:p-8">
         <Eyebrow code={code('ids')}>{t('eyebrow.ids')}</Eyebrow>
-        <h2 className="text-xl font-semibold text-slate-900">{t('external_ids.title')}</h2>
-        <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('external_ids.subtitle')}</p>
-        {tableView ? (
-        <div className="mt-5 overflow-x-auto">
-            <table className="w-full text-[14px]">
-              <thead>
-                <tr className="border-b border-slate-200 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
-                  <th className="py-2 pr-4 text-left font-medium">{t('external_ids.platform')}</th>
-                  <th className="py-2 pr-4 text-left font-medium">{t('external_ids.value')}</th>
-                  <th className="py-2 pr-4 text-left font-medium">{t('external_ids.status')}</th>
-                  <th className="py-2 pr-4 text-left font-medium">{t('external_ids.last_sync')}</th>
-                  <th className="py-2 text-right font-medium">{t('external_ids.actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {externalIds.map((id) => (
-                  <tr key={id.key}>
-                    <td className="py-3 pr-4 font-medium text-slate-900">{id.type}</td>
-                    <td className="py-3 pr-4">
-                      {editingId === id.key ? (
-                        <>
-                          <input type="text" value={editValue} onChange={e => setEditValue(e.target.value)}
-                            onKeyDown={e => { if (e.key === 'Enter') handleSaveId(); if (e.key === 'Escape') setEditingId(null); }}
-                            placeholder={t(`external_ids.placeholder.${id.key}`)} disabled={savingId} autoFocus
-                            className="w-full max-w-xs rounded-lg border border-indigo-300 px-3 py-1.5 font-mono text-[14px] focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                          {id.source === 'saved' && <p className="mt-1 text-xs text-slate-500">{t('external_ids.clear_hint')}</p>}
-                        </>
-                      ) : (
-                        <span className={id.value ? 'font-mono text-slate-700' : 'italic text-slate-400'}>{id.value || t('external_ids.not_set')}</span>
-                      )}
-                    </td>
-                    <td className="py-3 pr-4">
-                      <span className={`rounded-full border px-2 py-0.5 text-[12px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
-                        {id.source === 'orcid' ? t('status.from_orcid') : t(`status.${id.status}`)}
-                      </span>
-                    </td>
-                    <td className="py-3 pr-4 text-slate-500">{id.lastSync}</td>
-                    <td className="py-3 text-right">
-                      {editingId === id.key ? (
-                        <span className="inline-flex gap-2">
-                          <button type="button" onClick={() => setEditingId(null)} disabled={savingId} className="rounded-lg px-2.5 py-1 text-[13px] text-slate-600 hover:bg-slate-100">{t('external_ids.cancel')}</button>
-                          <button type="button" onClick={handleSaveId} disabled={savingId} className="rounded-lg bg-slate-900 px-2.5 py-1 text-[13px] font-semibold text-white hover:bg-slate-800 disabled:opacity-60">{savingId ? t('external_ids.saving') : t('external_ids.save')}</button>
-                        </span>
-                      ) : (
-                        <button type="button" onClick={() => { setEditingId(id.key); setEditValue(id.value); }}
-                          className="rounded-lg border border-slate-200 px-2.5 py-1 text-[13px] font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-                          {id.value ? t('external_ids.edit') : t('external_ids.add')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-900">{t('external_ids.title')}</h2>
+            <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('external_ids.subtitle')}</p>
           </div>
-        ) : (
-          <ul className="mt-5 divide-y divide-slate-100">
-            {externalIds.map((id) => (
-              <li key={id.key} className="py-3">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-900">{id.type}</p>
-                    {editingId !== id.key && <p className={id.value ? 'font-mono text-[14px] text-slate-700' : 'text-[14px] italic text-slate-400'}>{id.value || t('external_ids.not_set')}</p>}
-                  </div>
-                  <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[12px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
-                    {id.source === 'orcid' ? t('status.from_orcid') : t(`status.${id.status}`)}
-                  </span>
-                </div>
-                {editingId === id.key ? (
-                  <div className="mt-2">
-                    <input type="text" value={editValue} onChange={e => setEditValue(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') handleSaveId(); if (e.key === 'Escape') setEditingId(null); }}
-                      placeholder={t(`external_ids.placeholder.${id.key}`)} disabled={savingId} autoFocus
-                      className="w-full rounded-lg border border-indigo-300 px-3 py-2 font-mono text-[14px] focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                    {id.source === 'saved' && <p className="mt-1 text-xs text-slate-500">{t('external_ids.clear_hint')}</p>}
-                    <div className="mt-2 flex justify-end gap-2">
-                      <button type="button" onClick={() => setEditingId(null)} disabled={savingId} className="rounded-lg px-3 py-1.5 text-[13px] text-slate-600 hover:bg-slate-100">{t('external_ids.cancel')}</button>
-                      <button type="button" onClick={handleSaveId} disabled={savingId} className="rounded-lg bg-slate-900 px-3 py-1.5 text-[13px] font-semibold text-white disabled:opacity-60">{savingId ? t('external_ids.saving') : t('external_ids.save')}</button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-1 flex items-center justify-between gap-3">
-                    <p className="text-[12px] text-slate-500">{id.lastSync}</p>
-                    <button type="button" onClick={() => { setEditingId(id.key); setEditValue(id.value); }}
-                      className="rounded-lg border border-slate-200 px-2.5 py-1 text-[13px] font-medium text-slate-700">{id.value ? t('external_ids.edit') : t('external_ids.add')}</button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
+          <Link to="/dashboard/manage-profile?tab=ids" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+            <PencilLine className="h-4 w-4" /> {t('external_ids.manage')}
+          </Link>
+        </div>
+        <div className="mt-5 overflow-x-auto">
+          <table className="w-full text-[14px]">
+            <thead>
+              <tr className="border-b border-slate-200 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
+                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.platform')}</th>
+                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.value')}</th>
+                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.status')}</th>
+                {tableView && <th className="py-2 text-left font-medium">{t('external_ids.last_sync')}</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {externalIds.map((id) => (
+                <tr key={id.key}>
+                  <td className="py-3 pr-4 font-medium text-slate-900">{id.type}</td>
+                  <td className="py-3 pr-4"><span className={id.value ? 'font-mono text-slate-700' : 'italic text-slate-400'}>{id.value || t('external_ids.not_set')}</span></td>
+                  <td className="py-3 pr-4">
+                    <span className={`rounded-full border px-2 py-0.5 text-[12px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
+                      {id.source === 'orcid' ? t('status.from_orcid') : t(`status.${id.status}`)}
+                    </span>
+                  </td>
+                  {tableView && <td className="py-3 text-slate-500">{id.lastSync}</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Panel>
 
       {/* Pilar sosial & ekonomi */}
       <div id="pillars" className="scroll-mt-24">
-        <ImpactInputsCard onSaved={() => showToast(t('toasts.inputs_saved'))} onRecalculate={handleRefresh} recalculating={refreshing}
-          className="sm:p-8" eyebrow={<Eyebrow code={code('pillars')}>{t('eyebrow.pillars')}</Eyebrow>} />
+        <Panel className="p-6 sm:p-8">
+          <Eyebrow code={code('pillars')}>{t('eyebrow.pillars')}</Eyebrow>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-semibold text-slate-900">{t('impact_inputs.title')}</h2>
+              <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('impact_inputs.moved')}</p>
+            </div>
+            <Link to="/dashboard/manage-profile?tab=impact" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
+              <PencilLine className="h-4 w-4" /> {t('impact_inputs.manage')}
+            </Link>
+          </div>
+        </Panel>
       </div>
 
       {/* Fokus SDG */}

@@ -93,7 +93,8 @@
     "notifications": "Notifikasi",
     "settings": "Pengaturan",
     "aria": "Navigasi dasbor pengguna",
-    "section": "Ruang saya"
+    "section": "Ruang saya",
+    "manage_profile": "Kelola Profil"
   },
   "sdg_names": {
     "1": "Tanpa Kemiskinan",
