@@ -45,7 +45,8 @@
     "more": "Statistics",
     "aria": "Chart of works per publication year",
     "hover": "{{y}}: {{n}} works",
-    "range": "{{from}}–{{to}}"
+    "range": "{{from}}–{{to}}",
+    "hover_value": "{{n}} works"
   },
   "sdgs": {
     "title": "SDG focus",
@@ -114,5 +115,51 @@
     "15": "Life on Land",
     "16": "Peace, Justice and Strong Institutions",
     "17": "Partnerships for the Goals"
+  },
+  "gh": {
+    "home": "Home",
+    "you": "You",
+    "view_profile": "View profile",
+    "top_title": "Top publications",
+    "top_manage": "Manage",
+    "top_filter": "Find a publication…",
+    "top_no_match": "No matching publications.",
+    "top_empty": "No publications yet",
+    "top_empty_hint": "Publications from your ORCID profile will appear here.",
+    "show_more": "Show more",
+    "show_less": "Show less",
+    "workspace": "Workspace",
+    "years_empty": "No works recorded yet",
+    "years_empty_hint": "The chart fills in once the works on your ORCID profile are mapped.",
+    "feed_title": "Recent activity",
+    "feed_filter": "Filter",
+    "feed_all": "All activity",
+    "feed_empty": "No activity yet",
+    "feed_empty_type": "No activity of this type",
+    "feed_empty_hint": "Your activity from the last 30 days (viewing, saving, searching, analysing) will appear here.",
+    "verb": {
+      "viewed": "viewed",
+      "saved": "saved",
+      "downloaded": "downloaded",
+      "searched": "searched",
+      "analyzed": "analysed",
+      "shared": "shared",
+      "commented": "commented on",
+      "exported": "exported",
+      "updated": "updated",
+      "collaborated": "collaborated on"
+    },
+    "latest_title": "Latest updates",
+    "latest_all": "All notifications",
+    "latest_empty": "No updates yet",
+    "latest_empty_hint": "Message, comment and collaboration notifications will appear here.",
+    "sdg_explore": "Explore SDGs",
+    "sdg_empty": "No SDG focus yet",
+    "sdg_empty_hint": "Your SDG focus forms once your works are mapped to SDGs.",
+    "collab_title": "Collaborators",
+    "collab_explore": "Collaboration Hub",
+    "collab_empty": "No collaborators yet",
+    "collab_empty_hint": "Co-authors of your works will appear here.",
+    "collab_shared": "{{n}} shared works"
   }
 }

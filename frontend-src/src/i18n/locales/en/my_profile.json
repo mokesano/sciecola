@@ -248,7 +248,8 @@
   },
   "bio": {
     "title": "Biography",
-    "source": "Source: biography on your ORCID record"
+    "source": "Source: biography on your ORCID record",
+    "source_manage": "Source: Manage Profile"
   },
   "research": {
     "title": "Affiliation & research areas",

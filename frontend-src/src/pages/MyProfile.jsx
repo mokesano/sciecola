@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { HirschValue } from '../components/researchers/HirschDrawer';
-import { BadgeCheck, ExternalLink, PencilLine, RefreshCw, Settings as SettingsIcon, UserRound } from 'lucide-react';
+import { BadgeCheck, ExternalLink, PencilLine, RefreshCw, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import { Columns, CountUp, Gauge, HBars, Reveal, at } from '../components/shared/Viz';
@@ -18,10 +18,11 @@ import useMediaQuery from '../hooks/useMediaQuery';
  *   Hero : identitas, ORCID (terverifikasi bila ditautkan lewat ORCID OAuth), Sangia Wizdam Score
  *          dengan empat pilar; baris angka dari profil.
  *   Bagian (kode M-xx diberi berurutan; bagian tanpa data tidak dirender):
- *     Biografi (ORCID) · Afiliasi & bidang riset (ORCID, Scopus, SINTA, kata kunci karya) · ID eksternal ·
- *     Pilar sosial & ekonomi · Fokus SDG · Publikasi · Kolaborator · Sumber & status data.
+ *     Biografi (ORCID / Kelola Profil) · Afiliasi & bidang riset (ORCID, Scopus, SINTA, kata kunci karya) ·
+ *     Fokus SDG · Publikasi · Kolaborator · Sumber & status data.
  *   Halaman ini hanya MENAMPILKAN profil. Semua pengubahan (profil publik, foto, ID eksternal,
- *   isian dampak) ada di /dashboard/manage-profile.
+ *   isian dampak, pengaturan akun) ada di /dashboard/manage-profile — tidak diulang di sini
+ *   (tabel ID eksternal & panel pilar dampak dipindahkan ke sana).
  * Lebar isi = lebar navbar/footer (padding yang sama), bukan max-w-7xl.
  */
 
@@ -47,12 +48,6 @@ const weightPct = (w) => (w == null ? null : Number(w) <= 1 ? Math.round(Number(
 const SDG_COLORS = {
   1: '#e5243b', 2: '#dda63a', 3: '#4c9f38', 4: '#c5192d', 5: '#ff3a21', 6: '#26bde2', 7: '#fcc30b', 8: '#a21942', 9: '#fd6925',
   10: '#dd1367', 11: '#fd9d24', 12: '#bf8b2e', 13: '#3f7e44', 14: '#0a97d9', 15: '#56c02b', 16: '#00689d', 17: '#19486a',
-};
-
-const STATUS_CLASS = {
-  synced:  'bg-emerald-50 text-emerald-700 border-emerald-200',
-  pending: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-  not_set: 'bg-slate-50 text-slate-500 border-slate-200',
 };
 
 /* ─── Sangia Wizdam Score (hero) ─────────────────────────────────────────── */
@@ -101,7 +96,7 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
       {missing.length > 0 && (
         <p className="mt-4 text-[13px] text-amber-200/90">
           {t('wizdam.missing', { p: missing.map((k) => t(`wizdam.parts.${k}`)).join(' & ') })}{' '}
-          <a href="#pillars" className="font-semibold underline decoration-amber-200/50 underline-offset-2 hover:text-amber-100">{t('wizdam.fill')}</a>
+          <Link to="/dashboard/manage-profile?tab=impact" className="font-semibold underline decoration-amber-200/50 underline-offset-2 hover:text-amber-100">{t('wizdam.fill')}</Link>
         </p>
       )}
     </div>
@@ -318,7 +313,7 @@ const MyProfile = () => {
   const keywords = (profile.topKeywords ?? []).map((k) => k.text).filter(Boolean)
     .filter((k) => !interests.some((i) => i.toLowerCase() === k.toLowerCase())).slice(0, 20);
   const hasResearch = affiliations.length > 0 || interests.length > 0 || keywords.length > 0 || sources.length > 0;
-  const visible = [bio && 'bio', hasResearch && 'research', 'ids', 'pillars', sdgRows.length > 0 && 'sdg',
+  const visible = [bio && 'bio', hasResearch && 'research', sdgRows.length > 0 && 'sdg',
     (trend.length > 0 || recent.length > 0) && 'pubs', collaborators.length > 0 && 'collab', 'data'].filter(Boolean);
   const code = (k) => `M-${String(visible.indexOf(k) + 1).padStart(2, '0')}`;
 
@@ -358,9 +353,6 @@ const MyProfile = () => {
             <Link to="/dashboard/manage-profile" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-4 py-2.5 text-[14px] font-semibold text-slate-200 hover:bg-white/10">
               <PencilLine className="h-4 w-4" /> {t('header.manage')}
             </Link>
-            <Link to="/dashboard/settings" className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-[14px] font-medium text-slate-400 hover:text-white">
-              <SettingsIcon className="h-4 w-4" /> {t('header.edit')}
-            </Link>
           </div>
         </div>
         <WizdamPanel w={w} t={t} fmt2={fmt2} locale={locale} />
@@ -398,7 +390,7 @@ const MyProfile = () => {
           <Eyebrow code={code('bio')}>{t('eyebrow.bio')}</Eyebrow>
           <h2 className="text-xl font-semibold text-slate-900">{t('bio.title')}</h2>
           <p className="mt-3 max-w-4xl whitespace-pre-line text-[15px] leading-relaxed text-slate-700">{bio}</p>
-          <p className="mt-3 font-mono text-[11px] text-slate-400">{t('bio.source')}</p>
+          <p className="mt-3 font-mono text-[11px] text-slate-400">{(profile.publicProfileFields ?? []).includes('bio') ? t('bio.source_manage') : t('bio.source')}</p>
         </Panel>
       )}
 
@@ -485,62 +477,6 @@ const MyProfile = () => {
         </Panel>
       )}
 
-      {/* ID eksternal — hanya tampilan; mengubah ID di /dashboard/manage-profile?tab=ids */}
-      <Panel className="p-6 sm:p-8">
-        <Eyebrow code={code('ids')}>{t('eyebrow.ids')}</Eyebrow>
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-900">{t('external_ids.title')}</h2>
-            <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('external_ids.subtitle')}</p>
-          </div>
-          <Link to="/dashboard/manage-profile?tab=ids" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-            <PencilLine className="h-4 w-4" /> {t('external_ids.manage')}
-          </Link>
-        </div>
-        <div className="mt-5 overflow-x-auto">
-          <table className="w-full text-[14px]">
-            <thead>
-              <tr className="border-b border-slate-200 font-mono text-[10px] uppercase tracking-[0.12em] text-slate-400">
-                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.platform')}</th>
-                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.value')}</th>
-                <th className="py-2 pr-4 text-left font-medium">{t('external_ids.status')}</th>
-                {tableView && <th className="py-2 text-left font-medium">{t('external_ids.last_sync')}</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {externalIds.map((id) => (
-                <tr key={id.key}>
-                  <td className="py-3 pr-4 font-medium text-slate-900">{id.type}</td>
-                  <td className="py-3 pr-4"><span className={id.value ? 'font-mono text-slate-700' : 'italic text-slate-400'}>{id.value || t('external_ids.not_set')}</span></td>
-                  <td className="py-3 pr-4">
-                    <span className={`rounded-full border px-2 py-0.5 text-[12px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
-                      {id.source === 'orcid' ? t('status.from_orcid') : t(`status.${id.status}`)}
-                    </span>
-                  </td>
-                  {tableView && <td className="py-3 text-slate-500">{id.lastSync}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-
-      {/* Pilar sosial & ekonomi */}
-      <div id="pillars" className="scroll-mt-24">
-        <Panel className="p-6 sm:p-8">
-          <Eyebrow code={code('pillars')}>{t('eyebrow.pillars')}</Eyebrow>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-semibold text-slate-900">{t('impact_inputs.title')}</h2>
-              <p className="mt-1 max-w-3xl text-[14px] text-slate-500">{t('impact_inputs.moved')}</p>
-            </div>
-            <Link to="/dashboard/manage-profile?tab=impact" className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-[13px] font-semibold text-slate-700 hover:border-slate-300 hover:bg-slate-50">
-              <PencilLine className="h-4 w-4" /> {t('impact_inputs.manage')}
-            </Link>
-          </div>
-        </Panel>
-      </div>
-
       {/* Fokus SDG */}
       {sdgRows.length > 0 && (
         <Panel className="p-6 sm:p-8">
@@ -624,7 +560,7 @@ const MyProfile = () => {
             ['source', data.data_source === 'database' ? t('data.from_db') : t('data.from_engine')],
             ['analysis', analysis?.complete === false ? t('data.analysis_partial', { a: fmt(analysis.analyzed), b: fmt(analysis.total) }) : t('data.analysis_done', { a: fmt(analyzed) })],
             ['wizdam', !w ? '—' : w.source === 'estimate' ? t('wizdam.estimate_short') : t('wizdam.api', { d: w.calculatedAt ? fmtDate(w.calculatedAt) : '—' })],
-            ['ids', t('data.ids', { n: externalIds.filter((x) => x.value).length, total: externalIds.length })],
+            ['ids', <Link to="/dashboard/manage-profile?tab=ids" className="text-indigo-600 hover:underline">{t('data.ids', { n: externalIds.filter((x) => x.value).length, total: externalIds.length })}</Link>],
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">{t(`data.labels.${k}`)}</dt>

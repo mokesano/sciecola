@@ -45,7 +45,8 @@
     "more": "Statistik",
     "aria": "Grafik jumlah karya per tahun terbit",
     "hover": "{{y}}: {{n}} karya",
-    "range": "{{from}}–{{to}}"
+    "range": "{{from}}–{{to}}",
+    "hover_value": "{{n}} karya"
   },
   "sdgs": {
     "title": "Fokus SDG",
@@ -114,5 +115,51 @@
     "15": "Ekosistem Daratan",
     "16": "Perdamaian, Keadilan dan Kelembagaan Tangguh",
     "17": "Kemitraan untuk Mencapai Tujuan"
+  },
+  "gh": {
+    "home": "Beranda",
+    "you": "Anda",
+    "view_profile": "Lihat profil",
+    "top_title": "Publikasi teratas",
+    "top_manage": "Kelola",
+    "top_filter": "Cari publikasi…",
+    "top_no_match": "Tidak ada publikasi yang cocok.",
+    "top_empty": "Belum ada publikasi",
+    "top_empty_hint": "Publikasi dari profil ORCID Anda akan tampil di sini.",
+    "show_more": "Tampilkan lebih banyak",
+    "show_less": "Tampilkan lebih sedikit",
+    "workspace": "Ruang kerja",
+    "years_empty": "Belum ada karya tercatat",
+    "years_empty_hint": "Grafik terisi setelah karya di profil ORCID Anda dipetakan.",
+    "feed_title": "Aktivitas terbaru",
+    "feed_filter": "Saring",
+    "feed_all": "Semua aktivitas",
+    "feed_empty": "Belum ada aktivitas",
+    "feed_empty_type": "Tidak ada aktivitas jenis ini",
+    "feed_empty_hint": "Aktivitas 30 hari terakhir (melihat, menyimpan, mencari, menganalisis) akan tampil di sini.",
+    "verb": {
+      "viewed": "melihat",
+      "saved": "menyimpan",
+      "downloaded": "mengunduh",
+      "searched": "mencari",
+      "analyzed": "menganalisis",
+      "shared": "membagikan",
+      "commented": "mengomentari",
+      "exported": "mengekspor",
+      "updated": "memperbarui",
+      "collaborated": "berkolaborasi pada"
+    },
+    "latest_title": "Kabar terbaru",
+    "latest_all": "Semua notifikasi",
+    "latest_empty": "Belum ada kabar",
+    "latest_empty_hint": "Notifikasi pesan, komentar, dan kolaborasi akan tampil di sini.",
+    "sdg_explore": "Jelajahi SDG",
+    "sdg_empty": "Belum ada fokus SDG",
+    "sdg_empty_hint": "Fokus SDG terbentuk setelah karya Anda dipetakan ke SDG.",
+    "collab_title": "Kolaborator",
+    "collab_explore": "Collaboration Hub",
+    "collab_empty": "Belum ada kolaborator",
+    "collab_empty_hint": "Rekan penulis dari karya Anda akan tampil di sini.",
+    "collab_shared": "{{n}} karya bersama"
   }
 }

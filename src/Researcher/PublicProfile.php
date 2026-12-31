@@ -267,10 +267,11 @@ final class PublicProfile
         }
         $map = ['displayName' => 'name', 'bio' => 'bio', 'position' => 'title', 'department' => 'department',
                 'company' => 'univ', 'location' => 'location', 'publicEmail' => 'email'];
+        $applied = []; // kunci profil yang berasal dari Kelola Profil (mis. untuk label sumber bio)
         foreach ($map as $from => $to) {
-            if ($p[$from] !== '') $profile[$to] = $p[$from];
+            if ($p[$from] !== '') { $profile[$to] = $p[$from]; $applied[] = $to; }
         }
-        if ($p['avatar'] !== null) $profile['avatar'] = $p['avatar'];
+        if ($p['avatar'] !== null) { $profile['avatar'] = $p['avatar']; $applied[] = 'avatar'; }
         if ($p['collaborationStatus'] !== '') $profile['collaborationStatus'] = $p['collaborationStatus'];
         $links = is_array($profile['socialLinks'] ?? null) ? $profile['socialLinks'] : [];
         if ($p['website'] !== '') $links['website'] = $p['website'];
@@ -288,6 +289,7 @@ final class PublicProfile
         $links['accounts'] = $p['socialLinks'];
         $profile['socialLinks'] = $links;
         $profile['publicProfileUpdatedAt'] = $p['updatedAt'];
+        $profile['publicProfileFields'] = $applied;
         return $profile;
     }
 

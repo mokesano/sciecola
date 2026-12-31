@@ -248,7 +248,8 @@
   },
   "bio": {
     "title": "Biografi",
-    "source": "Sumber: biografi di profil ORCID"
+    "source": "Sumber: biografi di profil ORCID",
+    "source_manage": "Sumber: Kelola Profil"
   },
   "research": {
     "title": "Afiliasi & bidang riset",
