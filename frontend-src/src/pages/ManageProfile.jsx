@@ -9,7 +9,8 @@ import ExternalIdsCard from '../components/profile/ExternalIdsCard';
 import ImpactInputsCard from '../components/profile/ImpactInputsCard';
 
 /*
- * Kelola Profil (/dashboard/manage-profile) — tempat MENGUBAH profil; /dashboard/my-profile
+ * Kelola Profil (/dashboard/manage-profile) — satu-satunya halaman profil pribadi (/dashboard/my-profile
+ * dinonaktifkan dan dialihkan ke sini; tampilan profil = halaman publik /orcid/:id). Dulu: /dashboard/my-profile
  * hanya MENAMPILKAN. Tata letak meniru GitHub Settings → Public profile:
  *   kepala akun (foto, nama, "akun pribadi Anda", tombol ke profil) · menu pengaturan di kiri ·
  *   isi di kanan (judul bergaris bawah, formulir, foto profil di kolom kanan, tombol hijau).
@@ -108,6 +109,14 @@ const FormSkeleton = () => (
   </div>
 );
 
+/* Isian yang bisa diisi awal dari data ORCID/artikel (GET ?part=source). Isian yang sama persis
+ * dengan data sumber dikirim kosong saat disimpan, sehingga tetap mengikuti ORCID bila berubah;
+ * hanya isian yang diubah pengguna yang menjadi isian Kelola Profil. */
+const SOURCE_FIELDS = ['displayName', 'bio', 'position', 'department', 'company', 'location', 'website'];
+const SRC_KEY = { displayName: 'name' };
+const srcOf = (src, k) => String(src?.[SRC_KEY[k] || k] || '');
+const sameList = (a, b) => a.filter(Boolean).join('\n') === b.filter(Boolean).join('\n');
+
 /* ── Tab: Profil publik ──────────────────────────────────────────────────── */
 const PublicProfileTab = ({ t, user, updateUser }) => {
   const [state, setState] = useState({ status: 'loading', error: '' });
@@ -121,6 +130,9 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
   const [attempt, setAttempt] = useState(0);
   const fileRef = useRef(null);
   const menuRef = useRef(null);
+  const savedRef = useRef({});      // isian tersimpan di database (sebelum diisi awal)
+  const dirtyRef = useRef(new Set()); // isian yang sudah disentuh pengguna (tidak ditimpa isian awal)
+  const [source, setSource] = useState({ status: 'loading', data: null });
 
   useEffect(() => {
     let alive = true;
@@ -129,6 +141,7 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
       .then((d) => {
         if (!alive) return;
         const p = d.profile || {};
+        savedRef.current = p;
         setForm({
           displayName: p.displayName || '', publicEmail: p.publicEmail || '', bio: p.bio || '', website: p.website || '',
           socialLinks: [0, 1, 2, 3].map((i) => p.socialLinks?.[i] || ''), company: p.company || '', position: p.position || '',
@@ -142,6 +155,34 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
     return () => { alive = false; };
   }, [attempt, t]);
 
+  // Data ORCID/artikel (dulu tampil di /dashboard/my-profile) untuk isian awal.
+  useEffect(() => {
+    let alive = true;
+    api('/api/manage_profile.php?part=source', {}, t('manage.source.error'))
+      .then((d) => alive && setSource({ status: 'ready', data: d.source || {} }))
+      .catch(() => alive && setSource({ status: 'error', data: null }));
+    return () => { alive = false; };
+  }, [t]);
+  useEffect(() => {
+    if (!form || source.status !== 'ready') return;
+    const s = source.data; const saved = savedRef.current;
+    setForm((f) => {
+      const n = { ...f };
+      SOURCE_FIELDS.forEach((k) => { if (!saved[k] && !dirtyRef.current.has(k) && !n[k] && srcOf(s, k)) n[k] = srcOf(s, k); });
+      const links = (s.socialLinks || []).slice(0, 4);
+      if (links.length && !(saved.socialLinks || []).some(Boolean) && !dirtyRef.current.has('socialLinks') && !n.socialLinks.some(Boolean)) {
+        n.socialLinks = [0, 1, 2, 3].map((i) => links[i] || '');
+      }
+      return n;
+    });
+  }, [source, form === null]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Isian ini masih sama dengan data ORCID (belum diubah) → tampil keterangan "Dari ORCID". */
+  const fromSource = (k) => source.status === 'ready' && !savedRef.current[k] && srcOf(source.data, k) !== '' && form?.[k] === srcOf(source.data, k);
+  const SourceTag = ({ k }) => fromSource(k) && (
+    <span className="ml-2 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px align-middle text-[11px] font-medium text-emerald-700">{t('manage.source.badge')}</span>
+  );
+
   useEffect(() => {
     if (!menuOpen) return undefined;
     const close = (e) => { if (!menuRef.current?.contains(e.target)) setMenuOpen(false); };
@@ -151,16 +192,28 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
     return () => { document.removeEventListener('mousedown', close); document.removeEventListener('keydown', esc); };
   }, [menuOpen]);
 
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  const setSocial = (i) => (e) => setForm((f) => ({ ...f, socialLinks: f.socialLinks.map((v, j) => (j === i ? e.target.value : v)) }));
+  const set = (k) => (e) => { dirtyRef.current.add(k); setForm((f) => ({ ...f, [k]: e.target.value })); };
+  const setSocial = (i) => (e) => { dirtyRef.current.add('socialLinks'); setForm((f) => ({ ...f, socialLinks: f.socialLinks.map((v, j) => (j === i ? e.target.value : v)) })); };
+  const applyAffiliation = (a) => {
+    ['company', 'department', 'position'].forEach((k) => dirtyRef.current.add(k));
+    setForm((f) => ({ ...f, company: a.name || f.company, department: a.department || f.department, position: a.role || f.position }));
+  };
 
   const save = async (e) => {
     e.preventDefault();
     setSaving(true); setFlash(null);
     try {
-      const d = await api('/api/manage_profile.php', { method: 'POST', body: JSON.stringify({ action: 'save', profile: form }) }, t('manage.errors.save'));
+      // Isian yang sama dengan data ORCID tidak disimpan sebagai isian sendiri (tetap mengikuti ORCID).
+      const payload = { ...form };
+      if (source.status === 'ready') {
+        SOURCE_FIELDS.forEach((k) => { if (fromSource(k)) payload[k] = ''; });
+        if (!(savedRef.current.socialLinks || []).some(Boolean) && sameList(form.socialLinks, source.data.socialLinks || [])) payload.socialLinks = [];
+      }
+      const d = await api('/api/manage_profile.php', { method: 'POST', body: JSON.stringify({ action: 'save', profile: payload }) }, t('manage.errors.save'));
       const p = d.profile || {};
-      setForm((f) => ({ ...f, website: p.website || '', socialLinks: [0, 1, 2, 3].map((i) => p.socialLinks?.[i] || '') }));
+      savedRef.current = p;
+      setForm((f) => ({ ...f, website: p.website || (payload.website === '' ? f.website : ''),
+        socialLinks: (p.socialLinks || []).some(Boolean) ? [0, 1, 2, 3].map((i) => p.socialLinks?.[i] || '') : f.socialLinks }));
       if (p.displayName && p.displayName !== user?.name) updateUser?.({ name: p.displayName });
       setFlash({ type: 'success', message: t('manage.flash.saved') });
     } catch (err) {
@@ -209,7 +262,14 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
       <Flash flash={flash} onClose={() => setFlash(null)} />
       <div className="flex flex-col-reverse gap-8 md:flex-row">
         <form className="min-w-0 flex-1 md:max-w-[440px]" onSubmit={save} noValidate>
-          <Field id="mp-name" label={t('manage.fields.name')} hint={t('manage.hints.name')}>
+          {source.status === 'loading' && (
+            <p className="mb-4 flex items-center gap-2 text-[12px] text-slate-500" aria-live="polite">
+              <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />{t('manage.source.loading')}
+            </p>
+          )}
+          {source.status === 'error' && <p className="mb-4 text-[12px] text-amber-700">{t('manage.source.error')}</p>}
+          {source.status === 'ready' && SOURCE_FIELDS.some(fromSource) && <p className="mb-4 text-[12px] leading-snug text-slate-500">{t('manage.source.note')}</p>}
+          <Field id="mp-name" label={<>{t('manage.fields.name')}<SourceTag k="displayName" /></>} hint={t('manage.hints.name')}>
             <input id="mp-name" className={inputCls} value={form.displayName} onChange={set('displayName')} maxLength={120} placeholder={defaults.name || ''} />
           </Field>
 
@@ -220,19 +280,19 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
             </select>
           </Field>
 
-          <Field id="mp-bio" label={t('manage.fields.bio')} hint={t('manage.hints.bio')}>
+          <Field id="mp-bio" label={<>{t('manage.fields.bio')}<SourceTag k="bio" /></>} hint={t('manage.hints.bio')}>
             <textarea id="mp-bio" rows={4} className={`${inputCls} resize-y`} value={form.bio} onChange={set('bio')} maxLength={BIO_MAX} placeholder={t('manage.placeholders.bio')} />
             <p className={`mt-1 text-right text-[12px] ${form.bio.length > BIO_MAX - 40 ? 'text-amber-600' : 'text-slate-400'}`}>{form.bio.length}/{BIO_MAX}</p>
           </Field>
 
-          <Field id="mp-position" label={t('manage.fields.position')}>
+          <Field id="mp-position" label={<>{t('manage.fields.position')}<SourceTag k="position" /></>}>
             <input id="mp-position" className={inputCls} value={form.position} onChange={set('position')} maxLength={120} placeholder={t('manage.placeholders.position')} />
           </Field>
-          <Field id="mp-department" label={t('manage.fields.department')}>
+          <Field id="mp-department" label={<>{t('manage.fields.department')}<SourceTag k="department" /></>}>
             <input id="mp-department" className={inputCls} value={form.department} onChange={set('department')} maxLength={150} placeholder={t('manage.placeholders.department')} />
           </Field>
 
-          <Field id="mp-url" label={t('manage.fields.website')}>
+          <Field id="mp-url" label={<>{t('manage.fields.website')}<SourceTag k="website" /></>}>
             <input id="mp-url" type="url" inputMode="url" className={inputCls} value={form.website} onChange={set('website')} maxLength={255} placeholder="https://" />
           </Field>
 
@@ -249,10 +309,37 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
             </div>
           </fieldset>
 
-          <Field id="mp-company" label={t('manage.fields.company')} hint={t('manage.hints.company')}>
+          {source.status === 'ready' && (source.data.researchInterests || []).length > 0 && (
+            <div className="mb-5">
+              <p className="mb-1.5 text-[14px] font-semibold text-slate-900">{t('manage.source.interests')}</p>
+              <div className="flex flex-wrap gap-1.5">
+                {source.data.researchInterests.slice(0, 20).map((k) => <span key={k} className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700">{k}</span>)}
+              </div>
+              <p className="mt-1 text-[12px] text-slate-500">{t('manage.source.interests_hint')}</p>
+            </div>
+          )}
+          <Field id="mp-company" label={<>{t('manage.fields.company')}<SourceTag k="company" /></>} hint={t('manage.hints.company')}>
             <input id="mp-company" className={inputCls} value={form.company} onChange={set('company')} maxLength={150} placeholder={defaults.company || ''} />
           </Field>
-          <Field id="mp-location" label={t('manage.fields.location')}>
+          {source.status === 'ready' && (source.data.affiliations || []).length > 0 && (
+            <div className="-mt-2 mb-5 rounded-md border border-slate-200">
+              <p className="border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold text-slate-600">
+                {t(source.data.affiliationSource === 'article' ? 'manage.source.aff_article' : 'manage.source.aff_orcid')}
+              </p>
+              <ul className="divide-y divide-slate-100">
+                {source.data.affiliations.slice(0, 6).map((a, i) => (
+                  <li key={`${a.name}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[13px]">
+                    <span className="min-w-0">
+                      <span className="block truncate font-medium text-slate-800">{a.name}</span>
+                      {(a.role || a.department) && <span className="block truncate text-[12px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ')}</span>}
+                    </span>
+                    <button type="button" onClick={() => applyAffiliation(a)} className="shrink-0 rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 text-[12px] font-medium text-slate-700 hover:bg-slate-100">{t('manage.source.use')}</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <Field id="mp-location" label={<>{t('manage.fields.location')}<SourceTag k="location" /></>}>
             <input id="mp-location" className={inputCls} value={form.location} onChange={set('location')} maxLength={120} placeholder={defaults.location || ''} />
           </Field>
           <Field id="mp-collab" label={t('manage.fields.collaboration')} hint={t('manage.hints.collaboration')}>

@@ -133,7 +133,6 @@ const AdminTeams = lazyPage(privatePages, 'AdminTeams');
 // Impor Halaman User Dashboard 
 const Feeds = lazyPage(publicPages, 'Feeds');
 const PlatformOverview = lazyPage(publicPages, 'PlatformOverview');
-const MyProfile = lazyPage(privatePages, 'MyProfile');
 const ManageProfile = lazyPage(privatePages, 'ManageProfile');
 import LegacyRedirect from './components/shared/LegacyRedirect';
 const Dashboard = lazyPage(privatePages, 'Dashboard');
@@ -355,7 +354,9 @@ function App() {
                 <Route index element={<Dashboard />} />
                 {/* Semua menu pengguna: satu tata letak bergaya GitHub (kepala akun + menu samping) */}
                 <Route element={<WorkspaceLayout />}>
-                <Route path="my-profile" element={<MyProfile />} />
+                {/* /dashboard/my-profile dinonaktifkan: tampilannya sama dengan profil publik /orcid/:id;
+                    datanya kini mengisi formulir Kelola Profil. Alamat lama dialihkan. */}
+                <Route path="my-profile" element={<Navigate to="/dashboard/manage-profile" replace />} />
                 <Route path="manage-profile" element={<ManageProfile />} />
                 <Route path="my-articles" element={<MyArticles />} />
                 <Route path="my-collections" element={<MyCollections />} />
@@ -370,7 +371,7 @@ function App() {
                 </Route>
               </Route>
               {/* Alamat lama halaman pengguna → /dashboard/… (query & hash ikut) */}
-              <Route path="/my-profile" element={<LegacyRedirect to="/dashboard/my-profile" />} />
+              <Route path="/my-profile" element={<Navigate to="/dashboard/manage-profile" replace />} />
               <Route path="/my-articles" element={<LegacyRedirect to="/dashboard/my-articles" />} />
               <Route path="/my-collections" element={<LegacyRedirect to="/dashboard/my-collections" />} />
               <Route path="/collections/:id" element={<LegacyRedirect to="/dashboard/collections/:id" />} />

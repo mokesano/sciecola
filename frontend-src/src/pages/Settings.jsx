@@ -181,7 +181,7 @@ function ProfileTab({ user, config, busy, run, login, linkOrcid, t, ta }) {
           </div>
         </div>
         <div className="flex justify-between items-center">
-          <Link to="/dashboard/my-profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
+          <Link to="/dashboard/manage-profile" className="text-[15px] text-indigo-600 hover:underline">{ta('settings.research_profile_link')}</Link>
           <button type="button" className={btnPrimary} disabled={busy === 'name' || !name.trim() || name.trim() === user.name} onClick={saveName}>
             {busy === 'name' ? t('actions.saving') : t('actions.save')}
           </button>

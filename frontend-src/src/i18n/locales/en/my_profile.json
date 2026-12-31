@@ -339,6 +339,17 @@
       "save": "Couldn't save profile",
       "avatar": "Couldn't save profile picture",
       "image": "The file couldn't be read as an image."
+    },
+    "source": {
+      "badge": "From ORCID",
+      "loading": "Loading profile data from ORCID to prefill the form…",
+      "error": "ORCID data could not be loaded, so the form is not prefilled. You can still fill it in.",
+      "note": "Fields marked \"From ORCID\" come from ORCID or your latest article. As long as you leave them unchanged they keep following ORCID; edit a field to show your own version.",
+      "aff_article": "Affiliations on your latest article",
+      "aff_orcid": "Affiliations on ORCID",
+      "use": "Use",
+      "interests": "Research interests (ORCID)",
+      "interests_hint": "Managed in your ORCID account; updated automatically."
     }
   }
 }

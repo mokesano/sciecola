@@ -13,7 +13,9 @@ import InitialsAvatar from '../shared/InitialsAvatar';
  * butir menu di sini.
  */
 
-const CONTAINER = 'mx-auto w-full max-w-[1280px] px-4 sm:px-6 lg:px-8';
+// Ukuran meniru GitHub Settings (Primer): container-xl 1280px, padding 16px (24px ≥ md), sidebar
+// 256px (≥ lg; 220px md) dengan jarak 24px, item menu 14px/20px · padding 6px 8px · ikon 16px.
+const CONTAINER = 'mx-auto w-full max-w-[1280px] px-4 md:px-6';
 
 const I = {
   user: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
@@ -39,7 +41,7 @@ const I = {
  */
 export const WORKSPACE_GROUPS = [
   { key: 'profile', items: [
-    { key: 'my_profile', to: '/dashboard/my-profile', icon: I.user },
+    // /dashboard/my-profile dinonaktifkan (tampilannya = profil publik /orcid/:id; "Lihat profil publik" di kepala).
     { key: 'public_profile', to: '/dashboard/manage-profile', icon: I.pencil, tab: 'public' },
     { key: 'external_ids', to: '/dashboard/manage-profile?tab=ids', icon: I.id, tab: 'ids' },
     { key: 'impact', to: '/dashboard/manage-profile?tab=impact', icon: I.impact, tab: 'impact' },
@@ -75,7 +77,7 @@ export const isWorkspaceItemActive = (item, pathname, search) => {
 
 const Icon = ({ d, className = 'h-4 w-4' }) => (
   <svg className={`${className} shrink-0`} fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={d} />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.75" d={d} />
   </svg>
 );
 
@@ -116,20 +118,20 @@ const WorkspaceLayout = () => {
   const nav = (
     <nav aria-label={t('sidebar.aria')}>
       {groups.map((g, gi) => (
-        <div key={g.key} className={gi ? 'mt-3 border-t border-slate-200 pt-3' : ''}>
-          {gi > 0 && <p className="mb-1 px-2 text-[12px] font-semibold text-slate-500">{t(`ws.groups.${g.key}`)}</p>}
-          <ul className="space-y-0.5">
+        <div key={g.key} className={gi ? 'mt-2 border-t border-[#d1d9e0] pt-2' : ''}>
+          {gi > 0 && <p className="px-2 py-1.5 text-[12px] font-semibold leading-[18px] text-[#59636e]">{t(`ws.groups.${g.key}`)}</p>}
+          <ul className="space-y-px">
             {g.items.map((it) => {
               const on = isWorkspaceItemActive(it, pathname, search);
               const badge = it.badge ? unread[it.badge] : 0;
               return (
                 <li key={it.key}>
                   <Link to={it.to} aria-current={on ? 'page' : undefined}
-                    className={`relative flex items-center gap-2 rounded-md px-2 py-1.5 text-[14px] ${on ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-100'}`}>
-                    {on && <span className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-blue-600" aria-hidden="true" />}
-                    <span className="text-slate-500"><Icon d={it.icon} /></span>
+                    className={`relative flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-[14px] leading-5 text-[#1f2328] ${on ? 'bg-[#818b981f] font-semibold' : 'hover:bg-[#818b981a]'}`}>
+                    {on && <span className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-md bg-[#0969da]" aria-hidden="true" />}
+                    <span className="text-[#59636e]"><Icon d={it.icon} /></span>
                     <span className="flex-1 truncate">{t(`ws.items.${it.key}`)}</span>
-                    {badge > 0 && <span className="rounded-full bg-slate-200 px-1.5 text-[11px] font-semibold text-slate-700">{badge}</span>}
+                    {badge > 0 && <span className="rounded-full bg-[#818b981f] px-1.5 text-[12px] font-medium leading-[18px] text-[#1f2328]">{badge}</span>}
                   </Link>
                 </li>
               );
@@ -142,16 +144,16 @@ const WorkspaceLayout = () => {
 
   return (
     <main className="w-full bg-white pb-16 pt-[60px]">
-      <div className={`${CONTAINER} pt-8`}>
+      <div className={`${CONTAINER} pt-6 md:pt-8`}>
         {/* Kepala akun — seperti GitHub "Name (handle) · Your personal account" */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-3">
-            <InitialsAvatar name={user?.name} seed={user?.orcid || user?.email} className="h-12 w-12 rounded-full ring-1 ring-slate-200" textClassName="text-base" />
+            <InitialsAvatar name={user?.name} seed={user?.orcid || user?.email} className="h-12 w-12 rounded-full ring-1 ring-[#d1d9e0]" textClassName="text-base" />
             <div className="min-w-0">
-              <p className="truncate text-[20px] font-semibold leading-tight text-slate-900">
-                {user?.name} {user?.orcid && <span className="font-normal text-slate-500">({user.orcid})</span>}
+              <p className="truncate text-[20px] font-semibold leading-[30px] text-[#1f2328]">
+                {user?.name} {user?.orcid && <span className="font-normal text-[#59636e]">({user.orcid})</span>}
               </p>
-              <p className="text-[14px] text-slate-500">{t('ws.personal_account')}</p>
+              <p className="text-[14px] leading-5 text-[#59636e]">{t('ws.personal_account')}</p>
             </div>
           </div>
           <div className="flex gap-2">
@@ -162,9 +164,9 @@ const WorkspaceLayout = () => {
           </div>
         </div>
 
-        <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+        <div className="flex flex-col gap-4 md:flex-row md:gap-6">
           {/* Layar lebar: menu samping tetap · layar sempit: tombol menu */}
-          <aside className="hidden md:block md:w-64 md:shrink-0">
+          <aside className="hidden md:block md:w-[220px] md:shrink-0 lg:w-64">
             <div className="sticky top-[84px] max-h-[calc(100vh-100px)] overflow-y-auto pl-2">{nav}</div>
           </aside>
           <div className="md:hidden">

@@ -13,6 +13,8 @@ declare(strict_types=1);
  *
  * Endpoints:
  *   GET  /api/manage_profile.php                       isian tersimpan + nilai bawaan (placeholder)
+ *   GET  /api/manage_profile.php?part=source           data profil dari ORCID/artikel (isian awal formulir;
+ *                                                       pengganti tampilan /dashboard/my-profile yang dinonaktifkan)
  *   POST /api/manage_profile.php {action:"save", profile:{...}}
  *   POST /api/manage_profile.php {action:"avatar", image:"data:image/webp;base64,..."}
  *   POST /api/manage_profile.php {action:"remove_avatar"}
@@ -79,6 +81,45 @@ $defaults = static function () use ($pdo, $orcid, $user): array {
 
 $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 try {
+    if ($method === 'GET' && ($_GET['part'] ?? '') === 'source') {
+        // Data yang dulu tampil di /dashboard/my-profile (biografi, afiliasi, jabatan, lokasi, tautan),
+        // TANPA isian Kelola Profil, agar formulir bisa diisi awal dengan data asli. Dipanggil terpisah
+        // dari GET utama karena profil yang belum tersimpan di database diambil dari ORCID (lebih lama).
+        @set_time_limit(60);
+        ob_start();
+        try {
+            $p = \Sciecola\Sdg\ResearcherProfileService::build($orcid, ['with_impact' => false, 'public_overlay' => false, 'time_budget' => 20.0])['profile'] ?? [];
+        } finally {
+            ob_end_clean();
+        }
+        $str = static fn ($v): string => is_string($v) ? trim($v) : '';
+        $aff = [];
+        foreach ((array) ($p['affiliations'] ?? []) as $a) {
+            if (!is_array($a) || $str($a['name'] ?? null) === '') continue;
+            $aff[] = ['name' => $str($a['name']), 'department' => $str($a['department'] ?? null), 'role' => $str($a['role'] ?? null)];
+        }
+        $links = [];
+        foreach ((array) ($p['socialLinks'] ?? []) as $k => $u) {
+            // ORCID & Scopus sudah tampil sebagai ID; tautan lain (LinkedIn, ResearchGate, Scholar, situs) diisikan.
+            if (in_array($k, ['orcid', 'scopus', 'accounts'], true) || !is_string($u) || !preg_match('#^https?://#i', $u)) continue;
+            $links[$k] = $u;
+        }
+        $title = $str($p['title'] ?? null);
+        $location = $str($p['location'] ?? null);
+        mp_out(['status' => 'success', 'source' => [
+            'name'         => $str($p['name'] ?? null),
+            'bio'          => $str($p['bio'] ?? null),
+            'position'     => $title === 'Researcher' ? ($aff[0]['role'] ?? '') : $title, // 'Researcher' = bawaan bila ORCID kosong
+            'department'   => $str($p['department'] ?? null) ?: ($aff[0]['department'] ?? ''),
+            'company'      => $str($p['univ'] ?? null) ?: ($aff[0]['name'] ?? ''),
+            'location'     => $location === 'Unknown' ? '' : $location,
+            'website'      => $links['website'] ?? '',
+            'socialLinks'  => array_values(array_diff_key($links, ['website' => 1])),
+            'affiliations' => $aff,
+            'affiliationSource' => $p['affiliationSource'] ?? null,
+            'researchInterests' => array_values(array_filter(array_map($str, (array) ($p['researchInterests'] ?? [])))),
+        ]]);
+    }
     if ($method === 'GET') {
         mp_out(['status' => 'success', 'orcid' => $orcid, 'profile' => PublicProfile::get($pdo, $orcid), 'defaults' => $defaults()]);
     }

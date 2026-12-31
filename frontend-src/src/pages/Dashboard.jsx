@@ -146,7 +146,7 @@ const Dashboard = () => {
     unreadNotif > 0 && { k: 'notif', to: '/dashboard/notifications', text: t('todo.notif', { n: fmt(unreadNotif) }) },
     unreadMsg > 0 && { k: 'msg', to: '/dashboard/messages', text: t('todo.msg', { n: fmt(unreadMsg) }) },
     !orcid && { k: 'orcid', to: '/dashboard/settings', text: t('todo.orcid') },
-    analysis && analysis.complete === false && { k: 'analysis', to: '/dashboard/my-profile', text: t('todo.analysis', { a: fmt(analysis.analyzed), n: fmt(analysis.total) }) },
+    analysis && analysis.complete === false && { k: 'analysis', to: orcid ? `/orcid/${orcid}` : '/dashboard/manage-profile', text: t('todo.analysis', { a: fmt(analysis.analyzed), n: fmt(analysis.total) }) },
     p && !p.bio && { k: 'bio', to: '/dashboard/manage-profile', text: t('todo.bio') },
     p && ids && !hasExternal && !p.scopusId && { k: 'ids', to: '/dashboard/manage-profile?tab=ids', text: t('todo.ids') },
   ].filter(Boolean);
@@ -157,7 +157,7 @@ const Dashboard = () => {
     { k: 'citations', v: p?.citations },
     { k: 'h_index', v: p?.hIndex },
     { k: 'i10', v: p?.i10Index },
-    { k: 'wizdam', v: typeof wizdam === 'number' ? fmt2(wizdam) : null, raw: true, to: '/dashboard/my-profile' },
+    { k: 'wizdam', v: typeof wizdam === 'number' ? fmt2(wizdam) : null, raw: true, to: orcid ? `/orcid/${orcid}` : '/dashboard/manage-profile' },
     { k: 'sdgs', v: p?.sdgsInvolved ? `${p.sdgsInvolved}/17` : null, raw: true },
   ];
 
@@ -215,7 +215,7 @@ const Dashboard = () => {
   /* ── Kolom kiri ─────────────────────────────────────────────────────────── */
   const left = (
     <div className="space-y-6">
-      <Link to="/dashboard/my-profile" className="flex items-center gap-2 rounded-md px-1 py-1 text-[14px] font-semibold text-slate-900 hover:bg-slate-100">
+      <Link to={orcid ? `/orcid/${orcid}` : '/dashboard/manage-profile'} className="flex items-center gap-2 rounded-md px-1 py-1 text-[14px] font-semibold text-slate-900 hover:bg-slate-100">
         <InitialsAvatar src={p?.avatar} name={user?.name} seed={orcid} className="h-5 w-5 rounded-full" textClassName="text-[9px]" />
         <span className="truncate">{user?.name}</span>
         <Octicon d={IC.chevron} className="h-3.5 w-3.5 text-slate-500" />
@@ -310,7 +310,7 @@ const Dashboard = () => {
 
       {/* Ringkasan riset */}
       <Box title={t('tiles.label')} bodyClass="p-0"
-        action={orcid && <SeeAll to="/dashboard/my-profile">{t('gh.view_profile')}</SeeAll>}>
+        action={orcid && <SeeAll to={`/orcid/${orcid}`}>{t('gh.view_profile')}</SeeAll>}>
         {profileStatus === 'error' ? (
           <div className="p-4"><ChartState status="error" compact message={profileSrc.error || t('error')} onRetry={retryProfile} /></div>
         ) : (

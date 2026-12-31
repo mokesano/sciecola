@@ -6,7 +6,7 @@ export { default as Admin } from '../pages/Admin';
 export { default as AdminPanel } from '../pages/AdminPanel';
 export { default as AdminLandingContent } from '../pages/AdminLandingContent';
 export { default as AdminTeams } from '../pages/AdminTeams';
-export { default as MyProfile } from '../pages/MyProfile';
+// MyProfile (/dashboard/my-profile) dinonaktifkan; rute itu dialihkan ke Kelola Profil.
 export { default as ManageProfile } from '../pages/ManageProfile';
 export { default as Dashboard } from '../pages/Dashboard';
 export { default as Messages } from '../pages/Messages';

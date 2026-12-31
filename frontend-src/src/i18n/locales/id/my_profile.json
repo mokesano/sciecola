@@ -339,6 +339,17 @@
       "save": "Profil gagal disimpan",
       "avatar": "Foto profil gagal disimpan",
       "image": "Berkas tidak dapat dibaca sebagai gambar."
+    },
+    "source": {
+      "badge": "Dari ORCID",
+      "loading": "Memuat data profil dari ORCID untuk isian awal…",
+      "error": "Data ORCID belum dapat dimuat; isian awal tidak tersedia. Anda tetap bisa mengisi formulir.",
+      "note": "Isian bertanda \"Dari ORCID\" diambil dari ORCID atau artikel terbaru Anda. Selama tidak diubah, isian itu tetap mengikuti ORCID; ubah isiannya bila ingin menampilkan versi Anda sendiri.",
+      "aff_article": "Afiliasi pada artikel terbaru",
+      "aff_orcid": "Afiliasi di ORCID",
+      "use": "Pakai",
+      "interests": "Minat riset (ORCID)",
+      "interests_hint": "Diatur di akun ORCID Anda; diperbarui otomatis."
     }
   }
 }

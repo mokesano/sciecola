@@ -63,7 +63,8 @@ final class ResearcherProfileService
     // ukuran halaman maksimal daftar karya (WorkPanel di ResearcherProfile.jsx), bukan batas analisis.
 
     /**
-     * @param array{refresh?:bool,time_budget?:float,with_impact?:bool} $opts
+     * @param array{refresh?:bool,time_budget?:float,with_impact?:bool,public_overlay?:bool} $opts
+     *        public_overlay=false: tanpa isian Kelola Profil (data asli ORCID/artikel, untuk isian awal formulir)
      * @return array{status:string,orcid:string,profile:array,works:array,data_source:string,analysis:array}
      */
     public static function build(string $orcid, array $opts = []): array
@@ -173,7 +174,9 @@ final class ResearcherProfileService
 
         // Profil publik yang diatur pemilik di /dashboard/manage-profile menimpa data bawaan
         // (nama tampilan, bio, foto, jabatan, institusi, lokasi, tautan). Kolom kosong diabaikan.
-        $profile = \Sciecola\Researcher\PublicProfile::apply($pdo, $orcid, $profile);
+        if ($opts['public_overlay'] ?? true) {
+            $profile = \Sciecola\Researcher\PublicProfile::apply($pdo, $orcid, $profile);
+        }
 
         return [
             'status'      => 'success',
