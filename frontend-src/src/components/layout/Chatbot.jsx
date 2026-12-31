@@ -38,7 +38,6 @@ const Chatbot = () => {
 
   const [isOpen, setIsOpen]       = useState(false);
   const [activeTab, setActiveTab] = useState('home');
-  const [hoverTab, setHoverTab]   = useState(null); // tab yang sedang ditunjuk kursor/fokus keyboard
   const [messages, setMessages]   = useState([]);
   const [input, setInput]         = useState('');
   const [isTyping, setIsTyping]   = useState(false);
@@ -113,8 +112,9 @@ const Chatbot = () => {
   };
 
   /*
-   * Ikon tab bawah, masing-masing dua versi: `solid` (penuh) untuk tab yang sedang ditunjuk kursor
-   * — atau tab aktif bila tidak ada yang ditunjuk — dan `outline` untuk tab lainnya.
+   * Ikon tab bawah, masing-masing dua versi: `solid` (penuh) untuk tab aktif (yang terakhir diklik)
+   * dan `outline` untuk tab lainnya. Saat ditunjuk kursor, ikon tab lain hanya berubah warna
+   * dari abu-abu menjadi ungu.
    * Home outline = public/assets/icon/messages.svg (ditanam langsung agar mengikuti currentColor).
    */
   const TAB_ICONS = {
@@ -415,7 +415,7 @@ const Chatbot = () => {
           )}
 
           {/* ── BOTTOM TAB BAR ───────────────────────────────────── */}
-          <div className="bg-white border-t border-gray-200 flex shrink-0" onMouseLeave={() => setHoverTab(null)}>
+          <div className="bg-white border-t border-gray-200 flex shrink-0">
             {[
               { key: 'home',     label: t('ui.tab_home')     },
               { key: 'messages', label: t('ui.tab_messages') },
@@ -424,15 +424,13 @@ const Chatbot = () => {
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                onMouseEnter={() => setHoverTab(tab.key)}
-                onFocus={() => setHoverTab(tab.key)}
-                onBlur={() => setHoverTab(null)}
-                className={`flex-1 flex flex-col items-center justify-center py-3 gap-1 text-sm font-medium transition-colors ${
-                  activeTab === tab.key ? 'text-indigo-600' : 'text-gray-400 hover:text-gray-600'
+                aria-current={activeTab === tab.key ? 'page' : undefined}
+                className={`group flex-1 flex flex-col items-center justify-center py-3 gap-1 text-sm font-medium transition-colors ${
+                  activeTab === tab.key ? 'text-indigo-600' : 'text-gray-400 hover:text-indigo-600 focus-visible:text-indigo-600'
                 }`}
               >
-                <span className={activeTab === tab.key ? 'text-indigo-600' : 'text-gray-400'}>
-                  {TAB_ICONS[tab.key][(hoverTab ?? activeTab) === tab.key ? 'solid' : 'outline']}
+                <span className={activeTab === tab.key ? 'text-indigo-600' : 'text-gray-400 transition-colors group-hover:text-indigo-600 group-focus-visible:text-indigo-600'}>
+                  {TAB_ICONS[tab.key][activeTab === tab.key ? 'solid' : 'outline']}
                 </span>
                 {tab.label}
               </button>
