@@ -278,8 +278,9 @@ const SdgsCluster = () => {
       .then((d) => {
         if (cancelled) return;
         if (d.status !== 'success') throw new Error(d.message);
+        // Tidak memilih SDG otomatis: halaman dibuka dalam tampilan menyeluruh (roda 17 SDG
+        // tanpa sorotan, pusat = total artikel); panel detail baru muncul setelah pengguna memilih.
         setData(d); setFailed(false);
-        setSelected((cur) => cur ?? ([...d.sdgs].sort((a, b) => b.articles - a.articles)[0]?.articles ? [...d.sdgs].sort((a, b) => b.articles - a.articles)[0].sdg : null));
       })
       .catch((e) => { if (!cancelled) { console.error('[SdgsCluster]', e); setFailed(true); } })
       .finally(() => { if (!cancelled) setLoading(false); });
