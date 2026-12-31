@@ -7,17 +7,31 @@ declare(strict_types=1);
  * Copyright (c) 2017-2026 Sangia Publishing House
  * Copyright (c) 2017-2026 Rochmady
  * Distributed under the MIT License.
- * 
+ *
  * @ingroup api
- * @brief My Statistics API.
- * Returns time-series impact data derived from the researcher's ORCID profile.
- * 
+ * @brief My Statistics API — data halaman /dashboard/my-statistics.
+ *
  * Endpoints:
- * GET /api/my_statistics.php?orcid=...&range=12
+ *   GET /api/my_statistics.php?orcid=...                ringkasan, profil SDG, negara pembaca,
+ *                                                       sumber sitasi, artikel teratas
+ *   GET /api/my_statistics.php?orcid=...&part=trends&range=1|6|12|all
+ *                                                       tren kunjungan profil (ringan; tanpa
+ *                                                       membangun profil, dipanggil ulang saat
+ *                                                       rentang diganti)
+ *
+ * Semua angka berasal dari data nyata:
+ * - Kunjungan profil/artikel: user_activity_log (activity_type 'viewed'; kategori 'researcher'
+ *   dengan target ORCID, kategori 'article' dengan target DOI), hanya pengguna lain yang login
+ *   (pengunjung anonim tidak tercatat; kunjungan ke profil sendiri tidak dihitung).
+ * - Negara pembaca: negara (researchers.country) para pengunjung tersebut.
+ * - Publikasi, sitasi, SDG: ResearcherProfileService (database dulu, lalu mesin SDG).
+ * - Sitasi per bulan belum dilacak di mana pun → tidak dikirim (dulu angka acak).
+ * Data yang belum ada dikirim sebagai array kosong; frontend menampilkan empty state.
  */
 
 error_reporting(E_ALL & ~E_NOTICE & ~E_DEPRECATED);
 header('Content-Type: application/json; charset=utf-8');
+header('Cache-Control: no-store');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, X-Auth-Token');
@@ -27,16 +41,102 @@ if (!defined('ROOT_PATH')) define('ROOT_PATH', dirname(__DIR__, 2));
 if (!defined('DB_DATABASE')) require_once ROOT_PATH . '/config/config.php';
 require_once ROOT_PATH . '/includes/autoload.php';
 
-$orcid = trim($_GET['orcid'] ?? '');
-$range = min(60, max(3, (int)($_GET['range'] ?? 12)));
-
-if (empty($orcid) || !preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i', $orcid)) {
-    http_response_code(400);
-    echo json_encode(['status' => 'error', 'message' => 'Parameter orcid valid diperlukan']);
+function ms_fail(int $code, string $message): void
+{
+    http_response_code($code);
+    echo json_encode(['status' => 'error', 'message' => $message], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// ── Ambil profil lewat ResearcherProfileService (database dulu, lalu mesin SDG) ──
+$orcid = strtoupper(trim((string) ($_GET['orcid'] ?? '')));
+if ($orcid === '' || !preg_match('/^\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/', $orcid)) {
+    ms_fail(400, 'Parameter orcid valid diperlukan');
+}
+$part = (string) ($_GET['part'] ?? 'main');
+
+/**
+ * Tren kunjungan profil per hari (range=1 → 30 hari terakhir) atau per bulan (6, 12, all).
+ * 'all' dimulai dari bulan kunjungan pertama (paling sedikit 12, paling banyak 60 bulan).
+ * Dikelompokkan di PHP agar sama di MySQL & PostgreSQL. Bucket tanpa kunjungan bernilai 0;
+ * `total` = jumlah kunjungan dalam rentang (0 → frontend menampilkan empty state).
+ */
+function ms_trends(PDO $pdo, string $orcid, string $range): array
+{
+    $now = new DateTimeImmutable('now');
+    $all = static function (string $since) use ($pdo, $orcid): array {
+        $st = $pdo->prepare(
+            "SELECT created_at FROM user_activity_log
+              WHERE activity_type = 'viewed' AND category = 'researcher'
+                AND UPPER(target_id) = ? AND UPPER(orcid) <> ? AND created_at >= ?"
+        );
+        $st->execute([$orcid, $orcid, $since]);
+        return $st->fetchAll(PDO::FETCH_COLUMN);
+    };
+
+    if ($range === '1') {
+        $start = $now->setTime(0, 0)->modify('-29 days');
+        $buckets = [];
+        for ($d = $start; $d <= $now; $d = $d->modify('+1 day')) $buckets[$d->format('Y-m-d')] = 0;
+        foreach ($all($start->format('Y-m-d H:i:s')) as $ts) {
+            $k = substr((string) $ts, 0, 10);
+            if (isset($buckets[$k])) $buckets[$k]++;
+        }
+        $unit = 'day';
+    } else {
+        if ($range === 'all') {
+            $st = $pdo->prepare(
+                "SELECT MIN(created_at) FROM user_activity_log
+                  WHERE activity_type = 'viewed' AND category = 'researcher'
+                    AND UPPER(target_id) = ? AND UPPER(orcid) <> ?"
+            );
+            $st->execute([$orcid, $orcid]);
+            $first = $st->fetchColumn();
+            $months = 12;
+            if ($first) {
+                $f = new DateTimeImmutable(substr((string) $first, 0, 7) . '-01');
+                $months = (int) (($now->format('Y') - $f->format('Y')) * 12 + $now->format('n') - $f->format('n')) + 1;
+            }
+            $months = max(12, min(60, $months));
+        } else {
+            $months = $range === '6' ? 6 : 12;
+        }
+        $start = $now->modify('first day of this month')->setTime(0, 0)->modify('-' . ($months - 1) . ' months');
+        $buckets = [];
+        for ($i = 0, $m = $start; $i < $months; $i++, $m = $m->modify('+1 month')) $buckets[$m->format('Y-m')] = 0;
+        foreach ($all($start->format('Y-m-d H:i:s')) as $ts) {
+            $k = substr((string) $ts, 0, 7);
+            if (isset($buckets[$k])) $buckets[$k]++;
+        }
+        $unit = 'month';
+    }
+    $series = [];
+    foreach ($buckets as $period => $views) $series[] = ['period' => $period, 'views' => $views];
+    return ['unit' => $unit, 'total' => array_sum($buckets), 'series' => $series];
+}
+
+try {
+    $pdo = \Sciecola\Database\Db::pdo();
+} catch (Throwable $e) {
+    error_log('[my_statistics] db: ' . $e->getMessage());
+    ms_fail(503, 'Basis data belum dapat dijangkau.');
+}
+
+// ── Bagian ringan: tren kunjungan saja ──────────────────────────────────────
+if ($part === 'trends') {
+    $range = (string) ($_GET['range'] ?? '12');
+    if (!in_array($range, ['1', '6', '12', 'all'], true)) $range = '12';
+    try {
+        $trends = ms_trends($pdo, $orcid, $range);
+    } catch (Throwable $e) {
+        error_log('[my_statistics] trends: ' . $e->getMessage());
+        ms_fail(500, 'Gagal memuat tren kunjungan.');
+    }
+    echo json_encode(['status' => 'success', 'orcid' => $orcid, 'range' => $range] + ['impactTrends' => $trends],
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+// ── Profil lewat ResearcherProfileService (database dulu, lalu mesin SDG) ──
 @set_time_limit(90);
 ob_start();
 try {
@@ -44,72 +144,139 @@ try {
     ob_end_clean();
 } catch (Throwable $e) {
     ob_end_clean();
-    http_response_code(502);
-    echo json_encode(['status' => 'error', 'message' => 'Gagal mengambil data statistik: ' . $e->getMessage()]);
-    exit;
+    error_log('[my_statistics] profile: ' . $e->getMessage());
+    ms_fail(502, 'Gagal mengambil data profil peneliti.');
 }
 $profile = $profileData['profile'] ?? [];
+$works   = is_array($profileData['works'] ?? null) ? $profileData['works'] : [];
 
-// ── Kunjungan profil: dihitung dari riwayat aktivitas pengguna lain yang login
-//    (user_activity_log, kategori researcher). Pengunjung anonim tidak tercatat.
+// ── Kunjungan profil (sepanjang waktu) & negara pengunjung ──────────────────
 $profileViews = 0;
+$countryViews = [];
 try {
-    $vp = \Sciecola\Database\Db::pdo()->prepare(
-        "SELECT COUNT(*) FROM user_activity_log WHERE activity_type = 'viewed' AND category = 'researcher' AND target_id = ? AND orcid <> ?"
+    $st = $pdo->prepare(
+        "SELECT COUNT(*) FROM user_activity_log
+          WHERE activity_type = 'viewed' AND category = 'researcher' AND UPPER(target_id) = ? AND UPPER(orcid) <> ?"
     );
-    $vp->execute([$orcid, $orcid]);
-    $profileViews = (int) $vp->fetchColumn();
+    $st->execute([$orcid, $orcid]);
+    $profileViews = (int) $st->fetchColumn();
 } catch (Throwable $e) {
-    $profileViews = 0;
+    error_log('[my_statistics] views: ' . $e->getMessage());
 }
 
-// ── Tren dampak ─────────────────────────────────────────────────────────────
-// Belum ada pelacakan kunjungan/unduhan maupun sitasi per bulan. Dulu bagian ini
-// mengarang angka acak (rand/lcg_value) yang berubah setiap kali halaman dibuka;
-// kini dikirim kosong agar grafik tidak menampilkan data palsu.
-$months = [];
+// ── Kunjungan artikel milik peneliti (DOI dari daftar karya) ────────────────
+$dois = [];
+foreach ($works as $w) {
+    $d = strtolower(trim((string) ($w['doi'] ?? '')));
+    if ($d !== '') $dois[$d] = true;
+}
+$articleViews = [];
+try {
+    // Pengunjung profil + pengunjung artikel → negara pembaca.
+    $viewers = [];
+    $st = $pdo->prepare(
+        "SELECT orcid FROM user_activity_log
+          WHERE activity_type = 'viewed' AND category = 'researcher' AND UPPER(target_id) = ? AND UPPER(orcid) <> ?"
+    );
+    $st->execute([$orcid, $orcid]);
+    foreach ($st->fetchAll(PDO::FETCH_COLUMN) as $v) $viewers[] = strtoupper((string) $v);
 
-// ── SDG radar data ───────────────────────────────────────────────────────────
+    if ($dois) {
+        foreach (array_chunk(array_keys($dois), 400) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            $st = $pdo->prepare(
+                "SELECT LOWER(target_id) AS doi, orcid FROM user_activity_log
+                  WHERE activity_type = 'viewed' AND category = 'article'
+                    AND LOWER(target_id) IN ($in) AND UPPER(orcid) <> ?"
+            );
+            $st->execute([...$chunk, $orcid]);
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $articleViews[$r['doi']] = ($articleViews[$r['doi']] ?? 0) + 1;
+                $viewers[] = strtoupper((string) $r['orcid']);
+            }
+        }
+    }
 
-$sdgFocus = $profile['sdgFocus'] ?? [];
-arsort($sdgFocus);
+    if ($viewers) {
+        $uniq = array_values(array_unique($viewers));
+        $countryOf = [];
+        foreach (array_chunk($uniq, 400) as $chunk) {
+            $in = implode(',', array_fill(0, count($chunk), '?'));
+            $st = $pdo->prepare("SELECT UPPER(orcid) AS o, country FROM researchers WHERE UPPER(orcid) IN ($in)");
+            $st->execute($chunk);
+            foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+                $c = strtoupper(trim((string) ($r['country'] ?? '')));
+                if ($c !== '') $countryOf[$r['o']] = $c;
+            }
+        }
+        foreach ($viewers as $v) {
+            if (isset($countryOf[$v])) $countryViews[$countryOf[$v]] = ($countryViews[$countryOf[$v]] ?? 0) + 1;
+        }
+    }
+} catch (Throwable $e) {
+    error_log('[my_statistics] readers: ' . $e->getMessage());
+}
+arsort($countryViews);
+$demographics = [];
+foreach (array_slice($countryViews, 0, 5, true) as $c => $n) {
+    // Kode negara (ISO alpha-2) dikirim apa adanya; nama lengkap ditampilkan di frontend.
+    $demographics[] = ['country' => (string) $c, 'views' => $n];
+}
+
+// ── Profil SDG (sdgFocus sudah urut terbanyak dari ResearcherProfileService) ─
+// Dulu diurutkan ulang dengan arsort() pada array objek — urutannya jadi menurut nomor SDG.
 $sdgRadar = [];
-foreach (array_slice($sdgFocus, 0, 8) as $s) {
+foreach (array_slice(array_values($profile['sdgFocus'] ?? []), 0, 8) as $s) {
     $sdgRadar[] = [
-        'subject'   => 'SDG ' . $s['sdg'],
-        'name'      => $s['name'] ?? 'SDG ' . $s['sdg'],
-        'value'     => (int)($s['percentage'] ?? 0),
-        'fullMark'  => 100,
+        'sdg'      => (int) $s['sdg'],
+        'subject'  => 'SDG ' . (int) $s['sdg'],
+        'name'     => $s['name'] ?? 'SDG ' . (int) $s['sdg'],
+        'value'    => (int) ($s['percentage'] ?? 0),
+        'articles' => (int) ($s['count'] ?? 0),
+        'fullMark' => 100,
     ];
 }
 
-// ── Demografi pembaca: belum ada data kunjungan per negara → kosong (dulu persentase karangan).
-$demographics = [];
-
-// ── Sumber sitasi: hanya sumber yang benar-benar dipakai menghitung total sitasi.
+// ── Sumber sitasi: hanya sumber yang benar-benar dipakai menghitung total sitasi ─
 $sources = [];
 if ((int) ($profile['citations'] ?? 0) > 0) {
     $sources[] = [
-        // Sangia Wizdam Score kini selalu ada (hasil tersimpan / perkiraan): hanya hasil langsung sangia-apis yang menandai sumber Scopus.
+        // Hanya hasil langsung sangia-apis yang menandai sumber Scopus.
         'source' => (($profile['sangiaWizdamScore']['source'] ?? '') === 'api') ? 'Scopus (Sangia)' : 'OpenAlex',
         'count'  => (int) $profile['citations'],
     ];
 }
 
+// ── Artikel teratas: sitasi terbanyak, lalu kunjungan, lalu tahun terbaru ────
+$top = [];
+foreach ($works as $w) {
+    $title = trim((string) ($w['title'] ?? ''));
+    if ($title === '') continue;
+    $doi = strtolower(trim((string) ($w['doi'] ?? '')));
+    $top[] = [
+        'doi'       => $doi ?: null,
+        'title'     => $title,
+        'year'      => isset($w['year']) ? (int) $w['year'] : null,
+        'citations' => (int) ($w['cited_by_count'] ?? $w['citations'] ?? 0),
+        'views'     => $doi !== '' ? ($articleViews[$doi] ?? 0) : 0,
+    ];
+}
+usort($top, static fn ($a, $b) => [$b['citations'], $b['views'], $b['year'] ?? 0] <=> [$a['citations'], $a['views'], $a['year'] ?? 0]);
+$top = array_slice($top, 0, 5);
+
 echo json_encode([
-    'status'        => 'success',
-    'orcid'         => $orcid,
-    'summary'       => [
-        'publications' => $profile['publications'] ?? 0,
-        'citations'    => $profile['citations'] ?? 0,
-        'hIndex'       => $profile['hIndex'] ?? 0,
-        'i10Index'     => $profile['i10Index'] ?? 0,
+    'status'  => 'success',
+    'orcid'   => $orcid,
+    'summary' => [
+        'publications' => (int) ($profile['publications'] ?? 0),
+        'citations'    => (int) ($profile['citations'] ?? 0),
+        'hIndex'       => (int) ($profile['hIndex'] ?? 0),
+        'i10Index'     => (int) ($profile['i10Index'] ?? 0),
         'views'        => $profileViews,
-        'downloads'    => $profile['downloads'] ?? 0,
-        'sdgsInvolved' => $profile['sdgsInvolved'] ?? 0,
+        'sdgsInvolved' => (int) ($profile['sdgsInvolved'] ?? 0),
     ],
-    'impactTrends'  => $months,
-    'sdgRadar'      => $sdgRadar,
-    'demographics'  => $demographics,
+    'sdgRadar'        => $sdgRadar,
+    'demographics'    => $demographics,
     'citationSources' => $sources,
+    'topArticles'     => $top,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

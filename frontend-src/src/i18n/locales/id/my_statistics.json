@@ -47,5 +47,33 @@
     "citations": "Sitasi",
     "score": "Skor"
   },
-  "views_note": "Kunjungan profil dihitung dari pengguna lain yang masuk (login) dan membuka profil Anda."
+  "views_note": "Kunjungan profil dihitung dari pengguna lain yang masuk (login) dan membuka profil Anda.",
+  "empty": {
+    "trend": {
+      "title": "Belum ada kunjungan profil",
+      "hint": "Belum ada pengguna lain yang masuk (login) dan membuka profil Anda dalam rentang waktu ini."
+    },
+    "sdg": {
+      "title": "Belum ada profil SDG",
+      "hint": "Profil SDG terbentuk setelah publikasi Anda dipetakan ke SDG."
+    },
+    "countries": {
+      "title": "Belum ada data negara pembaca",
+      "hint": "Negara pembaca diambil dari pengguna yang masuk (login) dan membuka profil atau artikel Anda."
+    },
+    "sources": {
+      "title": "Belum ada sitasi",
+      "hint": "Sumber sitasi tampil setelah publikasi Anda dikutip."
+    },
+    "articles": {
+      "title": "Belum ada artikel",
+      "hint": "Artikel Anda akan tampil setelah publikasi tercatat di profil ORCID."
+    }
+  },
+  "trend_note": "Kunjungan dihitung dari pengguna lain yang masuk (login). Sitasi per bulan belum dilacak, sehingga tidak ditampilkan di grafik ini.",
+  "chart_sdg_share": "Porsi",
+  "table_year": "Tahun",
+  "articles_unit": "artikel",
+  "views_unit": "kunjungan",
+  "retry": "Coba lagi"
 }

@@ -47,5 +47,33 @@
     "citations": "Citations",
     "score": "Score"
   },
-  "views_note": "Profile views count other signed-in users who opened your profile."
+  "views_note": "Profile views count other signed-in users who opened your profile.",
+  "empty": {
+    "trend": {
+      "title": "No profile visits yet",
+      "hint": "No other signed-in user has opened your profile in this period."
+    },
+    "sdg": {
+      "title": "No SDG profile yet",
+      "hint": "Your SDG profile forms once your publications are mapped to SDGs."
+    },
+    "countries": {
+      "title": "No reader-country data yet",
+      "hint": "Reader countries come from signed-in users who open your profile or articles."
+    },
+    "sources": {
+      "title": "No citations yet",
+      "hint": "Citation sources appear once your publications are cited."
+    },
+    "articles": {
+      "title": "No articles yet",
+      "hint": "Your articles appear once publications are recorded on your ORCID profile."
+    }
+  },
+  "trend_note": "Visits are counted from other signed-in users. Monthly citations are not tracked yet, so they are not shown in this chart.",
+  "chart_sdg_share": "Share",
+  "table_year": "Year",
+  "articles_unit": "articles",
+  "views_unit": "visits",
+  "retry": "Try again"
 }

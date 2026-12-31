@@ -140,5 +140,17 @@
       "substantive": "Substance",
       "causal": "Causal"
     }
+  },
+  "data_states": {
+    "loading": "Loading data…",
+    "retry": "Try again",
+    "empty": {
+      "title": "No data yet",
+      "hint": "Data will appear here once it is available."
+    },
+    "error": {
+      "title": "Couldn't load data",
+      "hint": "Check your connection, then try again."
+    }
   }
 }

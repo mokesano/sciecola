@@ -140,5 +140,17 @@
       "substantive": "Substansi",
       "causal": "Kausal"
     }
+  },
+  "data_states": {
+    "loading": "Memuat data…",
+    "retry": "Coba lagi",
+    "empty": {
+      "title": "Belum ada data",
+      "hint": "Data akan tampil di sini setelah tersedia."
+    },
+    "error": {
+      "title": "Data gagal dimuat",
+      "hint": "Periksa koneksi Anda, lalu coba lagi."
+    }
   }
 }
