@@ -113,7 +113,12 @@ function getCollaborationResearchers(): array {
         $stmt->execute($params);
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        $researchers = array_map(function ($row) {
+        // h-index & sitasi dihitung dari publikasi tercatat (Metrics::all, sumber yang sama dengan
+        // /researchers dan Leaderboard); kolom researchers.h_index / citation_count sering kosong
+        // untuk peneliti hasil migrasi sehingga sebelumnya tampil 0.
+        $metrics = \Sciecola\Researcher\Metrics::all($pdo);
+        $researchers = array_map(function ($row) use ($metrics) {
+            $m = $metrics[strtoupper((string) $row['orcid'])] ?? null;
             return [
                 'orcid' => $row['orcid'],
                 'name' => $row['name'],
@@ -123,8 +128,8 @@ function getCollaborationResearchers(): array {
                 // array_values: indeks berurutan agar selalu menjadi array JSON, bukan objek.
                 'sdgFocus' => array_values(array_filter(array_map('intval', explode(',', $row['sdg_focus'] ?? '')))),
                 'collaborations' => (int)$row['collaboration_count'],
-                'hIndex' => (int)$row['h_index'],
-                'citations' => (int)$row['citation_count'],
+                'hIndex' => $m ? (int) $m['h'] : (int) $row['h_index'],
+                'citations' => $m ? (int) $m['cites'] : (int) $row['citation_count'],
                 'status' => $row['collaboration_status'],
                 'avatar' => $row['profile_photo_url'] ?: null, // tanpa foto -> inisial di frontend
                 'expertise' => array_values(array_filter(explode(',', $row['expertise_fields'] ?? '')))

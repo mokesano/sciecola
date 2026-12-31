@@ -178,11 +178,15 @@ function rm_match(): array
         $colMap[(string) $x['orcid']] = (int) $x['n'];
     }
 
+    // h-index dari publikasi tercatat (Metrics::all, sama dengan /researchers dan Leaderboard);
+    // kolom researchers.h_index sering kosong untuk peneliti hasil migrasi (tampil 0/—, dan
+    // filter rentang h-index jadi salah). Kolom hanya dipakai bila peneliti belum punya publikasi.
+    $metrics = \Sciecola\Researcher\Metrics::all($db->getPdo());
     $candidates = count($rows);
     $matches = [];
     foreach ($rows as $r) {
         if (empty($r['orcid'])) continue; // tanpa ORCID tidak ada profil yang bisa dibuka
-        $h = (int) ($r['h_index'] ?? 0);
+        $h = isset($metrics[strtoupper((string) $r['orcid'])]) ? (int) $metrics[strtoupper((string) $r['orcid'])]['h'] : (int) ($r['h_index'] ?? 0);
         if ($range && ($h < $range[0] || $h > $range[1])) continue;
         if ($location !== '' && !str_contains(mb_strtolower((string) $r['country']), $location)) continue;
         if ($institution !== '' && !rm_institution_matches((string) $r['institution'], $institution)) continue;

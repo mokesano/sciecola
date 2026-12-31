@@ -126,7 +126,10 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
     }
     $withSdg = count(array_filter($pubs, fn ($p) => !empty($sdgOf[$p['doi']])));
 
-    // Peneliti berafiliasi: artikel & sitasi di Sciecola, h-index dari profil ORCID
+    // Peneliti berafiliasi: artikel & sitasi di Sciecola. h-index dihitung dari publikasi tercatat
+    // (Metrics::all, sumber yang sama dengan /researchers, Leaderboard, Top Researchers, dan panel
+    // Hirsch) — kolom researchers.h_index sering kosong untuk peneliti hasil migrasi sehingga
+    // sebelumnya tampil "—".
     $st = $pdo->prepare(
         'SELECT r.orcid, r.name, r.h_index, COUNT(DISTINCT p.doi) AS n, COALESCE(SUM(p.citation_count), 0) AS c
          FROM researchers r
@@ -139,9 +142,12 @@ function getInstitutionProfile(PDO $pdo, int $id): array {
          LIMIT 12'
     );
     $st->execute([$id]);
+    $metrics = \Sciecola\Researcher\Metrics::all($pdo);
     $researchers = array_map(fn ($r) => [
         'orcid' => $r['orcid'], 'name' => $r['name'], 'articles' => (int) $r['n'],
-        'citations' => (int) $r['c'], 'hIndex' => profileNz($r['h_index']),
+        'citations' => (int) $r['c'],
+        // null hanya bila peneliti belum punya publikasi tercatat; 0 adalah nilai sah.
+        'hIndex' => isset($metrics[strtoupper((string) $r['orcid'])]) ? (int) $metrics[strtoupper((string) $r['orcid'])]['h'] : null,
     ], $st->fetchAll(PDO::FETCH_ASSOC));
     $st = $pdo->prepare('SELECT COUNT(DISTINCT m.orcid) FROM (' . $members . ') m WHERE m.institution_id = ?');
     $st->execute([$id]);
