@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /**
  * Pesan langsung antarpengguna (GET/POST /api/messages.php).
@@ -117,13 +118,7 @@ const Messages = () => {
   const visible = conversations.filter(c => (c.name || '').toLowerCase().includes(search.toLowerCase()));
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600">{t('community.home')}</Link>
-        <span className="text-gray-400">/</span>
-        <span className="text-gray-900 font-medium">{t('community.messages.title')}</span>
-      </nav>
-
+    <WorkspaceMain>
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold text-gray-900">{t('community.messages.title')}</h1>
         <button type="button" onClick={() => setStarting(s => !s)}
@@ -214,7 +209,7 @@ const Messages = () => {
           )}
         </section>
       </div>
-    </main>
+    </WorkspaceMain>
   );
 };
 

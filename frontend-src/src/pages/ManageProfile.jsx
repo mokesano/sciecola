@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 import ChartState from '../components/shared/ChartState';
 import ExternalIdsCard from '../components/profile/ExternalIdsCard';
 import ImpactInputsCard from '../components/profile/ImpactInputsCard';
@@ -18,7 +19,6 @@ import ImpactInputsCard from '../components/profile/ImpactInputsCard';
  *       loading / error (+ coba lagi); isian kosong memakai data ORCID (placeholder).
  */
 
-const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
 const TABS = ['public', 'ids', 'impact'];
 const STATUSES = ['open', 'limited', 'busy'];
 const BIO_MAX = 500;
@@ -295,6 +295,38 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
   );
 };
 
+/* Kerangka pemuatan berbentuk TABEL (kolom sama dengan ExternalIdsCard), bukan kerangka grafik. */
+const IdsTableSkeleton = ({ t, rows = 5 }) => (
+  <div aria-busy="true" aria-live="polite">
+    <span className="sr-only">{t('loading')}</span>
+    <div className="mb-4 h-4 w-2/3 max-w-xl animate-pulse rounded bg-slate-200" />
+    <div className="overflow-x-auto rounded-md border border-slate-200">
+      <table className="w-full text-[14px]">
+        <thead className="bg-slate-50">
+          <tr className="border-b border-slate-200 text-left text-[12px] font-semibold text-slate-600">
+            <th className="px-4 py-2.5">{t('external_ids.platform')}</th>
+            <th className="px-4 py-2.5">{t('external_ids.value')}</th>
+            <th className="hidden px-4 py-2.5 sm:table-cell">{t('external_ids.status')}</th>
+            <th className="hidden px-4 py-2.5 md:table-cell">{t('external_ids.last_sync')}</th>
+            <th className="px-4 py-2.5 text-right">{t('external_ids.actions')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {Array.from({ length: rows }, (_, i) => (
+            <tr key={i}>
+              <td className="px-4 py-3.5"><div className="h-3.5 w-24 animate-pulse rounded bg-slate-200" /></td>
+              <td className="px-4 py-3.5"><div className="h-3.5 animate-pulse rounded bg-slate-100" style={{ width: `${55 + ((i * 17) % 35)}%` }} /></td>
+              <td className="hidden px-4 py-3.5 sm:table-cell"><div className="h-5 w-20 animate-pulse rounded-full bg-slate-100" /></td>
+              <td className="hidden px-4 py-3.5 md:table-cell"><div className="h-3.5 w-16 animate-pulse rounded bg-slate-100" /></td>
+              <td className="px-4 py-3.5"><div className="ml-auto h-7 w-14 animate-pulse rounded-md bg-slate-100" /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
 /* ── Tab: ID eksternal (data profil dari my_profile.php) ─────────────────── */
 const ExternalIdsTab = ({ t, user }) => {
   const [state, setState] = useState({ status: 'loading', error: '', data: null });
@@ -309,7 +341,7 @@ const ExternalIdsTab = ({ t, user }) => {
     return () => { alive = false; };
   }, [attempt, user.orcid, t]);
 
-  if (state.status === 'loading') return <ChartState status="loading" height={280} />;
+  if (state.status === 'loading') return <IdsTableSkeleton t={t} />;
   if (state.status === 'error') return <ChartState status="error" height={280} message={state.error} onRetry={() => setAttempt((n) => n + 1)} />;
   const p = state.data.profile || {};
   return (
@@ -326,75 +358,30 @@ const ExternalIdsTab = ({ t, user }) => {
 const ManageProfile = () => {
   const { t } = useTranslation('my_profile');
   const { user, updateUser } = useAuth();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const tab = TABS.includes(params.get('tab')) ? params.get('tab') : 'public';
-  const go = useCallback((k) => setParams(k === 'public' ? {} : { tab: k }, { replace: true }), [setParams]);
-
-  const navItem = (key, label, icon, active, onClick, to) => {
-    const cls = `relative flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[14px] ${active ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-700 hover:bg-slate-100'}`;
-    const inner = (
-      <>
-        {active && <span className="absolute -left-2 top-1/2 h-6 w-1 -translate-y-1/2 rounded-full bg-blue-600" aria-hidden="true" />}
-        <span className="text-slate-500"><Icon d={icon} /></span>{label}
-      </>
-    );
-    return <li key={key}>{to ? <Link to={to} className={cls}>{inner}</Link> : <button type="button" onClick={onClick} aria-current={active ? 'page' : undefined} className={cls}>{inner}</button>}</li>;
-  };
 
   if (!user?.orcid) {
     return (
-      <main className={`${CONTAINER} pb-16 pt-[92px]`}>
+      <WorkspaceMain>
         <div className="mx-auto max-w-md rounded-md border border-slate-200 p-8 text-center">
           <h1 className="text-xl font-semibold text-slate-900">{t('no_orcid.title')}</h1>
           <p className="mt-2 text-[14px] text-slate-600">{t('no_orcid.subtitle')}</p>
           <Link to="/dashboard/settings" className="mt-5 inline-flex rounded-md bg-[#1f883d] px-4 py-1.5 text-[14px] font-semibold text-white">{t('no_orcid.cta')}</Link>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
+  // Kepala akun & menu samping (termasuk tab Profil publik / ID eksternal / Dampak) dari WorkspaceLayout.
   const titles = { public: t('manage.tabs.public'), ids: t('manage.tabs.ids'), impact: t('manage.tabs.impact') };
   return (
-    <main className={`${CONTAINER} bg-white pb-16 pt-[92px]`}>
-      {/* Kepala akun — seperti GitHub "Name (handle) · Your personal account · Go to your personal profile" */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          <InitialsAvatar name={user.name} seed={user.orcid} className="h-12 w-12 rounded-full ring-1 ring-slate-200" textClassName="text-base" />
-          <div className="min-w-0">
-            <p className="truncate text-[20px] font-semibold leading-tight text-slate-900">
-              {user.name} <span className="font-normal text-slate-500">({user.orcid})</span>
-            </p>
-            <p className="text-[14px] text-slate-500">{t('manage.personal_account')}</p>
-          </div>
-        </div>
-        <Link to="/dashboard/my-profile" className="rounded-md border border-slate-300 bg-slate-50 px-3 py-[5px] text-[14px] font-medium text-slate-800 hover:bg-slate-100">
-          {t('manage.go_to_profile')}
-        </Link>
-      </div>
-
-      <div className="flex flex-col gap-6 md:flex-row md:gap-8">
-        <nav aria-label={t('manage.nav_aria')} className="md:w-64 md:shrink-0">
-          <ul className="space-y-0.5 pl-2">
-            {navItem('public', titles.public, ICONS.public, tab === 'public', () => go('public'))}
-            {navItem('ids', titles.ids, ICONS.ids, tab === 'ids', () => go('ids'))}
-            {navItem('impact', titles.impact, ICONS.impact, tab === 'impact', () => go('impact'))}
-          </ul>
-          <p className="mb-1 mt-4 border-t border-slate-200 px-2 pt-4 text-[12px] font-semibold text-slate-500">{t('manage.nav_account')}</p>
-          <ul className="space-y-0.5 pl-2">
-            {navItem('account', t('manage.nav.account'), ICONS.account, false, null, '/dashboard/settings')}
-            {navItem('password', t('manage.nav.password'), ICONS.password, false, null, '/dashboard/settings/change-password')}
-            {navItem('view', t('manage.nav.view_public'), ICONS.view, false, null, `/orcid/${user.orcid}`)}
-          </ul>
-        </nav>
-
-        <section className="min-w-0 flex-1">
-          <h1 className="mb-6 border-b border-slate-200 pb-2 text-[24px] font-normal text-slate-900">{titles[tab]}</h1>
-          {tab === 'public' && <PublicProfileTab t={t} user={user} updateUser={updateUser} />}
-          {tab === 'ids' && <ExternalIdsTab t={t} user={user} />}
-          {tab === 'impact' && <ImpactInputsCard className="" />}
-        </section>
-      </div>
-    </main>
+    <WorkspaceMain>
+      <h1 className="mb-6 border-b border-slate-200 pb-2 text-[24px] font-normal text-slate-900">{titles[tab]}</h1>
+      {tab === 'public' && <PublicProfileTab t={t} user={user} updateUser={updateUser} />}
+      {tab === 'ids' && <ExternalIdsTab t={t} user={user} />}
+      {tab === 'impact' && <ImpactInputsCard className="" />}
+    </WorkspaceMain>
   );
 };
 

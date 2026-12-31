@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import { useAuth } from '../context/AuthContext';
 import RichText from '../components/shared/RichText';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 // Kelas Tailwind ditulis lengkap (bukan dirangkai) agar ikut ter-build.
 const SUMMARY_KEYS = [
@@ -82,7 +83,7 @@ const MyActivity = () => {
 
   if (!user?.orcid && !loading) {
     return (
-      <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
+      <WorkspaceMain>
         <div className="text-center py-20">
           <h2 className="text-xl font-bold text-gray-900 mb-4">{t('no_orcid.title')}</h2>
           <p className="text-gray-600 mb-6">{t('no_orcid.subtitle')}</p>
@@ -90,22 +91,14 @@ const MyActivity = () => {
             {t('no_orcid.cta')}
           </Link>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">›</span>
-        <Link to="/dashboard" className="hover:text-indigo-600">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400">›</span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
+    <WorkspaceMain>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
         <p className="text-gray-600 text-[15px] mt-1">{t('subtitle')}</p>
@@ -187,7 +180,7 @@ const MyActivity = () => {
           onLoadMore={() => { if (!loadingMore) setPage(p => p + 1); }}
           count={activities.length} total={total} />
       )}
-    </main>
+    </WorkspaceMain>
   );
 };
 

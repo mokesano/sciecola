@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /* ─── password strength scoring ─────────────────────────────────────────── */
 
@@ -162,26 +163,17 @@ const ChangePassword = () => {
   // Redirect unauthenticated users right away.
   if (!user) {
     return (
-      <main className="pt-[68px] pb-16 px-4 sm:px-6 lg:px-8 max-w-lg mx-auto text-center">
+      <WorkspaceMain className="max-w-lg text-center">
         <p className="text-gray-600 mb-4">{t('errors.not_authenticated')}</p>
         <Link to="/login" className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-semibold hover:bg-indigo-700 transition-colors">
           {t('breadcrumb.home')}
         </Link>
-      </main>
+      </WorkspaceMain>
     );
   }
 
   return (
-    <main className="pt-[68px] pb-16 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/"         className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">›</span>
-        <Link to="/dashboard/settings" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.settings')}</Link>
-        <span className="text-gray-400">›</span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
+    <WorkspaceMain>
 
       {/* Header */}
       <div className="mb-8">
@@ -284,7 +276,7 @@ const ChangePassword = () => {
           </div>
         </aside>
       </div>
-    </main>
+    </WorkspaceMain>
   );
 };
 

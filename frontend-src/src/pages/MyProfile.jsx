@@ -8,7 +8,7 @@ import { Eyebrow, Panel } from '../components/layout/MetricHero';
 import { Columns, CountUp, Gauge, HBars, Reveal, at } from '../components/shared/Viz';
 import RichText from '../components/shared/RichText';
 import InitialsAvatar from '../components/shared/InitialsAvatar';
-import DashboardNav from '../components/dashboard/DashboardNav';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 import { doiPath } from '../utils/doi';
 import useMediaQuery from '../hooks/useMediaQuery';
 
@@ -26,7 +26,6 @@ import useMediaQuery from '../hooks/useMediaQuery';
  * Lebar isi = lebar navbar/footer (padding yang sama), bukan max-w-7xl.
  */
 
-const CONTAINER = 'mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28';
 
 const EXTERNAL_ID_DEFS = [
   { type: 'Scopus Author ID',    key: 'scopusId'     },
@@ -106,35 +105,12 @@ const WizdamPanel = ({ w, t, fmt2, locale }) => {
 /* Kerangka halaman (lebar sama dengan navbar/footer). Didefinisikan di luar komponen halaman:
  * komponen yang dibuat ulang setiap render akan memasang ulang seluruh isi dan menghapus fokus
  * isian yang sedang diketik. */
-const Shell = ({ children, hero }) => {
-  const wide = useMediaQuery('(min-width: 1024px)');
-  return (
-    <main className="w-full bg-slate-50/50 pb-16">
-      {hero}
-      <div className={`${CONTAINER} pt-8 lg:pt-10`}>
-        {wide ? (
-          <div className="grid items-start gap-8 lg:grid-cols-[250px_1fr]">
-            <aside><DashboardNav className="sticky top-24" /></aside>
-            <div className="min-w-0 space-y-8">{children}</div>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            <DashboardNav compact />
-            {children}
-          </div>
-        )}
-      </div>
-    </main>
-  );
-};
-const Breadcrumb = ({ t }) => (
-  <nav className="mb-8 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">
-    <Link to="/" className="hover:text-cyan-300">{t('breadcrumb.home')}</Link>
-    <span className="text-slate-700">/</span>
-    <Link to="/dashboard" className="hover:text-cyan-300">{t('breadcrumb.dashboard')}</Link>
-    <span className="text-slate-700">/</span>
-    <span className="text-slate-300">{t('breadcrumb.current')}</span>
-  </nav>
+/* Kepala akun & menu samping kini dari WorkspaceLayout (rute induk); di sini hanya isi kolom. */
+const Shell = ({ children, hero }) => (
+  <WorkspaceMain className="space-y-6">
+    {hero}
+    {children}
+  </WorkspaceMain>
 );
 
 /* ─── Halaman ────────────────────────────────────────────────────────────── */
@@ -257,12 +233,9 @@ const MyProfile = () => {
   const collaborators = (profile?.collaborators ?? []).slice(0, 9);
 
   const plainHero = (
-    <section className="relative overflow-hidden bg-[#050b16] pt-[60px] text-white">
-      <div className={`${CONTAINER} relative py-12`}>
-        <Breadcrumb t={t} />
-        <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{t('breadcrumb.current')}</h1>
-      </div>
-    </section>
+    <div className="border-b border-slate-200 pb-2">
+      <h1 className="text-[24px] font-normal text-slate-900">{t('breadcrumb.current')}</h1>
+    </div>
   );
 
   if (!user?.orcid && !loading) {
@@ -318,17 +291,16 @@ const MyProfile = () => {
   const code = (k) => `M-${String(visible.indexOf(k) + 1).padStart(2, '0')}`;
 
   const hero = (
-    <section className="relative overflow-hidden bg-[#050b16] pt-[60px] text-white">
+    <section className="relative overflow-hidden rounded-xl bg-[#050b16] text-white">
       <div className="pointer-events-none absolute inset-0"
         style={{ background: 'radial-gradient(ellipse at 80% 30%, rgba(34,211,238,0.14), transparent 50%), radial-gradient(ellipse at 5% 10%, rgba(129,140,248,0.16), transparent 45%)' }} />
-      <div className={`${CONTAINER} relative grid gap-10 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:py-14`}>
+      <div className="relative grid gap-8 px-6 py-8 sm:px-8 xl:grid-cols-[1.15fr_0.85fr] xl:items-center">
         <div className="min-w-0">
-          <Breadcrumb t={t} />
           <div className="flex items-start gap-5">
             <InitialsAvatar src={profile.avatar} name={profile.name} seed={profile.orcid} className="h-20 w-20 shrink-0 rounded-2xl ring-1 ring-white/15" textClassName="text-2xl" />
             <div className="min-w-0">
               <p className="mb-2 font-mono text-[11px] uppercase tracking-[0.18em] text-cyan-200">{t('hero.kicker')}</p>
-              <h1 className="text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">{profile.name || user.name}</h1>
+              <h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{profile.name || user.name}</h1>
               {affiliation && <p className="mt-2 text-[15px] text-slate-300">{affiliation}</p>}
             </div>
           </div>
@@ -358,9 +330,9 @@ const MyProfile = () => {
         <WizdamPanel w={w} t={t} fmt2={fmt2} locale={locale} />
       </div>
       <div className="relative border-t border-white/10">
-        <Reveal className={`${CONTAINER} grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7`}>
+        <Reveal className="grid grid-cols-2 px-6 sm:grid-cols-4 sm:px-8 xl:grid-cols-7">
           {readout.map((r, i) => (
-            <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 lg:border-l lg:pl-5 lg:first:border-l-0 lg:first:pl-0" style={at(i * 70, 500)} title={t(`readout_desc.${r.k}`)}>
+            <div key={r.k} className="viz-fade border-white/10 py-5 pr-4 xl:border-l xl:pl-4 xl:first:border-l-0 xl:first:pl-0" style={at(i * 70, 500)} title={t(`readout_desc.${r.k}`)}>
               <p className="font-mono text-[24px] font-semibold leading-none text-white">
                 {r.v === null || r.v === undefined ? '—'
                   : (r.k === 'h_index' || r.k === 'i10') && user?.orcid

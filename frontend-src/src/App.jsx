@@ -121,6 +121,7 @@ const VerifyEmail = lazyPage(publicPages, 'VerifyEmail');
 const ForgotPassword = lazyPage(publicPages, 'ForgotPassword');
 const ResetPassword = lazyPage(publicPages, 'ResetPassword');
 import { RequireAuth, RequireAdmin } from './components/auth/RequireAuth';
+import WorkspaceLayout from './components/dashboard/WorkspaceLayout';
 const Login = lazyPage(publicPages, 'Login');
 
 // Impor Halaman Admin Dashboard Panel
@@ -352,6 +353,8 @@ function App() {
               {/* Halaman pengguna berinduk /dashboard (seperti /admin untuk halaman admin) */}
               <Route path="/dashboard" element={<RequireAuth><Outlet /></RequireAuth>}>
                 <Route index element={<Dashboard />} />
+                {/* Semua menu pengguna: satu tata letak bergaya GitHub (kepala akun + menu samping) */}
+                <Route element={<WorkspaceLayout />}>
                 <Route path="my-profile" element={<MyProfile />} />
                 <Route path="manage-profile" element={<ManageProfile />} />
                 <Route path="my-articles" element={<MyArticles />} />
@@ -364,6 +367,7 @@ function App() {
                 <Route path="log-history" element={<LogHistory />} />
                 <Route path="settings" element={<Settings />} />
                 <Route path="settings/change-password" element={<ChangePassword />} />
+                </Route>
               </Route>
               {/* Alamat lama halaman pengguna → /dashboard/… (query & hash ikut) */}
               <Route path="/my-profile" element={<LegacyRedirect to="/dashboard/my-profile" />} />

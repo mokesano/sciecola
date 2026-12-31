@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
 import RichText from '../components/shared/RichText';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 const CollectionDetail = () => {
   const { id } = useParams();
@@ -183,18 +184,18 @@ const CollectionDetail = () => {
 
   if (loading) {
     return (
-      <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
+      <WorkspaceMain>
         <div className="flex items-center justify-center py-20">
           <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mr-3" />
           <span className="text-gray-600">{t('loading')}</span>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
   if (error) {
     return (
-      <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
+      <WorkspaceMain>
         <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
           <h2 className="text-xl font-bold text-red-800 mb-2">{t('error_title')}</h2>
           <p className="text-red-600 mb-4">{error}</p>
@@ -202,29 +203,17 @@ const CollectionDetail = () => {
             {t('back_link')}
           </Link>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-        </span>
-        <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-        </span>
-        <Link to="/dashboard/my-collections" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.collections')}</Link>
-        <span className="text-gray-400">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-        </span>
-        <span className="text-gray-900 font-medium truncate max-w-xs">{collection?.name}</span>
-      </nav>
-
+    <WorkspaceMain>
+      {/* Kembali ke daftar koleksi (breadcrumb diganti menu samping) */}
+      <Link to="/dashboard/my-collections" className="mb-4 inline-flex items-center gap-1 text-[14px] font-medium text-blue-600 hover:underline">
+        <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
+        {t('breadcrumb.collections')}
+      </Link>
       {/* Collection Header */}
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 mb-6">
         <div className="flex flex-col lg:flex-row justify-between items-start gap-4 mb-4">
@@ -540,7 +529,7 @@ const CollectionDetail = () => {
           <span className="text-[15px] font-medium">{toastMessage}</span>
         </div>
       )}
-    </main>
+    </WorkspaceMain>
   );
 };
 

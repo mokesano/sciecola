@@ -286,11 +286,15 @@ const Dashboard = () => {
   );
 
   /* ── Kolom tengah ───────────────────────────────────────────────────────── */
+  // Sapaan sesuai waktu setempat pengguna: <11 pagi · <15 siang · <18 sore · selain itu malam.
+  const hour = new Date().getHours();
+  const greetKey = hour < 11 ? 'morning' : hour < 15 ? 'day' : hour < 18 ? 'afternoon' : 'evening';
+  const firstName = String(user?.name || '').trim().split(/\s+/)[0] || '';
   const center = (
     <div className="min-w-0 space-y-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[20px] font-semibold text-slate-900">{t('gh.home')}</h1>
-        <p className="text-[13px] text-slate-500">{new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <div>
+        <h1 className="text-[24px] font-semibold tracking-tight text-slate-900">{t(`greeting.${greetKey}`, { name: firstName })}</h1>
+        <p className="mt-0.5 text-[13px] text-slate-500">{new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       </div>
 
       {todo.length > 0 && (

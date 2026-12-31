@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { isValidOrcid } from '../utils/orcid';
 import { authGet, authPost, getAuthConfig, oauthUrl } from '../utils/authApi';
 import { GoogleIcon, OrcidIcon } from '../components/auth/ProviderIcons';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /**
  * Pengaturan akun — semua nilai berasal dari server dan disimpan ke server.
@@ -74,15 +75,7 @@ const Settings = () => {
   if (!user) return null; // dilindungi RequireAuth
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
+    <WorkspaceMain>
       <div className="mb-8">
         <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
         <p className="text-gray-600 mt-1">{t('subtitle')}</p>
@@ -140,7 +133,7 @@ const Settings = () => {
           </div>
         </aside>
       </div>
-    </main>
+    </WorkspaceMain>
   );
 };
 

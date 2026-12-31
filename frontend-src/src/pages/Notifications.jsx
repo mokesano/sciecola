@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import RichText from '../components/shared/RichText';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /**
  * Notifikasi akun yang login — data dari /api/notifications.php (tabel user_notifications).
@@ -180,16 +181,7 @@ const Notification = () => {
   }, {});
 
   return (
-    <main className="pt-[68px] pb-20 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
+    <WorkspaceMain>
       {/* Header & Actions */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
@@ -362,7 +354,7 @@ const Notification = () => {
           <span className="text-[15px] font-medium">{toast.message}</span>
         </div>
       )}
-    </main>
+    </WorkspaceMain>
   );
 };
 

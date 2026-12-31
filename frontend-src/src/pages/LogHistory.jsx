@@ -5,6 +5,7 @@ import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoa
 import { useAuth } from '../context/AuthContext';
 import { doiPath } from '../utils/doi';
 import RichText from '../components/shared/RichText';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /**
  * Log History — riwayat aktivitas akun yang login.
@@ -170,7 +171,7 @@ const LogHistory = () => {
 
   if (!user?.orcid && !loading) {
     return (
-      <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
+      <WorkspaceMain>
         <div className="text-center py-20">
           <h2 className="text-xl font-bold text-gray-900 mb-4">{t('no_orcid.title')}</h2>
           <p className="text-gray-600 mb-6">{t('no_orcid.subtitle')}</p>
@@ -178,21 +179,12 @@ const LogHistory = () => {
             {t('no_orcid.cta')}
           </Link>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-4">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400">›</span>
-        <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400">›</span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
+    <WorkspaceMain>
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
         <div>
@@ -400,7 +392,7 @@ const LogHistory = () => {
           )}
         </div>
       </div>
-    </main>
+    </WorkspaceMain>
   );
 };
 

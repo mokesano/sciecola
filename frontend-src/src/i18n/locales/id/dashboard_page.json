@@ -161,5 +161,35 @@
     "collab_empty": "Belum ada kolaborator",
     "collab_empty_hint": "Rekan penulis dari karya Anda akan tampil di sini.",
     "collab_shared": "{{n}} karya bersama"
+  },
+  "ws": {
+    "personal_account": "Akun pribadi Anda",
+    "public_profile": "Lihat profil publik",
+    "go_dashboard": "Ke dasbor",
+    "menu": "Menu",
+    "groups": {
+      "profile": "Profil",
+      "research": "Riset",
+      "activity": "Aktivitas",
+      "communication": "Komunikasi",
+      "account": "Akun",
+      "admin": "Administrasi"
+    },
+    "items": {
+      "my_profile": "Profil saya",
+      "public_profile": "Profil publik",
+      "external_ids": "ID eksternal",
+      "impact": "Dampak sosial & ekonomi",
+      "my_articles": "Artikel saya",
+      "collections": "Koleksi",
+      "statistics": "Statistik",
+      "my_activity": "Aktivitas saya",
+      "log_history": "Riwayat log",
+      "inbox": "Pesan",
+      "notifications": "Notifikasi",
+      "settings": "Pengaturan akun",
+      "password": "Kata sandi",
+      "admin": "Panel admin"
+    }
   }
 }

@@ -161,5 +161,35 @@
     "collab_empty": "No collaborators yet",
     "collab_empty_hint": "Co-authors of your works will appear here.",
     "collab_shared": "{{n}} shared works"
+  },
+  "ws": {
+    "personal_account": "Your personal account",
+    "public_profile": "View public profile",
+    "go_dashboard": "Go to dashboard",
+    "menu": "Menu",
+    "groups": {
+      "profile": "Profile",
+      "research": "Research",
+      "activity": "Activity",
+      "communication": "Communication",
+      "account": "Account",
+      "admin": "Administration"
+    },
+    "items": {
+      "my_profile": "My profile",
+      "public_profile": "Public profile",
+      "external_ids": "External IDs",
+      "impact": "Social & economic impact",
+      "my_articles": "My articles",
+      "collections": "Collections",
+      "statistics": "Statistics",
+      "my_activity": "My activity",
+      "log_history": "Log history",
+      "inbox": "Messages",
+      "notifications": "Notifications",
+      "settings": "Account settings",
+      "password": "Password",
+      "admin": "Admin panel"
+    }
   }
 }

@@ -9,6 +9,7 @@ import PremiumAction from '../components/premium/PremiumAction';
 import RichText from '../components/shared/RichText';
 import ChartState from '../components/shared/ChartState';
 import { countryName } from '../utils/countryName';
+import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
 
 /*
  * /dashboard/my-statistics — semua angka dari /api/my_statistics.php (data nyata; lihat berkas API).
@@ -91,12 +92,12 @@ const MyStatistics = () => {
 
   if (!orcid) {
     return (
-      <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
+      <WorkspaceMain>
         <div className="text-center py-20">
           <h2 className="text-xl font-bold text-gray-900 mb-4">{t('no_orcid.title')}</h2>
           <Link to="/dashboard/settings" className="px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold">{t('no_orcid.cta')}</Link>
         </div>
-      </main>
+      </WorkspaceMain>
     );
   }
 
@@ -285,16 +286,7 @@ const MyStatistics = () => {
   const emptyOf = (k) => ({ title: t(`empty.${k}.title`), hint: t(`empty.${k}.hint`) });
 
   return (
-    <main className="pt-[68px] pb-12 mx-auto w-full px-6 sm:px-10 lg:px-14 xl:px-20 2xl:px-28">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-[15px] text-gray-600 mb-6">
-        <Link to="/" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.home')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <Link to="/dashboard" className="hover:text-indigo-600 transition-colors">{t('breadcrumb.dashboard')}</Link>
-        <span className="text-gray-400"><Chevron /></span>
-        <span className="text-gray-900 font-medium">{t('breadcrumb.current')}</span>
-      </nav>
-
+    <WorkspaceMain>
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
@@ -401,7 +393,7 @@ const MyStatistics = () => {
           {section(articleState, 260, () => articleTable(topArticles), () => articleTable([], true), emptyOf('articles'), mainErr)}
         </Card>
       </div>
-    </main>
+    </WorkspaceMain>
   );
 };
 
