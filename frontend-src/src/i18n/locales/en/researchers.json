@@ -6,7 +6,7 @@
   "hero": {
     "kicker": "Researcher Directory",
     "title": "The researchers behind SDG research",
-    "subtitle": "Explore researchers recorded in Sciecola with their productivity, citations, h-index, and the SDG focus of their work. Every researcher has a Sangia ID — an 8–11 digit Sciecola ID — including those who have not linked ORCID.",
+    "subtitle": "Explore researchers recorded in Sciecola with their productivity, citations, h-index, and the SDG focus of their work.",
     "sdgs": "SDGs most worked on by researchers"
   },
   "constellation": {
