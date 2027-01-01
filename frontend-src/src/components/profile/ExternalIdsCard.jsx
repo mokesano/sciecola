@@ -86,32 +86,32 @@ const ExternalIdsCard = ({ orcidIds, saved, onSaved, onToast = () => {} }) => {
       <input type="text" value={editValue} onChange={(e) => setEditValue(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setEditingId(null); }}
         placeholder={t(`external_ids.placeholder.${id.key}`)} disabled={busy} autoFocus
-        className={`rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-[14px] focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${cls}`} />
-      {id.source === 'saved' && <p className="mt-1 text-xs text-slate-500">{t('external_ids.clear_hint')}</p>}
+        className={`rounded-md border border-slate-300 bg-slate-50 px-3 py-1.5 font-mono text-[15px] focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 ${cls}`} />
+      {id.source === 'saved' && <p className="mt-1 text-[14px] text-slate-500">{t('external_ids.clear_hint')}</p>}
     </>
   );
   const actions = (id) => (editingId === id.key ? (
     <span className="inline-flex gap-2">
-      <button type="button" onClick={() => setEditingId(null)} disabled={busy} className="rounded-md px-2.5 py-1 text-[13px] text-slate-600 hover:bg-slate-100">{t('external_ids.cancel')}</button>
-      <button type="button" onClick={handleSave} disabled={busy} className="rounded-md bg-[#1f883d] px-2.5 py-1 text-[13px] font-semibold text-white hover:bg-[#1a7f37] disabled:opacity-60">{busy ? t('external_ids.saving') : t('external_ids.save')}</button>
+      <button type="button" onClick={() => setEditingId(null)} disabled={busy} className="rounded-md px-2.5 py-1 text-[14px] text-slate-600 hover:bg-slate-100">{t('external_ids.cancel')}</button>
+      <button type="button" onClick={handleSave} disabled={busy} className="rounded-md bg-[#1f883d] px-2.5 py-1 text-[14px] font-semibold text-white hover:bg-[#1a7f37] disabled:opacity-60">{busy ? t('external_ids.saving') : t('external_ids.save')}</button>
     </span>
   ) : (
     <button type="button" onClick={() => { setEditingId(id.key); setEditValue(id.value); }}
-      className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-100">
+      className="rounded-md border border-slate-300 bg-slate-50 px-2.5 py-1 text-[14px] font-medium text-slate-700 hover:bg-slate-100">
       {id.value ? t('external_ids.edit') : t('external_ids.add')}
     </button>
   ));
   const badge = (id) => (
-    <span className={`rounded-full border px-2 py-0.5 text-[12px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
+    <span className={`rounded-full border px-2 py-0.5 text-[13px] font-medium ${STATUS_CLASS[id.status] ?? STATUS_CLASS.not_set}`}>
       {id.source === 'orcid' ? t('status.from_orcid') : t(`status.${id.status}`)}
     </span>
   );
 
   return tableView ? (
     <div className="overflow-x-auto rounded-md border border-slate-200">
-      <table className="w-full text-[14px]">
+      <table className="w-full text-[15px]">
         <thead className="bg-slate-50">
-          <tr className="border-b border-slate-200 text-left text-[12px] font-semibold text-slate-600">
+          <tr className="border-b border-slate-200 text-left text-[14px] font-semibold text-slate-600">
             <th className="px-4 py-2.5">{t('external_ids.platform')}</th>
             <th className="px-4 py-2.5">{t('external_ids.value')}</th>
             <th className="px-4 py-2.5">{t('external_ids.status')}</th>
@@ -141,13 +141,13 @@ const ExternalIdsCard = ({ orcidIds, saved, onSaved, onToast = () => {} }) => {
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-medium text-slate-900">{id.type}</p>
-              {editingId !== id.key && <p className={id.value ? 'font-mono text-[14px] text-slate-700' : 'text-[14px] italic text-slate-400'}>{id.value || t('external_ids.not_set')}</p>}
+              {editingId !== id.key && <p className={id.value ? 'font-mono text-[15px] text-slate-700' : 'text-[15px] italic text-slate-400'}>{id.value || t('external_ids.not_set')}</p>}
             </div>
             {badge(id)}
           </div>
           {editingId === id.key ? <div className="mt-2">{input(id, 'w-full')}<div className="mt-2 flex justify-end">{actions(id)}</div></div> : (
             <div className="mt-1 flex items-center justify-between gap-3">
-              <p className="text-[12px] text-slate-500">{id.lastSync}</p>
+              <p className="text-[14px] text-slate-500">{id.lastSync}</p>
               {actions(id)}
             </div>
           )}

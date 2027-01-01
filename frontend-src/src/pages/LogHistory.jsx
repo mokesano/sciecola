@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { doiPath } from '../utils/doi';
 import RichText from '../components/shared/RichText';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ListState from '../components/shared/ListState';
 
 /**
  * Log History — riwayat aktivitas akun yang login.
@@ -61,6 +62,8 @@ function useDebounced(value, ms = 350) {
 
 const LogHistory = () => {
   const { t, i18n } = useTranslation('log_history');
+  const { t: tc } = useTranslation('common_ui');
+  const [reloadKey, setReloadKey] = useState(0); // "Coba lagi"
   const { user } = useAuth();
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
 
@@ -107,6 +110,7 @@ const LogHistory = () => {
       .then((data) => {
         if (cancelled) return;
         if (data.status !== 'success') {
+          if (first) setItems([]);
           setError(data.message || t('load_failed'));
           return;
         }
@@ -121,10 +125,10 @@ const LogHistory = () => {
         setSummary(data.summary ?? null);
         setSummaryPrev(data.summary_prev ?? null);
       })
-      .catch((err) => { if (!cancelled) setError(`${t('error_prefix')} ${err.message}`); })
+      .catch((err) => { if (!cancelled) { if (first) setItems([]); setError(`${t('error_prefix')} ${err.message}`); } })
       .finally(() => { if (!cancelled) { setLoading(false); setLoadingMore(false); } });
     return () => { cancelled = true; };
-  }, [user?.orcid, timeRange, typeParam, catParam, search, sortBy, page, t]);
+  }, [user?.orcid, timeRange, typeParam, catParam, search, sortBy, page, reloadKey, t]);
 
   // Kelompokkan per tanggal (urutan mengikuti hasil API).
   const groups = useMemo(() => {
@@ -205,8 +209,12 @@ const LogHistory = () => {
         </div>
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-red-700">{error}</div>
+      {/* Gagal memuat kelompok lanjutan (daftar sudah ada). Gagal halaman pertama → keadaan error di daftar. */}
+      {error && !loading && items.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-[15px] text-red-700" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold hover:bg-red-50">{tc('data_states.retry')}</button>
+        </div>
       )}
 
       {/* Ringkasan — dihitung dari aktivitas nyata pada rentang yang dipilih */}
@@ -322,10 +330,9 @@ const LogHistory = () => {
 
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
             {loading ? (
-              <div className="flex items-center justify-center py-16">
-                <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mr-3" />
-                <span className="text-gray-600">{t('loading')}</span>
-              </div>
+              <ListState status="loading" variant="list" rows={6} minHeight={320} />
+            ) : error && items.length === 0 ? (
+              <ListState status="error" message={error} onRetry={() => setReloadKey((k) => k + 1)} minHeight={320} className="rounded-none border-0" />
             ) : groups.length > 0 ? groups.map((group, gIdx) => (
               <div key={group.key} className={gIdx > 0 ? 'border-t border-gray-100' : ''}>
                 <div className="px-6 py-3 bg-gray-50 border-b border-gray-100">
@@ -378,10 +385,7 @@ const LogHistory = () => {
                 </div>
               </div>
             )) : (
-              <div className="px-6 py-12 text-center text-gray-500">
-                <p>{t('empty')}</p>
-                <p className="text-sm mt-2">{t('empty_hint')}</p>
-              </div>
+              <ListState status="empty" variant="list" rows={5} minHeight={320} title={t('empty')} hint={t('empty_hint')} />
             )}
           </div>
 

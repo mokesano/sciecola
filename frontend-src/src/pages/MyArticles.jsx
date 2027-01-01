@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import RichText from '../components/shared/RichText';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ListState from '../components/shared/ListState';
 
 const getSDGColor = (sdg) => {
   const colors = {
@@ -29,6 +30,7 @@ const getStatusBadge = (status) => {
 
 const MyArticles = () => {
   const { t, i18n } = useTranslation('my_articles');
+  const { t: tc } = useTranslation('common_ui');
   const { user } = useAuth();
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,6 +46,7 @@ const MyArticles = () => {
   const [loadingMore, setLoadingMore] = useState(false);
   const [years, setYears] = useState(['All']);
   const [summary, setSummary] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0); // "Coba lagi" → muat ulang kelompok yang gagal
 
   useEffect(() => {
     if (!user?.orcid) { setLoading(false); return undefined; }
@@ -77,13 +80,14 @@ const MyArticles = () => {
           setSummary(data.summary ?? null);
           if (Array.isArray(data.years)) setYears(['All', ...data.years.map(String)]);
         } else {
+          if (first) setArticles([]);
           setError(data.message || t('load_failed'));
         }
       })
-      .catch(err => { if (!cancelled) setError(`${t('error_prefix')} ${err.message}`); })
+      .catch(err => { if (!cancelled) { if (first) setArticles([]); setError(`${t('error_prefix')} ${err.message}`); } })
       .finally(() => { if (!cancelled) { setLoading(false); setLoadingMore(false); } });
     return () => { cancelled = true; };
-  }, [user?.orcid, currentPage, searchQuery, statusFilter, sdgFilter, yearFilter, sortConfig, t]);
+  }, [user?.orcid, currentPage, searchQuery, statusFilter, sdgFilter, yearFilter, sortConfig, reloadKey, t]);
 
   // Urutan kolom diganti → mulai lagi dari kelompok pertama.
   const sortKey = `${sortConfig.key}|${sortConfig.direction}`;
@@ -93,6 +97,8 @@ const MyArticles = () => {
   }, [sortKey]);
 
   const paginated = articles;
+  // Tiga keadaan tabel: memuat · gagal (halaman pertama) · kosong · siap
+  const listStatus = loading ? 'loading' : (error && articles.length === 0) ? 'error' : articles.length === 0 ? 'empty' : 'ready';
 
   const handleSort = (key) => setSortConfig(prev => ({
     key, direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
@@ -230,9 +236,13 @@ const MyArticles = () => {
         </div>
       </div>
 
-      {/* Error banner */}
-      {error && (
-        <div className="mb-6 bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">{error}</div>
+      {/* Gagal memuat kelompok lanjutan (daftar sudah ada): pemberitahuan kecil + coba lagi.
+          Gagal memuat halaman pertama → keadaan error di dalam tabel (ListState). */}
+      {error && articles.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-[15px] text-red-700" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold hover:bg-red-50">{tc('data_states.retry')}</button>
+        </div>
       )}
 
       {/* Articles Table — kolom muncul menurut lebar wadah (container query), bukan lebar layar,
@@ -261,7 +271,16 @@ const MyArticles = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {paginated.length > 0 ? paginated.map((article) => (
+              {listStatus !== 'ready' ? (
+                <tr>
+                  <td colSpan="8" className="p-0">
+                    <ListState status={listStatus} variant="table" cols={5} rows={6}
+                      message={error} onRetry={() => setReloadKey((k) => k + 1)}
+                      title={listStatus === 'empty' ? t('table.empty_title') : undefined}
+                      hint={listStatus === 'empty' ? t('table.empty_desc') : undefined} className="rounded-none border-0" />
+                  </td>
+                </tr>
+              ) : paginated.map((article) => (
                 <tr key={article.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-4 py-3">
                     <div className="font-medium text-gray-900 line-clamp-2 min-w-[10rem]"><RichText text={article.title} /></div>
@@ -316,17 +335,7 @@ const MyArticles = () => {
                     </div>
                   </td>
                 </tr>
-              )) : (
-                <tr>
-                  <td colSpan="8" className="px-6 py-12 text-center text-gray-500">
-                    <svg className="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                    </svg>
-                    <p className="font-medium">{t('table.empty_title')}</p>
-                    <p className="text-[15px] mt-1">{t('table.empty_desc')}</p>
-                  </td>
-                </tr>
-              )}
+              ))}
             </tbody>
           </table>
         </div>

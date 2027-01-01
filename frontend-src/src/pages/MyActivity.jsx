@@ -5,6 +5,7 @@ import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoa
 import { useAuth } from '../context/AuthContext';
 import RichText from '../components/shared/RichText';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ListState from '../components/shared/ListState';
 
 // Kelas Tailwind ditulis lengkap (bukan dirangkai) agar ikut ter-build.
 const SUMMARY_KEYS = [
@@ -17,6 +18,7 @@ const SUMMARY_KEYS = [
 
 const MyActivity = () => {
   const { t, i18n } = useTranslation('my_activity');
+  const { t: tc } = useTranslation('common_ui');
   const { user } = useAuth();
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -29,6 +31,7 @@ const MyActivity = () => {
   const [page, setPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [reloadKey, setReloadKey] = useState(0); // "Coba lagi"
   const limit = INFINITE_BATCH;
 
   useEffect(() => {
@@ -54,13 +57,14 @@ const MyActivity = () => {
           setTotal(data.total ?? 0);
           setTotalPages(Math.max(1, data.total_pages ?? 1));
         } else {
+          if (page === 1) setActivities([]);
           setError(data.message || t('load_failed'));
         }
       })
-      .catch(err => { if (!cancelled) setError(`${t('error_prefix')} ${err.message}`); })
+      .catch(err => { if (!cancelled) { if (page === 1) setActivities([]); setError(`${t('error_prefix')} ${err.message}`); } })
       .finally(() => { if (!cancelled) { setLoading(false); setLoadingMore(false); } });
     return () => { cancelled = true; };
-  }, [user?.orcid, dateRange, activeFilter, page, limit, t]);
+  }, [user?.orcid, dateRange, activeFilter, page, limit, reloadKey, t]);
 
   const getIcon = (type) => {
     const icons = {
@@ -139,16 +143,14 @@ const MyActivity = () => {
 
       {/* Activities List */}
       <div className="space-y-3">
+        {/* memuat · gagal (halaman pertama) · kosong (kerangka buram) · siap */}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mr-3" />
-            <span className="text-gray-600">{t('loading')}</span>
-          </div>
-        ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">{error}</div>
+          <div className="overflow-hidden rounded-lg border border-gray-200 bg-white"><ListState status="loading" variant="list" rows={6} minHeight={320} /></div>
+        ) : error && activities.length === 0 ? (
+          <ListState status="error" message={error} onRetry={() => setReloadKey((k) => k + 1)} minHeight={320} />
         ) : activities.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">
-            <p>{t('empty')}</p>
+          <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+            <ListState status="empty" variant="list" rows={5} minHeight={320} title={t('empty')} hint={tc('lists.activity_empty_hint')} />
           </div>
         ) : (
           activities.map((act) => (
@@ -173,6 +175,13 @@ const MyActivity = () => {
           ))
         )}
       </div>
+
+      {error && !loading && activities.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-[15px] text-red-700" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={() => setReloadKey((k) => k + 1)} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold hover:bg-red-50">{tc('data_states.retry')}</button>
+        </div>
+      )}
 
       {/* Infinite loading */}
       {!loading && !error && activities.length > 0 && (

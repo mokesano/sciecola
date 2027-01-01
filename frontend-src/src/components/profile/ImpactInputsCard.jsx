@@ -79,42 +79,42 @@ const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false, eyebr
       <div className="mb-4">
         {eyebrow}
         <h2 className="text-lg font-bold text-gray-900">{t('impact_inputs.title')}</h2>
-        <p className="text-sm text-gray-500 mt-1">{t('impact_inputs.subtitle')}</p>
+        <p className="text-[15px] text-gray-500 mt-1">{t('impact_inputs.subtitle')}</p>
       </div>
 
       {loading ? (
-        <p className="text-sm text-gray-500">{t('impact_inputs.loading')}</p>
+        <p className="text-[15px] text-gray-500">{t('impact_inputs.loading')}</p>
       ) : (
         <form onSubmit={handleSave}>
           <div className="grid md:grid-cols-2 gap-6">
             {Object.entries(PILLARS).map(([type, keys]) => (
               <fieldset key={type} className="border border-gray-100 rounded-xl p-4">
-                <legend className="px-2 text-sm font-semibold text-gray-700">{t(`impact_inputs.pillars.${type}`)}</legend>
+                <legend className="px-2 text-[15px] font-semibold text-gray-700">{t(`impact_inputs.pillars.${type}`)}</legend>
                 <div className="space-y-4">
                   {keys.map((k) => {
                     const row = data?.[type]?.[k];
                     const v = valueOf(type, k);
                     return (
                       <div key={k}>
-                        <label htmlFor={`ii-${k}`} className="block text-sm font-medium text-gray-800">
+                        <label htmlFor={`ii-${k}`} className="block text-[15px] font-medium text-gray-800">
                           {t(`impact_inputs.fields.${k}.label`)}
                         </label>
-                        <p className="text-xs text-gray-500 mb-1">{t(`impact_inputs.fields.${k}.help`)}</p>
+                        <p className="text-[14px] text-gray-500 mb-1">{t(`impact_inputs.fields.${k}.help`)}</p>
                         <div className="flex items-center gap-2">
                           <input
                             id={`ii-${k}`} type="number" min="0" step="1" inputMode="numeric"
                             value={form[k] ?? ''}
                             onChange={(e) => setForm((p) => ({ ...p, [k]: e.target.value }))}
-                            className="w-28 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                            className="w-28 px-3 py-2 border border-gray-300 rounded-lg text-[15px] focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
                             placeholder="0"
                           />
-                          <span className="text-xs text-gray-500">
+                          <span className="text-[14px] text-gray-500">
                             {v != null
                               ? t('impact_inputs.score', { value: Number(v).toFixed(1), cap: row?.cap })
                               : t('impact_inputs.cap', { cap: row?.cap })}
                           </span>
                           {row?.source && (
-                            <span className={`text-[10px] px-2 py-0.5 rounded-full border ${row.verified ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
+                            <span className={`text-[12px] px-2 py-0.5 rounded-full border ${row.verified ? 'bg-green-50 text-green-700 border-green-200' : 'bg-amber-50 text-amber-700 border-amber-200'}`}>
                               {row.verified ? t('impact_inputs.verified') : t('impact_inputs.self_reported')}
                             </span>
                           )}
@@ -123,7 +123,7 @@ const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false, eyebr
                           type="text" maxLength={500}
                           value={notes[k] ?? ''}
                           onChange={(e) => setNotes((p) => ({ ...p, [k]: e.target.value }))}
-                          className="mt-2 w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs"
+                          className="mt-2 w-full px-3 py-1.5 border border-gray-200 rounded-lg text-[14px]"
                           placeholder={t('impact_inputs.note_placeholder')}
                         />
                       </div>
@@ -134,22 +134,22 @@ const ImpactInputsCard = ({ onSaved, onRecalculate, recalculating = false, eyebr
             ))}
           </div>
 
-          <p className="text-xs text-gray-500 mt-4">{t('impact_inputs.formula_note')}</p>
+          <p className="text-[14px] text-gray-500 mt-4">{t('impact_inputs.formula_note')}</p>
 
           {message && (
-            <div className={`mt-4 text-sm rounded-lg px-3 py-2 ${message.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+            <div className={`mt-4 text-[15px] rounded-lg px-3 py-2 ${message.type === 'success' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
               {message.text}
             </div>
           )}
 
           <div className="flex flex-wrap gap-3 mt-4">
             <button type="submit" disabled={saving}
-              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-60">
+              className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-[15px] font-medium hover:bg-indigo-700 disabled:opacity-60">
               {saving ? t('impact_inputs.saving') : t('impact_inputs.save')}
             </button>
             {onRecalculate && (
               <button type="button" onClick={onRecalculate} disabled={recalculating || saving}
-                className="px-4 py-2 border border-indigo-200 text-indigo-700 rounded-lg text-sm font-medium hover:bg-indigo-50 disabled:opacity-60">
+                className="px-4 py-2 border border-indigo-200 text-indigo-700 rounded-lg text-[15px] font-medium hover:bg-indigo-50 disabled:opacity-60">
                 {recalculating ? t('footer.analyzing') : t('footer.refresh')}
               </button>
             )}

@@ -152,5 +152,12 @@
       "title": "Data gagal dimuat",
       "hint": "Periksa koneksi Anda, lalu coba lagi."
     }
+  },
+  "lists": {
+    "no_match_hint": "Tidak ada yang cocok dengan pencarian Anda.",
+    "conversations_empty_hint": "Mulai percakapan baru untuk menghubungi peneliti lain.",
+    "thread_empty_title": "Belum ada pesan",
+    "thread_empty_hint": "Tulis pesan pertama di kolom di bawah.",
+    "activity_empty_hint": "Aktivitas Anda (melihat, menyimpan, menganalisis artikel) akan tercatat di sini."
   }
 }

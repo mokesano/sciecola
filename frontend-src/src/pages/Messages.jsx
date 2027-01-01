@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ListState from '../components/shared/ListState';
 
 /**
  * Pesan langsung antarpengguna (GET/POST /api/messages.php).
@@ -26,6 +27,7 @@ const fmtTime = (ts) => {
 
 const Messages = () => {
   const { t } = useTranslation('account');
+  const { t: tc } = useTranslation('common_ui');
   const { user } = useAuth();
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
@@ -33,6 +35,7 @@ const Messages = () => {
   const [text, setText] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [thread, setThread] = useState({ status: 'idle', error: '' }); // keadaan isi percakapan terpilih
   const [starting, setStarting] = useState(false);
   const [recipient, setRecipient] = useState('');
   const [firstMessage, setFirstMessage] = useState('');
@@ -46,6 +49,7 @@ const Messages = () => {
   }, [location.search]);
 
   const loadConversations = useCallback(async (selectId = null) => {
+    if (selectId === 'retry') { setLoading(true); setError(''); selectId = null; }
     try {
       const d = await api('?action=conversations');
       setConversations(d.conversations);
@@ -59,14 +63,18 @@ const Messages = () => {
     }
   }, []);
 
-  const loadMessages = useCallback(async (id) => {
-    if (!id) { setMessages([]); return; }
+  // silent = muat ulang berkala/sesudah kirim: tanpa kerangka pemuatan; galat cukup toast.
+  const loadMessages = useCallback(async (id, silent = false) => {
+    if (!id) { setMessages([]); setThread({ status: 'idle', error: '' }); return; }
+    if (!silent) setThread({ status: 'loading', error: '' });
     try {
       const d = await api(`?action=list&conversation_id=${id}`);
       setMessages(d.messages);
+      setThread({ status: 'ready', error: '' });
       setConversations(prev => prev.map(c => (c.id === id ? { ...c, unread: 0 } : c)));
     } catch (e) {
-      toast.error(e.message);
+      if (silent) toast.error(e.message);
+      else setThread({ status: 'error', error: e.message });
     }
   }, []);
 
@@ -77,7 +85,7 @@ const Messages = () => {
   // Muat ulang pesan berkala selama halaman terbuka (tanpa websocket).
   useEffect(() => {
     if (!selectedId) return undefined;
-    const id = setInterval(() => loadMessages(selectedId), 15000);
+    const id = setInterval(() => loadMessages(selectedId, true), 15000);
     return () => clearInterval(id);
   }, [selectedId, loadMessages]);
 
@@ -87,7 +95,7 @@ const Messages = () => {
     try {
       await api('', { action: 'send', conversation_id: selectedId, message_text: text.trim() });
       setText('');
-      await loadMessages(selectedId);
+      await loadMessages(selectedId, true);
       loadConversations(selectedId);
     } catch (err) {
       toast.error(err.message);
@@ -142,18 +150,20 @@ const Messages = () => {
         </form>
       )}
 
-      {error && <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl text-[15px] text-red-700">{error}</div>}
-
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 min-h-[520px]">
         <aside className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
           <div className="p-3 border-b border-gray-100">
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('community.messages.search_ph')}
               className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-lg text-[15px]" />
           </div>
+          {/* Daftar percakapan: memuat · gagal · kosong (kerangka buram) · siap */}
+          {loading ? <ListState status="loading" variant="list" rows={6} minHeight={0} className="flex-1" />
+            : error ? <div className="flex-1 p-3"><ListState status="error" message={error} onRetry={() => loadConversations('retry')} minHeight={0} /></div>
+            : visible.length === 0 ? <ListState status="empty" variant="list" rows={5} minHeight={0} className="flex-1"
+                title={t('community.messages.empty')} hint={search ? tc('lists.no_match_hint') : tc('lists.conversations_empty_hint')} />
+            : null}
           <ul className="flex-1 overflow-y-auto divide-y divide-gray-100">
-            {loading && <li className="p-4 text-gray-500 text-[15px]">{t('common.loading')}</li>}
-            {!loading && visible.length === 0 && <li className="p-4 text-gray-500 text-[15px]">{t('community.messages.empty')}</li>}
-            {visible.map(c => (
+            {!loading && !error && visible.map(c => (
               <li key={c.id}>
                 <button type="button" onClick={() => setSelectedId(c.id)}
                   className={`w-full text-left px-4 py-3 hover:bg-gray-50 ${c.id === selectedId ? 'bg-indigo-50' : ''}`}>
@@ -181,7 +191,12 @@ const Messages = () => {
                 <button type="button" onClick={leave} className="text-sm text-gray-500 hover:text-red-600">{t('community.messages.leave')}</button>
               </header>
               <div className="flex-1 overflow-y-auto p-5 space-y-3 max-h-[480px]">
-                {messages.map(m => (
+                {thread.status === 'loading' && <ListState status="loading" variant="list" rows={4} minHeight={0} />}
+                {thread.status === 'error' && <ListState status="error" message={thread.error} onRetry={() => loadMessages(selectedId)} minHeight={0} />}
+                {thread.status === 'ready' && messages.length === 0 && (
+                  <ListState status="empty" variant="list" rows={3} minHeight={0} title={tc('lists.thread_empty_title')} hint={tc('lists.thread_empty_hint')} />
+                )}
+                {thread.status === 'ready' && messages.map(m => (
                   <div key={m.id} className={`flex ${m.is_mine ? 'justify-end' : 'justify-start'}`}>
                     <div className={`max-w-[75%] rounded-2xl px-4 py-2 ${m.is_mine ? 'bg-indigo-600 text-white' : 'bg-gray-100 text-gray-900'}`}>
                       {!m.is_mine && <p className="text-xs font-semibold mb-0.5">{m.sender_name}</p>}

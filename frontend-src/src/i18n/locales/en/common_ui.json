@@ -152,5 +152,12 @@
       "title": "Couldn't load data",
       "hint": "Check your connection, then try again."
     }
+  },
+  "lists": {
+    "no_match_hint": "Nothing matches your search.",
+    "conversations_empty_hint": "Start a new conversation to contact other researchers.",
+    "thread_empty_title": "No messages yet",
+    "thread_empty_hint": "Write the first message in the box below.",
+    "activity_empty_hint": "Your activity (viewing, saving, analysing articles) will be recorded here."
   }
 }

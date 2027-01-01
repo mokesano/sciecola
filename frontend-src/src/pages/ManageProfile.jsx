@@ -78,15 +78,15 @@ function resizeImage(file) {
 /* ── Bagian formulir bergaya GitHub ─────────────────────────────────────── */
 const Field = ({ id, label, hint, children }) => (
   <div className="mb-5">
-    <label htmlFor={id} className="mb-1.5 block text-[14px] font-semibold text-slate-900">{label}</label>
+    <label htmlFor={id} className="mb-1.5 block text-[15px] font-semibold text-slate-900">{label}</label>
     {children}
-    {hint && <p className="mt-1.5 text-[12px] leading-snug text-slate-500">{hint}</p>}
+    {hint && <p className="mt-1.5 text-[14px] leading-snug text-slate-500">{hint}</p>}
   </div>
 );
-const inputCls = 'w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-[5px] text-[14px] leading-5 text-slate-900 shadow-[inset_0_1px_0_rgba(208,215,222,0.2)] placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30';
+const inputCls = 'w-full rounded-md border border-slate-300 bg-slate-50 px-3 py-[5px] text-[15px] leading-5 text-slate-900 shadow-[inset_0_1px_0_rgba(208,215,222,0.2)] placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30';
 const Flash = ({ flash, onClose }) => flash && (
   <div role={flash.type === 'error' ? 'alert' : 'status'}
-    className={`mb-5 flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-[14px] ${flash.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
+    className={`mb-5 flex items-start justify-between gap-3 rounded-md border px-4 py-3 text-[15px] ${flash.type === 'error' ? 'border-red-200 bg-red-50 text-red-800' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}`}>
     <span>{flash.message}</span>
     <button type="button" onClick={onClose} className="text-current opacity-60 hover:opacity-100" aria-label="×">×</button>
   </div>
@@ -181,7 +181,7 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
   /** Isian ini masih sama dengan data ORCID (belum diubah) → tampil keterangan "Dari ORCID". */
   const fromSource = (k) => source.status === 'ready' && !savedRef.current[k] && srcOf(source.data, k) !== '' && form?.[k] === srcOf(source.data, k);
   const SourceTag = ({ k }) => fromSource(k) && (
-    <span className="ml-2 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px align-middle text-[11px] font-medium text-emerald-700">{t('manage.source.badge')}</span>
+    <span className="ml-2 rounded-full border border-emerald-200 bg-emerald-50 px-1.5 py-px align-middle text-[12px] font-medium text-emerald-700">{t('manage.source.badge')}</span>
   );
 
   useEffect(() => {
@@ -264,12 +264,12 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
       <div className="flex flex-col-reverse gap-8 md:flex-row">
         <form className="min-w-0 flex-1 md:max-w-[440px]" onSubmit={save} noValidate>
           {source.status === 'loading' && (
-            <p className="mb-4 flex items-center gap-2 text-[12px] text-slate-500" aria-live="polite">
+            <p className="mb-4 flex items-center gap-2 text-[14px] text-slate-500" aria-live="polite">
               <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-400 border-t-transparent" />{t('manage.source.loading')}
             </p>
           )}
-          {source.status === 'error' && <p className="mb-4 text-[12px] text-amber-700">{t('manage.source.error')}</p>}
-          {source.status === 'ready' && SOURCE_FIELDS.some(fromSource) && <p className="mb-4 text-[12px] leading-snug text-slate-500">{t('manage.source.note')}</p>}
+          {source.status === 'error' && <p className="mb-4 text-[14px] text-amber-700">{t('manage.source.error')}</p>}
+          {source.status === 'ready' && SOURCE_FIELDS.some(fromSource) && <p className="mb-4 text-[14px] leading-snug text-slate-500">{t('manage.source.note')}</p>}
           <Field id="mp-name" label={<>{t('manage.fields.name')}<SourceTag k="displayName" /></>} hint={t('manage.hints.name')}>
             <input id="mp-name" className={inputCls} value={form.displayName} onChange={set('displayName')} maxLength={120} placeholder={defaults.name || ''} />
           </Field>
@@ -283,7 +283,7 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
 
           <Field id="mp-bio" label={<>{t('manage.fields.bio')}<SourceTag k="bio" /></>} hint={t('manage.hints.bio')}>
             <textarea id="mp-bio" rows={4} className={`${inputCls} resize-y`} value={form.bio} onChange={set('bio')} maxLength={BIO_MAX} placeholder={t('manage.placeholders.bio')} />
-            <p className={`mt-1 text-right text-[12px] ${form.bio.length > BIO_MAX - 40 ? 'text-amber-600' : 'text-slate-400'}`}>{form.bio.length}/{BIO_MAX}</p>
+            <p className={`mt-1 text-right text-[14px] ${form.bio.length > BIO_MAX - 40 ? 'text-amber-600' : 'text-slate-400'}`}>{form.bio.length}/{BIO_MAX}</p>
           </Field>
 
           <Field id="mp-position" label={<>{t('manage.fields.position')}<SourceTag k="position" /></>}>
@@ -298,7 +298,7 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
           </Field>
 
           <fieldset className="mb-5">
-            <legend className="mb-1.5 block text-[14px] font-semibold text-slate-900">{t('manage.fields.social')}</legend>
+            <legend className="mb-1.5 block text-[15px] font-semibold text-slate-900">{t('manage.fields.social')}</legend>
             <div className="space-y-2">
               {form.socialLinks.map((v, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -312,11 +312,11 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
 
           {source.status === 'ready' && (source.data.researchInterests || []).length > 0 && (
             <div className="mb-5">
-              <p className="mb-1.5 text-[14px] font-semibold text-slate-900">{t('manage.source.interests')}</p>
+              <p className="mb-1.5 text-[15px] font-semibold text-slate-900">{t('manage.source.interests')}</p>
               <div className="flex flex-wrap gap-1.5">
-                {source.data.researchInterests.slice(0, 20).map((k) => <span key={k} className="rounded-full bg-blue-50 px-2 py-0.5 text-[12px] font-medium text-blue-700">{k}</span>)}
+                {source.data.researchInterests.slice(0, 20).map((k) => <span key={k} className="rounded-full bg-blue-50 px-2 py-0.5 text-[13px] font-medium text-blue-700">{k}</span>)}
               </div>
-              <p className="mt-1 text-[12px] text-slate-500">{t('manage.source.interests_hint')}</p>
+              <p className="mt-1 text-[14px] text-slate-500">{t('manage.source.interests_hint')}</p>
             </div>
           )}
           <Field id="mp-company" label={<>{t('manage.fields.company')}<SourceTag k="company" /></>} hint={t('manage.hints.company')}>
@@ -324,17 +324,17 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
           </Field>
           {source.status === 'ready' && (source.data.affiliations || []).length > 0 && (
             <div className="-mt-2 mb-5 rounded-md border border-slate-200">
-              <p className="border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[12px] font-semibold text-slate-600">
+              <p className="border-b border-slate-200 bg-slate-50 px-3 py-1.5 text-[14px] font-semibold text-slate-600">
                 {t(source.data.affiliationSource === 'article' ? 'manage.source.aff_article' : 'manage.source.aff_orcid')}
               </p>
               <ul className="divide-y divide-slate-100">
                 {source.data.affiliations.slice(0, 6).map((a, i) => (
-                  <li key={`${a.name}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[13px]">
+                  <li key={`${a.name}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-[14px]">
                     <span className="min-w-0">
                       <span className="block truncate font-medium text-slate-800">{a.name}</span>
-                      {(a.role || a.department) && <span className="block truncate text-[12px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ')}</span>}
+                      {(a.role || a.department) && <span className="block truncate text-[14px] text-slate-500">{[a.role, a.department].filter(Boolean).join(' · ')}</span>}
                     </span>
-                    <button type="button" onClick={() => applyAffiliation(a)} className="shrink-0 rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 text-[12px] font-medium text-slate-700 hover:bg-slate-100">{t('manage.source.use')}</button>
+                    <button type="button" onClick={() => applyAffiliation(a)} className="shrink-0 rounded-md border border-slate-300 bg-slate-50 px-2 py-0.5 text-[14px] font-medium text-slate-700 hover:bg-slate-100">{t('manage.source.use')}</button>
                   </li>
                 ))}
               </ul>
@@ -350,33 +350,33 @@ const PublicProfileTab = ({ t, user, updateUser }) => {
             </select>
           </Field>
 
-          <p className="mb-4 text-[12px] leading-snug text-slate-500">{t('manage.hints.orcid_data')}</p>
+          <p className="mb-4 text-[14px] leading-snug text-slate-500">{t('manage.hints.orcid_data')}</p>
           <button type="submit" disabled={saving}
-            className="rounded-md border border-[rgba(31,35,40,0.15)] bg-[#1f883d] px-4 py-[5px] text-[14px] font-semibold leading-5 text-white shadow-[0_1px_0_rgba(31,35,40,0.1)] hover:bg-[#1a7f37] disabled:cursor-not-allowed disabled:opacity-60">
+            className="rounded-md border border-[rgba(31,35,40,0.15)] bg-[#1f883d] px-4 py-[5px] text-[15px] font-semibold leading-5 text-white shadow-[0_1px_0_rgba(31,35,40,0.1)] hover:bg-[#1a7f37] disabled:cursor-not-allowed disabled:opacity-60">
             {saving ? t('manage.actions.saving') : t('manage.actions.update')}
           </button>
         </form>
 
         {/* Foto profil (kolom kanan, seperti GitHub) */}
         <div className="shrink-0">
-          <p className="mb-2 text-[14px] font-semibold text-slate-900">{t('manage.fields.picture')}</p>
+          <p className="mb-2 text-[15px] font-semibold text-slate-900">{t('manage.fields.picture')}</p>
           <div className="relative h-[200px] w-[200px]" ref={menuRef}>
             <InitialsAvatar src={avatar} name={form.displayName || defaults.name || user?.name} seed={user?.orcid}
               className={`h-[200px] w-[200px] rounded-full ring-1 ring-slate-200 ${avatarBusy ? 'opacity-50' : ''}`} textClassName="text-6xl" />
             {avatarBusy && <span className="absolute inset-0 m-auto h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" aria-label={t('manage.actions.uploading')} />}
             <button type="button" onClick={() => setMenuOpen((v) => !v)} disabled={avatarBusy} aria-haspopup="menu" aria-expanded={menuOpen}
-              className="absolute bottom-3 left-0 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-[13px] font-medium text-slate-800 shadow-sm hover:bg-slate-50">
+              className="absolute bottom-3 left-0 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1 text-[14px] font-medium text-slate-800 shadow-sm hover:bg-slate-50">
               <Icon d={ICONS.pencil} className="h-3.5 w-3.5" /> {t('manage.actions.edit')}
             </button>
             {menuOpen && (
-              <div role="menu" className="absolute left-0 top-[calc(100%-0.5rem)] z-20 w-44 overflow-hidden rounded-md border border-slate-200 bg-white py-1 text-[14px] shadow-lg">
+              <div role="menu" className="absolute left-0 top-[calc(100%-0.5rem)] z-20 w-44 overflow-hidden rounded-md border border-slate-200 bg-white py-1 text-[15px] shadow-lg">
                 <button type="button" role="menuitem" onClick={() => fileRef.current?.click()} className="block w-full px-4 py-1.5 text-left text-slate-800 hover:bg-blue-600 hover:text-white">{t('manage.actions.upload')}</button>
                 {avatar && <button type="button" role="menuitem" onClick={removeAvatar} className="block w-full px-4 py-1.5 text-left text-red-600 hover:bg-red-600 hover:text-white">{t('manage.actions.remove')}</button>}
               </div>
             )}
             <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => uploadAvatar(e.target.files?.[0])} />
           </div>
-          <p className="mt-3 max-w-[200px] text-[12px] text-slate-500">{t('manage.hints.picture')}</p>
+          <p className="mt-3 max-w-[200px] text-[14px] text-slate-500">{t('manage.hints.picture')}</p>
         </div>
       </div>
     </>
@@ -389,9 +389,9 @@ const IdsTableSkeleton = ({ t, rows = 5 }) => (
     <span className="sr-only">{t('loading')}</span>
     <div className="mb-4 h-4 w-2/3 max-w-xl animate-pulse rounded bg-slate-200" />
     <div className="overflow-x-auto rounded-md border border-slate-200">
-      <table className="w-full text-[14px]">
+      <table className="w-full text-[15px]">
         <thead className="bg-slate-50">
-          <tr className="border-b border-slate-200 text-left text-[12px] font-semibold text-slate-600">
+          <tr className="border-b border-slate-200 text-left text-[14px] font-semibold text-slate-600">
             <th className="px-4 py-2.5">{t('external_ids.platform')}</th>
             <th className="px-4 py-2.5">{t('external_ids.value')}</th>
             <th className="hidden px-4 py-2.5 sm:table-cell">{t('external_ids.status')}</th>
@@ -435,7 +435,7 @@ const ExternalIdsTab = ({ t, user }) => {
   return (
     <>
       <Flash flash={flash} onClose={() => setFlash(null)} />
-      <p className="mb-4 max-w-3xl text-[14px] text-slate-600">{t('external_ids.subtitle')}</p>
+      <p className="mb-4 max-w-3xl text-[15px] text-slate-600">{t('external_ids.subtitle')}</p>
       <ExternalIdsCard orcidIds={{ scopusId: p.scopusId || null, researcherId: p.researcherId || null }} saved={state.data.externalIds || {}}
         onToast={(message, type = 'success') => setFlash({ message, type })} />
     </>
@@ -456,8 +456,8 @@ const ManageProfile = ({ tab: tabProp = 'public' }) => {
       <WorkspaceMain>
         <div className="mx-auto max-w-md rounded-md border border-slate-200 p-8 text-center">
           <h1 className="text-xl font-semibold text-slate-900">{t('no_orcid.title')}</h1>
-          <p className="mt-2 text-[14px] text-slate-600">{t('no_orcid.subtitle')}</p>
-          <Link to="/dashboard/settings/account" className="mt-5 inline-flex rounded-md bg-[#1f883d] px-4 py-1.5 text-[14px] font-semibold text-white">{t('no_orcid.cta')}</Link>
+          <p className="mt-2 text-[15px] text-slate-600">{t('no_orcid.subtitle')}</p>
+          <Link to="/dashboard/settings/account" className="mt-5 inline-flex rounded-md bg-[#1f883d] px-4 py-1.5 text-[15px] font-semibold text-white">{t('no_orcid.cta')}</Link>
         </div>
       </WorkspaceMain>
     );

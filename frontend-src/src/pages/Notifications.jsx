@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import InfiniteLoader, { INFINITE_BATCH } from '../components/shared/InfiniteLoader';
 import RichText from '../components/shared/RichText';
 import { WorkspaceMain } from '../components/dashboard/WorkspaceLayout';
+import ListState from '../components/shared/ListState';
 
 /**
  * Notifikasi akun yang login — data dari /api/notifications.php (tabel user_notifications).
@@ -53,6 +54,7 @@ function timeAgo(iso, t, locale) {
 
 const Notification = () => {
   const { t, i18n } = useTranslation('notifications');
+  const { t: tc } = useTranslation('common_ui');
   const navigate = useNavigate();
   const locale = i18n.language === 'id' ? 'id-ID' : 'en-US';
   const [activeFilter, setActiveFilter] = useState('all');
@@ -92,6 +94,7 @@ const Notification = () => {
   }, [fetchBatch]);
 
   useEffect(() => { countRef.current = 0; setLoading(true); load(); }, [load]);
+  const retry = () => { setLoading(notifications.length === 0); load(); };
 
   const loadMore = useCallback(() => {
     if (loadingMore) return;
@@ -245,16 +248,21 @@ const Notification = () => {
         ))}
       </div>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6 text-red-700">{error}</div>
+      {/* Galat saat daftar sudah ada (mis. muat ulang sesudah aksi): pemberitahuan + coba lagi */}
+      {error && !loading && notifications.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-[15px] text-red-700" role="alert">
+          <span>{error}</span>
+          <button type="button" onClick={retry} className="rounded-lg border border-red-200 bg-white px-3 py-1.5 font-semibold hover:bg-red-50">{tc('data_states.retry')}</button>
+        </div>
       )}
 
-      {/* Notification List */}
+      {/* Notification List — memuat · gagal · kosong (kerangka buram) · siap */}
       {loading ? (
-        <div className="flex items-center justify-center py-16">
-          <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin mr-3" />
-          <span className="text-gray-600">{t('loading')}</span>
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <ListState status="loading" variant="list" rows={6} minHeight={320} />
         </div>
+      ) : error && notifications.length === 0 ? (
+        <ListState status="error" message={error} onRetry={retry} minHeight={320} />
       ) : filteredNotifications.length > 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
           <div className="divide-y divide-gray-100">
@@ -322,26 +330,14 @@ const Notification = () => {
             onLoadMore={loadMore} count={notifications.length} total={total} />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">
-          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <svg className="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-            </svg>
-          </div>
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            {activeFilter === 'unread' ? t('empty.unread_title') : t('empty.all_title')}
-          </h3>
-          <p className="text-gray-600 max-w-md mx-auto">
-            {activeFilter === 'unread' ? t('empty.unread_desc') : t('empty.all_desc')}
-          </p>
-          {activeFilter !== 'all' && (
-            <button
-              onClick={() => setActiveFilter('all')}
-              className="mt-6 px-6 py-2.5 bg-indigo-600 text-white rounded-xl text-[15px] font-medium hover:bg-indigo-700 transition-colors"
-            >
-              {t('empty.cta')}
-            </button>
-          )}
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <ListState status="empty" variant="list" rows={5} minHeight={320}
+            title={activeFilter === 'unread' ? t('empty.unread_title') : t('empty.all_title')}
+            hint={activeFilter === 'unread' ? t('empty.unread_desc') : t('empty.all_desc')}
+            action={activeFilter !== 'all' ? (
+              <button type="button" onClick={() => setActiveFilter('all')}
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-[15px] font-medium text-white hover:bg-indigo-700">{t('empty.cta')}</button>
+            ) : null} />
         </div>
       )}
 
