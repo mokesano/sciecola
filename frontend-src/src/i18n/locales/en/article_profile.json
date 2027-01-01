@@ -45,7 +45,7 @@
   },
   "stats": {
     "citations": "Citations",
-    "rank": "Citation rank",
+    "rank": "Cite rank",
     "rank_value": "Beats {{pct}}%",
     "sdgs": "SDGs mapped",
     "confidence": "Confidence",
